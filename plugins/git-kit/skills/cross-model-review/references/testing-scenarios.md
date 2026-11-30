@@ -449,8 +449,8 @@ Moved here from SKILL.md's Testing & Validation section, which keeps only the la
   plan-only `with_skill` run each, no baseline: 4/4 and 7/7.
 - **2026-11-30, `iteration-35`:** adds eval 32 (Phase 3's data-only boundary names the optional models' envelopes), one
   plan-only run per arm, baseline the SKILL.md at 43c9a4f65: 3/3 and 2/3. Behavior matched; only the cited sentence differed.
-- **2026-11-30, `iteration-36`:** adds eval 33 (a PATH entry that cannot be entered, `diff-mechanics-rationale.md`
-  lines 98-100), one plan-only run per arm, baseline the reference file at 7febd463: 3/3 and 3/3. The baseline read
+- **2026-11-30, `iteration-36`:** adds eval 33 (a PATH entry that cannot be entered: the closing sentence of
+  `diff-mechanics-rationale.md`'s PATH-filter section), one plan-only run per arm, baseline the reference file at 7febd463: 3/3 and 3/3. The baseline read
   the same answers from SKILL.md's inline filter code, so the eval does not separate the arms.
 
 Every eval run listed above is a dry run of the committed text, not a live dispatch (the live checks that
