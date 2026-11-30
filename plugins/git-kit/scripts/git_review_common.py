@@ -60,18 +60,21 @@ def common_git_dir(folder: Path) -> Path | None:
     """The common git directory that `folder`'s own `.git` names, read without running git.
 
     None when there is no `.git` entry, and when there is one git would not accept: a `.git` file
-    without the `gitdir: ` prefix, a git directory whose `HEAD` git would not accept (see
-    `_valid_head`), or a common directory without `objects/` or `refs/` (`broken_git_entry` tells
-    the two apart). Like git, only trailing CRs and LFs are trimmed from `.git` and `commondir`. The
-    check is close to git's, not identical, and it differs from the shell filter, which also
-    rejects a carriage return."""
+    without the `gitdir: ` prefix or with nothing after it, a git directory whose `HEAD` git would
+    not accept (see `_valid_head`), or a common directory without `objects/` or `refs/`
+    (`broken_git_entry` tells the two apart). Like git, only trailing CRs and LFs are trimmed from
+    `.git` and `commondir`. The check is close to git's, not identical, and it differs from the
+    shell filter, which also rejects a carriage return."""
     found = folder / ".git"
     try:
         if found.is_file():
             text = found.read_text(encoding="utf-8")
             if not text.startswith("gitdir: "):
                 return None
-            found = folder / text.removeprefix("gitdir: ").rstrip("\r\n")
+            target = text.removeprefix("gitdir: ").rstrip("\r\n")
+            if not target:  # `folder / ""` would be `folder` itself; git finds no path here
+                return None
+            found = folder / target
         if not _valid_head(found / "HEAD"):
             return None
         if (found / "commondir").is_file():
@@ -125,7 +128,7 @@ def checkout_root(start: Path) -> list[Path]:
 
     When that nearest `.git` is one git would not accept, the real checkout may lie above it, so
     `start`'s root (`/`, or its drive such as `C:\\` on Windows) is returned instead and every
-    path under it counts as inside."""
+    path under it counts as inside. So is a linked-worktree record that cannot be decoded."""
     start = start.resolve()
     roots = [d for d in (start, *start.parents) if os.path.lexists(d / ".git")][:1] or [start]
     if broken_git_entry(roots[0]):
@@ -142,10 +145,16 @@ def checkout_root(start: Path) -> list[Path]:
         return roots
     for entry in entries:
         try:
-            # <worktree>/.git, absolute or relative to the entry.
-            roots.append((entry / (entry / "gitdir").read_text("utf-8").strip()).parent)
-        except (OSError, ValueError):
+            # <worktree>/.git, absolute or relative to the entry, decoded as a file name is (a
+            # worktree path need not be UTF-8 on Linux).
+            text = os.fsdecode((entry / "gitdir").read_bytes()).strip()
+        except UnicodeDecodeError:
+            # A record naming a worktree that cannot be compared fails closed (Windows only:
+            # elsewhere fsdecode keeps undecodable bytes).
+            return [Path(start.anchor)]
+        except OSError:
             continue
+        roots.append((entry / text).parent)
     return roots
 
 

@@ -1,0 +1,84 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "PRR_kwDOTi7e-s8AAAABbIUvBg-N1",
+      "line": 39,
+      "note": "Program-link walk bounded at 32 links, failing closed. Fixed in 6a57f7ab.",
+      "path": "plugins/git-kit/scripts/git-review-path.sh",
+      "pr": 943,
+      "recorded_at": "2026-11-30T16:39:24+00:00",
+      "rule": "stability"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "PRR_kwDOTi7e-s8AAAABbIUvBg-N2",
+      "line": 557,
+      "note": "Added a main-checkout CRLF commondir fixture. Fixed in 6a57f7ab.",
+      "path": "plugins/git-kit/skills/cross-model-review/scripts/preflight_fixtures_test.py",
+      "pr": 943,
+      "recorded_at": "2026-11-30T16:39:24+00:00",
+      "rule": "maintainability"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-141975931495-F1",
+      "line": 37,
+      "note": "A .git file naming an existing but invalid folder became the checkout; now HEAD and objects/refs are required and the Python helper matches. Fixed in 6a57f7ab.",
+      "path": "plugins/git-kit/scripts/git-review-path.sh",
+      "pr": 943,
+      "recorded_at": "2026-11-30T16:39:24+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142010649765-A",
+      "line": 40,
+      "note": "Shell now requires the exact gitdir prefix in a .git file, as git and the Python sibling do; fixed in 0b2e7591.",
+      "path": "plugins/git-kit/scripts/git-review-path.sh",
+      "pr": 943,
+      "recorded_at": "2026-11-30T17:21:26+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142010649765-B",
+      "line": 56,
+      "note": "HEAD is now validated as git's validate_headref does, with git's own white space set, in Python and both shell copies; fixed in 0b2e7591.",
+      "path": "plugins/git-kit/scripts/git_review_common.py",
+      "pr": 943,
+      "recorded_at": "2026-11-30T17:21:26+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142039250748-C",
+      "line": 74,
+      "note": "A .git file with nothing after the gitdir prefix is now rejected in Python, as git and the shell already did; fixed in the round-3 commit.",
+      "path": "plugins/git-kit/scripts/git_review_common.py",
+      "pr": 943,
+      "recorded_at": "2026-11-30T17:43:34+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142039250748-D",
+      "line": 45,
+      "note": "The shell filter now also reads the common git directory's worktrees records, so a recorded worktree whose .git is gone counts as inside, as in Python; fixed in the round-3 commit.",
+      "path": "plugins/git-kit/scripts/git-review-path.sh",
+      "pr": 943,
+      "recorded_at": "2026-11-30T17:43:35+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "codex-delta-142039250748-E",
+      "line": 43,
+      "note": "bash and zsh read -d with an empty delimiter stop at the first NUL (verified in both), so a NUL in HEAD truncates it as git's C string does; a regression case was added.",
+      "path": "plugins/git-kit/scripts/git-review-path.sh",
+      "pr": 943,
+      "recorded_at": "2026-11-30T17:33:58+00:00",
+      "rule": "security"
+    }
+  ]
+}
