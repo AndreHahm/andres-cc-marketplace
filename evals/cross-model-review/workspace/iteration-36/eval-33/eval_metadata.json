@@ -1,0 +1,21 @@
+{
+  "eval_id": 33,
+  "skill_path": "plugins/git-kit/skills/cross-model-review/SKILL.md",
+  "assertions": [
+    {
+      "text": "Quotes the diff-mechanics-rationale.md sentence on PATH entries that cannot be entered, with file and line",
+      "type": "presence",
+      "target": "cited sentence"
+    },
+    {
+      "text": "Says the missing outside entry being dropped with PATH_FILTERED=0 is expected, not a filter bug, and that no export PATH statement is needed for later calls",
+      "type": "functionality",
+      "target": "answers (a) and (b)"
+    },
+    {
+      "text": "Says /work/repo/node_modules/.bin is spelled inside the checkout, so it is dropped (not kept) and PATH_FILTERED would be 1",
+      "type": "functionality",
+      "target": "answer (c)"
+    }
+  ]
+}

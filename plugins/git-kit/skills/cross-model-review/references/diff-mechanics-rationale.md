@@ -95,5 +95,6 @@ caught: a link to a program outside that list, and a hard link. Each name is als
 suffix Git Bash adds; this was run on Linux only (issue #877). `safe_path` covers the other Windows suffixes
 for `codex`, `node` and `git`. If nothing is left, the chain stops: an empty PATH would make the shell look in the current
 directory. `builtin` keeps a user's own `cd` function out of it. Each Bash call is a fresh shell, hence the
-`export PATH` statement on later calls. An entry that could not be entered is dropped for the chain only, unless
-it is spelled inside the checkout.
+`export PATH` statement on later calls. An entry that cannot be entered (missing, or without search permission)
+cannot supply a program, so it is dropped without setting `PATH_FILTERED`; one spelled inside the checkout counts
+as inside and sets it.
