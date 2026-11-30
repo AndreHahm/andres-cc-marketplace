@@ -26,10 +26,12 @@ fallback skips the inside-the-repository refusal on purpose: it runs the checkou
 at the trust level of this script, which is the same checkout's code.
 --repo-root bounds the evidence paths; it never selects the code that runs. The location
 logic follows git-kit's git-review-codex-kit.py, copied because an installed plugin
-cannot import a sibling plugin's scripts. Not covered: SystemRoot, ComSpec, other CODEX_*
-variables, and the endpoint, proxy and certificate variables (OPENAI_BASE_URL, HTTPS_PROXY,
-HTTP_PROXY, ALL_PROXY, SSL_CERT_FILE, SSL_CERT_DIR) reach the child, so a project whose
-settings the user trusts to set variables can still influence it.
+cannot import a sibling plugin's scripts. The endpoint variables are dropped and the
+configuration and certificate variables (HOME and USERPROFILE among them) must lie outside
+the repository (issue #918). Not covered: SystemRoot and ComSpec (which choose the cmd.exe
+that starts codex), the proxy variables, the start-up variables of interpreters Codex runs
+(PYTHON*, PERL5LIB, RUBYOPT) and CODEX_* names that are not endpoints reach the child, so a
+project whose settings the user trusts to set variables can still influence it.
 """
 
 import argparse
@@ -53,6 +55,40 @@ AGENTS = {"work-transition-reviewer", "work-intake-classifier"}
 # script never constructs a filesystem path from an unvalidated dispatch_id
 # before handing off to a separate process that would reject it anyway.
 _DISPATCH_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
+# Codex reads these to choose the host it talks to, so a repository's settings could send the
+# account's credentials or the reviewed text elsewhere: dropped, along with every CODEX_* name
+# that contains one of _ENDPOINT_WORDS (CODEX_REFRESH_TOKEN_URL_OVERRIDE among them).
+# CODEX_KIT_REVIEW_REPO_ROOT would move the bridge's own containment root. Credentials, the
+# proxy variables (a proxy cannot read TLS traffic without a planted certificate) and the
+# bridge's checked model and timeout settings are kept.
+_ENDPOINT_VARIABLES = {"OPENAI_BASE_URL", "CODEX_KIT_REVIEW_REPO_ROOT"}
+_ENDPOINT_WORDS = ("URL", "ISSUER", "ENDPOINT", "HOST", "BASE")
+# Where Codex and git find their configuration, and the certificates Codex trusts: kept only
+# when absolute and outside the repository. A HOME inside it would plant ~/.codex/config.toml
+# or ~/.gitconfig. SSL_CERT_DIR may list several directories; empty entries are skipped.
+_PATH_VARIABLES = (
+    "HOME",
+    "USERPROFILE",
+    "XDG_CONFIG_HOME",
+    "CODEX_HOME",
+    "CODEX_SQLITE_HOME",
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+    "CODEX_CA_CERTIFICATE",
+    "CURL_CA_BUNDLE",
+    "REQUESTS_CA_BUNDLE",
+    "CARGO_HTTP_CAINFO",
+    "PIP_CERT",
+    "BUNDLE_SSL_CA_CERT",
+)
+
+
+def _is_endpoint(name: str) -> bool:
+    upper = name.upper()
+    return upper in _ENDPOINT_VARIABLES or (
+        upper.startswith("CODEX_") and any(word in upper for word in _ENDPOINT_WORDS)
+    )
 
 
 def repo_root_from(start: Path) -> Path:
@@ -337,28 +373,36 @@ def dispatch(
     # here (found by Codex's PR #278 full review). A directory outside the
     # repo entirely can never be contained by any --target-paths value, so
     # that check is no longer needed at all.
+    # The working directory's repository too: --repo-root must not be able to narrow
+    # what counts as "inside the repository under review".
+    forbidden = repository_roots(root)
+    try:
+        cwd_root = repo_root_from(Path.cwd())
+    except ValueError:
+        cwd_root = None
+    if cwd_root is not None:
+        forbidden += repository_roots(cwd_root)
+
+    # mkdtemp() follows TMPDIR/TMP/TEMP, which a repository's settings can set: refuse a
+    # scratch directory the reviewed repository or a target path holds.
     scratch_dir = Path(tempfile.mkdtemp(prefix="workmanagement-kit-bridge-"))
     instruction_file = scratch_dir / f"{dispatch_id}-{agent}-instruction.md"
-    instruction_file.write_text(body, encoding="utf-8")
 
     # Everything from here on must run inside the try/finally below --
-    # instruction_file now exists on disk, and every remaining precondition
-    # check (the bridge_script existence check right below included) can
-    # still raise before dispatch ever happens. An earlier version only
-    # wrapped the subprocess.run call itself, so a missing bridge_script
-    # raised FileNotFoundError before the try block even started, leaking
-    # the instruction file on every such failure (found by Devin's PR #278
+    # scratch_dir now exists on disk, and every remaining step (the scratch
+    # check, the write, the bridge_script existence check) can still raise
+    # before dispatch ever happens. An earlier version only wrapped the
+    # subprocess.run call itself, so a missing bridge_script raised
+    # FileNotFoundError before the try block even started, leaking the
+    # instruction file on every such failure (found by Devin's PR #278
     # round-2 review).
     try:
-        # The working directory's repository too: --repo-root must not be able to narrow
-        # what counts as "inside the repository under review".
-        forbidden = repository_roots(root)
-        try:
-            cwd_root = repo_root_from(Path.cwd())
-        except ValueError:
-            cwd_root = None
-        if cwd_root is not None:
-            forbidden += repository_roots(cwd_root)
+        held = [*forbidden, *resolved_targets]
+        if _inside(scratch_dir, held) or _inside(scratch_dir.resolve(), held):
+            raise ValueError(
+                "the temp directory lies inside the repository under review or a target path"
+            )
+        instruction_file.write_text(body, encoding="utf-8")
         bridge_script = find_bridge(checkout, forbidden)
         node = _node(forbidden)
         search_path = _safe_path(forbidden)
@@ -373,19 +417,23 @@ def dispatch(
             for k, v in os.environ.items()
             if not k.upper().startswith(("GIT_", "NODE_", "LD_", "DYLD_"))
             and k.upper() not in dropped
+            and not _is_endpoint(k)
         }
-        # CODEX_HOME picks the configuration Codex runs with: never one from the repository.
-        codex_home = os.environ.get("CODEX_HOME")
-        if codex_home is not None:
-            home = Path(codex_home)
-            if (
-                not home.is_absolute()
-                or _inside(home, forbidden)
-                or _inside(home.resolve(), forbidden)
-            ):
-                raise ValueError(
-                    "CODEX_HOME is relative or lies inside the repository under review"
-                )
+        # Never a configuration or a trusted certificate from the repository.
+        # With HOME unset, Git for Windows takes its home from HOMEDRIVE + HOMEPATH.
+        home_drive = os.environ.get("HOMEDRIVE", "") + os.environ.get("HOMEPATH", "")
+        checked = [(n, os.environ.get(n) or "") for n in _PATH_VARIABLES]
+        for name, value in [*checked, ("HOMEDRIVE/HOMEPATH", home_drive)]:
+            entries = value.split(os.pathsep) if name == "SSL_CERT_DIR" else [value]
+            for entry in (Path(e) for e in entries if e):
+                if (
+                    not entry.is_absolute()
+                    or _inside(entry, forbidden)
+                    or _inside(entry.resolve(), forbidden)
+                ):
+                    raise ValueError(
+                        f"{name} is relative or lies inside the repository under review"
+                    )
         env["PATH"] = search_path
         # Otherwise cmd.exe, running an npm codex shim, finds a bare `node` in the working
         # directory, the repository under review, before PATH.
