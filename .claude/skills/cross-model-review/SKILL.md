@@ -249,7 +249,7 @@ The two scripts take different flags — never share one invocation shape betwee
 
 ```bash
 # Step 1 -- codex-review-bridge (sandboxed; any platform where read-only actually works):
-export CODEX_KIT_REVIEW_REPO_ROOT="$REPO_ROOT"   # bridge has no --repo-root flag; an unknown flag
+export CODEX_KIT_REVIEW_REPO_ROOT="$REPO_ROOT"   # bridge has no --repo-root flag; the launcher drops this (root = --cwd), a direct bridge-invoke.mjs call keeps it
 python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-codex-kit.py" bridge \
   --reviewer-type "<persona>" --instruction-file "<path>" --execution-profile read-only \
   --target-paths "<changed files, comma-separated>" --dispatch-id "<id>" --cwd "$REPO_ROOT"
