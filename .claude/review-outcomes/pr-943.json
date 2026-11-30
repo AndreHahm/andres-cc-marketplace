@@ -79,6 +79,36 @@
       "pr": 943,
       "recorded_at": "2026-11-30T17:33:58+00:00",
       "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142058219473-F1",
+      "line": 46,
+      "note": "Metadata reads are bounded in the shell and Python: HEAD at 255 characters, .git, commondir and worktree records rejected over 8192, which fails closed; fixed in the round-4 commit.",
+      "path": "plugins/git-kit/scripts/git-review-path.sh",
+      "pr": 943,
+      "recorded_at": "2026-11-30T18:16:56+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142058219473-F2",
+      "line": 46,
+      "note": "An empty, white-space-only or unreadable worktree record now keeps no PATH entry in the shell and adds the drive root in Python; fixed in the round-4 commit.",
+      "path": "plugins/git-kit/scripts/git-review-path.sh",
+      "pr": 943,
+      "recorded_at": "2026-11-30T18:16:56+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142058219473-G",
+      "line": 150,
+      "note": "Python trims only trailing white space from a worktree record, as git's strbuf_rtrim does; fixed in the round-4 commit.",
+      "path": "plugins/git-kit/scripts/git_review_common.py",
+      "pr": 943,
+      "recorded_at": "2026-11-30T18:16:57+00:00",
+      "rule": "security"
     }
   ]
 }

@@ -38,6 +38,18 @@ def has_sensitive_name(text: str) -> bool:
 
 
 _HEX40_RE = re.compile(rb"[0-9a-fA-F]{40}")
+# Longest `.git`, `commondir` or worktree record read; a longer one is rejected, like the shell's.
+_METADATA_LIMIT = 8192
+
+
+def _read_bounded(path: Path) -> bytes:
+    """`path`'s bytes, raising ValueError when it holds more than `_METADATA_LIMIT`, so a huge
+    file is never read whole."""
+    with path.open("rb") as stream:
+        data = stream.read(_METADATA_LIMIT + 1)
+    if len(data) > _METADATA_LIMIT:
+        raise ValueError(f"{path} is over {_METADATA_LIMIT} bytes")
+    return data
 
 
 def _valid_head(head: Path) -> bool:
@@ -63,12 +75,13 @@ def common_git_dir(folder: Path) -> Path | None:
     without the `gitdir: ` prefix or with nothing after it, a git directory whose `HEAD` git would
     not accept (see `_valid_head`), or a common directory without `objects/` or `refs/`
     (`broken_git_entry` tells the two apart). Like git, only trailing CRs and LFs are trimmed from
-    `.git` and `commondir`. The check is close to git's, not identical, and it differs from the
-    shell filter, which also rejects a carriage return."""
+    `.git` and `commondir`, and either file over `_METADATA_LIMIT` bytes is rejected. The check is
+    close to git's, not identical, and it differs from the shell filter, which also rejects a
+    carriage return."""
     found = folder / ".git"
     try:
         if found.is_file():
-            text = found.read_text(encoding="utf-8")
+            text = _read_bounded(found).decode("utf-8")
             if not text.startswith("gitdir: "):
                 return None
             target = text.removeprefix("gitdir: ").rstrip("\r\n")
@@ -78,7 +91,7 @@ def common_git_dir(folder: Path) -> Path | None:
         if not _valid_head(found / "HEAD"):
             return None
         if (found / "commondir").is_file():
-            found = found / (found / "commondir").read_text(encoding="utf-8").rstrip("\r\n")
+            found = found / _read_bounded(found / "commondir").decode("utf-8").rstrip("\r\n")
         if not ((found / "objects").is_dir() and (found / "refs").is_dir()):
             return None
         return found.resolve()
@@ -92,12 +105,17 @@ def broken_git_entry(folder: Path) -> bool:
 
 
 def broken_hint(path: Path, roots: Sequence[Path]) -> str:
-    """A note for a refusal that a `.git` git would not accept may have caused, not the checkout:
-    one above `path`, or `checkout_root`'s fallback to the file system root."""
+    """A note for a refusal that a `.git` git would not accept, or a worktree record that cannot
+    be compared, may have caused, not the checkout: one above `path`, or `checkout_root`'s fallback
+    to the file system root."""
     try:
         fallback = any(root == Path(root.anchor) for root in roots)
         if fallback or any(broken_git_entry(a) for a in (path, *path.parents)):
-            return "; a .git git would not accept, above it or the working directory, counts too"
+            return (
+                "; a .git git would not accept, above it or the working directory, or a worktree"
+                " record under the git directory that is empty, unreadable or too long counts too"
+                " (git worktree prune removes a stale record)"
+            )
     except OSError:
         pass
     return ""
@@ -128,7 +146,8 @@ def checkout_root(start: Path) -> list[Path]:
 
     When that nearest `.git` is one git would not accept, the real checkout may lie above it, so
     `start`'s root (`/`, or its drive such as `C:\\` on Windows) is returned instead and every
-    path under it counts as inside. So is a linked-worktree record that cannot be decoded."""
+    path under it counts as inside. A linked-worktree record that is empty, unreadable, over
+    `_METADATA_LIMIT` bytes or cannot be decoded adds that root to the roots found."""
     start = start.resolve()
     roots = [d for d in (start, *start.parents) if os.path.lexists(d / ".git")][:1] or [start]
     if broken_git_entry(roots[0]):
@@ -143,18 +162,28 @@ def checkout_root(start: Path) -> list[Path]:
         entries = sorted((common_dir / "worktrees").iterdir())
     except OSError:
         return roots
+    uncomparable = False
     for entry in entries:
+        record = entry / "gitdir"
+        if not record.is_file():  # a link to nothing, a folder or a FIFO: skipped, as git does
+            continue
         try:
-            # <worktree>/.git, absolute or relative to the entry, decoded as a file name is (a
-            # worktree path need not be UTF-8 on Linux).
-            text = os.fsdecode((entry / "gitdir").read_bytes()).strip()
-        except UnicodeDecodeError:
-            # A record naming a worktree that cannot be compared fails closed (Windows only:
-            # elsewhere fsdecode keeps undecodable bytes).
-            return [Path(start.anchor)]
-        except OSError:
+            # <worktree>/.git, absolute or relative to the entry, up to a NUL as the shell reads
+            # it, decoded as a file name is (a worktree path need not be UTF-8 on Linux). Like
+            # git's `strbuf_rtrim`, only trailing white space is trimmed.
+            data = _read_bounded(record).split(b"\0", 1)[0]
+            text = os.fsdecode(data).rstrip(" \t\n\r")
+        except (OSError, ValueError):
+            text = ""  # ValueError: over the limit, or not decodable (Windows only)
+        if not text:
+            uncomparable = True
             continue
         roots.append((entry / text).parent)
+    if uncomparable:
+        # A worktree that cannot be compared fails closed, like the shell filter: the root of
+        # `start`'s drive, plus every root found, so a worktree on another drive whose `.git`
+        # names this common directory still counts.
+        return [Path(start.anchor), *roots]
     return roots
 
 
