@@ -1603,7 +1603,8 @@ def load_store(info: dict) -> tuple[dict, str | None]:
         not isinstance(data, dict)
         or set(data) != {"store_version", "project_root", "approvals"}
         or data["store_version"] != APPROVAL_STORE_VERSION
-        or data["project_root"] != _store_owner(info)
+        or not isinstance(data["project_root"], str)
+        or os.path.normcase(data["project_root"]) != os.path.normcase(_store_owner(info))
         or not isinstance(data["approvals"], dict)
     ):
         return {}, (
