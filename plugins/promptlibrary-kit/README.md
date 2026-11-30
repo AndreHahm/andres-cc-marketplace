@@ -87,8 +87,8 @@ run.
   user's access to the catalog folder is outside this design, which defends against content a
   repository or a web page supplies.
 - Remembered approvals (PUR-3) live outside the project, in the user's Claude folder
-  (`$CLAUDE_CONFIG_DIR`, which must be an absolute path outside the project, else `~/.claude`) under `promptlibrary-kit/approvals/`, one file per project
-  named by a hash of the project root's real path and recording that path, so a repository can never
+  (`$CLAUDE_CONFIG_DIR`, which must be an absolute path, else `~/.claude`; either must resolve outside
+  the project) under `promptlibrary-kit/approvals/`, one file per project named by a hash of the project root's real path and recording that path, so a repository can never
   supply one (security review 2026-11-30). Each entry holds `internal_id`, slug, version, fingerprint,
   executor `claude`, approval date and an expiry date fixed when approved. Only the validator writes it
   (`remember`, `forget`, and a deactivation or the reactivation of an inactive record, which removes the
@@ -194,10 +194,12 @@ project keeps its verification only where its attached files are identical.
   so a file under it is read like any other project file (PR #914 review, accepted).
 - Remembered approvals are per project root, so each git worktree, and a path reached through `subst`
   or a mapped drive, keeps its own approvals. The approvals folder follows `CLAUDE_CONFIG_DIR` only when
-  it is an absolute path outside the project; a relative value, or one inside the project, remembers
-  nothing and `remember` refuses (CI review 2026-11-30). An absolute path elsewhere is still trusted: a
-  repository that could set it (through trusted project settings) could already run hooks, and who wrote
-  the file is not checked (security review 2026-11-30, accepted).
+  it is an absolute path, and is used only when it resolves outside the project (links followed),
+  whether it comes from that variable or from `~/.claude`; otherwise nothing is remembered and
+  `remember` refuses, so a project rooted at the home folder keeps no approvals (CI review 2026-11-30).
+  An absolute path elsewhere is still trusted: a repository that could set it (through trusted project
+  settings) could already run hooks, and who wrote the file is not checked (security review 2026-11-30,
+  accepted).
 - `prerequisites`, `boundaries`, `references` and `name` are not part of the fingerprint: they are shown,
   never run, and can change without blocking a prompt.
 - The validator tests run on Windows locally and on Linux (Ubuntu) in the repository's CI, which also runs
