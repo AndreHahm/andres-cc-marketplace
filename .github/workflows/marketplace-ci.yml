@@ -242,7 +242,11 @@ jobs:
   # from skipping it.
   carry-decision:
     name: Decide carried results on a description edit
-    if: github.event.action == 'edited' && github.run_attempt == 1
+    # A fork PR never carries (prior_result.py requires this repository as the head), so its lookups
+    # are skipped rather than spent on a certain `run`.
+    if: >-
+      github.event.action == 'edited' && github.run_attempt == 1
+      && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     # The five lookups run in parallel, each bounded by prior_result.py's LOOKUP_BUDGET.
     timeout-minutes: 10
