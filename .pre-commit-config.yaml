@@ -69,12 +69,12 @@ repos:
         # Match pyproject.toml's [tool.ruff] include list — ruff ignores that config's
         # `include` when files are passed explicitly on the CLI, so this hook must
         # mirror it or it lints plugin scripts never brought into the ruff rollout.
-        files: ^(scripts|tests|plugins/session-kit/(scripts|tests|skills))/.*\.py$
+        files: ^(scripts|tests|plugins/session-kit/(scripts|tests|skills)|plugins/workledger-kit/scripts)/.*\.py$
       # Run the formatter
       - id: ruff-format
         name: "🐍 python · Format with Ruff"
         description: "Runs Ruff to format Python code"
-        files: ^(scripts|tests|plugins/session-kit/(scripts|tests|skills))/.*\.py$
+        files: ^(scripts|tests|plugins/session-kit/(scripts|tests|skills)|plugins/workledger-kit/scripts)/.*\.py$
 
   # Gitleaks - Searches full repo history for secrets and keys
   - repo: https://github.com/gitleaks/gitleaks
