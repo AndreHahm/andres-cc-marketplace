@@ -49,9 +49,17 @@ earlier steps still run, and can fail the job, on an edit. When the
 carry step reports `carried=true`, every later step of the job is skipped, and the job ends `success` without
 re-running its checks.
 
+The carry step does not make the decision itself (issue #857). A separate job, `carry-decision` (`Decide carried
+results on a description edit`), runs only on the first attempt of an `edited` run, checks out nothing, and
+writes one verdict per job, `carry` or `run`, as a job output. Each carry step reads its own verdict through
+`needs.carry-decision.outputs`, which a job running PR code cannot change (unlike an artifact, see #775), and
+reports `carried=true` only on the exact value `carry`. The five jobs `need` `carry-decision` and run under
+`!cancelled()`, so a skipped or failed decision job runs them in full. On an edit they start after it, by its
+run time, which is shortest when no earlier run exists and at most its 10-minute timeout.
+
 A plain `if:` skip is not used: a job skipped by `if:` counts as passing for a required check, and the
 workflow's `cancel-in-progress` concurrency lets an edit cancel an in-flight run, so a skip could turn a failed
-check on the same head green. The carry step reports `carried=true` only when all of these hold:
+check on the same head green. `carry-decision` gives a job the verdict `carry` only when all of these hold:
 
 - the event is `edited` and `github.event.changes.base` is absent (a base change runs everything);
 - the newest other run of this workflow for this PR, this head SHA, this repository and the `pull_request`
@@ -69,14 +77,18 @@ check on the same head green. The carry step reports `carried=true` only when al
 
 Anything else runs the job in full: no earlier run, an incomplete listing (more than 100 runs or jobs), an
 unreadable API reply after the retries (1 and 3 seconds, as in the anchor lookup), a lookup that runs past its
-120-second budget (each request is cut off at 30 seconds or the time left; fetching the script itself is bounded
-only by the job's `timeout-minutes`), a malformed record, or any
-error in the step itself (`continue-on-error: true`; the gate passes only on the exact output `true`). The
+120-second budget (each request is cut off at 30 seconds or the time left; the five lookups run in parallel,
+and each attempt to fetch the script itself is cut off at 30 seconds), a malformed record, or
+any error in `carry-decision` or the carry step (both `continue-on-error: true`; the gate passes only on the
+exact output `true`). The
 decision code is `scripts/marketplace_ci/prior_result.py`, standard library only, fetched from the **base
 SHA** through the Contents API into `$RUNNER_TEMP` and run as `python -I`, never from the PR's checkout. A base
-without the file (the pull request that introduces it) runs every job in full. These jobs gain `actions: read`
-and `issues: read` for the lookup (the issue-events endpoint accepts either `issues: read` or
-`pull-requests: read`, so only one is granted); the token is passed only to that step's environment, but a later step of the same job (which may run PR code) can still read the job token from the runner. A re-run of an earlier `edited` run never carries (`github.run_attempt == 1`), so it cannot turn a newer failure green without a re-test.
+without the file (the pull request that introduces it) runs every job in full. Only `carry-decision` holds
+`actions: read` and `issues: read` for the lookup (the issue-events endpoint accepts either `issues: read` or
+`pull-requests: read`, so only one is granted); it runs no PR code. The five carrying jobs hold only
+`contents: read`, so PR code in their later steps, which can read the job token from the runner, gets no
+Actions or issue access through it (issue #857). A re-run of an earlier `edited` run never carries
+(`github.run_attempt == 1`), so it cannot turn a newer failure green without a re-test.
 
 Jobs that still run in full on `edited`: `hygiene` (reads the title and body), `compute-scope` (reads the live
 body's `## Accepted Review Findings` waivers, R7), `codex-review` (acts on `compute-scope`'s carried findings
