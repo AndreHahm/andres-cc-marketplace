@@ -401,6 +401,7 @@ _STRAY_GIT_ENTRIES = [
     "file-to-folder-with-invalid-head",
     "file-without-prefix",
     "file-with-empty-gitdir",
+    "file-over-limit",
     "commondir-without-objects",
     "commondir-with-leading-space",
     "dangling-link",
@@ -436,6 +437,10 @@ def _plant_stray_git(nested: Path, tmp: Path, stray: str) -> None:
         (nested / "refs").mkdir()
         (nested / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
         (nested / ".git").write_text("gitdir: \n", encoding="utf-8")
+    elif stray == "file-over-limit":
+        # Over 8192 bytes: rejected without reading it whole (round 4, F1).
+        (valid / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+        (nested / ".git").write_text(f"gitdir: {valid}" + "/" * 9000 + "\n", encoding="utf-8")
     elif stray == "file-without-prefix":
         (nested / ".git").write_text(f"{valid}\n", encoding="utf-8")
         (valid / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
@@ -542,6 +547,48 @@ def test_a_worktree_record_that_is_not_utf8_still_counts(tmp_path):
     roots = mod.common.checkout_root(main)
     assert Path("/") not in roots  # decoded, not the fail-closed fallback
     assert mod.common.inside(Path(os.fsdecode(os.path.join(worktree, b"bin"))), roots)
+
+
+def _main_with_record(tmp_path: Path, record: bytes) -> tuple[Path, Path]:
+    main = tmp_path / "main"
+    subprocess.run(["git", "init", "-q", str(main)], check=True)
+    entry = main / ".git" / "worktrees" / "w"
+    entry.mkdir(parents=True)
+    (entry / "gitdir").write_bytes(record)
+    return main, entry
+
+
+def test_a_worktree_record_keeps_its_leading_white_space(tmp_path):
+    """Round 4, G: like git's `strbuf_rtrim`, only trailing white space is trimmed, so a relative
+    record whose folder name starts with a space names that folder."""
+    main, entry = _main_with_record(tmp_path, b"  wt/.git \n")
+    roots = mod.common.checkout_root(main)
+    assert entry.resolve() / "  wt" in roots
+    assert entry.resolve() / "wt" not in roots
+
+
+@pytest.mark.parametrize(
+    "record",
+    [b"", b"\n", b" \t\r\n", b"/x" + b"/" * 9000 + b"/.git\n", b"\0/x/.git\n"],
+    ids=["empty", "line-feed", "white-space", "over-limit", "nul-first"],
+)
+def test_a_worktree_record_that_cannot_be_compared_fails_closed(tmp_path, record):
+    """Round 4, F1/F2: an empty or over-long record makes every path on the drive inside, like the
+    shell; the roots already found stay (security M1), so a worktree on another Windows drive
+    whose `.git` names this common directory still counts, and the refusal names the record."""
+    main, _entry = _main_with_record(tmp_path, record)
+    roots = mod.common.checkout_root(main)
+    assert roots[0] == Path(main.resolve().anchor)
+    assert (main / ".git").resolve() in roots and main.resolve() in roots
+    assert "worktree record" in mod.common.broken_hint(main, roots)
+
+
+def test_a_worktree_record_is_cut_at_a_nul_like_the_shell(tmp_path):
+    """Round 4 (m4): a record is read up to its first NUL, as the shell filter reads it."""
+    main, entry = _main_with_record(tmp_path, b"wt/.git\0ignored\n")
+    roots = mod.common.checkout_root(main)
+    assert entry.resolve() / "wt" in roots
+    assert Path(main.resolve().anchor) not in roots
 
 
 def test_real_layouts_still_pass_the_stricter_git_check(tmp_path):

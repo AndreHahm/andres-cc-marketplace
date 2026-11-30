@@ -83,10 +83,15 @@ record names included, absolute or relative to its own record folder; the worktr
 trailing `/` or `/.` is dropped, and a drive-letter record also splits on `\`), so a worktree whose `.git` is gone, or
 altered to name another directory, is still recognized while git keeps its record. The glob runs with globbing on and
 unmatched patterns dropped whatever the caller's `set -f`, `failglob` or zsh `noglob` say, which are restored after. The
-Python helpers' `checkout_root` reads the same records but not identically: it trims all surrounding white space
-(the shell removes one final line feed), keeps a control character (the shell keeps no entry), and fails closed only
-on a record it cannot decode. A folder whose `.git` or `commondir` content holds a control character counts as
-inside, and a record that holds one keeps no entry; the empty-PATH message names both. A `gitdir:`, `commondir` or
+Python helpers' `checkout_root` reads the same records but not identically: like git's `strbuf_rtrim` it trims
+trailing white space only (the shell removes one final line feed), keeps a control character (the shell keeps no
+entry), and, like the shell, fails closed on a record that is empty or only white space, unreadable or over the size
+limit, and also on one it cannot decode; it then adds the drive root to the roots it found rather than replacing
+them, so a worktree on another Windows drive whose `.git` names this common directory still counts. A
+`worktrees/*/gitdir` entry that is not a regular file (a link to nothing, a folder, a FIFO) is skipped in both, as git
+skips it. A folder whose `.git` or `commondir` content holds a control character counts as inside, and a record
+that holds one, or is empty, unreadable or over 8192 characters, keeps no entry; the empty-PATH message names both
+and points at `git worktree prune`. A `gitdir:`, `commondir` or
 worktree-record value counts as a Windows drive path only as a letter, a colon and a slash, so `x:1/...` stays relative on POSIX. On POSIX
 a value such as `C:/x` is still taken as absolute, so it is looked up relative to the working directory, where git
 would join it to the `.git` file's or record's folder; a `gitdir:` or `commondir` value must still pass the `HEAD`,
@@ -101,8 +106,11 @@ does a chain of more than 32 file links where the system resolves that many (Lin
 32 itself, so there such a link cannot run and is skipped). Folder links resolved by `cd -P` are not counted.
 A shell's `$(...)` drops trailing newlines, so a folder or link target whose name ends in one would be checked
 under a different name than the one PATH keeps: each capture appends `x` and strips it again, and an entry
-or link step whose path holds a control character is dropped. `.git` and `commondir` are read whole for the
-same reason, and only one final line feed is removed. A carriage return is kept on purpose so the control-character
+or link step whose path holds a control character is dropped. `.git`, `commondir` and worktree records are read
+up to a NUL for the same reason, and only one final line feed is removed; no read is unbounded (`HEAD` is cut at
+255 characters as git cuts it, the others are rejected over 8192 characters, so they fail closed, in the shell and
+Python alike; the shell counts characters, Python bytes). Python cuts a worktree record at a NUL too, and rejects a
+`.git` or `commondir` holding one. Whether bash 3.2 (macOS) stops `read -d '' -n` at a NUL was not checked. A carriage return is kept on purpose so the control-character
 check treats it as inside; that is stricter than git, which also drops a final CR, so a CRLF `.git` or `commondir`
 in the checkout stops the chain. A checkout or git directory path holding one keeps no entry, so the chain stops, and a folder whose
 git directory path holds one counts as inside. An unreadable or empty `.git` file or `commondir` is treated the

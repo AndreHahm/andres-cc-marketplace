@@ -2140,6 +2140,20 @@ def _skill_path_filter() -> str:
     return "\n".join(lines[start : start + 3])
 
 
+# The helpers source the filter under these settings, so it must not trip either of them.
+_HELPER_STRICTNESS = "set -Eeuo pipefail\ntrap 'exit 2' ERR\n"
+# The filter must work in bash (as the helpers run it) and in zsh (an inline run's shell).
+_SHELLS = [
+    pytest.param(BASH, _HELPER_STRICTNESS, id="bash-strict"),
+    pytest.param(
+        shutil.which("zsh") or "zsh",
+        "",
+        id="zsh",
+        marks=pytest.mark.skipif(not shutil.which("zsh"), reason="zsh is not installed"),
+    ),
+]
+
+
 def test_the_skill_text_has_no_argument_placeholders():
     """Issue #894: a dispatch with arguments rewrote `$1` in the chain; the filter never ended."""
     text = CMR_SKILL.read_text(encoding="utf-8")
@@ -2364,8 +2378,9 @@ def test_the_skill_path_filter_never_looks_up_a_double_slash_path(plain_repo, tm
 
 @pytest.mark.skipif(os.name == "nt", reason="links are POSIX-only here")
 @needs_symlinks
+@pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
 def test_the_skill_path_filter_keeps_nothing_below_a_git_entry_git_would_not_accept(
-    plain_repo, tmp_path
+    plain_repo, tmp_path, shell, prelude
 ):
     """git skips such a `.git` and walks on to the real checkout; the filter stopped there."""
     outside, inside = tmp_path / "outside", plain_repo / "bin"
@@ -2430,13 +2445,28 @@ def test_the_skill_path_filter_keeps_nothing_below_a_git_entry_git_would_not_acc
     for part in ("objects", "refs"):
         (bad_target / part).mkdir(parents=True)
     (bad_target / "HEAD").write_text("garbage\n")
+    # Over 8192 characters, a `.git` file or a `commondir` is rejected, not read whole (round 4).
+    big_common = tmp_path / "big-common-gitdir"
+    for part in ("objects", "refs"):
+        (big_common / part).mkdir(parents=True)
+    (big_common / "HEAD").write_text("ref: refs/heads/main\n")
+    (big_common / "commondir").write_text(f"{valid}" + "/" * 9000 + "\n")
     for name, text in (
         ("file-no-prefix", f"{valid}\n"),
         ("file-bad-head", f"gitdir: {bad_target}\n"),
+        ("file-over-limit", f"gitdir: {valid}" + "/" * 9000 + "\n"),
+        ("file-big-commondir", f"gitdir: {big_common}\n"),
     ):
         (plain_repo / name).mkdir()
         (plain_repo / name / ".git").write_text(text)
-    extra = (*bad_heads, "head-link-outside-refs", "file-no-prefix", "file-bad-head")
+    extra = (
+        *bad_heads,
+        "head-link-outside-refs",
+        "file-no-prefix",
+        "file-bad-head",
+        "file-over-limit",
+        "file-big-commondir",
+    )
     # A rejected `.git` must not reach the `commondir` step: a committed `\x01/commondir` beside
     # it, read relative to the working directory, would swap in a clean, valid-looking directory.
     planted = plain_repo / "planted"
@@ -2449,13 +2479,16 @@ def test_the_skill_path_filter_keeps_nothing_below_a_git_entry_git_would_not_acc
     (plain_repo / "head" / "\x01").mkdir()
     (plain_repo / "head" / "\x01" / "commondir").write_text(f"{planted / 'fake'}\n")
     for name in (*parts, "dangling", "missing", *files, "planted", *extra):
-        out = _run_skill_path_filter(plain_repo / name, (outside, inside))
+        out = _run_skill_path_filter(plain_repo / name, (outside, inside), prelude, shell=shell)
         assert out == ["0", ""], name
 
 
 @pytest.mark.skipif(os.name == "nt", reason="links are POSIX-only here")
 @needs_symlinks
-def test_the_skill_path_filter_accepts_every_head_form_git_accepts(plain_repo, tmp_path):
+@pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
+def test_the_skill_path_filter_accepts_every_head_form_git_accepts(
+    plain_repo, tmp_path, shell, prelude
+):
     """A `.git` folder whose `HEAD` git's `validate_headref` accepts is the checkout: its own
     entries are dropped and the rest are kept, rather than the fail-closed empty PATH."""
     outside = tmp_path / "outside"
@@ -2467,6 +2500,8 @@ def test_the_skill_path_filter_accepts_every_head_form_git_accepts(plain_repo, t
         "sha1": "a" * 40 + "\n",
         "sha256-upper": "A" * 64 + "\n",
         "reftable": "ref: refs/heads/.invalid\n",
+        # Only the first 255 characters are read, as git reads them (round 4).
+        "big": "ref: refs/heads/main\n" + "x" * 20000,
     }
     for name, text in {**heads, "link": None}.items():
         checkout = tmp_path / name
@@ -2474,21 +2509,8 @@ def test_the_skill_path_filter_accepts_every_head_form_git_accepts(plain_repo, t
             (checkout / part).mkdir(parents=True)
         head = checkout / ".git" / "HEAD"
         head.symlink_to("refs/heads/main") if text is None else head.write_text(text)
-        out = _run_skill_path_filter(checkout, (outside, checkout / "bin"))
+        out = _run_skill_path_filter(checkout, (outside, checkout / "bin"), prelude, shell=shell)
         assert out == ["1", str(outside)], name
-
-
-# The helpers source the filter under these settings, so it must not trip either of them.
-_HELPER_STRICTNESS = "set -Eeuo pipefail\ntrap 'exit 2' ERR\n"
-_SHELLS = [
-    pytest.param(BASH, _HELPER_STRICTNESS, id="bash-strict"),
-    pytest.param(
-        shutil.which("zsh") or "zsh",
-        "",
-        id="zsh",
-        marks=pytest.mark.skipif(not shutil.which("zsh"), reason="zsh is not installed"),
-    ),
-]
 
 
 @pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
@@ -2504,32 +2526,49 @@ def test_the_skill_path_filter_drops_a_registered_worktree_whose_git_file_is_gon
     solo = tmp_path / "solo"
     solo.mkdir()
     _git(solo, "init", "-q")
-    assert _run_skill_path_filter(solo, (outside,), prelude, shell=shell) == ["0", str(outside)]
+    kept = _bash_path(outside)  # Git Bash prints `/c/...`, not `C:\...`
+    assert _run_skill_path_filter(solo, (outside,), prelude, shell=shell) == ["0", kept]
     absolute = tmp_path / "wt-absolute"
     _git(plain_repo, "worktree", "add", "-q", str(absolute))
     (absolute / ".git").unlink()
     relative = tmp_path / "wt-relative"
     record = plain_repo / ".git" / "worktrees" / "relative"
     record.mkdir()
-    (record / "gitdir").write_text(os.path.relpath(relative / ".git", record) + "\n")
+    # git writes a record with `/`, Windows included.
+    (record / "gitdir").write_text(
+        os.path.relpath(relative / ".git", record).replace(os.sep, "/") + "\n"
+    )
     for folder in (absolute / "bin", relative / "bin"):
         folder.mkdir(parents=True)
     entries = (outside, absolute / "bin", relative / "bin")
     out = _run_skill_path_filter(plain_repo, entries, prelude, shell=shell)
-    assert out == ["1", str(outside)]
+    assert out == ["1", kept]
 
 
-def test_the_skill_path_filter_keeps_nothing_when_a_worktree_record_holds_a_control_character(
-    plain_repo, tmp_path
+@pytest.mark.parametrize(
+    "record_text",
+    [
+        pytest.param("{tmp}/odd\r/.git\n", id="control-character"),
+        pytest.param("", id="empty"),
+        pytest.param("\n", id="line-feed-only"),
+        pytest.param("{tmp}/wt" + "/" * 9000 + "/.git\n", id="over-limit"),
+        pytest.param(" \t\r\n", id="white-space-only"),
+        pytest.param("\0{tmp}/wt/.git\n", id="nul-first"),
+    ],
+)
+@pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
+def test_the_skill_path_filter_keeps_nothing_when_a_worktree_record_cannot_be_compared(
+    plain_repo, tmp_path, record_text, shell, prelude
 ):
-    """A recorded worktree path the filter cannot compare by name fails closed, like a checkout
-    or git directory path holding a control character."""
+    """A recorded worktree the filter cannot compare fails closed, like a checkout or git
+    directory path holding a control character, or an empty `.git` (round 4: empty and over
+    8192 characters too)."""
     outside = tmp_path / "outside"
     outside.mkdir()
     record = plain_repo / ".git" / "worktrees" / "odd"
     record.mkdir(parents=True)
-    (record / "gitdir").write_text(f"{tmp_path}/odd\r/.git\n")
-    out = _run_skill_path_filter(plain_repo, (outside,), _HELPER_STRICTNESS)
+    (record / "gitdir").write_text(record_text.replace("{tmp}", str(tmp_path)))
+    out = _run_skill_path_filter(plain_repo, (outside,), prelude, shell=shell)
     assert out == ["1", ""]
 
 
