@@ -569,18 +569,76 @@ def test_a_worktree_record_keeps_its_leading_white_space(tmp_path):
 
 @pytest.mark.parametrize(
     "record",
-    [b"", b"\n", b" \t\r\n", b"/x" + b"/" * 9000 + b"/.git\n", b"\0/x/.git\n"],
-    ids=["empty", "line-feed", "white-space", "over-limit", "nul-first"],
+    [
+        b"",
+        b"\n",
+        b" \t\r\n",
+        b"/x" + b"/" * 9000 + b"/.git\n",
+        b"\0/x/.git\n",
+        b"garbage\n",
+        b"/x/wt\n",
+        # Round 5 edge spellings (m6): the name must be exactly `.git`; `\v` is not trimmed;
+        # a drive-relative record is refused (m4).
+        b"/x/wt/.GIT\n",
+        b"/x/wt/.git/..\n",
+        b"/x/wt/.git\v\n",
+        b"D:wt\\.git\n",
+    ],
+    ids=[
+        "empty",
+        "line-feed",
+        "white-space",
+        "over-limit",
+        "nul-first",
+        "not-a-git",
+        "no-suffix",
+        "upper-case",
+        "dot-dot",
+        "vertical-tab",
+        "drive-relative",
+    ],
 )
 def test_a_worktree_record_that_cannot_be_compared_fails_closed(tmp_path, record):
-    """Round 4, F1/F2: an empty or over-long record makes every path on the drive inside, like the
-    shell; the roots already found stay (security M1), so a worktree on another Windows drive
-    whose `.git` names this common directory still counts, and the refusal names the record."""
+    """Round 4, F1/F2: an empty or over-long record makes every path inside, on every drive, like
+    the shell; the roots already found stay (security M1), and the refusal names the record."""
     main, _entry = _main_with_record(tmp_path, record)
     roots = mod.common.checkout_root(main)
     assert roots[0] == Path(main.resolve().anchor)
     assert (main / ".git").resolve() in roots and main.resolve() in roots
     assert "worktree record" in mod.common.broken_hint(main, roots)
+
+
+def test_a_drive_root_among_the_roots_makes_every_path_inside(tmp_path):
+    """Round 5 (I): the fail-closed fallback holds on every drive, not only `start`'s, like the
+    shell filter, which then keeps no entry; without it, an unrelated path stays outside."""
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    unrelated = [tmp_path / "unrelated"]
+    assert not mod.common.inside(elsewhere, unrelated)
+    assert mod.common.inside(elsewhere, [Path(tmp_path.anchor), *unrelated])
+    assert mod.common.inside(Path("Z:/nowhere") if os.name == "nt" else elsewhere, [Path("/")])
+
+
+def test_a_worktree_record_at_the_root_or_alone_stays_closed(tmp_path):
+    """Round 5 (m6): a record `/.git` names `/`, so every path is inside; a bare `.git` names its
+    own record folder, which lies inside the git directory, already a root."""
+    main, _entry = _main_with_record(tmp_path, b"/.git\n")
+    roots = mod.common.checkout_root(main)
+    assert mod.common.inside(tmp_path / "elsewhere", roots)
+    bare = tmp_path / "bare"
+    bare.mkdir()
+    main, entry = _main_with_record(bare, b".git\n")
+    roots = mod.common.checkout_root(main)
+    assert entry.resolve() in roots
+    assert not mod.common.inside(tmp_path / "elsewhere", roots)
+
+
+def test_a_crlf_worktree_record_names_its_worktree(tmp_path):
+    """Round 5: trailing white space, a CR included, is trimmed, as git's strbuf_rtrim does."""
+    main, entry = _main_with_record(tmp_path, b"wt/.git \r\n")
+    roots = mod.common.checkout_root(main)
+    assert entry.resolve() / "wt" in roots
+    assert Path(main.resolve().anchor) not in roots
 
 
 def test_a_worktree_record_is_cut_at_a_nul_like_the_shell(tmp_path):
