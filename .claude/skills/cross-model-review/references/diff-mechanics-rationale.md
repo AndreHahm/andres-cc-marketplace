@@ -99,8 +99,12 @@ it is stricter than the shell, which drops only that drive's entries (the refusa
 record that is not there). On POSIX a record spelled `C:\x\wt\.git` is a drive path to the shell, compared relative
 to the working directory, but a single file name to Python, which refuses it; neither keeps an entry git would
 place inside. A
-`worktrees/*/gitdir` record that is missing or not a regular file (a link to nothing or one that loops, a folder, a
-FIFO), and a `worktrees/` entry that is a file, are skipped in both, as git skips them. A folder whose `.git` or `commondir` content holds a control character counts as inside, and a record
+`worktrees/*/gitdir` record that is missing, a plain folder or a FIFO, and a `worktrees/` entry that is a file, are
+skipped in both, as git skips them; a record that is a link not leading to a regular file (to nothing, a loop, a folder,
+a target that cannot be inspected) keeps no entry in both. Python also rejects an empty `commondir`, as the shell
+does. On Windows Git Bash, comparing a record git writes as `C:/...` with the `/c/...` spelling did not match in CI,
+so there the shell filter does not yet catch a worktree whose own `.git` is gone through its record (issue #945); the
+Python helpers do, since `samefile` reads `C:/` natively. A folder whose `.git` or `commondir` content holds a control character counts as inside, and a record
 that holds one, or is empty, unreadable, over 8192 characters or not naming a `.git`, keeps no entry; the empty-PATH
 message names both
 and points at `git worktree prune`. A `gitdir:`, `commondir` or

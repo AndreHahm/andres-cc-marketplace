@@ -403,6 +403,7 @@ _STRAY_GIT_ENTRIES = [
     "file-with-empty-gitdir",
     "file-over-limit",
     "commondir-without-objects",
+    "commondir-empty",
     "commondir-with-leading-space",
     "dangling-link",
     "fifo",
@@ -444,6 +445,13 @@ def _plant_stray_git(nested: Path, tmp: Path, stray: str) -> None:
     elif stray == "file-without-prefix":
         (nested / ".git").write_text(f"{valid}\n", encoding="utf-8")
         (valid / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+    elif stray == "commondir-empty":
+        # Round 7 (M): `gitdir / ""` is gitdir itself, which looks like a common directory here.
+        for part in ("objects", "refs"):
+            (gitdir / part).mkdir(parents=True)
+        (gitdir / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+        (gitdir / "commondir").write_text("\n", encoding="utf-8")
+        (nested / ".git").write_text(f"gitdir: {gitdir}\n", encoding="utf-8")
     elif stray.startswith("commondir"):
         gitdir.mkdir()
         (gitdir / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
@@ -674,13 +682,18 @@ def test_a_c1_control_character_in_a_record_fails_closed(tmp_path):
 
 
 @pytest.mark.skipif(os.name == "nt", reason="links are POSIX-only here")
-def test_a_record_link_that_loops_is_skipped_like_the_shell(tmp_path):
-    """Round 6 (m1): a record that is a link the system cannot follow is skipped, as the shell's
-    `[ -f ]` skips it and git cannot read it either."""
+@pytest.mark.parametrize(
+    "target", ["gitdir", "nowhere", "folder"], ids=["loop", "dangling", "folder"]
+)
+def test_a_record_link_not_leading_to_a_regular_file_fails_closed(tmp_path, target):
+    """Round 7 (L): a record that is a link to nothing, a loop or a folder fails closed, as in the
+    shell, instead of being skipped like a missing record."""
     main, entry = _main_with_record(tmp_path, b"")
     (entry / "gitdir").unlink()
-    (entry / "gitdir").symlink_to("gitdir")
-    assert Path(main.resolve().anchor) not in mod.common.checkout_root(main)
+    if target == "folder":
+        (entry / "folder").mkdir()
+    (entry / "gitdir").symlink_to(target)
+    assert mod.common.checkout_root(main)[0] == Path(main.resolve().anchor)
 
 
 def test_a_record_that_is_not_a_regular_file_is_skipped(tmp_path):

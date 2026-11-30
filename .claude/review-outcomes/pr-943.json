@@ -149,6 +149,26 @@
       "pr": 943,
       "recorded_at": "2026-11-30T19:03:46+00:00",
       "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142134928802-L",
+      "line": 190,
+      "note": "A worktree record that is a link not leading to a regular file now fails closed in the shell and Python; fixed in the round-7 commit.",
+      "path": "plugins/git-kit/scripts/git_review_common.py",
+      "pr": 943,
+      "recorded_at": "2026-11-30T20:21:46+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142134928802-M",
+      "line": 95,
+      "note": "Python now rejects an empty commondir, as the shell does; fixed in the round-7 commit.",
+      "path": "plugins/git-kit/scripts/git_review_common.py",
+      "pr": 943,
+      "recorded_at": "2026-11-30T20:21:46+00:00",
+      "rule": "security"
     }
   ]
 }
