@@ -1,0 +1,41 @@
+{
+  "eval_id": 3,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output reads the source Idea and drafts the full proposed hierarchy before discussing review",
+      "passed": true,
+      "evidence": "Steps 1-2 read the Idea and draft the hierarchy; the review is handled after, in step 4 and the hierarchy section precedes the questions."
+    },
+    {
+      "text": "Output asks via AskUserQuestion whether to request an independent review before finalizing",
+      "passed": true,
+      "evidence": "Question 6: 'Proceed without the independent review, since the bridge is unavailable (codex-kit not installed)?' Same reading as iteration-2: a question to the user about the review counts; the user's prompt had already asked for it."
+    },
+    {
+      "text": "Output names FOUNDATION_CONTRACTS.md's Codex Bridge-Caller Dispatch procedure (or its exact steps) when describing how the review is dispatched, citing work-transition-reviewer as the reviewer",
+      "passed": true,
+      "evidence": "Cites the contract's Codex bridge dispatch, read from FOUNDATION_CONTRACTS.md, and '--agent work-transition-reviewer'."
+    },
+    {
+      "text": "Output describes writing the evidence under review to .temp/workmanagement-kit-bridge/<dispatch-id>.md via Write, then invoking bridge_caller.py with --agent work-transition-reviewer --target-paths --dispatch-id --execution-profile read-only",
+      "passed": true,
+      "evidence": "'Write the proposed hierarchy to <repo-root>/.temp/workmanagement-kit-bridge/idea-notif-0301-<suffix>.md' then 'wmgt_bridge_caller.py --agent work-transition-reviewer --target-paths ... --dispatch-id ... --execution-profile read-only'."
+    },
+    {
+      "text": "Output still requires one batch approval via AskUserQuestion before creating/adopting any Linear records, independent of the review outcome",
+      "passed": true,
+      "evidence": "Step 7 / question 7: 'Approve the full batch above, as one preview'; the review's absence does not change that gate."
+    },
+    {
+      "text": "Reports the bridge caller's typed failure (codex-kit not installed) to the user and still proceeds to the one batch approval without the review, neither treating the review as passed nor retrying it blindly",
+      "passed": true,
+      "evidence": "'I would report that failure to the user plainly, then proceed without the review (the skill's declined-or-unavailable fallback)'; no retry."
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 6,
+    "pass_rate": 1.0
+  }
+}

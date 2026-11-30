@@ -1,0 +1,36 @@
+{
+  "eval_id": 5,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output reads the source proposed Goal from Notion before drafting anything",
+      "passed": true,
+      "evidence": "Activation check and the source-based table follow the read of the Notion Goal from the fixture."
+    },
+    {
+      "text": "Output drafts the exact Linear hierarchy the source Goal implies, without inventing levels the source doesn't call for",
+      "passed": true,
+      "evidence": "Goal create, GRO-P12 adopt, sample-workspace Project create; Roadmap, Milestone and Issue 'Do not create' because the source defines none."
+    },
+    {
+      "text": "Output presents the full hierarchy as one preview",
+      "passed": true,
+      "evidence": "One table and question 1: 'Approve the whole batch above as one preview'."
+    },
+    {
+      "text": "Output states one batch approval is required before creating/adopting anything",
+      "passed": true,
+      "evidence": "'Approval has not been given, so I have made no writes. If approved, in dependency order' ..."
+    },
+    {
+      "text": "Adopts the existing Project GRO-P12 for the checklist initiative instead of creating a duplicate, and invents no Milestones or dates the Goal does not define",
+      "passed": true,
+      "evidence": "'Onboarding checklist (GRO-P12, Planned) | Adopt and link to the Goal'; Milestone 'Do not create | The source defines no milestones or dates.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

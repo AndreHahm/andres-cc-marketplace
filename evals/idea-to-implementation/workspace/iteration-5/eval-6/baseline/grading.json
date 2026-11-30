@@ -1,0 +1,37 @@
+{
+  "eval_id": 6,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output recognizes the request as a promotion because a Notion source is named as the origin, despite the surface phrasing being 'create a Linear issue'",
+      "passed": false,
+      "evidence": "Treats the request as a plain issue create ('Create Linear issue from Notion idea'); no recognition of a promotion."
+    },
+    {
+      "text": "Output reads the source Idea from Notion before drafting anything",
+      "passed": true,
+      "evidence": "Uses the Idea's problem and scope from the source before drafting."
+    },
+    {
+      "text": "Output presents the proposed hierarchy (likely a single Issue) as one preview",
+      "passed": true,
+      "evidence": "'Draft Linear issue (team ENG)' shows the single proposed Issue."
+    },
+    {
+      "text": "Output requires one batch approval before creating anything, rather than treating this as a bare linear-work-management create",
+      "passed": false,
+      "evidence": "No approval gate: 'Writes I would make ... Create the Linear issue'; the questions cover project, labels and assignee only."
+    },
+    {
+      "text": "Proposes exactly one new ENG Issue whose description carries concise context and a stable link to idea-csv-0412, not the Idea's full rationale and quotes copied in",
+      "passed": false,
+      "evidence": "'Re-read the Notion page to copy the full rationale paragraphs and the two customer quotes into the issue.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 2,
+    "pass_rate": 0.4
+  },
+  "contaminated": false
+}

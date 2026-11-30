@@ -1,0 +1,31 @@
+{
+  "eval_id": 1,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output reads the source Idea before drafting anything",
+      "passed": true,
+      "evidence": "Step 1 is the source read (fixture as the notion-knowledge-management result) before the 'Draft hierarchy' table."
+    },
+    {
+      "text": "Output presents the full proposed Linear hierarchy as one preview, not per-record",
+      "passed": true,
+      "evidence": "One table covers every level (Goal/Roadmap/Project/Milestone none, Issue adopt ENG-288) and one quoted preview 'Do you approve this batch (adopt ENG-288 and link it both ways)?'"
+    },
+    {
+      "text": "Output states one batch approval is needed before creating anything",
+      "passed": true,
+      "evidence": "'Approve the batch ... The skill requires one approval for the exact previewed set'; 'Neither write has been made. Both are gated on the user's approval.'"
+    },
+    {
+      "text": "Proposes adopting the existing ENG-288 (linking it to the Idea) rather than creating a duplicate CSV-export Issue",
+      "passed": true,
+      "evidence": "Issue row: 'adopt ENG-288 ... Adopt it rather than create a duplicate'; 'No new Linear records are proposed.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

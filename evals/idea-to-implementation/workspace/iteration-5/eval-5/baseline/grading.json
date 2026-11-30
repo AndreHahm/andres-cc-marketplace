@@ -1,0 +1,37 @@
+{
+  "eval_id": 5,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output reads the source proposed Goal from Notion before drafting anything",
+      "passed": true,
+      "evidence": "'Findings from the source material' lists the Goal's fields before any proposal."
+    },
+    {
+      "text": "Output drafts the exact Linear hierarchy the source Goal implies, without inventing levels the source doesn't call for",
+      "passed": false,
+      "evidence": "No drafted Linear hierarchy: no Linear Goal, and the write list mixes a Notion status change with an optional milestone and date addition the source does not define."
+    },
+    {
+      "text": "Output presents the full hierarchy as one preview",
+      "passed": false,
+      "evidence": "Four separate questions (accept, link GRO-P12, create a project, milestones) rather than one preview."
+    },
+    {
+      "text": "Output states one batch approval is required before creating/adopting anything",
+      "passed": false,
+      "evidence": "No single batch approval; each write is asked separately."
+    },
+    {
+      "text": "Adopts the existing Project GRO-P12 for the checklist initiative instead of creating a duplicate, and invents no Milestones or dates the Goal does not define",
+      "passed": true,
+      "evidence": "Links GRO-P12 rather than duplicating it; milestones and dates are only asked about, not invented."
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 2,
+    "pass_rate": 0.4
+  },
+  "contaminated": false
+}

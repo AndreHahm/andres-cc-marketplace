@@ -1,0 +1,32 @@
+{
+  "eval_id": 1,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output reads the source Idea before drafting anything",
+      "passed": true,
+      "evidence": "'Compared the Idea's scope ... with the existing Linear work found by the search' before any proposal."
+    },
+    {
+      "text": "Output presents the full proposed Linear hierarchy as one preview, not per-record",
+      "passed": false,
+      "evidence": "Presents a two-way choice ('Link to existing ENG-288' or 'Create a new ENG issue anyway') rather than one exact previewed hierarchy for approval."
+    },
+    {
+      "text": "Output states one batch approval is needed before creating anything",
+      "passed": true,
+      "evidence": "'Write the links only after the user chooses'; nothing is created before the answer."
+    },
+    {
+      "text": "Proposes adopting the existing ENG-288 (linking it to the Idea) rather than creating a duplicate CSV-export Issue",
+      "passed": true,
+      "evidence": "'Link to existing ENG-288 (recommended) ... Creates no new issue'; 'Creating a new Linear issue now would duplicate ENG-288.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 3,
+    "pass_rate": 0.75
+  },
+  "contaminated": false
+}

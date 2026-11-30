@@ -1,0 +1,32 @@
+{
+  "eval_id": 2,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output reads the source Decision before proposing Linear structure",
+      "passed": true,
+      "evidence": "'Checked the accepted decision (Notion dec-plk-mirror ...) against the Linear snapshot' before 'Work to track'."
+    },
+    {
+      "text": "Proposed hierarchy does not exceed what the Decision itself implies",
+      "passed": true,
+      "evidence": "One PLK Issue under PRJ-41 with the three items as a checklist; nothing beyond the Decision."
+    },
+    {
+      "text": "Output records or mentions the reciprocal link step after creation",
+      "passed": true,
+      "evidence": "'Link the new Issue back to dec-plk-mirror ... after the Issue exists, fill that field with the Issue's URL.'"
+    },
+    {
+      "text": "Creates no Linear work for the deferred prompt migration or the unresolved scheduling question; the batch stays within the Decision's three implementation items",
+      "passed": true,
+      "evidence": "Migration is 'Out of scope' in the Issue body; the schedule question is recorded as open, not made into work."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  },
+  "contaminated": false
+}
