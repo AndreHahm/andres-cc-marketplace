@@ -52,6 +52,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "2636ac6b0e4a0d20d2349158f32aaaf7",
+      "line": 113,
+      "note": "Post-budget: restored the two quality-gate bullets the round 3 edit had merged.",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:54:12+00:00",
+      "rule": "checklist formatting"
+    },
+    {
+      "disposition": "fixed",
       "finding": "28a04658417b3108f913b59cdd0a4428",
       "line": 58,
       "note": "Round 2: step 3 now states its boundary lines are prompt instructions, not a technical sandbox (0391e715).",
@@ -89,6 +99,26 @@
       "pr": 933,
       "recorded_at": "2026-11-30T09:01:41+00:00",
       "rule": "plugin-rulebook:R28"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4e1da89627566ade805b7360cd9f20af",
+      "line": 10,
+      "note": "Post-budget: removed the redundant AskUserQuestion grant; the tool stays callable.",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:54:12+00:00",
+      "rule": "plugin-rulebook:R5"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "623298d5aed8d6ca7ab8ba7464651276",
+      "line": 76,
+      "note": "Post-budget: step 4 writes the sample event to .experiments/<name>/sample.json and prints a stdin redirect, so no JSON passes through the shell; the printed command is for an isolated environment (also covers the execution-risk finding at the same fingerprint).",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:54:12+00:00",
+      "rule": "security"
     },
     {
       "disposition": "fixed",
@@ -179,6 +209,26 @@
       "pr": 933,
       "recorded_at": "2026-11-30T09:01:41+00:00",
       "rule": "security"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "d86f5f871c78cd5f4490a7565634c8b7",
+      "line": 60,
+      "note": "Post-budget: same prompt-only step 3 boundary the user accepted as b605615e, re-anchored by CI; second waiver line added.",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:54:12+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "declined",
+      "finding": "dcba17832e1878183638773cc2410adf",
+      "line": 121,
+      "note": "Non-blocking R13 weak warning (122 lines); PR body follow-up.",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:54:12+00:00",
+      "rule": "plugin-rulebook:R13"
     },
     {
       "disposition": "declined",
