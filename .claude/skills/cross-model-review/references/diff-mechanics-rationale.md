@@ -77,12 +77,20 @@ main checkout when that `cd -P` fails (the spelling with `../..` is then kept), 
 outside that is spelled inside the checkout. A git directory spelled with a control character is not resolved, so the
 chain still stops on it. A chain of folder links that only passes
 through the checkout, from an entry outside to a target outside, is not followed. Another worktree of the
-repository, the main checkout included, counts as inside: the folder's own `.git` must name the same common git
-directory, so a worktree whose `.git` is gone, or altered to name another directory, is not recognized; one
-whose `.git` or `commondir` content holds a control character counts as inside. A `gitdir:` or `commondir` value
-counts as a Windows drive path only as a letter, a colon and a slash, so `x:1/...` stays relative on POSIX. On POSIX
+repository, the main checkout included, counts as inside: either the folder's own `.git` names the same common git
+directory, or the common git directory records the folder as a linked worktree (`worktrees/*/gitdir`, dot-prefixed
+record names included, absolute or relative to its own record folder; the worktree is the record's folder after a
+trailing `/` or `/.` is dropped, and a drive-letter record also splits on `\`), so a worktree whose `.git` is gone, or
+altered to name another directory, is still recognized while git keeps its record. The glob runs with globbing on and
+unmatched patterns dropped whatever the caller's `set -f`, `failglob` or zsh `noglob` say, which are restored after. The
+Python helpers' `checkout_root` reads the same records but not identically: it trims all surrounding white space
+(the shell removes one final line feed), keeps a control character (the shell keeps no entry), and fails closed only
+on a record it cannot decode. A folder whose `.git` or `commondir` content holds a control character counts as
+inside, and a record that holds one keeps no entry; the empty-PATH message names both. A `gitdir:`, `commondir` or
+worktree-record value counts as a Windows drive path only as a letter, a colon and a slash, so `x:1/...` stays relative on POSIX. On POSIX
 a value such as `C:/x` is still taken as absolute, so it is looked up relative to the working directory, where git
-would join it to the `.git` file's folder; whatever it names must still pass the `HEAD`, `objects/` and `refs/` checks. A checkout at `/`, another worktree of this repository at `/`, or a git directory at `/` keeps no entry, since every folder is inside it: stripping the last name from `/usr` leaves an empty string, not `/`, so the walk up from an entry tests `/` and its `.git` as a separate last step. No join adds a `//`,
+would join it to the `.git` file's or record's folder; a `gitdir:` or `commondir` value must still pass the `HEAD`,
+`objects/` and `refs/` checks, and a record can only add a folder that counts as inside. A checkout at `/`, another worktree of this repository at `/`, or a git directory at `/` keeps no entry, since every folder is inside it: stripping the last name from `/usr` leaves an empty string, not `/`, so the walk up from an entry tests `/` and its `.git` as a separate last step. No join adds a `//`,
 which Git Bash reads as a network (UNC) path: a folder that can be `/` drops its trailing slash first (`${G%/}/.git`),
 and a test checks this with strace where strace runs. A `//` spelled in a PATH entry, a `gitdir:` or `commondir` line,
 or a link target is still looked up as written. A folder outside is dropped too

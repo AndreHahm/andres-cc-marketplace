@@ -400,6 +400,7 @@ _STRAY_GIT_ENTRIES = [
     "folder-with-invalid-head",
     "file-to-folder-with-invalid-head",
     "file-without-prefix",
+    "file-with-empty-gitdir",
     "commondir-without-objects",
     "commondir-with-leading-space",
     "dangling-link",
@@ -429,6 +430,12 @@ def _plant_stray_git(nested: Path, tmp: Path, stray: str) -> None:
         (gitdir / "refs").mkdir()
         (gitdir / "HEAD").write_text("ref: heads/main\n", encoding="utf-8")
         (nested / ".git").write_text(f"gitdir: {gitdir}\n", encoding="utf-8")
+    elif stray == "file-with-empty-gitdir":
+        # `folder / ""` is the folder itself, which looks like a git directory here (round 3, C).
+        (nested / "objects").mkdir()
+        (nested / "refs").mkdir()
+        (nested / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+        (nested / ".git").write_text("gitdir: \n", encoding="utf-8")
     elif stray == "file-without-prefix":
         (nested / ".git").write_text(f"{valid}\n", encoding="utf-8")
         (valid / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
@@ -516,6 +523,25 @@ def test_a_head_link_is_accepted_only_into_refs(tmp_path):
     assert mod.common._valid_head(tmp_path / "into")
     assert not mod.common._valid_head(tmp_path / "outside")
     assert not mod.common._valid_head(tmp_path / "missing")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="a non-UTF-8 file name is POSIX-only")
+def test_a_worktree_record_that_is_not_utf8_still_counts(tmp_path):
+    """PR #943 round 3 (m5): the record is read as bytes and decoded as a file name is, so a
+    worktree path that is not UTF-8 is not skipped (the shell filter compares its bytes too)."""
+    main = tmp_path / "main"
+    subprocess.run(["git", "init", "-q", str(main)], check=True)
+    worktree = os.path.join(os.fsencode(tmp_path), b"wt-\xff")
+    try:
+        os.makedirs(os.path.join(worktree, b"bin"))
+    except OSError:
+        pytest.skip("this file system refuses a file name that is not UTF-8")
+    record = main / ".git" / "worktrees" / "odd"
+    record.mkdir(parents=True)
+    (record / "gitdir").write_bytes(os.path.join(worktree, b".git") + b"\n")
+    roots = mod.common.checkout_root(main)
+    assert Path("/") not in roots  # decoded, not the fail-closed fallback
+    assert mod.common.inside(Path(os.fsdecode(os.path.join(worktree, b"bin"))), roots)
 
 
 def test_real_layouts_still_pass_the_stricter_git_check(tmp_path):

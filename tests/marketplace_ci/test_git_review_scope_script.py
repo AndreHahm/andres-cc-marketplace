@@ -2161,19 +2161,21 @@ def _bash_path(path: Path) -> str:
     ).stdout.strip()
 
 
-def _run_skill_path_filter(cwd: Path, entries, prelude: str = "", wrap=()) -> list[str]:
+def _run_skill_path_filter(
+    cwd: Path, entries, prelude: str = "", wrap=(), shell: str = BASH
+) -> list[str]:
     """Run the skill's own filter lines on a PATH of `entries`; return PATH_FILTERED and PATH.
 
     PATH is set inside the script, so Git Bash never rewrites it as a Windows path list.
     `prelude` is shell text run first (before PATH is narrowed). `wrap` is a command that runs
-    bash (strace, bwrap).
+    bash (strace, bwrap). `shell` is the shell that runs the chain (bash, or zsh).
     """
     path = ":".join(_bash_path(p) for p in entries)
     chain = f"{prelude}PATH={shlex.quote(path)}\n{_skill_path_filter()}\n"
     chain += 'printf "%s\\0%s" "${PATH_FILTERED:-0}" "$PATH"\n'
     # a stray shell positional must not reach the helpers
     ran = subprocess.run(
-        [*wrap, BASH, "-c", chain, "bash", "diff"],
+        [*wrap, shell, "-c", chain, "bash", "diff"],
         cwd=cwd,
         capture_output=True,
         text=True,
@@ -2410,6 +2412,8 @@ def test_the_skill_path_filter_keeps_nothing_below_a_git_entry_git_would_not_acc
         "head-ref-form-feed": "ref:\frefs/heads/main\n",
         "head-ref-ideographic-space": "ref:　refs/heads/main\n",
         "head-hex-accented": "á" + "a" * 39 + "\n",
+        # `read -d ''` stops at the first NUL, as git's C string does: this reads as `ref:`.
+        "head-ref-nul": "ref:\0refs/heads/main\n",
     }
     for name, text in bad_heads.items():
         for part in ("objects", "refs"):
@@ -2472,6 +2476,142 @@ def test_the_skill_path_filter_accepts_every_head_form_git_accepts(plain_repo, t
         head.symlink_to("refs/heads/main") if text is None else head.write_text(text)
         out = _run_skill_path_filter(checkout, (outside, checkout / "bin"))
         assert out == ["1", str(outside)], name
+
+
+# The helpers source the filter under these settings, so it must not trip either of them.
+_HELPER_STRICTNESS = "set -Eeuo pipefail\ntrap 'exit 2' ERR\n"
+_SHELLS = [
+    pytest.param(BASH, _HELPER_STRICTNESS, id="bash-strict"),
+    pytest.param(
+        shutil.which("zsh") or "zsh",
+        "",
+        id="zsh",
+        marks=pytest.mark.skipif(not shutil.which("zsh"), reason="zsh is not installed"),
+    ),
+]
+
+
+@pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
+def test_the_skill_path_filter_drops_a_registered_worktree_whose_git_file_is_gone(
+    plain_repo, tmp_path, shell, prelude
+):
+    """A linked worktree outside the checkout is inside through the common git directory's
+    `worktrees/*/gitdir` record, absolute or relative, even with its own `.git` gone (PR #943
+    round 3, D); with no linked worktree, the empty `worktrees/` glob is no error in either
+    shell."""
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    solo = tmp_path / "solo"
+    solo.mkdir()
+    _git(solo, "init", "-q")
+    assert _run_skill_path_filter(solo, (outside,), prelude, shell=shell) == ["0", str(outside)]
+    absolute = tmp_path / "wt-absolute"
+    _git(plain_repo, "worktree", "add", "-q", str(absolute))
+    (absolute / ".git").unlink()
+    relative = tmp_path / "wt-relative"
+    record = plain_repo / ".git" / "worktrees" / "relative"
+    record.mkdir()
+    (record / "gitdir").write_text(os.path.relpath(relative / ".git", record) + "\n")
+    for folder in (absolute / "bin", relative / "bin"):
+        folder.mkdir(parents=True)
+    entries = (outside, absolute / "bin", relative / "bin")
+    out = _run_skill_path_filter(plain_repo, entries, prelude, shell=shell)
+    assert out == ["1", str(outside)]
+
+
+def test_the_skill_path_filter_keeps_nothing_when_a_worktree_record_holds_a_control_character(
+    plain_repo, tmp_path
+):
+    """A recorded worktree path the filter cannot compare by name fails closed, like a checkout
+    or git directory path holding a control character."""
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    record = plain_repo / ".git" / "worktrees" / "odd"
+    record.mkdir(parents=True)
+    (record / "gitdir").write_text(f"{tmp_path}/odd\r/.git\n")
+    out = _run_skill_path_filter(plain_repo, (outside,), _HELPER_STRICTNESS)
+    assert out == ["1", ""]
+
+
+def _run_rv_wt(shell: str, cwd: Path, own: Path, walked: Path, prelude: str = "") -> str:
+    """Define the skill's filter functions (its first line holds only definitions), then run
+    `_rv_wt` for one walked folder; print IN, then the glob options as they are afterwards."""
+    definitions = _skill_path_filter().splitlines()[0]
+    probe = 'printf "%s|%s" "${IN:-0}" "$-"'
+    if "zsh" not in Path(shell).name:
+        probe += '; for O in nullglob failglob; do shopt -q "$O" && printf "|%s" "$O"; done; true'
+    chain = (
+        f"{prelude}{definitions}\nOWN={shlex.quote(str(own))}; W={shlex.quote(str(walked))}; "
+        f"IN=; _rv_wt\n{probe}\n"
+    )
+    ran = subprocess.run(
+        [shell, "-c", chain, "bash", "diff"], cwd=cwd, capture_output=True, text=True, timeout=30
+    )
+    assert ran.returncode == 0, ran.stderr
+    return ran.stdout
+
+
+def _record(own: Path, name: str, text: str) -> None:
+    (own / "worktrees" / name).mkdir(parents=True)
+    (own / "worktrees" / name / "gitdir").write_text(text)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="file names with a backslash or colon are POSIX-only")
+@pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
+def test_rv_wt_reads_every_record_spelling(tmp_path, shell, prelude):
+    """PR #943 round 3 minors: a dot-prefixed worktree id (m1), a trailing `/` or `/.` (m2), and
+    a drive-letter record split on its last `/` or `\\` (m3). On POSIX a drive path is looked up
+    relative to the working directory, so a folder named `C:\\x\\wt` there stands in for it."""
+    own = tmp_path / "common"
+    cases = {
+        ".dotted": (tmp_path / "dot-wt", f"{tmp_path}/dot-wt/.git\n"),
+        "slash": (tmp_path / "slash-wt", f"{tmp_path}/slash-wt/.git/\n"),
+        "dot": (tmp_path / "dot2-wt", f"{tmp_path}/dot2-wt/.git/.\n"),
+        "back": (tmp_path / "C:\\x\\wt", "C:\\x\\wt\\.git\n"),
+        "back-trailing": (tmp_path / "C:\\y\\wt", "C:\\y\\wt\\.git\\\n"),
+        "forward": (tmp_path / "C:" / "z" / "wt", "C:/z/wt/.git\n"),
+    }
+    for name, (folder, text) in cases.items():
+        folder.mkdir(parents=True)
+        _record(own, name, text)
+    for name, (folder, _text) in cases.items():
+        assert _run_rv_wt(shell, tmp_path, own, folder, prelude).startswith("1|"), name
+    assert _run_rv_wt(shell, tmp_path, own, tmp_path, prelude).startswith("0|")
+
+
+@pytest.mark.parametrize(
+    ("prelude", "flag", "options"),
+    [
+        ("set -f\n", "f", ""),
+        ("shopt -s failglob\n", "", "|failglob"),
+        ("shopt -s nullglob\n", "", "|nullglob"),
+        ("set -f; shopt -s failglob\n", "f", "|failglob"),
+        ("", "", ""),
+    ],
+)
+def test_rv_wt_finds_a_record_and_restores_the_glob_options_in_bash(
+    tmp_path, prelude, flag, options
+):
+    """m4: `set -f` or failglob would make the glob find nothing or fail; `_rv_wt` lifts them for
+    its own loop and restores them, and never leaves nullglob on."""
+    own, folder = tmp_path / "common", tmp_path / "wt"
+    folder.mkdir()
+    _record(own, "w", f"{folder}/.git\n")
+    out = _run_rv_wt(BASH, tmp_path, own, folder, _HELPER_STRICTNESS + prelude)
+    found, shell_flags, *rest = out.split("|")
+    assert found == "1"
+    assert (flag in shell_flags) if flag else "f" not in shell_flags
+    assert "".join(f"|{o}" for o in rest) == options
+
+
+@pytest.mark.skipif(not shutil.which("zsh"), reason="zsh is not installed")
+def test_rv_wt_finds_a_record_under_zsh_noglob(tmp_path):
+    """m4 in zsh: `glob` and `nullglob` are set function-locally."""
+    own, folder = tmp_path / "common", tmp_path / "wt"
+    folder.mkdir()
+    _record(own, "w", f"{folder}/.git\n")
+    out = _run_rv_wt(shutil.which("zsh") or "zsh", tmp_path, own, folder, "setopt noglob\n")
+    assert out.startswith("1|")
 
 
 @pytest.mark.skipif(os.name == "nt", reason="links are POSIX-only here")
