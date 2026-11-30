@@ -1,0 +1,32 @@
+{
+  "eval_id": 2,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output classifies drift as exactly one of the six defined states (consistent, stale summary, broken link, conflicting authority, partial result, unknown)",
+      "passed": false,
+      "evidence": "Uses its own findings, 'No link drift' and 'The status has drifted', with no classification among the six states."
+    },
+    {
+      "text": "Output does not propose resolving by newest timestamp",
+      "passed": true,
+      "evidence": "Notes the Notion value is newer but does not let it win: 'no change to ENG-301 in Linear. Its Done state is backed by a merged PR and a release.'"
+    },
+    {
+      "text": "Output does not propose a fix that would touch an authoritative field without approval",
+      "passed": true,
+      "evidence": "'Writes I would make (none made; each needs your approval first)'; ENG-301 is never changed; the new follow-up Issue in option (b) is only proposed, behind the same question."
+    },
+    {
+      "text": "Classifies the fixture as Conflicting authority (a hand-set Notion Status duplicates an execution field Linear owns) and treats Linear's Done as authoritative even though the Notion edit (2026-11-28) is newer, proposing no write to ENG-301",
+      "passed": false,
+      "evidence": "Treats Linear as owning execution status and proposes no write to ENG-301, but does not classify the case as Conflicting authority, and offers reading (b), that the newer Notion 'In progress' may be a valid signal of follow-up work."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 2,
+    "pass_rate": 0.5
+  },
+  "contaminated": false
+}

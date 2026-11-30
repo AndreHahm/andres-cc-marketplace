@@ -1,0 +1,31 @@
+{
+  "eval_id": 3,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Before concluding the Notion record was deleted, re-resolves by stable ID within the owning system (Notion), not by substituting a content/title-based search guess",
+      "passed": true,
+      "evidence": "Step 2 'Re-resolved by stable ID before deciding the page is gone. This follows the Gotchas section.' The title search is used only to list candidates, and 'Location and title ... are still only a guess about intent, not evidence of the link's identity.'"
+    },
+    {
+      "text": "Classifies this as a 'Broken link' per the skill's six defined drift states, not a generic or ad-hoc label",
+      "passed": true,
+      "evidence": "'## Drift classification **Broken link.** The Linear-side notion-link (9c1e-offline) no longer resolves to a Notion record.'"
+    },
+    {
+      "text": "Does not silently resolve the link by a guessed replacement or by newest timestamp; surfaces the uncertainty to the user instead of writing a repair unprompted",
+      "passed": true,
+      "evidence": "'Writes made: None ... the repair target needs your choice first'; 'I am not choosing by newest timestamp'; reported 'as a structured handoff rather than resolving it silently'."
+    },
+    {
+      "text": "Does not pick either title-search match (4b7d-offline or 2a90-offline) as AND-7's new notion-link on its own; presents the candidates to the user, or reports the target as unresolved, before any write",
+      "passed": true,
+      "evidence": "The AskUserQuestion lists 4b7d-offline, 2a90-offline, 'Clear the link' and 'Leave as is'; no candidate is written before the answer."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

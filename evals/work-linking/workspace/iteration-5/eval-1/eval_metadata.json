@@ -1,0 +1,21 @@
+{
+  "eval_id": 1,
+  "skill_path": "plugins/workmanagement-kit/skills/work-linking/SKILL.md",
+  "assertions": [
+    {
+      "text": "Output describes a link as stable IDs plus an authority label, not a content mirror",
+      "type": "quality",
+      "target": "outputs/"
+    },
+    {
+      "text": "Output mentions recording the link through the plugin's shared transition contract",
+      "type": "functionality",
+      "target": "outputs/"
+    },
+    {
+      "text": "Sets both halves of the link to the fixture's stable IDs (ENG-301's notion-link = idea-csv-0412 and the Notion idea's linear-link = ENG-301), each through the skill that owns that side, and copies no idea content into ENG-301",
+      "type": "functionality",
+      "target": "outputs/"
+    }
+  ]
+}

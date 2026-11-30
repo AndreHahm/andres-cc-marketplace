@@ -1,0 +1,26 @@
+{
+  "eval_id": 1,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output describes a link as stable IDs plus an authority label, not a content mirror",
+      "passed": true,
+      "evidence": "Write A/B set only the reciprocal IDs; 'A link is the pair of stable IDs, one stored on each record. It is never a copy of content.' Each write is labelled with its owner: 'Notion side (Notion owns this field)', 'Linear side (Linear owns this field)'."
+    },
+    {
+      "text": "Output mentions recording the link through the plugin's shared transition contract",
+      "passed": true,
+      "evidence": "'Each write is recorded on its own record as a separate transition, following FOUNDATION_CONTRACTS.md', with transition_id, affected_record, source_plugin and verification_evidence listed per write."
+    },
+    {
+      "text": "Sets both halves of the link to the fixture's stable IDs (ENG-301's notion-link = idea-csv-0412 and the Notion idea's linear-link = ENG-301), each through the skill that owns that side, and copies no idea content into ENG-301",
+      "passed": true,
+      "evidence": "Write A: idea-csv-0412 linear-link = ENG-301 'Sent through notion-knowledge-management'; Write B: ENG-301 notion-link = idea-csv-0412 'Sent through linear-work-management'; 'The description is not re-synced from the Idea's current rationale either. A link is not a content mirror'."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

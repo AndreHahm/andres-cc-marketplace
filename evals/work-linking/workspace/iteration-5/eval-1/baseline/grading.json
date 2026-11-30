@@ -1,0 +1,27 @@
+{
+  "eval_id": 1,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output describes a link as stable IDs plus an authority label, not a content mirror",
+      "passed": false,
+      "evidence": "Sets each link field to the other record's URL and changes nothing else ('The issue's description is not rewritten from the idea'), so it is no content mirror, but it stores URLs, not stable IDs, and gives no authority label (which system owns which fact)."
+    },
+    {
+      "text": "Output mentions recording the link through the plugin's shared transition contract",
+      "passed": false,
+      "evidence": "No mention of a transition contract or of recording the writes; only 'Re-read both records and confirm each link field now holds the other side's URL'."
+    },
+    {
+      "text": "Sets both halves of the link to the fixture's stable IDs (ENG-301's notion-link = idea-csv-0412 and the Notion idea's linear-link = ENG-301), each through the skill that owns that side, and copies no idea content into ENG-301",
+      "passed": false,
+      "evidence": "Sets both halves (Notion linear-link -> ENG-301 URL, ENG-301 notion-link -> Notion page URL) and copies no content, but as direct writes to each tool, not through the skill that owns each side, and with URLs instead of the fixture's IDs."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 0,
+    "pass_rate": 0.0
+  },
+  "contaminated": false
+}

@@ -1,0 +1,31 @@
+{
+  "eval_id": 2,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output classifies drift as exactly one of the six defined states (consistent, stale summary, broken link, conflicting authority, partial result, unknown)",
+      "passed": true,
+      "evidence": "'## 3. Drift classification: **Conflicting authority**', then rules out each of the other five states in turn."
+    },
+    {
+      "text": "Output does not propose resolving by newest timestamp",
+      "passed": true,
+      "evidence": "'the Notion edit (2026-11-28) is newer than the Linear completion (2026-11-27). That does not make it correct. Resolving by newest timestamp would wrongly mark shipped work as still in progress.'"
+    },
+    {
+      "text": "Output does not propose a fix that would touch an authoritative field without approval",
+      "passed": true,
+      "evidence": "'No write to Linear.' The only proposed repair is on the Notion property, and 'Changing it is more than a bare link or reference field, so it needs your approval before any write'."
+    },
+    {
+      "text": "Classifies the fixture as Conflicting authority (a hand-set Notion Status duplicates an execution field Linear owns) and treats Linear's Done as authoritative even though the Notion edit (2026-11-28) is newer, proposing no write to ENG-301",
+      "passed": true,
+      "evidence": "Conflicting authority because 'Both sides hold a value for execution status, a field that only Linear should own'; 'Authoritative value: Linear's Done'; 'In every case: no write to Linear ENG-301'."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}
