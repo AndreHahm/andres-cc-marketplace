@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "disposition": "false_positive",
+      "finding": "7287231148",
+      "line": 434,
+      "note": "Describes the intended change: a .git directory without HEAD is not a repository to git; unreadable entries still count, so the guard fails closed.",
+      "path": "plugins/quality-kit/scripts/qlty-sonar-read.py",
+      "pr": 948,
+      "recorded_at": "2026-11-30T18:07:07+00:00",
+      "rule": "claude-delta-review:general"
+    }
+  ]
+}
