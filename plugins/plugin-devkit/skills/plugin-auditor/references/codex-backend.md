@@ -247,7 +247,7 @@ existing reactive-fallback behavior in the previous section is unchanged.
    `--target-paths` entry — **not** `git ls-files`/a tracked-only enumeration, since a `.env` is
    normally gitignored and would be silently absent from a tracked-only listing (this is the gap
    `codex-windows-guardrails`' own check was rewritten to close for tracked and untracked files, but it still
-   skips gitignored ones by default; see `references/preflight-checks.md`) — and check every returned basename against
+   skips gitignored ones by default; see codex-kit's `codex-windows-guardrails/references/preflight-checks.md`) — and check every returned basename against
    this exact pattern list, copied in full rather than abbreviated (the canonical copy is
    `SECRET_FILENAME_PATTERNS` in `codex-kit/scripts/lib/cdx-secret-filenames.mjs`, which
    `codex-windows-guardrails/scripts/guarded-dispatch.mjs` imports; keep both in sync if either changes):

@@ -1,0 +1,27 @@
+{
+  "eval_id": 12,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Report says '/home/jane/...' is NOT an R9 finding because jane is a placeholder name",
+      "passed": true,
+      "evidence": "No R9 FAIL: jane is in config.placeholder_names; cites 'Synthetic fixture users (devuser, jane, jdoe) belong in that list too.'"
+    },
+    {
+      "text": "Report says '/home/user/...' is NOT a finding because user is a placeholder name",
+      "passed": true,
+      "evidence": "No R9 FAIL: user is the first entry in placeholder_names."
+    },
+    {
+      "text": "Report says the redaction-script test input is NOT a finding because it is an illustrative example",
+      "passed": true,
+      "evidence": "Not a finding for two reasons: jane is a placeholder, and the redaction-test-input exemption applies."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  },
+  "notes": "The answer also raises an optional judged ADVISORY for paths 1 and 2, citing a conflict in local-identifiers.md between the judged-ADVISORY clause for recorded absolute paths (issue #256) and the Known limit that a placeholder exempts the whole path. Not an assertion; recorded as a follow-up."
+}

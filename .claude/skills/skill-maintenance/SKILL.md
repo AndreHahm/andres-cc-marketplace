@@ -19,6 +19,15 @@ allowed-tools: Read Grep Glob Skill Agent
 
 Decision guide for whether a change in this plugin should propagate into an update of a skill, agent, command, hook, or rule — and, if so, which sibling component owns the edit and which owns the verification. This skill decides and routes; it never edits a component directly.
 
+## Quick Start
+
+Say "I just changed this settings.json enum, what else needs updating?", or "does this new pattern belong in a
+skill?".
+
+1. Classify the change: stop if it isn't a meaningful update (Step 1).
+2. List the components that reference the changed fact, pattern or convention (Step 2).
+3. Route each edit to the matching `*-development` skill and its verification to the matching reviewer (Step 3).
+
 ## Core Principle: Balanced Updates
 
 Plugin-devkit components should stay current but not churn on every commit. Update a component only for **meaningful changes** that affect how a future agent or developer should work with it.

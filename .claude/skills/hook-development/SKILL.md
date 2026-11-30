@@ -434,7 +434,7 @@ docs before applying it, and the same correction was swept into `validation-guid
 
 ---
 
-## Additional Resources
+## Reference Guide
 
 | Reference | Purpose |
 |---|---|

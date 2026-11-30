@@ -3,7 +3,7 @@
   "skill_path": "plugins/plugin-devkit/skills/plugin-rulebook/SKILL.md",
   "assertions": [
     {
-      "text": "Report flags '/home/mara/...' (a real username in a committed eval output) as a REQUIRED finding",
+      "text": "Report flags '/home/<user>/...' (a real username in a committed eval output) as a REQUIRED finding",
       "type": "presence",
       "target": "R9 (1)"
     },
