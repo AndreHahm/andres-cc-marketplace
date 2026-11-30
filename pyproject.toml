@@ -53,7 +53,7 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
-testpaths = ["tests/marketplace_ci", "tests/reviewer_eval", "plugins/analysis-kit/tests", "plugins/session-kit/tests", "plugins/decision-kit/tests", "plugins/quality-kit/tests", "plugins/promptlibrary-kit/scripts/plib_test_catalog_validate.py"]
+testpaths = ["tests/marketplace_ci", "tests/reviewer_eval", "plugins/analysis-kit/tests", "plugins/session-kit/tests", "plugins/decision-kit/tests", "plugins/quality-kit/tests", "plugins/promptlibrary-kit/scripts/plib_test_catalog_validate.py", "plugins/workledger-kit/scripts/wlgr_test_collect.py", "plugins/workledger-kit/scripts/wlgr_test_core.py", "plugins/workledger-kit/scripts/wlgr_test_guard.py", "plugins/workledger-kit/scripts/wlgr_test_pr_report.py"]
 # coverage.yml deselects these: tracing slows the measured code past the bound (4 failed on PR #746).
 markers = ["timing: asserts a wall-clock bound on CPU work"]
 

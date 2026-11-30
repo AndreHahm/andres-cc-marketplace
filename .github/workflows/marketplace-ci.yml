@@ -453,11 +453,11 @@ jobs:
       # --locked and --no-build as in the Windows job below; --no-sync keeps uv run from syncing again.
       - run: uv sync --locked --group dev --no-build --no-install-package csscompressor --no-install-package jsmin
         if: steps.carry_prior.outputs.carried != 'true'
-      - run: uv run --no-sync --no-build ruff format --check scripts tests
+      - run: uv run --no-sync --no-build ruff format --check scripts tests plugins/workledger-kit/scripts
         if: steps.carry_prior.outputs.carried != 'true'
-      - run: uv run --no-sync --no-build ruff check scripts tests
+      - run: uv run --no-sync --no-build ruff check scripts tests plugins/workledger-kit/scripts
         if: steps.carry_prior.outputs.carried != 'true'
-      - run: uv run --no-sync --no-build ty check scripts tests
+      - run: uv run --no-sync --no-build ty check scripts tests plugins/workledger-kit/scripts
         if: steps.carry_prior.outputs.carried != 'true'
       # pytest-xdist: one worker per vCPU (#729).
       - run: uv run --no-sync --no-build pytest -q -n auto
