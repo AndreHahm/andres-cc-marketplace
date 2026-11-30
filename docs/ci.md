@@ -79,10 +79,9 @@ check on the same head green. `carry-decision` gives a job the verdict `carry` o
 Anything else runs the job in full: no earlier run, an incomplete listing (more than 100 runs or jobs), an
 unreadable API reply after the retries (1 and 3 seconds, as in the anchor lookup), a lookup that runs past its
 120-second budget (each request is cut off at 30 seconds or the time left; the five lookups run in parallel,
-and each attempt to fetch the script itself is cut off at 30 seconds), a malformed record, or
-any error in `carry-decision` or the carry step (both `continue-on-error: true`; the gate passes only on the
-exact output `true`). The
-decision code is `scripts/marketplace_ci/prior_result.py`, standard library only, fetched from the **base
+and each attempt to fetch the script itself is cut off at 30 seconds), a malformed record, or any error in
+`carry-decision` or the carry step (both `continue-on-error: true`; the gate passes only on the exact output
+`true`). The decision code is `scripts/marketplace_ci/prior_result.py`, standard library only, fetched from the **base
 SHA** through the Contents API into `$RUNNER_TEMP` and run as `python -I`, never from the PR's checkout. A base
 without the file (the pull request that introduces it) runs every job in full. Only `carry-decision` holds
 `actions: read` and `issues: read` for the lookup (the issue-events endpoint accepts either `issues: read` or
