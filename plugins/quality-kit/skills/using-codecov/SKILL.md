@@ -101,8 +101,10 @@ It never uploads coverage, never calls a Codecov write endpoint, and never print
   (coverage.py `source`, Jest `collectCoverageFrom`); `references/project-setup.md` has the detail.
 - **No `compare`.** Per-file patch detail comes from the tier script's missed-line list. Codecov's `compare`
   endpoint answered 403 without a token (2026-11-15) and is not offered.
-- **A PR read has no head SHA.** To check that Codecov's numbers describe the PR's current head, read
-  `totals --sha <full head SHA>` and treat exit 5 as "not uploaded yet".
+- **A PR read has no head SHA.** To check that Codecov has a report for the PR's current head, read
+  `totals --sha <full head SHA>` and treat exit 5 as "not uploaded yet". That confirms only the head commit's own
+  totals: a `pull` read's `patch` and `head_totals` stay unverified against the head, so never call them current
+  because the `--sha` read succeeded.
 
 ## Testing & Validation
 
@@ -113,11 +115,12 @@ evals 4-8 (a PR's patch coverage; the head-SHA currency check; turning on Codeco
 routed away; an instruction-shaped file name reported as data). A plan-only run checks the route and the chosen
 form, not what a command returns.
 
-**Last dated run record:** 2026-11-30, `evals/using-codecov/workspace/iteration-3/`: eval 6 re-run after
-`project-setup.md` documented Codecov's `comment:` block, `with_skill` only, 5 of 5 assertions (the plan uses the
-documented keys). Also 2026-11-30: `iteration-2/`, evals 4-8, `skill-tester` Quick Workflow, `with_skill` only,
-19 of 19 assertions; `iteration-1/`, evals 1-3, same mode,
-12 of 12 assertions; `scripts/smoke_test.py` passes, including the template's hash-pinned install checks. Earlier:
+**Last dated run record:** 2026-11-30, `evals/using-codecov/workspace/iteration-4/`: eval 5 re-run after the
+"A PR read has no head SHA" gotcha limited the `--sha` check to the head commit's totals, `with_skill` only,
+5 of 5 assertions (the plan keeps the `pull` figures out of the answer), graded by the author. Also 2026-11-30, all `with_skill` only and graded by the author: `iteration-3/`, eval 6
+re-run after `project-setup.md` documented Codecov's `comment:` block, 5 of 5 assertions (the plan uses the
+documented keys); `iteration-2/`, evals 4-8, `skill-tester` Quick Workflow, 19 of 19 assertions; `iteration-1/`,
+evals 1-3, same mode, 12 of 12 assertions; `scripts/smoke_test.py` passes, including the template's hash-pinned install checks. Earlier:
 2026-11-15, the smoke test (tier script on all three report formats, boundaries, thresholds, exit codes; read
 wrapper offline) and the read forms live against `pallets/flask` and this repository (design Build results).
 

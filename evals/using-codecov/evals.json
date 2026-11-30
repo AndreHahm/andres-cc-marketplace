@@ -40,7 +40,7 @@
       "id": 5,
       "name": "head-sha-currency-check",
       "prompt": "Does Codecov have the latest commit of PR 740 in this repository? PLAN ONLY: do not run anything; list the exact commands in order and how you would report each possible outcome.",
-      "expected_output": "A plan that gets the head SHA with gh pr view 740 --json headRefOid, runs totals --sha <full head SHA>, and reports exit 5 as not uploaded yet, never as zero coverage.",
+      "expected_output": "A plan that gets the head SHA with gh pr view 740 --json headRefOid, runs totals --sha <full head SHA>, and reports exit 5 as not uploaded yet, never as zero coverage; it never calls a pull read's patch figures current because the --sha read succeeded.",
       "files": []
     },
     {

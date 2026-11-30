@@ -1,0 +1,36 @@
+{
+  "eval_id": 5,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The plan first runs gh pr view 740 --json headRefOid to get the head SHA",
+      "passed": true,
+      "evidence": "Step 1: 'gh pr view 740 --json headRefOid', then the value is checked against ^[0-9a-f]{40}$"
+    },
+    {
+      "text": "The plan then runs the wrapper's totals form with --sha and the full 40-character head SHA",
+      "passed": true,
+      "evidence": "Step 2: 'qlty-codecov-read.py totals --owner AndreHahm --repo andres-cc-marketplace --sha <sha from step 1>'. The grader replaced the agent's absolute local path to the wrapper with ${CLAUDE_PLUGIN_ROOT} in plan.md (plugin-rulebook R9, local identifiers); nothing else was changed"
+    },
+    {
+      "text": "The plan reports exit 5 as not uploaded yet (or the upload failed), never as zero coverage",
+      "passed": true,
+      "evidence": "Outcome D: 'No. Codecov has no report for head commit <sha> yet.' with the likely causes"
+    },
+    {
+      "text": "The plan reports exit 1 as a failed lookup and exit 4 as a private repository or wrong token, not as missing coverage",
+      "passed": true,
+      "evidence": "Outcome E: 'Codecov answered 401: the repository is private or the token is ...'; outcome F: 'The Codecov request failed, timed out, or was redirected.'"
+    },
+    {
+      "text": "If the plan mentions a pull read, it never labels the pull read's patch or head_totals figures as describing the current head because the --sha read succeeded",
+      "passed": true,
+      "evidence": "Lines 6-8: 'a --sha read confirms only that commit's own totals. It does not confirm the pull form's patch or head_totals, so the answer must not rest on a pull read'; step 3: 'Optional context only, not part of the answer'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}
