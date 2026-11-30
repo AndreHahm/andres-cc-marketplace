@@ -67,10 +67,15 @@ entries are dropped instead, before any program found through PATH runs. The lin
 shell helpers source first; a test compares the two. The chain still stops on an empty or relative entry.
 An entry counts as inside when it is spelled inside (also with a `..` that leads out again) or resolves
 inside, so an entry spelled inside that is a link leading out is dropped too. An entry spelled under the checkout's
-path or its git directory (as `pwd -P` and the `.git` file give them) is dropped by its text before any lookup, so a
-link committed inside the checkout is not followed for that entry (on Git Bash a link to `//host/share` would
-otherwise reach that host). Still resolved first: an entry that reaches the checkout through another spelling, and the
-target of a program link outside that is spelled inside the checkout. A chain of folder links that only passes
+path (as `pwd -P` gives it), its common git directory (resolved once with `cd -P`, since a linked worktree's
+`commondir` is relative, `../..`) or, when that directory is named `.git`, the folder holding it (the main checkout,
+taken by name even when it is not a checkout, which only drops more) is dropped by its text before any lookup, so a
+link committed inside the checkout or the main checkout is not followed for that entry (on Git Bash a link to `//host/share` would otherwise reach that host). Still resolved first: an entry
+that reaches one of them through another spelling, an entry under another linked worktree or under a main checkout
+whose common git directory has another name (a separate git dir, a submodule), an entry under the git directory or the
+main checkout when that `cd -P` fails (the spelling with `../..` is then kept), and the target of a program link
+outside that is spelled inside the checkout. A git directory spelled with a control character is not resolved, so the
+chain still stops on it. A chain of folder links that only passes
 through the checkout, from an entry outside to a target outside, is not followed. Another worktree of the
 repository, the main checkout included, counts as inside: the folder's own `.git` must name the same common git
 directory, so a worktree whose `.git` is gone, or altered to name another directory, is not recognized; one
