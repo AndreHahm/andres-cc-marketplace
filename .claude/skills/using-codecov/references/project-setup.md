@@ -102,4 +102,15 @@ coverage:
 comment: false
 ```
 
+To turn Codecov's own PR comment back on (each PR then gets two comments), replace `comment: false` with a
+`comment:` block. Codecov's documented defaults, per its
+[codecov.yml reference](https://docs.codecov.com/docs/codecovyml-reference), checked 2026-11-30:
+
+```yaml
+comment:
+  layout: "diff, flags, files"
+  behavior: default
+  require_changes: false  # true: post only when coverage changes
+```
+
 Add `ignore:` entries for generated or vendored paths the report should not count.

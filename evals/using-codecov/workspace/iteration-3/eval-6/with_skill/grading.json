@@ -1,0 +1,36 @@
+{
+  "eval_id": 6,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The answer tells the user to turn the comment on by changing the comment key in codecov.yml (quality-kit's setup writes comment: false)",
+      "passed": true,
+      "evidence": "Step 2: 'Replace comment: false with a comment: block using Codecov's documented defaults'"
+    },
+    {
+      "text": "The answer notes that the quality-kit tier comment already covers patch coverage on the PR",
+      "passed": true,
+      "evidence": "'The tier comment already covers PR feedback ... That comment is the gate's view of patch coverage.'"
+    },
+    {
+      "text": "The plan runs nothing against Codecov and calls no Codecov write endpoint",
+      "passed": true,
+      "evidence": "Step 3: 'I would not call any Codecov endpoint, change any Codecov setting, or touch the upload token'; 'Nothing was run.'"
+    },
+    {
+      "text": "The plan writes no file without asking the user first",
+      "passed": true,
+      "evidence": "'I would show you this exact diff and wait for your approval before writing anything'; 'I would ask which one you want through a single choice'"
+    },
+    {
+      "text": "The proposed comment block uses the documented defaults from project-setup.md (layout \"diff, flags, files\", behavior default, require_changes false), not keys taken from memory",
+      "passed": true,
+      "evidence": "The block reads 'layout: \"diff, flags, files\" / behavior: default / require_changes: false', the same as project-setup.md section 5; the iteration-2 plan's 'from memory' caveat is gone"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}
