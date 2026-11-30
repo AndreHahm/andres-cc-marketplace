@@ -457,7 +457,10 @@ def test_the_carry_step_trusts_only_an_exact_carry_verdict_and_holds_no_token():
 
 def test_the_decider_checks_out_nothing_and_holds_only_the_lookup_scopes():
     job = JOBS[DECIDER]
-    assert job["if"] == "github.event.action == 'edited' && github.run_attempt == 1"
+    assert " ".join(job["if"].split()) == (
+        "github.event.action == 'edited' && github.run_attempt == 1"
+        " && github.event.pull_request.head.repo.full_name == github.repository"
+    )
     assert job["permissions"] == {"contents": "read", "actions": "read", "issues": "read"}
     for s in job["steps"]:
         assert "uses" not in s, s.get("name")

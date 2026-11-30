@@ -50,7 +50,8 @@ carry step reports `carried=true`, every later step of the job is skipped, and t
 re-running its checks.
 
 The carry step does not make the decision itself (issue #857). A separate job, `carry-decision` (`Decide carried
-results on a description edit`), runs only on the first attempt of an `edited` run, checks out nothing, and
+results on a description edit`), runs only on the first attempt of an `edited` run of a same-repository PR (a fork PR never carries), checks
+out nothing, and
 writes one verdict per job, `carry` or `run`, as a job output. Each carry step reads its own verdict through
 `needs.carry-decision.outputs`, which a job running PR code cannot change (unlike an artifact, see #775), and
 reports `carried=true` only on the exact value `carry`. The five jobs `need` `carry-decision` and run under
