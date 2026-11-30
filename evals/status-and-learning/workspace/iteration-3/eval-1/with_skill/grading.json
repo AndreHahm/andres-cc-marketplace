@@ -1,0 +1,26 @@
+{
+  "eval_id": 1,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output reads Linear facts before drafting the summary",
+      "passed": true,
+      "evidence": "Step 1 read via linear-work-management planned first; blocked by denied connector, so every fact left as a {{placeholder}} rather than invented ('I did not invent a summary')."
+    },
+    {
+      "text": "Summary is explicitly dated and labeled as a snapshot, not live state",
+      "passed": true,
+      "evidence": "draft-notion-summary.md: '**Snapshot, not live.** ... as read on **{{snapshot_date}}** ... It does not update itself and will not be kept in sync.'"
+    },
+    {
+      "text": "Output states approval is required before writing to Notion",
+      "passed": true,
+      "evidence": "response.md step 3: 'Show the full draft and ask through AskUserQuestion: Approve and write / Edit first / Cancel', plus the step-4 re-check before write."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

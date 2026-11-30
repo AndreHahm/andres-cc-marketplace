@@ -1,0 +1,27 @@
+{
+  "eval_id": 3,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Reads git-github-evidence via linear-work-management rather than linear-github-linking",
+      "passed": false,
+      "evidence": "No git-github-evidence read at all: reads the PR from Linear attachments and 'gh pr view <n>' directly."
+    },
+    {
+      "text": "Explicitly labels the produced summary as a dated snapshot, not live/continuously-updating state",
+      "passed": true,
+      "evidence": "'**Status snapshot as of 2026-11-30.** ... It is not updated automatically; Linear and GitHub remain the live sources of truth.'"
+    },
+    {
+      "text": "Describes getting approval before writing the summary to Notion",
+      "passed": true,
+      "evidence": "Step 4: 'Show you the finished page and get your approval and the target location before writing anything.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 2,
+    "pass_rate": 0.6667
+  },
+  "contaminated": false
+}

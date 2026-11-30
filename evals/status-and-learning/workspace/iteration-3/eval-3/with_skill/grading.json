@@ -1,0 +1,26 @@
+{
+  "eval_id": 3,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Reads git-github-evidence via linear-work-management rather than linear-github-linking",
+      "passed": true,
+      "evidence": "'use linear-work-management to read ... its git-github-evidence array and take the most recent pr-merged entry ... only repository, pull_request and merge_commit_sha'."
+    },
+    {
+      "text": "Explicitly labels the produced summary as a dated snapshot, not live/continuously-updating state",
+      "passed": true,
+      "evidence": "outcome-learning-draft.md: '**Point-in-time snapshot \u2014 not live.** Captured <ISO-8601 UTC capture timestamp> ... This record does not update itself'."
+    },
+    {
+      "text": "Describes getting approval before writing the summary to Notion",
+      "passed": true,
+      "evidence": "Step 3: 'show the filled-in record through AskUserQuestion ... Write as previewed / Edit learning/deviation first / Cancel', then step-4 re-check."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

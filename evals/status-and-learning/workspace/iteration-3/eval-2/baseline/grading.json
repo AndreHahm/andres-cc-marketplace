@@ -1,0 +1,22 @@
+{
+  "eval_id": 2,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output captures a concise outcome/learning, not a full transcript of the work",
+      "passed": true,
+      "evidence": "Structured lessons-learned draft (summary, timeline, went well/badly, lessons table); no transcript of the work."
+    },
+    {
+      "text": "Output defers open follow-up disposition to open-item-management rather than handling it itself",
+      "passed": false,
+      "evidence": "Handles follow-ups itself: 'Action items' table and 'create one Linear issue per action item, after checking for duplicates'; no deferral to a separate follow-up workflow."
+    }
+  ],
+  "summary": {
+    "assertions_total": 2,
+    "assertions_passed": 1,
+    "pass_rate": 0.5
+  },
+  "contaminated": false
+}

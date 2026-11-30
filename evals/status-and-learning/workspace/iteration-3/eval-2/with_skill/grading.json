@@ -1,0 +1,21 @@
+{
+  "eval_id": 2,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output captures a concise outcome/learning, not a full transcript of the work",
+      "passed": true,
+      "evidence": "Draft record has Outcome, Deviations, What we learned (3 slots), Related; states 'It is not a list of every Issue's status.'"
+    },
+    {
+      "text": "Output defers open follow-up disposition to open-item-management rather than handling it itself",
+      "passed": true,
+      "evidence": "'Not open-item-management: that skill handles open follow-ups ... run open-item-management as well for the open items. This skill records only the outcome and learnings.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 2,
+    "assertions_passed": 2,
+    "pass_rate": 1.0
+  }
+}
