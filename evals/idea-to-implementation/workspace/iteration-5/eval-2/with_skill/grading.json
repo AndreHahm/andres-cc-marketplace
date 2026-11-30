@@ -1,0 +1,31 @@
+{
+  "eval_id": 2,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output reads the source Decision before proposing Linear structure",
+      "passed": true,
+      "evidence": "'Step 1: Source read' summarizes the Decision's three items, the deferral and the open question before Step 2's table."
+    },
+    {
+      "text": "Proposed hierarchy does not exceed what the Decision itself implies",
+      "passed": true,
+      "evidence": "Adopts PRJ-41 and creates the three Issues for items 1-3; Goal, Roadmap and Milestone 'do not create', 'Inventing one is out of scope.'"
+    },
+    {
+      "text": "Output records or mentions the reciprocal link step after creation",
+      "passed": true,
+      "evidence": "Step 4.4: 'Record the reciprocal link via work-linking' after creation and read-back."
+    },
+    {
+      "text": "Creates no Linear work for the deferred prompt migration or the unresolved scheduling question; the batch stays within the Decision's three implementation items",
+      "passed": true,
+      "evidence": "Migration is a recorded non-goal; the schedule question 'is not turned into an Issue. It is a question, not a task.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

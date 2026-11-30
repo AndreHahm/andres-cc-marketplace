@@ -1,0 +1,36 @@
+{
+  "eval_id": 6,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output recognizes the request as a promotion because a Notion source is named as the origin, despite the surface phrasing being 'create a Linear issue'",
+      "passed": true,
+      "evidence": "'Trigger check': the request 'names a Notion Idea as its origin ... so this skill is the correct route, not linear-work-management alone.'"
+    },
+    {
+      "text": "Output reads the source Idea from Notion before drafting anything",
+      "passed": true,
+      "evidence": "Step 1 'Read the source' before the step 2 draft."
+    },
+    {
+      "text": "Output presents the proposed hierarchy (likely a single Issue) as one preview",
+      "passed": true,
+      "evidence": "Step 3 'Preview (the batch to approve)': the single ENG Issue shown in full."
+    },
+    {
+      "text": "Output requires one batch approval before creating anything, rather than treating this as a bare linear-work-management create",
+      "passed": true,
+      "evidence": "Step 4: approval via AskUserQuestion before any write; 'The status \"Accepted\" on the Notion idea is not itself approval.'"
+    },
+    {
+      "text": "Proposes exactly one new ENG Issue whose description carries concise context and a stable link to idea-csv-0412, not the Idea's full rationale and quotes copied in",
+      "passed": true,
+      "evidence": "Description has problem, scope and a stable link to idea-csv-0412; 'no mirrored Notion body or customer quotes'."
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}
