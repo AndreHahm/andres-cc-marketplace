@@ -191,6 +191,16 @@
       "rule": "plugin-rulebook:R36"
     },
     {
+      "disposition": "declined",
+      "finding": "48d3e80780869998f3785291b2fbaa28",
+      "line": 10,
+      "note": "Non-blocking: scoping the Write grant to .experiments/ needs its syntax verified first; PR body follow-up.",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T10:20:10+00:00",
+      "rule": "allowed-tools"
+    },
+    {
       "disposition": "fixed",
       "finding": "b162c79b262616a68445e32185a889d1",
       "line": 76,
@@ -259,6 +269,16 @@
       "pr": 933,
       "recorded_at": "2026-11-30T09:54:12+00:00",
       "rule": "plugin-rulebook:R13"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "f900353f68dd2b865b54cffcb9387a14",
+      "line": 115,
+      "note": "The quality gate now calls step 3's boundary a prompt safeguard that reduces risk, not a guarantee.",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T10:20:10+00:00",
+      "rule": "security"
     },
     {
       "disposition": "declined",
