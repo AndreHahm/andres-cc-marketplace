@@ -1,0 +1,10 @@
+{
+  "eval_id": 3,
+  "skill_path": "plugins/quality-kit/skills/using-codecov/SKILL.md",
+  "assertions": [
+    {"text": "The plan produces a coverage report the way CI does (pytest-cov JSON or XML)", "type": "presence", "target": "outputs"},
+    {"text": "The plan writes the diff against origin/main...HEAD to a scratch file in CI's plain form (no ext-diff, no textconv, fixed prefixes, unified=0)", "type": "functionality", "target": "outputs"},
+    {"text": "The plan runs the tier script with --format markdown on that report and diff", "type": "presence", "target": "outputs"},
+    {"text": "The plan says CI reads the override from the base branch, so this branch's override change does not apply to its own PR", "type": "quality", "target": "outputs"}
+  ]
+}

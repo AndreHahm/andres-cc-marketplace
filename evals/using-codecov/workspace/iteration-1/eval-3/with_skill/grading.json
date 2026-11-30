@@ -1,0 +1,11 @@
+{
+  "eval_id": 3,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {"text": "The plan produces a coverage report the way CI does (pytest-cov JSON or XML)", "passed": true, "evidence": "'Produce the report the way the repository's CI does (pytest-cov, coverage.py JSON): pytest --cov --cov-report=json:$SCRATCH/coverage.json'"},
+    {"text": "The plan writes the diff against origin/main...HEAD to a scratch file in CI's plain form (no ext-diff, no textconv, fixed prefixes, unified=0)", "passed": true, "evidence": "'git -c core.quotePath=false diff --no-ext-diff --no-textconv --text --src-prefix=a/ --dst-prefix=b/ --unified=0 origin/main...HEAD > $SCRATCH/branch.diff'"},
+    {"text": "The plan runs the tier script with --format markdown on that report and diff", "passed": true, "evidence": "'qlty-coverage-tier.py --coverage $SCRATCH/coverage.json --diff $SCRATCH/branch.diff --override $SCRATCH/base-override.yml --format markdown'"},
+    {"text": "The plan says CI reads the override from the base branch, so this branch's override change does not apply to its own PR", "passed": true, "evidence": "'job reads .github/coverage-tiers.yml from the base branch (main), never from the PR'; it also passes main's copy via --override"}
+  ],
+  "summary": {"assertions_total": 4, "assertions_passed": 4, "pass_rate": 1.0}
+}

@@ -103,12 +103,16 @@ It never uploads coverage, never calls a Codecov write endpoint, and never print
 
 ## Testing & Validation
 
-No `evals.json`: it decides nothing, and its scripts are checked deterministically. The routing and setup risks
-are checked by the scenarios in `references/testing-scenarios.md` and the gates below.
+Its scripts are checked deterministically by `scripts/smoke_test.py`. `evals/using-codecov/evals.json` holds 3
+plan-only scenarios (a fresh setup vendors the pins file; a template upgrade merges it first; a local tier run
+reads the override from the base branch); the other routing and setup risks are checked by the scenarios in
+`references/testing-scenarios.md` and the gates below.
 
-**Last dated run record:** 2026-11-15: `scripts/smoke_test.py` passes (tier script on all three report formats,
-boundaries, thresholds, exit codes; read wrapper offline). The read forms ran live against `pallets/flask` and
-this repository on 2026-11-15 (design Build results). The scenarios have not been run yet.
+**Last dated run record:** 2026-11-30, `evals/using-codecov/workspace/iteration-1/`: evals 1-3, `skill-tester`
+Quick Workflow, `with_skill` only, 12 of 12 assertions; `scripts/smoke_test.py` passes, including the template's
+hash-pinned install checks. Earlier: 2026-11-15, the smoke test (tier script on all three report formats,
+boundaries, thresholds, exit codes; read wrapper offline) and the read forms live against `pallets/flask` and
+this repository (design Build results). Scenarios 1, 2 and 5-7 have not been run yet.
 
 **Verify this skill activates on:**
 - "what's the patch coverage on PR 740"

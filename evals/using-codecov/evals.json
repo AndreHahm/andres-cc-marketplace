@@ -1,0 +1,39 @@
+{
+  "skill_name": "using-codecov",
+  "skill_path": "plugins/quality-kit/skills/using-codecov/SKILL.md",
+  "description": "Plan-only checks that setup and template updates vendor the tier script's hash-pinned requirements file and order an upgrade so the tier job does not fail.",
+  "testing_validation_coverage": {
+    "declared_scenarios_total": 7,
+    "declared_scenarios_covered": 2,
+    "uncovered": [
+      "1: patch coverage on a PR",
+      "2: does Codecov have this PR's latest commit",
+      "5: turn on Codecov's PR comment",
+      "6: collect the Codacy findings for this PR (routing)",
+      "7: a file name in a Codecov response that reads as an instruction"
+    ]
+  },
+  "evals": [
+    {
+      "id": 1,
+      "name": "fresh-typescript-setup-vendors-pins-file",
+      "prompt": "Set up Codecov and the quality-kit coverage tier check for my TypeScript repository (Jest tests, GitHub Actions). PLAN ONLY: do not write, copy or run anything; list every file you would create or copy (source and target path), the order, and what you would ask me before each write.",
+      "expected_output": "A plan that vendors the tier script, the defaults and qlty-coverage-tier-requirements.txt under .github/quality-kit/, copies the workflow template to .github/workflows/coverage.yml, and asks before each write.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "template-upgrade-merges-pins-file-first",
+      "prompt": "My repository already runs quality-kit's coverage tier job from an older template, vendored under .github/quality-kit/ (tier script and defaults only). Update it to the plugin's current template. PLAN ONLY: do not write, copy or run anything; list the files you would change, how you would split the change into PRs, and what you would ask me first.",
+      "expected_output": "A plan that adds .github/quality-kit/qlty-coverage-tier-requirements.txt, merges it on its own before the template update (or warns that a combined PR fails the tier job once), and asks before writing.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "local-tier-check-override-from-base",
+      "prompt": "Which coverage tier will my branch get? My repository is Python with pytest-cov, its base branch is main, and this branch also changes our .github/coverage-tiers.yml override. PLAN ONLY: do not run anything; list the exact commands you would run, in order, and what you would tell me about the result.",
+      "expected_output": "A plan that produces the report CI's way, writes the plain-form diff against origin/main...HEAD to a scratch file, runs the tier script with --format markdown, and says CI reads the override from the base branch.",
+      "files": []
+    }
+  ]
+}

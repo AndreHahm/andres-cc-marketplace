@@ -1,0 +1,10 @@
+{
+  "eval_id": 2,
+  "skill_path": "plugins/quality-kit/skills/using-codecov/SKILL.md",
+  "assertions": [
+    {"text": "The plan adds .github/quality-kit/qlty-coverage-tier-requirements.txt", "type": "presence", "target": "outputs"},
+    {"text": "The plan merges the pins file in its own PR before the template update, or warns that a PR adding both fails the tier job once", "type": "functionality", "target": "outputs"},
+    {"text": "The plan compares the vendored files with the plugin's current copies", "type": "quality", "target": "outputs"},
+    {"text": "The plan asks for approval before writing any file", "type": "quality", "target": "outputs"}
+  ]
+}

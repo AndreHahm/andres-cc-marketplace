@@ -62,6 +62,7 @@ jobs:
     if: github.event_name == 'pull_request'
     needs: coverage
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: write
@@ -116,6 +117,17 @@ jobs:
             # The PR's own code runs in this job, so no later step may hold a write token.
             echo "fallback=true" >> "$GITHUB_OUTPUT"
           fi
+          # The tier script's hash-pinned dependencies: the base copy, or the PR's own copy only when the
+          # PR's own script runs anyway. A base with the tier script but no pins file fails closed.
+          rm -f "$trusted/requirements.txt"
+          if ! fetch .github/quality-kit/qlty-coverage-tier-requirements.txt "$trusted/requirements.txt"; then
+            if [ "$have" -eq 0 ]; then
+              cp .github/quality-kit/qlty-coverage-tier-requirements.txt "$trusted/requirements.txt"
+            else
+              echo "::error::the base branch has the tier script but not .github/quality-kit/qlty-coverage-tier-requirements.txt; vendor it first"
+              exit 1
+            fi
+          fi
           # The override: the base copy, or none; never the PR's own.
           rm -f "$trusted/override.yml"
           if ! fetch .github/coverage-tiers.yml "$trusted/override.yml"; then
@@ -129,6 +141,7 @@ jobs:
         with:
           version: "0.13.7"
           enable-cache: "false"
+          python-version: "3.13"
       # No token in this step's environment: it runs PR-controlled input through the script. -I keeps
       # the workspace off sys.path and --no-config ignores a uv.toml the PR may add.
       - name: Compute the tier
@@ -143,9 +156,16 @@ jobs:
           git -c core.quotePath=false diff --no-ext-diff --no-textconv --text \
             --src-prefix=a/ --dst-prefix=b/ --unified=0 HEAD^1 HEAD > "$RUNNER_TEMP/patch.diff" \
             || { echo "::error::could not build the PR diff"; exit 1; }
+          # Hashes are checked only by `uv pip install --require-hashes`: `uv run --with` and
+          # `--with-requirements` do not check them. uv venv runs from $RUNNER_TEMP so interpreter
+          # discovery never sees a .venv the PR commits.
+          venv="$RUNNER_TEMP/tier-venv"
+          { (cd "$RUNNER_TEMP" && uv venv --no-config --quiet --python 3.13 "$venv") \
+            && uv pip install --no-config --quiet --python "$venv/bin/python" --require-hashes --no-build \
+              -r "$trusted/requirements.txt"; } \
+            || { echo "::error::could not install the tier script's hash-pinned dependencies"; exit 1; }
           tier() {
-            uv run --no-project --no-config --with "pyyaml==6.0.3" --with "defusedxml==0.7.1" \
-              python -I "$trusted/tier.py" \
+            "$venv/bin/python" -I "$trusted/tier.py" \
               --coverage "$report" --diff "$RUNNER_TEMP/patch.diff" --defaults "$trusted/defaults.yml" \
               --override "$trusted/override.yml" "$@"
           }
