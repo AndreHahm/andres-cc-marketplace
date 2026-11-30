@@ -106,8 +106,9 @@ never committed; the "ignored if git tracks it" rule no longer applies.
 
 **Implementation decisions (owner, 2026-11-30):** an approval is remembered only in a `catalog_version`
 3 catalog; `forget` keeps the entry, marked, so RET-5 can say "forgotten"; expiry uses the local date and
-the approval ends on its expiry date; a deactivation or activation removes the entry. Runs and `remember` need
-`CLAUDE_CODE_SESSION_ATTENDED=1` (EXE-7).
+the approval ends on its expiry date; a deactivation, or the reactivation of an inactive record, removes the
+entry first and is refused if that cannot be done. `remember` and any run without a full preview need
+`CLAUDE_CODE_SESSION_ATTENDED=1`; a value of `0` refuses every run (EXE-7).
 
 Source: V4 §Purpose, §Execution; owner decision 2026-11-16. State: met (2026-11-30).
 Confirmed: yes (2026-11-16).

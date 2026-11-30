@@ -91,7 +91,9 @@ run.
   named by a hash of the project root's real path and recording that path, so a repository can never
   supply one (security review 2026-11-30). Each entry holds `internal_id`, slug, version, fingerprint,
   executor `claude`, approval date and an expiry date fixed when approved. Only the validator writes it
-  (`remember`, `forget`, and an activation or deactivation, which removes the entry); a file for another
+  (`remember`, `forget`, and a deactivation or the reactivation of an inactive record, which removes the
+  entry before the status change and refuses the change if it cannot), each under an exclusive lock file
+  beside it so two sessions cannot undo each other's change; a file for another
   project, a malformed entry, or one longer than 90 days is ignored. An approval counts only for an
   active, unchanged prompt with the same slug in a version 3 catalog, before its expiry date. Only
   `prompt-execution`'s question protects how an approval is given: the validator cannot see whether the

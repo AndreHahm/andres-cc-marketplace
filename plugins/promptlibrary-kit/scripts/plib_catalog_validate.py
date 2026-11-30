@@ -26,6 +26,7 @@ import stat
 import subprocess  # nosec B404 - git runs with fixed argument lists, no shell
 import sys
 import tempfile
+import time
 import unicodedata
 from collections.abc import Callable
 from datetime import date, timedelta
@@ -50,6 +51,8 @@ EXPIRY_NOTICE_DAYS = 7  # RET-5: fixed, not a setting
 MAX_STORE_BYTES = 1048576
 EXECUTOR = "claude"
 ATTENDED_ENV = "CLAUDE_CODE_SESSION_ATTENDED"
+STORE_LOCK_WAIT_S = 10
+STORE_LOCK_STALE_S = 60
 STATUSES = ("draft", "active", "inactive", "historical")
 ORIGINS = ("user", "claude", "codex", "session", "web")
 
@@ -1659,20 +1662,52 @@ def approval_state(meta: dict, entries: dict, now: date) -> tuple[dict | None, s
     return {"approved_on": entry["approved_on"], "expires_on": entry["expires_on"]}, ""
 
 
-def _drop_store_entry(info: dict, internal_id: str) -> None:
-    """On a deactivation or an activation: the approval ends (PUR-3), so a record reactivated later
-    never brings it back. Best effort, after the catalog change already succeeded."""
-    entries, problem = load_store(info)
-    if problem:
-        info["warnings"].append(f"{problem}; a remembered approval may not have been removed")
-        return
-    if internal_id not in entries:
-        return
-    del entries[internal_id]
+@contextlib.contextmanager
+def _store_lock(info: dict):
+    """Hold an exclusive lock file beside the approvals file for one read-change-write, so two
+    sessions can never undo each other's change (a forget overwritten by a stale remember). A lock
+    older than STORE_LOCK_STALE_S is taken as left by a killed process and removed."""
+    lock = store_path(info).with_suffix(".lock")
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + STORE_LOCK_WAIT_S
+    while True:
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            break
+        except FileExistsError:
+            with contextlib.suppress(OSError):
+                if time.time() - lock.stat().st_mtime > STORE_LOCK_STALE_S:
+                    lock.unlink()
+                    continue
+            if time.monotonic() > deadline:
+                raise CatalogError(
+                    f"the approvals file is busy (another session holds {lock}); try again"
+                ) from None
+            time.sleep(0.1)
     try:
-        write_store(info, entries)
-    except (OSError, CatalogError) as exc:
-        info["warnings"].append(f"the remembered approval could not be removed: {exc}")
+        os.close(fd)
+        yield
+    finally:
+        with contextlib.suppress(OSError):
+            lock.unlink()
+
+
+def _clear_store_entry(info: dict, internal_id: str) -> None:
+    """Before a deactivation, or the reactivation of an inactive record: end its remembered
+    approval (PUR-3) first, and refuse the status change if that cannot be done, so a failed
+    cleanup can never let the same record's old approval come back later."""
+    if not store_path(info).exists():
+        return
+    with _store_lock(info):
+        entries, problem = load_store(info)
+        if problem:
+            raise CatalogError(
+                f"{problem}; the status change is refused so no remembered approval can come back "
+                "later: repair or delete that file, then try again"
+            )
+        if internal_id in entries:
+            del entries[internal_id]
+            write_store(info, entries)
 
 
 # ------------------------------------------------------------------ commands
@@ -1875,10 +1910,13 @@ def cmd_remember(args) -> dict:
         raise CatalogError("not verified: " + "; ".join(problems))
     if screened_out(meta):
         raise CatalogError(f"{args.slug}: an attachment holds possible secret or personal data")
-    _check_expected(meta, args.expect_fingerprint)
-    store, problem = load_store(info)
-    if problem:
-        raise CatalogError(problem)
+    if meta.get("_attachment_problems"):
+        raise CatalogError("; ".join(meta["_attachment_problems"][:4]))
+    if current_fingerprint(meta) != (args.expect_fingerprint or "").strip().lower():
+        raise CatalogError(
+            "the prompt changed since it was previewed (--expect-fingerprint does not match its "
+            "fingerprint)"
+        )
     now = today()
     entry = {
         "slug": meta["slug"],
@@ -1888,10 +1926,14 @@ def cmd_remember(args) -> dict:
         "approved_on": now.isoformat(),
         "expires_on": (now + timedelta(days=info["approval_max_days"])).isoformat(),
     }
-    # the newest approval per prompt only: an older version's entry would only say "new version"
-    store = {k: e for k, e in store.items() if e["slug"] != meta["slug"]}
-    store[meta["internal_id"]] = entry
-    write_store(info, store)
+    with _store_lock(info):
+        store, problem = load_store(info)
+        if problem:
+            raise CatalogError(problem)
+        # the newest approval per prompt only: an older version's entry would only say "new version"
+        store = {k: e for k, e in store.items() if e["slug"] != meta["slug"]}
+        store[meta["internal_id"]] = entry
+        write_store(info, store)
     info.update(ok=True, remembered={"internal_id": meta["internal_id"], **entry})
     return info
 
@@ -1900,19 +1942,21 @@ def cmd_forget(args) -> dict:
     """PUR-3: end remembered approvals, for one prompt or all. It only ever removes trust, so it
     works on any catalog state; the entry stays, marked, so RET-5 can say "forgotten"."""
     info = resolve_root(getattr(args, "root", None))
-    store, problem = load_store(info)
-    if problem:
-        raise CatalogError(problem)
     if not args.all and not SLUG_RE.match(args.slug or ""):
         raise CatalogError("name one prompt slug, or pass --all")
     stamp = today().isoformat()
     forgotten = []
-    for entry in store.values():
-        if (args.all or entry["slug"] == args.slug) and "forgotten_on" not in entry:
-            entry["forgotten_on"] = stamp
-            forgotten.append({"slug": entry["slug"], "version": entry["version"]})
-    if forgotten:
-        write_store(info, store)
+    if store_path(info).exists():
+        with _store_lock(info):
+            store, problem = load_store(info)
+            if problem:
+                raise CatalogError(problem)
+            for entry in store.values():
+                if (args.all or entry["slug"] == args.slug) and "forgotten_on" not in entry:
+                    entry["forgotten_on"] = stamp
+                    forgotten.append({"slug": entry["slug"], "version": entry["version"]})
+            if forgotten:
+                write_store(info, store)
     info.update(ok=True, forgotten=sorted(forgotten, key=lambda e: e["slug"]))
     return info
 
@@ -2582,6 +2626,9 @@ def _lifecycle(args, op: str) -> dict:
     undo_steps: list[Callable[[], None]] = []
     if op != "retire":
         _refuse_blocked(records, meta["slug"], allow_attachment=op == "finalize")
+    if op == "deactivate" or (op == "activate" and meta["status"] == "inactive"):
+        # before the move: a removal that cannot be done refuses the change (PUR-3)
+        _clear_store_entry(info, meta["internal_id"])
     try:
         if op == "retire":
             # Below version 3 a wrong origin does not block its prompt, so upgrade's origin check
@@ -2648,8 +2695,6 @@ def _lifecycle(args, op: str) -> dict:
             except (OSError, ValueError):
                 break
         raise
-    if op in ("deactivate", "activate"):
-        _drop_store_entry(info, meta["internal_id"])
     info["ok"] = True
     info["status"] = meta["status"]
     return info
