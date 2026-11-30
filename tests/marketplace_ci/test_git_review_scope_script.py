@@ -2297,6 +2297,46 @@ def test_the_skill_path_filter_never_follows_a_link_in_an_entry_spelled_inside(
     assert str(plain_repo / ".venv") not in trace.read_text(encoding="utf-8", errors="replace")
 
 
+@pytest.mark.skipif(os.name == "nt", reason="links are POSIX-only here")
+@needs_symlinks
+def test_the_skill_path_filter_never_follows_a_link_under_the_main_checkout_from_a_worktree(
+    plain_repo, tmp_path
+):
+    """From a linked worktree (`commondir` is `../..`) the main checkout and `.git` still match."""
+    main = plain_repo.resolve()
+    far, outside, trace = tmp_path / "far", tmp_path / "outside", tmp_path / "trace"
+    for folder in (far / "bin", outside):
+        folder.mkdir(parents=True)
+    linked = tmp_path / "linked"
+    _git(main, "worktree", "add", "-q", "-b", "linked", str(linked))
+    (main / ".venv").symlink_to(far)
+    (main / ".git" / "lnk").symlink_to(far)
+    entries = (main / ".venv" / "bin", main / ".git" / "lnk" / "bin", outside)
+    assert _run_skill_path_filter(linked, entries) == ["1", str(outside)]
+    wrap = _strace_file_lookups(trace)  # the no-lookup part needs strace; skips without it
+    out = _run_skill_path_filter(linked, entries, wrap=wrap)
+    assert out == ["1", str(outside)]
+    lookups = trace.read_text(encoding="utf-8", errors="replace")
+    assert str(main / ".venv") not in lookups
+    assert str(main / ".git" / "lnk") not in lookups
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows does not allow a carriage return in a name")
+@needs_symlinks
+def test_the_skill_path_filter_stops_on_a_crlf_commondir_that_resolves_cleanly(
+    plain_repo, tmp_path
+):
+    """Resolving the git directory must not wash a control character out of its spelling."""
+    main = plain_repo.resolve()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    linked = tmp_path / "linked"
+    _git(main, "worktree", "add", "-q", "-b", "linked", str(linked))
+    (main / ".git" / "worktrees" / "linked" / "commondir").write_bytes(b"../..\r\n")
+    (main / ".git" / "worktrees" / "..\r").symlink_to(main / ".git")
+    assert _run_skill_path_filter(linked, (outside,)) == ["0", ""]
+
+
 @pytest.mark.skipif(os.name == "nt", reason="needs strace")
 @needs_symlinks
 def test_the_skill_path_filter_never_looks_up_a_double_slash_path(plain_repo, tmp_path):
