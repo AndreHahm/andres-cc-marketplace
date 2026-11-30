@@ -447,6 +447,8 @@ Moved here from SKILL.md's Testing & Validation section, which keeps only the la
   were not run again.
 - **2026-11-25, `iteration-34`:** re-runs evals 20 and 31 (31 with a new Case E) after the re-check gained `identity`, one
   plan-only `with_skill` run each, no baseline: 4/4 and 7/7.
+- **2026-11-30, `iteration-35`:** adds eval 32 (Phase 3's data-only boundary names the optional models' envelopes), one
+  plan-only run per arm, baseline the SKILL.md at 43c9a4f65: 3/3 and 2/3. Behavior matched; only the cited sentence differed.
 
 Every eval run listed above is a dry run of the committed text, not a live dispatch (the live checks that
 some entries name are separate from their evals), and none is a live run of the scoped flow (one ran
