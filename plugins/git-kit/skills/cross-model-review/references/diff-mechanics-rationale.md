@@ -100,18 +100,22 @@ in the checkout stops the chain. A checkout or git directory path holding one ke
 git directory path holds one counts as inside. An unreadable or empty `.git` file or `commondir` is treated the
 same way, and so is a working directory whose path cannot be read (`pwd -P` fails, as in a deleted folder); the
 path is read once and reused, so a second call cannot skip the walk. So is a `.git` that git itself would not
-accept, for example a folder missing `HEAD`, `objects/` or `refs/` (git skips it and walks on), a `gitdir:` file
-naming no folder or a folder with no regular `HEAD`, or whose common directory (after `commondir`) lacks `objects/`
-or `refs/` (git stops with an error), or a dangling link. The check is close to git's, not identical: a `HEAD` that is
-a link to an unborn branch is rejected, and so is a `.git` folder with a `commondir` but no `objects/` or `refs/` of
-its own (both stricter than git, so they fail closed), while a `.git` file without the `gitdir: ` prefix is read as
-one. The Python helpers in `git_review_common.py` follow git more closely: they require the prefix and trim only a
-final CR and LF, so a CRLF `.git` passes there but stops the shell chain. A rejected `.git` never reaches the `commondir` step, so a `commondir` planted beside it cannot swap
+accept, for example a folder missing `objects/` or `refs/` or with a `HEAD` git would not accept (git skips it and
+walks on), a `.git` file without the `gitdir: ` prefix, or one naming no folder, a folder with such a `HEAD`, or a
+folder whose common directory (after `commondir`) lacks `objects/` or `refs/` (git stops with an error), or a
+dangling link.
+`HEAD` is accepted as git's `validate_headref` does: a link whose target starts with `refs/`, or a file whose first
+255 bytes are `ref:` and optional spaces, tabs, LFs or CRs (git's own white space set, which leaves out `\v`, `\f` and
+the Unicode spaces a shell's `[[:space:]]` would match) before `refs/`, or start with 40 hex digits (a SHA-256 id
+starts with them too); the shell counts characters, which is the same for ASCII. The check is close to git's, not
+identical: a `.git` folder with a `commondir` but no `objects/` or `refs/` of its own is rejected (stricter than git,
+so it fails closed). The Python helpers in `git_review_common.py` apply the same `HEAD` and prefix checks, and trim
+only trailing CRs and LFs, as git does, so a CRLF `.git` passes there but stops
+the shell chain. A rejected `.git` never reaches the `commondir` step, so a `commondir` planted beside it cannot swap
 in another directory: the search for the checkout stops at the first
 `.git`, so without this the real checkout above would not count as inside. This fails closed: a stray broken `.git`
 above a PATH folder drops that folder, and one above the working directory keeps no entry, which the empty-PATH
-message names as a possible cause. `HEAD`'s content is not checked, so a `.git` folder with a malformed `HEAD`, which
-git also skips, still counts as the checkout. Not
+message names as a possible cause. Not
 caught: a link to a program outside that list, and a hard link. Each name is also checked with `.exe`, the
 suffix Git Bash adds; this was run on Linux only (issue #877). `safe_path` covers the other Windows suffixes
 for `codex`, `node` and `git`. If nothing is left, the chain stops: an empty PATH would make the shell look in the current
