@@ -1225,6 +1225,23 @@ else:
 
 
 def check_qlty_sonar_read() -> None:
+    """Run the wrapper checks with every inherited SONAR* variable removed, then restore them.
+
+    The stub logs every SONAR* variable it sees, and a failed check prints that log. The installed
+    CLI reads several credentials besides SONAR_TOKEN (SONARQUBE_TOKEN, SONARQUBE_CLI_TOKEN,
+    SONAR_CONTEXT_TOKEN, SONAR_SECRETS_TOKEN, SONAR_TLS_CLIENT_PASSPHRASE and others, read from its
+    bundle 2026-11-30), all named with the SONAR prefix, so the prefix is cleared, not a list.
+    """
+    inherited = {k: v for k, v in os.environ.items() if k.upper().startswith("SONAR")}
+    for name in inherited:
+        del os.environ[name]
+    try:
+        _check_qlty_sonar_read()
+    finally:
+        os.environ.update(inherited)
+
+
+def _check_qlty_sonar_read() -> None:
     """qlty-sonar-read.py against a stub `sonar` on PATH: projection, paging, cwd, refusals."""
     with tempfile.TemporaryDirectory() as tmp:
         bin_dir, log = Path(tmp) / "bin", Path(tmp) / "log.jsonl"
@@ -1283,6 +1300,12 @@ def check_qlty_sonar_read() -> None:
             not re.search(r"author|assignee|login|comments", done.stdout),
         )
         calls = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+        sonar_names = {k for c in calls for k in c["env"] if k.upper().startswith("SONAR")}
+        check(
+            "the stub sees no SONAR* variable but the placeholder token",
+            bool(calls) and sonar_names == {"SONAR_TOKEN"},
+            str(sorted(sonar_names)),  # names only, never values
+        )
         check(
             "qlty-sonar-read: runs sonar from a fresh empty directory, removed afterward",
             bool(calls) and all(isolated(c) for c in calls),
