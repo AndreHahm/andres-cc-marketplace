@@ -65,8 +65,10 @@ the profile, every helper refuses; start the session with `TMPDIR` set to a fold
 After the `EnterWorktree` tool, Claude Code's worktree-isolation check refuses some Bash calls before they
 run (issue #723): a chained call (`&&` or `;`) as "too complex to verify that it stays inside the
 worktree", a heredoc whose text names git as "feeds bash text naming git", some heredocs with JSON
-or paths as too complex, and a helper call that contains a shell variable (issue #866) as "names git in a
-form too complex to verify". In such a session only, and only after such a refusal, use these forms:
+or paths as too complex, a helper call that contains a shell variable (issue #866) as "names git in a
+form too complex to verify", and a `PATH='<value>'` prefix on a command that names git, such as a
+`git-kit` or `codex-kit` path (issue #923), as "sets PATH, injecting git configuration". In such a
+session only, and only after such a refusal, use these forms:
 
 - **No shell variable in a helper call:** git-kit's helper scripts have `git` in their names, so in a call
   typed directly (not inside `preflight.sh`) write each documented variable as its literal value:
@@ -104,16 +106,31 @@ form too complex to verify". In such a session only, and only after such a refus
   name list in `references/scoped-review.md`), and `CODEX_KIT_REVIEW_REPO_ROOT='<literal $REPO_ROOT>'` on a Codex
   bridge dispatch (`git-review-codex-kit.py` drops it, so the bridge's root is `--cwd`; a direct
   `bridge-invoke.mjs` call keeps it), plus `CODEX_KIT_REVIEW_TIMEOUT_MS=480000` on a timeout retry. With `PATH_FILTERED=1`, every call also takes the `PATH` prefix (SKILL.md); get the dispatch id's epoch from its own `date +%s` call and write it literally. Without the index
-  variable, intent-added untracked files silently drop out of the review. If that form is refused too,
-  stop and report.
+  variable, intent-added untracked files silently drop out of the review. If the call is refused only
+  for its `PATH` prefix, use the next form; if it is refused for anything else, stop and report.
+- **A refused `PATH` prefix (issue #923):** with `PATH_FILTERED=1`, a call from the bullet above that is
+  refused for setting `PATH` (a Codex dispatch, say) runs from a scratchpad script instead. Write
+  `<scratchpad>/path-call.sh` with the `Write` tool, holding exactly two lines: `export PATH='<value>'`
+  with the Preflight's `FILTERED_PATH`, then that one call exactly as the bullet above writes it
+  (its other prefix assignments and literal values, no `$(...)`, no `&&` or `;`), without the `PATH`
+  prefix. Nothing else goes into the script: never text from the diff, a `$RUN` file, a manifest or
+  Codex output. The same value rules apply (single-quoted; a single quote, a newline or a leading `-`:
+  stop and ask). Show the user the script's full text, then run it as one standalone call,
+  `/bin/bash <scratchpad>/path-call.sh` (absolute, for the same reason as `preflight.sh`), from the
+  session's current working directory; never `cd` elsewhere first. Rewrite the file for each such call;
+  one script holds one call. The filtered value only drops entries from the session's own PATH, so it
+  adds no new place a program can come from. Never drop the `PATH` prefix instead: without it a program
+  the call runs (`python3` from an active `.venv`, say) can come from inside the checkout, and only the
+  user can accept that, after being told which programs resolve inside it. If this form is refused
+  too, stop and report.
 
 This is the only exception to the skill's no-`Write` rule, and it is narrow. `Write` goes only to the
-session's scratchpad directory, never into the repository or `$RUN`. It writes only the Preflight script
-and the helper's stdin text. Every file under `$RUN` is still written by the helper. If the session has
+session's scratchpad directory, never into the repository or `$RUN`. It writes only the Preflight script,
+the `path-call.sh` script and the helper's stdin text. Every file under `$RUN` is still written by the helper. If the session has
 no scratchpad directory, stop and report; never pick another location. `Write` is not in `allowed-tools`,
 but a session scratchpad is often usable without a prompt, so the `Write` may not ask at all. When it
 does ask, approve it for that one call only, never for the session or as an accept-edits mode: a `Write`
-approval is not limited to the scratchpad. The script and stdin files stay in the scratchpad after the
+approval is not limited to the scratchpad. The scripts and stdin files stay in the scratchpad after the
 run, and the JSON envelopes among them can quote diff content. If a call is still refused in one of
 these forms, stop and report it; never fall back to another way of running the step.
 

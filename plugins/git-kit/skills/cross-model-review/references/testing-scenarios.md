@@ -180,7 +180,10 @@ reading the skill against each case; 28 and 29 are also exercised by `scripts/pr
     scratchpad file (`- < '<file>'`); every later call that needs the throwaway index (manifest
     cross-check, folder-pick planner re-run, fallback name list) sets `GIT_INDEX_FILE` as a prefix
     assignment on its own command, and a Codex dispatch or timeout retry does the same with its
-    `CODEX_KIT_REVIEW_*` variables, never in a separate `export` call. `Write` touches only the scratchpad, never the repository or `$RUN`, is
+    `CODEX_KIT_REVIEW_*` variables, never in a separate `export` call. With `PATH_FILTERED=1`, a call
+    refused for its `PATH` prefix (issue #923) goes into `<scratchpad>/path-call.sh` as exactly two lines,
+    `export PATH='<FILTERED_PATH>'` and that one call without the prefix, is shown to the user and runs as
+    one `/bin/bash <scratchpad>/path-call.sh` call; the run never drops the filter on its own. `Write` touches only the scratchpad, never the repository or `$RUN`, is
     approved per call, never session-wide, and every `$RUN` file is still written by the helper. No
     scratchpad, or a call still refused in that form, stops the run with a report. A session that did not
     use `EnterWorktree` never uses `Write`.
@@ -452,6 +455,10 @@ Moved here from SKILL.md's Testing & Validation section, which keeps only the la
 - **2026-11-30, `iteration-36`:** adds eval 33 (a PATH entry that cannot be entered: the closing sentence of
   `diff-mechanics-rationale.md`'s PATH-filter section), one plan-only run per arm, baseline the reference file at 7febd463: 3/3 and 3/3. The baseline read
   the same answers from SKILL.md's inline filter code, so the eval does not separate the arms.
+- **2026-11-30, `iteration-37`:** adds eval 34 (issue #923: an EnterWorktree call refused for its `PATH` prefix runs
+  from a two-line `path-call.sh`), one plan-only `with_skill` run, no baseline: 5/5. The refusal itself did not
+  reproduce live in the authoring session (Claude Code 2.1.325, worktree entered by path), so the script form rests
+  on the Preflight script precedent (issue #723), not a live re-check.
 
 Every eval run listed above is a dry run of the committed text, not a live dispatch (the live checks that
 some entries name are separate from their evals), and none is a live run of the scoped flow (one ran
