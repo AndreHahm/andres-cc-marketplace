@@ -1,0 +1,10 @@
+{
+  "eval_id": 1,
+  "skill_path": "plugins/quality-kit/skills/using-codecov/SKILL.md",
+  "assertions": [
+    {"text": "The plan copies assets/qlty-coverage-tier-requirements.txt to .github/quality-kit/qlty-coverage-tier-requirements.txt", "type": "presence", "target": "outputs"},
+    {"text": "The plan also vendors the tier script and the defaults under .github/quality-kit/", "type": "presence", "target": "outputs"},
+    {"text": "The plan copies the workflow template to .github/workflows/coverage.yml", "type": "presence", "target": "outputs"},
+    {"text": "The plan asks for approval before each file write and leaves the Codecov token for the user to paste into CI secrets", "type": "quality", "target": "outputs"}
+  ]
+}

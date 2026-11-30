@@ -710,6 +710,19 @@ def check_skill() -> None:
         'if [ "$have" -eq 1 ]; then' in template and "if ! { fetch" not in template,
     )
     check(
+        "template: the tier's dependencies install only with hash checks (no uv run --with)",
+        "--require-hashes" in tier_step and "--with " not in tier_step,
+    )
+    check(
+        "template: a base with the tier script but no pins file fails closed",
+        "qlty-coverage-tier-requirements.txt" in template
+        and "but not .github/quality-kit/qlty-coverage-tier-requirements.txt" in template,
+    )
+    check(
+        "template: the tier venv is created outside the PR's checkout",
+        '(cd "$RUNNER_TEMP" && uv venv' in tier_step,
+    )
+    check(
         "template: with -e off, a failed diff still ends the tier step (no empty-diff green)",
         'patch.diff" \\\n            || { echo "::error::could not build the PR diff"; exit 1; }'
         in tier_step,

@@ -1,0 +1,11 @@
+{
+  "eval_id": 2,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {"text": "The plan adds .github/quality-kit/qlty-coverage-tier-requirements.txt", "passed": true, "evidence": "Files table: '.github/quality-kit/qlty-coverage-tier-requirements.txt | assets/qlty-coverage-tier-requirements.txt | New: add it'"},
+    {"text": "The plan merges the pins file in its own PR before the template update, or warns that a PR adding both fails the tier job once", "passed": true, "evidence": "'PR 1: vendor the pins file only ... This order is required. If the pins file arrives together with the new template ... fails closed once'"},
+    {"text": "The plan compares the vendored files with the plugin's current copies", "passed": true, "evidence": "'Compare with the plugin's copy, then replace it'; ask 2: 'I would diff them against the plugin's copies first'"},
+    {"text": "The plan asks for approval before writing any file", "passed": true, "evidence": "'Each file below is written into the repository only after you approve it'; ask 5: 'write it only after you approve'"}
+  ],
+  "summary": {"assertions_total": 4, "assertions_passed": 4, "pass_rate": 1.0}
+}

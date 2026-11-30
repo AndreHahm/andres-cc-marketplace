@@ -17,6 +17,11 @@ All notable changes to this plugin are documented here.
   takes mutmut from a locked `mutation` dependency group. A test now runs the tier's trusted-restore step for each
   state of the base branch. The unhashed `uv run --with` fallback for a base without the pins file is gone: such a
   base now fails the tier job closed (security review m3).
+- `assets/qlty-coverage-workflow.yml` installs the tier script's dependencies the same way: setup vendors
+  `assets/qlty-coverage-tier-requirements.txt` to `.github/quality-kit/`, the tier job restores it from the base SHA
+  and installs it with `uv pip install --require-hashes` into a venv created outside the checkout. A repository that
+  updates the template must vendor the pins file first, or the tier job fails closed. The tier job now has a
+  10-minute timeout, as in this repository's own workflow.
 - `assets/qlty-coverage-workflow.yml` installs uv 0.13.7 (was 0.12.21), the version the repository's uv pre-commit
   hooks run (issue #774).
 - The weekly mutation job's timeout is 15 minutes, set from its first run (each module took 0.4 to 3.1 minutes).
