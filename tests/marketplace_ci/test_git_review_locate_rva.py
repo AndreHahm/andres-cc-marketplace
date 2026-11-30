@@ -499,6 +499,21 @@ def test_group_writable_accepted_for_private_group(layout, monkeypatch):
     assert locator.check_root(root, layout["repo"].resolve())[1] is None
 
 
+def test_a_repository_below_a_stray_broken_git_refuses_every_root(layout, monkeypatch):
+    """`checkout_root` falls back to the file system root there: no install is outside (PR #943)."""
+    locator = _module()
+    monkeypatch.setattr(locator, "private_group_gid", lambda: os.getgid())
+    monkeypatch.setattr(locator, "may_have_extended_acl", lambda path: False)
+    root = _rva(layout["cache"] / "reviewadapters-kit" / "0.1.0")
+    (root / "scripts" / "rva-dispatch.mjs").chmod(0o664)
+    nested = layout["repo"] / "nested"
+    nested.mkdir()
+    (nested / ".git").write_text("gitdir: /nowhere-for-this-test\n", encoding="utf-8")
+    real, why = locator.check_root(root, nested.resolve())
+    assert real is None
+    assert why is not None and "lies inside" in why and "would not accept" in why
+
+
 def test_group_writable_refused_with_extended_acl(layout, monkeypatch):
     locator = _module()
     monkeypatch.setattr(locator, "private_group_gid", lambda: os.getgid())

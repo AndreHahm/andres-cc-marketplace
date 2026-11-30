@@ -2265,12 +2265,16 @@ def test_the_skill_path_filter_drops_a_folder_whose_git_directory_ends_in_a_carr
 
 @pytest.mark.skipif(os.name == "nt", reason="the fixture's gitdir is a POSIX root path")
 def test_the_skill_path_filter_drops_every_entry_when_the_git_directory_is_the_root(tmp_path):
-    """The walk up from an entry stops before `/`, so a git directory at `/` matched nothing."""
+    """The walk up from an entry stops before `/`, so a git directory at `/` matched nothing.
+
+    `/` holds no `HEAD`, so this `gitdir:` is one git would not accept and the chain keeps no
+    entry before any is tested; the bwrap test below covers a real git directory at `/`.
+    """
     session, outside = tmp_path / "session", tmp_path / "outside"
     for folder in (session, outside):
         folder.mkdir()
     (session / ".git").write_text("gitdir: /\n")
-    assert _run_skill_path_filter(session, (outside, Path("/usr/bin"))) == ["1", ""]
+    assert _run_skill_path_filter(session, (outside, Path("/usr/bin"))) == ["0", ""]
 
 
 def _strace_file_lookups(trace: Path) -> tuple[str, ...]:
@@ -2376,9 +2380,62 @@ def test_the_skill_path_filter_keeps_nothing_below_a_git_entry_git_would_not_acc
         (plain_repo / name).mkdir()
     (plain_repo / "dangling" / ".git").symlink_to(tmp_path / "nowhere")
     (plain_repo / "missing" / ".git").write_text(f"gitdir: {tmp_path / 'nowhere'}\n")
-    for name in (*parts, "dangling", "missing"):
+    # A `.git` file naming an existing folder git would not accept: no HEAD, no objects/refs, or
+    # a worktree-style `commondir` leading to a folder without them.
+    empty_common = tmp_path / "empty-common"
+    empty_common.mkdir()
+    files = {
+        "file-empty": {},
+        "file-head": {"HEAD": "ref: refs/heads/main\n"},
+        "file-commondir": {"HEAD": "ref: refs/heads/main\n", "commondir": f"{empty_common}\n"},
+    }
+    for name, contents in files.items():
+        target = tmp_path / f"{name}-dir"
+        target.mkdir()
+        for part, text in contents.items():
+            (target / part).write_text(text)
+        (plain_repo / name).mkdir()
+        (plain_repo / name / ".git").write_text(f"gitdir: {target}\n")
+    # A rejected `.git` must not reach the `commondir` step: a committed `\x01/commondir` beside
+    # it, read relative to the working directory, would swap in a clean, valid-looking directory.
+    planted = plain_repo / "planted"
+    (planted / "fake" / "objects").mkdir(parents=True)
+    (planted / "fake" / "refs").mkdir()
+    (planted / ".git").write_text("")
+    (planted / "\x01").mkdir()
+    (planted / "\x01" / "commondir").write_text(f"{planted / 'fake'}\n")
+    # The same file beside a rejected `.git` folder, where the marker itself is the relative path.
+    (plain_repo / "head" / "\x01").mkdir()
+    (plain_repo / "head" / "\x01" / "commondir").write_text(f"{planted / 'fake'}\n")
+    for name in (*parts, "dangling", "missing", *files, "planted"):
         out = _run_skill_path_filter(plain_repo / name, (outside, inside))
         assert out == ["0", ""], name
+
+
+@pytest.mark.skipif(os.name == "nt", reason="links are POSIX-only here")
+@needs_symlinks
+def test_the_skill_path_filter_bounds_a_program_link_chain(plain_repo, tmp_path):
+    """A program link is followed for at most 32 links; a longer chain drops its folder.
+
+    32 is macOS's own limit and below Linux's 40, so the bound can fire where `[ -e ]` still
+    resolves the chain.
+    """
+    target = Path(os.path.realpath("/usr/bin/true"))
+    for links, expected in ((32, "kept"), (33, "dropped")):
+        folder, chain = tmp_path / f"bin{links}", tmp_path / f"chain{links}"
+        for path in (folder, chain):
+            path.mkdir()
+        # `git` -> l1 -> ... -> l(links-1) -> the real program: `links` links in all.
+        (chain / f"l{links - 1}").symlink_to(target)
+        for i in range(links - 2, 0, -1):
+            (chain / f"l{i}").symlink_to(chain / f"l{i + 1}")
+        (folder / "git").symlink_to(chain / "l1")
+        if not os.path.exists(folder / "git"):
+            # The system itself resolves fewer links (macOS stops at 32): `[ -e ]` fails, the
+            # walk is skipped and the folder is kept, as nothing could run that link either.
+            expected = "kept"
+        out = _run_skill_path_filter(plain_repo, (folder,))
+        assert out == (["0", str(folder)] if expected == "kept" else ["1", ""]), links
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Windows does not allow a colon in a file name")

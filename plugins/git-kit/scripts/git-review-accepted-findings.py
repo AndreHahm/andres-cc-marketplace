@@ -682,8 +682,11 @@ def _run_dir_problem(target: Path) -> str | None:
             return "the run directory is not private"
         if resolved.parent not in temp:
             return "the run directory must be directly under the temp directory"
-    if common.inside(resolved, common.checkout_root(Path.cwd())):
-        return "the run directory must be outside the repository"
+    roots = common.checkout_root(Path.cwd())
+    if common.inside(resolved, roots):
+        return "the run directory must be outside the repository" + common.broken_hint(
+            resolved, roots
+        )
     return None
 
 

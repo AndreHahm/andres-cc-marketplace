@@ -394,6 +394,96 @@ def test_a_main_checkout_with_a_separate_git_directory_is_inside(env, monkeypatc
         mod.common.tool("git", mod.common.checkout_root(tmp / "wt"))
 
 
+_STRAY_GIT_ENTRIES = [
+    "file-to-empty-folder",
+    "folder-without-head",
+    "file-without-prefix",
+    "commondir-without-objects",
+    "commondir-with-leading-space",
+    "dangling-link",
+    "fifo",
+]
+
+
+def _plant_stray_git(nested: Path, tmp: Path, stray: str) -> None:
+    """A `.git` in `nested` that git would not accept, in one of `_STRAY_GIT_ENTRIES`' forms."""
+    valid = tmp / "valid-common"
+    if not valid.exists():
+        (valid / "objects").mkdir(parents=True)
+        (valid / "refs").mkdir()
+    gitdir = tmp / f"{stray}-gitdir"
+    if stray == "file-to-empty-folder":
+        gitdir.mkdir()
+        (nested / ".git").write_text(f"gitdir: {gitdir}\n", encoding="utf-8")
+    elif stray == "folder-without-head":
+        (nested / ".git" / "objects").mkdir(parents=True)
+        (nested / ".git" / "refs").mkdir()
+    elif stray == "file-without-prefix":
+        (nested / ".git").write_text(f"{valid}\n", encoding="utf-8")
+        (valid / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+    elif stray.startswith("commondir"):
+        gitdir.mkdir()
+        (gitdir / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+        target = f" {valid}" if stray == "commondir-with-leading-space" else str(tmp / "nowhere")
+        (gitdir / "commondir").write_text(f"{target}\n", encoding="utf-8")
+        (nested / ".git").write_text(f"gitdir: {gitdir}\n", encoding="utf-8")
+    elif stray == "dangling-link":
+        (nested / ".git").symlink_to(tmp / "nowhere")
+    else:
+        os.mkfifo(nested / ".git")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="uses a shell script, links and a FIFO")
+@pytest.mark.parametrize("stray", _STRAY_GIT_ENTRIES)
+def test_a_stray_git_entry_git_would_not_accept_hides_no_checkout(env, monkeypatch, stray):
+    """git skips or refuses such a `.git` and walks on; the helper stopped there (PR #943)."""
+    repo, tmp, _register = env
+    nested = repo / "nested"
+    nested.mkdir()
+    _plant_stray_git(nested, tmp, stray)
+    (repo / "bin").mkdir()
+    (repo / "bin" / "git").write_text("#!/bin/sh\n", encoding="utf-8")
+    (repo / "bin" / "git").chmod(0o755)
+    monkeypatch.setenv("PATH", os.pathsep.join([str(repo / "bin"), os.environ["PATH"]]))
+    assert mod.common.broken_git_entry(nested)
+    assert mod.common.inside(nested / "sub", [tmp / "unrelated"])
+    with pytest.raises(FileNotFoundError, match="inside the repository.*would not accept"):
+        mod.common.tool("git", mod.common.checkout_root(nested))
+    assert mod.common.common_git_dir(repo) == (repo / ".git").resolve()
+
+
+def test_real_layouts_still_pass_the_stricter_git_check(tmp_path):
+    """A plain checkout, a linked worktree, a separate git dir, a submodule-style git dir and,
+    where git supports it, a reftable repository are all still recognized."""
+    ident = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+    main = tmp_path / "main"
+    subprocess.run(["git", "init", "-q", str(main)], check=True)
+    argv = ["git", *ident, "commit", "-q", "--allow-empty", "-m", "i"]
+    subprocess.run(argv, cwd=main, check=True)
+    subprocess.run(["git", "worktree", "add", "-q", str(tmp_path / "wt")], cwd=main, check=True)
+    separate = tmp_path / "separate"
+    argv = ["git", "init", "-q", "--separate-git-dir", str(tmp_path / "store"), str(separate)]
+    subprocess.run(argv, check=True)
+    module = main / ".git" / "modules" / "sub"
+    subprocess.run(["git", "init", "-q", "--bare", str(module)], check=True)
+    sub = tmp_path / "sub"
+    sub.mkdir()
+    (sub / ".git").write_text(f"gitdir: {module}\n", encoding="utf-8")
+    common = mod.common
+    assert common.common_git_dir(main) == (main / ".git").resolve()
+    assert common.common_git_dir(tmp_path / "wt") == (main / ".git").resolve()
+    assert common.common_git_dir(separate) == (tmp_path / "store").resolve()
+    assert common.common_git_dir(sub) == module.resolve()
+    reftable = tmp_path / "reftable"
+    made = subprocess.run(
+        ["git", "init", "-q", "--ref-format=reftable", str(reftable)], capture_output=True
+    )
+    if made.returncode == 0:
+        assert common.common_git_dir(reftable) == (reftable / ".git").resolve()
+    for folder in (main, tmp_path / "wt", separate, sub):
+        assert not common.broken_git_entry(folder), folder
+
+
 @pytest.mark.needs_symlinks
 def test_a_symlink_loop_on_path_is_dropped(env, monkeypatch):
     repo, tmp, _register = env

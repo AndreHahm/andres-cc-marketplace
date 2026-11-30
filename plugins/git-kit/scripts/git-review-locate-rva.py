@@ -351,8 +351,13 @@ def check_root(
         return None, f"{candidate} does not exist"
     if not _SAFE_PATH_RE.match(str(real)):
         return None, f"{candidate} has characters outside [A-Za-z0-9._/-]"
-    if _inside(real, repo) or _same_file_inside(real, [*common.checkout_root(repo), *worktrees]):
-        return None, f"{candidate} lies inside the repository under review or one of its worktrees"
+    roots = [*common.checkout_root(repo), *worktrees]
+    if _inside(real, repo) or _same_file_inside(real, roots):
+        hint = common.broken_hint(real, roots)
+        return (
+            None,
+            f"{candidate} lies inside the repository under review or one of its worktrees{hint}",
+        )
     problem = _ancestor_problem(real) or _dir_problem(real)
     if problem:
         return None, problem
