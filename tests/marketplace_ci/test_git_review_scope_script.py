@@ -2161,17 +2161,19 @@ def _bash_path(path: Path) -> str:
     ).stdout.strip()
 
 
-def _run_skill_path_filter(cwd: Path, entries, prelude: str = "") -> list[str]:
+def _run_skill_path_filter(cwd: Path, entries, prelude: str = "", wrap=()) -> list[str]:
     """Run the skill's own filter lines on a PATH of `entries`; return PATH_FILTERED and PATH.
 
     PATH is set inside the script, so Git Bash never rewrites it as a Windows path list.
-    `prelude` is shell text run first (before PATH is narrowed).
+    `prelude` is shell text run first (before PATH is narrowed). `wrap` is a command that runs
+    bash (strace, bwrap).
     """
     path = ":".join(_bash_path(p) for p in entries)
     chain = f"{prelude}PATH={shlex.quote(path)}\n{_skill_path_filter()}\n"
     chain += 'printf "%s\\0%s" "${PATH_FILTERED:-0}" "$PATH"\n'
+    # a stray shell positional must not reach the helpers
     ran = subprocess.run(
-        [BASH, "-c", chain, "bash", "diff"],  # a stray shell positional must not reach the helpers
+        [*wrap, BASH, "-c", chain, "bash", "diff"],
         cwd=cwd,
         capture_output=True,
         text=True,
@@ -2269,6 +2271,58 @@ def test_the_skill_path_filter_drops_every_entry_when_the_git_directory_is_the_r
         folder.mkdir()
     (session / ".git").write_text("gitdir: /\n")
     assert _run_skill_path_filter(session, (outside, Path("/usr/bin"))) == ["1", ""]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs strace")
+@needs_symlinks
+def test_the_skill_path_filter_never_looks_up_a_double_slash_path(plain_repo, tmp_path):
+    """Git Bash reads `//name` as a network (UNC) path, so no join may put a slash after `/`."""
+    probe = ("strace", "-o", os.devnull, "true")
+    if not shutil.which("strace") or subprocess.run(probe, check=False).returncode != 0:
+        pytest.skip("needs a working strace")
+    outside, climb = tmp_path / "outside", tmp_path / "climb"
+    for folder in (outside, climb):
+        folder.mkdir()
+    (climb / "sh").symlink_to(os.path.relpath("/usr", climb))  # resolves its folder to `/`
+    trace = tmp_path / "trace"
+    wrap = ("strace", "-f", "-e", "trace=%file", "-o", str(trace))
+    for cwd in (Path("/"), plain_repo):
+        out = _run_skill_path_filter(cwd, (Path("/"), outside, climb), wrap=wrap)
+        lookups = re.findall(r'"//[^"]*"', trace.read_text(encoding="utf-8", errors="replace"))
+        assert not lookups, (cwd, sorted(set(lookups)))
+    assert out == ["0", f"/:{outside}:{climb}"]
+
+
+def _bwrap_checkout_at_root(gitdir: Path) -> list[str]:
+    """A bwrap command whose `/` is a fresh tmpfs holding the host's top-level folders and
+    `gitdir` as `/.git`, or [] when bwrap cannot make one here."""
+    if os.name == "nt" or not shutil.which("bwrap"):
+        return []
+    args = ["bwrap", "--unshare-user", "--die-with-parent", "--tmpfs", "/"]
+    for name in sorted(os.listdir("/")):
+        host = "/" + name
+        if name in ("proc", "dev", "tmp", ".git"):
+            continue
+        if os.path.islink(host):
+            args += ["--symlink", os.readlink(host), host]
+        elif os.path.isdir(host):
+            args += ["--ro-bind", host, host]
+    args += ["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--bind", str(gitdir), "/.git"]
+    probe = subprocess.run([*args, "true"], capture_output=True, timeout=30, check=False)
+    return args if probe.returncode == 0 else []
+
+
+def test_the_skill_path_filter_keeps_nothing_in_a_real_checkout_at_the_root(plain_repo):
+    """A checkout at `/` holds every entry, so none is kept, from `/` or a folder below it."""
+    sandbox = _bwrap_checkout_at_root(plain_repo / ".git")
+    if not sandbox:
+        pytest.skip("needs bwrap with user namespaces")
+    for cwd in ("/", "/tmp", "/usr"):
+        wrap = (*sandbox, "--chdir", cwd)
+        assert _run_skill_path_filter(Path("/"), (Path("/usr/bin"), Path("/tmp")), wrap=wrap) == [
+            "0",
+            "",
+        ], cwd
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Windows cannot remove the current directory")
