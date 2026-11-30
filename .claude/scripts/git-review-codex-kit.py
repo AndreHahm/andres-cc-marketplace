@@ -20,9 +20,13 @@ a bare name would let Windows find one in the working directory, which is the re
 The bridge gets a PATH reduced the same way, because it looks `codex` up itself.
 
 `locate` prints `{"ok": true, "root": ...}` (exit 0) or `{"ok": false, "reason": ...}` (exit 3).
-`bridge` runs `node <root>/<bridge>` with the arguments unchanged and returns its exit status. GIT_*
-and NODE_* variables (some preload code) are dropped for it. With no usable root it prints a
-`cli_unavailable` failure and exits 3. Exit 2 is a usage error.
+`bridge` runs `node <root>/<bridge>` with the arguments unchanged and returns its exit status.
+GIT_*, NODE_*, loader and shell start-up variables (some preload code) and the endpoint variables
+are dropped for it, and a configuration or certificate variable (HOME and USERPROFILE among them)
+inside the repository is refused (issue #918). Still reaching it: SystemRoot and ComSpec (which
+choose the cmd.exe that starts codex), the proxy variables, interpreter start-up variables
+(PYTHON*, PERL5LIB, RUBYOPT) and CODEX_* names that are not endpoints. With no usable root, or a
+refused variable, it prints a `cli_unavailable` failure and exits 3. Exit 2 is a usage error.
 """
 
 from __future__ import annotations
@@ -92,6 +96,66 @@ def _windows_profile() -> Path:
 
 def _clean_env() -> dict[str, str]:
     return {k: v for k, v in os.environ.items() if not k.upper().startswith(("GIT_", "NODE_"))}
+
+
+# The same rules as workmanagement-kit's wmgt_bridge_caller.py (issue #918), copied because an
+# installed plugin cannot import a sibling plugin's scripts. The loader and shell start-up
+# variables can make the bridge, or a shell Codex starts, run code. The endpoint variables
+# choose the host Codex sends credentials and the reviewed text to (every CODEX_* name holding
+# one of _ENDPOINT_WORDS), and CODEX_KIT_REVIEW_REPO_ROOT moves the bridge's containment root.
+_DROPPED = {"GLIBC_TUNABLES", "BASH_ENV", "ENV", "OPENAI_BASE_URL", "CODEX_KIT_REVIEW_REPO_ROOT"}
+_ENDPOINT_WORDS = ("URL", "ISSUER", "ENDPOINT", "HOST", "BASE")
+# Where Codex and git find their configuration, and the certificates Codex trusts: refused when
+# relative or inside the repository. A HOME inside it would plant ~/.codex/config.toml or
+# ~/.gitconfig. SSL_CERT_DIR may list several directories; empty entries are skipped.
+_PATH_VARIABLES = (
+    "HOME",
+    "USERPROFILE",
+    "XDG_CONFIG_HOME",
+    "CODEX_HOME",
+    "CODEX_SQLITE_HOME",
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+    "CODEX_CA_CERTIFICATE",
+    "CURL_CA_BUNDLE",
+    "REQUESTS_CA_BUNDLE",
+    "CARGO_HTTP_CAINFO",
+    "PIP_CERT",
+    "BUNDLE_SSL_CA_CERT",
+)
+
+
+def _dropped(name: str) -> bool:
+    upper = name.upper()
+    return (
+        upper in _DROPPED
+        or upper.startswith(("LD_", "DYLD_"))
+        or (upper.startswith("CODEX_") and any(word in upper for word in _ENDPOINT_WORDS))
+    )
+
+
+def bridge_env(repo_roots: Sequence[Path], search_path: str) -> dict[str, str]:
+    """The bridge's environment; credentials, proxies and its checked settings are kept."""
+    # With HOME unset, Git for Windows takes its home from HOMEDRIVE + HOMEPATH.
+    home_drive = os.environ.get("HOMEDRIVE", "") + os.environ.get("HOMEPATH", "")
+    checked = [(n, os.environ.get(n) or "") for n in _PATH_VARIABLES]
+    for name, value in [*checked, ("HOMEDRIVE/HOMEPATH", home_drive)]:
+        entries = value.split(os.pathsep) if name == "SSL_CERT_DIR" else [value]
+        for entry in (Path(e) for e in entries if e):
+            try:
+                refused = (
+                    not entry.is_absolute()
+                    or common.inside(entry, repo_roots)
+                    or common.inside(entry.resolve(), repo_roots)
+                )
+            except (OSError, RuntimeError):
+                refused = True
+            if refused:
+                raise Unavailable(f"{name} is relative or lies inside the repository under review")
+    env = {k: v for k, v in _clean_env().items() if not _dropped(k)}
+    # Otherwise cmd.exe, running an npm codex shim, finds a bare `node` in the working
+    # directory, the repository under review, before PATH.
+    return {**env, "PATH": search_path, "NoDefaultCurrentDirectoryInExePath": "1"}
 
 
 def worktree_roots() -> list[Path]:
@@ -167,6 +231,7 @@ def main(argv: Sequence[str]) -> int:
         if argv[0] == "bridge" and not search_path:
             # With an empty PATH the bridge would find `codex` in the working directory.
             raise Unavailable("no PATH entry is usable outside the repository under review")
+        env = bridge_env(repo_roots, search_path) if argv[0] == "bridge" else {}
     except (Unavailable, FileNotFoundError) as err:
         if argv[0] == "locate":
             print(json.dumps({"ok": False, "reason": str(err)}))
@@ -177,7 +242,6 @@ def main(argv: Sequence[str]) -> int:
     if argv[0] == "locate":
         print(json.dumps({"ok": True, "root": root.as_posix()}))
         return 0
-    env = {**_clean_env(), "PATH": search_path}
     try:
         return subprocess.run(
             [node, str(root / BRIDGE), *argv[1:]], env=env, check=False

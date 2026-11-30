@@ -172,6 +172,57 @@ def test_bridge_without_an_installed_copy_never_falls_back_to_the_repository(env
     assert json.loads(capfd.readouterr().out)["ok"] is False
 
 
+def test_the_bridge_gets_no_endpoint_or_loader_variable(env, monkeypatch):
+    repo, tmp, _register = env
+    kept = ["CODEX_API_KEY", "HTTPS_PROXY", "CODEX_KIT_REVIEW_MODEL"]
+    gone = ["OPENAI_BASE_URL", "CODEX_OSS_BASE_URL", "CODEX_APP_SERVER_LOGIN_ISSUER"]
+    gone += ["CODEX_KIT_REVIEW_REPO_ROOT", "LD_PRELOAD", "DYLD_INSERT_LIBRARIES", "BASH_ENV"]
+    gone += ["NODE_OPTIONS", "GIT_DIR", "CODEX_REFRESH_TOKEN_URL_OVERRIDE"]
+    for name in kept + gone:
+        monkeypatch.setenv(name, "x")
+    monkeypatch.setenv("SSL_CERT_FILE", str(tmp / "ca.pem"))
+    monkeypatch.setenv("SSL_CERT_DIR", os.pathsep.join(["", str(tmp), ""]))  # empty entries skipped
+    env_out = mod.bridge_env([repo], "the-path")
+    assert env_out["PATH"] == "the-path"
+    assert env_out["NoDefaultCurrentDirectoryInExePath"] == "1"
+    assert {k.upper() for k in env_out} >= {*kept, "SSL_CERT_FILE"}
+    assert not {k.upper() for k in env_out} & set(gone)
+
+
+def test_a_homedrive_and_homepath_inside_the_repository_is_refused(env, monkeypatch):
+    repo, _tmp, _register = env
+    planted = repo / "home"
+    monkeypatch.setenv("HOMEDRIVE", planted.drive)
+    monkeypatch.setenv("HOMEPATH", str(planted)[len(planted.drive) :])
+    with pytest.raises(mod.Unavailable, match="HOMEDRIVE/HOMEPATH"):
+        mod.bridge_env([repo], "the-path")
+
+
+@pytest.mark.parametrize(
+    "name, value",
+    [
+        ("HOME", "repo/home"),
+        ("XDG_CONFIG_HOME", "repo/config"),
+        ("CODEX_HOME", "repo/.codex"),
+        ("SSL_CERT_FILE", "repo/ca.pem"),
+        ("CODEX_CA_CERTIFICATE", "ca.pem"),
+        ("CURL_CA_BUNDLE", "repo/ca.pem"),
+        ("SSL_CERT_DIR", "outside" + os.pathsep + "repo/certs"),
+    ],
+)
+def test_a_configuration_or_certificate_inside_the_repository_is_refused(
+    env, monkeypatch, name, value
+):
+    repo, tmp, _register = env
+    # "repo/..." and "outside" are made absolute under tmp; a bare "ca.pem" stays relative.
+    parts = [
+        str(tmp / p) if p.startswith(("repo", "outside")) else p for p in value.split(os.pathsep)
+    ]
+    monkeypatch.setenv(name, os.pathsep.join(parts))
+    with pytest.raises(mod.Unavailable, match=name):
+        mod.bridge_env([repo], "the-path")
+
+
 @pytest.mark.parametrize("argv", [[], ["run"], ["locate", "x"]])
 def test_usage_errors(argv):
     assert mod.main(argv) == 2

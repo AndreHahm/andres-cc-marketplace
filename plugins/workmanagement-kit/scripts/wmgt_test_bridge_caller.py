@@ -315,6 +315,51 @@ def locator_cases(base, failures):
     for name, value in (("inside", str(root / ".codex")), ("relative", "codex-home")):
         check(f"a CODEX_HOME {name}", script, root, detail="CODEX_HOME", env={"CODEX_HOME": value})
 
+    # Issue #918: endpoint variables are dropped; credentials, proxies and checked knobs stay.
+    root, script = checkout("endpoints", bridge=None)
+    kept = ["CODEX_API_KEY", "HTTPS_PROXY", "CODEX_KIT_REVIEW_MODEL"]
+    gone = ["OPENAI_BASE_URL", "CODEX_OSS_BASE_URL", "CODEX_APP_SERVER_LOGIN_ISSUER"]
+    gone += ["CODEX_KIT_REVIEW_REPO_ROOT", "CODEX_REFRESH_TOKEN_URL_OVERRIDE"]
+    write_bridge(
+        root / "plugins" / "codex-kit",
+        f"console.log(JSON.stringify({{verdict: {json.dumps(kept + gone)}"
+        ".filter(k => k in process.env).join()}))",
+    )
+    env = {k: "x" for k in kept + gone}
+    env["CODEX_KIT_REVIEW_REPO_ROOT"] = str(root)
+    check("endpoint variables are dropped", script, root, verdict=",".join(kept), env=env)
+
+    # Certificate variables: kept outside the repository, refused inside it or relative.
+    outside = str(base / "certs.pem")
+    check("a certificate outside is kept", script, root, verdict="", env={"SSL_CERT_FILE": outside})
+    # Empty values and empty list entries are skipped, not read as the working directory.
+    empty = {"SSL_CERT_FILE": "", "SSL_CERT_DIR": os.pathsep.join(["", str(base), ""])}
+    check("empty certificate entries are skipped", script, root, verdict="", env=empty)
+    # Git for Windows' home when HOME is unset: the joined HOMEDRIVE + HOMEPATH.
+    planted_home = root / "home"
+    split = {
+        "HOMEDRIVE": planted_home.drive,
+        "HOMEPATH": str(planted_home)[len(planted_home.drive) :],
+    }
+    check("a HOMEDRIVE/HOMEPATH inside", script, root, detail="HOMEDRIVE/HOMEPATH", env=split)
+    for name, value in (
+        ("HOME", str(root / "home")),
+        ("XDG_CONFIG_HOME", str(root / "config")),
+        ("SSL_CERT_FILE", str(root / "ca.pem")),
+        ("CODEX_CA_CERTIFICATE", "ca.pem"),
+        ("REQUESTS_CA_BUNDLE", str(root / "ca.pem")),
+        ("SSL_CERT_DIR", os.pathsep.join([str(base), str(root / "certs")])),
+    ):
+        check(f"a {name} inside or relative", script, root, detail=name, env={name: value})
+
+    # The scratch directory follows TMPDIR/TMP/TEMP: never one inside the repository.
+    planted = root / "tmp"
+    planted.mkdir()
+    temp = {"TMP": str(planted), "TEMP": str(planted), "TMPDIR": str(planted)}
+    check("a temp directory inside the repository", script, root, detail="temp directory", env=temp)
+    if scratch_leaks(planted):
+        failures.append("[a temp directory inside the repository] scratch left behind")
+
     # The real _home(): no variable a repository's settings could set may move it.
     code = (
         "import sys; sys.dont_write_bytecode = True; sys.path.insert(0, sys.argv[1]); "
