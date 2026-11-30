@@ -1,0 +1,51 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "4736846403",
+      "line": 128,
+      "note": "HOME/.config/git fallback now checked in both dispatchers (74a0776c)",
+      "path": "plugins/git-kit/scripts/git-review-codex-kit.py",
+      "pr": 934,
+      "recorded_at": "2026-11-30T09:48:29+00:00"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4736846425",
+      "line": 131,
+      "note": "config files below home/config folders resolved, incl. git/config and config.toml (74a0776c)",
+      "path": "plugins/git-kit/scripts/git-review-codex-kit.py",
+      "pr": 934,
+      "recorded_at": "2026-11-30T09:48:30+00:00"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4736846445",
+      "line": 408,
+      "note": "TMPDIR/TMP/TEMP path-checked in both dispatchers instead of pinned (74a0776c)",
+      "path": "plugins/workmanagement-kit/scripts/wmgt_bridge_caller.py",
+      "pr": 934,
+      "recorded_at": "2026-11-30T09:48:31+00:00"
+    },
+    {
+      "disposition": "declined",
+      "finding": "5aa06bf80d7cdbef426d0a77e5162c2c",
+      "line": 423,
+      "note": "ComSpec part fixed with SystemRoot; interpreter start-up and proxy variables kept by the user's earlier decision, disclosed in the PR",
+      "path": "plugins/workmanagement-kit/scripts/wmgt_bridge_caller.py",
+      "pr": 934,
+      "recorded_at": "2026-11-30T09:48:32+00:00",
+      "rule": "process-environment"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "619fcaa4c8387e1d830acddb46c5bf88",
+      "line": 163,
+      "note": "SystemRoot/ComSpec from GetSystemWindowsDirectoryW on Windows, dropped elsewhere (74a0776c)",
+      "path": "plugins/git-kit/scripts/git-review-codex-kit.py",
+      "pr": 934,
+      "recorded_at": "2026-11-30T09:48:32+00:00",
+      "rule": "security"
+    }
+  ]
+}
