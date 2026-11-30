@@ -1,6 +1,7 @@
 # Iteration 36 (2026-11-30): eval 33, a PATH entry that cannot be entered
 
-Change under test: `references/diff-mechanics-rationale.md` lines 98-100 now say that an entry that cannot be
+Change under test: the closing sentence of `references/diff-mechanics-rationale.md`'s PATH-filter section
+(lines 98-100 when this ran) now says that an entry that cannot be
 entered (missing, or without search permission) is dropped without setting `PATH_FILTERED`, and that one spelled
 inside the checkout sets it (handoff item F1). The old sentence was "An entry that could not be entered is dropped
 for the chain only, unless it is spelled inside the checkout." The behavior was checked live against
