@@ -12,6 +12,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "14f11215faab6749c0d37aef42bda4c0",
+      "line": 1957,
+      "note": "remember now checks the record under the store lock; fixed in f84297cf2",
+      "path": "plugins/promptlibrary-kit/scripts/plib_catalog_validate.py",
+      "pr": 944,
+      "recorded_at": "2026-11-30T18:30:05+00:00",
+      "rule": "concurrency"
+    },
+    {
+      "disposition": "fixed",
       "finding": "3ebf97443fc9df312532cd8b87217141",
       "line": 30,
       "note": "Eval scenarios 9-13 run and recorded in 2718b9dff",
@@ -52,6 +62,26 @@
     },
     {
       "disposition": "fixed",
+      "finding": "a4c275b28da9782315d5397d37835077",
+      "line": 1641,
+      "note": "approvals file is written owner-only (0600); fixed in f84297cf2",
+      "path": "plugins/promptlibrary-kit/scripts/plib_catalog_validate.py",
+      "pr": 944,
+      "recorded_at": "2026-11-30T18:30:06+00:00",
+      "rule": "credential-pii-leakage"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "c38512b5bb2c0eb367a02b0242bfc013",
+      "line": 31,
+      "note": "evals.json note no longer says scenarios 9-13 are unrun; fixed in f84297cf2",
+      "path": "plugins/promptlibrary-kit/skills/prompt-execution/references/prompt-execution-testing-history.md",
+      "pr": 944,
+      "recorded_at": "2026-11-30T18:30:07+00:00",
+      "rule": "plugin-rulebook:R28"
+    },
+    {
+      "disposition": "fixed",
       "finding": "claude-general-prompt-execution-SKILL.md-92",
       "line": 92,
       "note": "Run and remember offered only when attended is true; fixed in 2718b9dff",
@@ -59,6 +89,16 @@
       "pr": 944,
       "recorded_at": "2026-11-30T17:21:25+00:00",
       "rule": "claude-general"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "e2469bb86968631b7fc525bcfb51051f",
+      "line": 101,
+      "note": "accepted by the owner and waived in the PR body: human-gated routing pointers that predate the branch",
+      "path": "plugins/promptlibrary-kit/skills/prompt-retrieval/SKILL.md",
+      "pr": 944,
+      "recorded_at": "2026-11-30T18:30:07+00:00",
+      "rule": "bidirectional-dependency"
     }
   ]
 }
