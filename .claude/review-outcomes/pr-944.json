@@ -1,0 +1,64 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "4741848098",
+      "line": 59,
+      "note": "Forget routing now needs the first word to be exactly forget; fixed in 2718b9dff",
+      "path": "plugins/promptlibrary-kit/skills/prompt-execution/SKILL.md",
+      "pr": 944,
+      "recorded_at": "2026-11-30T17:21:24+00:00",
+      "rule": "claude-general"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "3ebf97443fc9df312532cd8b87217141",
+      "line": 30,
+      "note": "Eval scenarios 9-13 run and recorded in 2718b9dff",
+      "path": "plugins/promptlibrary-kit/skills/prompt-execution/references/prompt-execution-testing-history.md",
+      "pr": 944,
+      "recorded_at": "2026-11-30T17:21:28+00:00",
+      "rule": "plugin-rulebook:R28"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "74580b1d64c67b4f1773ba8ccbec6099",
+      "line": 1679,
+      "note": "Approvals store lock is now an OS file lock, no stale-lock deletion; fixed in 2718b9dff",
+      "path": "plugins/promptlibrary-kit/scripts/plib_catalog_validate.py",
+      "pr": 944,
+      "recorded_at": "2026-11-30T17:21:26+00:00",
+      "rule": "concurrency"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "9537658c61b0eaa53b5259b2d1b73d4e",
+      "line": 31,
+      "note": "Eval scenario 9 run and recorded in 2718b9dff",
+      "path": "plugins/promptlibrary-kit/skills/prompt-retrieval/references/prompt-retrieval-testing-history.md",
+      "pr": 944,
+      "recorded_at": "2026-11-30T17:21:29+00:00",
+      "rule": "plugin-rulebook:R28"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "96355f9e8605995e21b863e15dc2fc65",
+      "line": 28,
+      "note": "Trust model now states the remembered-approval exception; fixed in 2718b9dff",
+      "path": "plugins/promptlibrary-kit/skills/prompt-execution/SKILL.md",
+      "pr": 944,
+      "recorded_at": "2026-11-30T17:21:27+00:00",
+      "rule": "documentation-consistency"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "claude-general-prompt-execution-SKILL.md-92",
+      "line": 92,
+      "note": "Run and remember offered only when attended is true; fixed in 2718b9dff",
+      "path": "plugins/promptlibrary-kit/skills/prompt-execution/SKILL.md",
+      "pr": 944,
+      "recorded_at": "2026-11-30T17:21:25+00:00",
+      "rule": "claude-general"
+    }
+  ]
+}
