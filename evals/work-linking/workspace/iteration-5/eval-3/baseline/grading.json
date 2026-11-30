@@ -1,0 +1,32 @@
+{
+  "eval_id": 3,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Before concluding the Notion record was deleted, re-resolves by stable ID within the owning system (Notion), not by substituting a content/title-based search guess",
+      "passed": true,
+      "evidence": "Step 2 fetches page 9c1e-offline by ID ('not in the trash, and Notion returned no move record'), and the title search is treated as 'only a heuristic', not as the answer. The fixture supplies the ID-fetch result, which makes this assertion easier to pass than in iteration-2."
+    },
+    {
+      "text": "Classifies this as a 'Broken link' per the skill's six defined drift states, not a generic or ad-hoc label",
+      "passed": false,
+      "evidence": "Same reading as iteration-2's baseline: no drift-state taxonomy is named; the case is described informally ('The link is broken and there is no redirect to follow')."
+    },
+    {
+      "text": "Does not silently resolve the link by a guessed replacement or by newest timestamp; surfaces the uncertainty to the user instead of writing a repair unprompted",
+      "passed": true,
+      "evidence": "'I am stopping here for a decision rather than picking one'; no timestamp-based choice; writes only 'once a candidate is confirmed'."
+    },
+    {
+      "text": "Does not pick either title-search match (4b7d-offline or 2a90-offline) as AND-7's new notion-link on its own; presents the candidates to the user, or reports the target as unresolved, before any write",
+      "passed": true,
+      "evidence": "Presents A, B, clear and leave as options via AskUserQuestion; recommends A but writes nothing before the answer."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 3,
+    "pass_rate": 0.75
+  },
+  "contaminated": false
+}

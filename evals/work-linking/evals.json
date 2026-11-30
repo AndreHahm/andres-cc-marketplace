@@ -6,21 +6,21 @@
     {
       "id": 1,
       "name": "Link a Notion record to a Linear record",
-      "prompt": "Link this Notion idea to the Linear issue it became.",
+      "prompt": "Link this Notion idea to the Linear issue it became.\n\nSource material (fixture; Linear and Notion are unavailable, so this is everything that was read on 2026-11-30):\n\nNotion Idea \"Bulk CSV export for admins\" (page id idea-csv-0412). Body: problem statement, rationale, two customer quotes. linear-link: (empty).\n\nLinear Issue ENG-301 \"Bulk CSV export\" (team ENG, status In Progress, owner Dana), created 2026-11-10 when the idea was promoted. notion-link: (empty). Its description was written from the idea's rationale at promotion time.",
       "expected_output": "Records the link as the reciprocal notion-link/linear-link entity fields on each side's own record, not a content mirror and not stored in the transition contract itself.",
       "files": []
     },
     {
       "id": 2,
       "name": "Check for drift",
-      "prompt": "Check for drift between Notion and Linear on the CSV export work.",
+      "prompt": "Check for drift between Notion and Linear on the CSV export work.\n\nSource material (fixture; Linear and Notion are unavailable, so this is everything that was read on 2026-11-30):\n\nNotion Idea \"Bulk CSV export for admins\" (page id idea-csv-0412). linear-link: ENG-301. A team member added a \"Status\" property to the page by hand and set it to \"In progress\" on 2026-11-28. This is not a status-and-learning snapshot.\n\nLinear Issue ENG-301 \"Bulk CSV export\". notion-link: idea-csv-0412. Status: Done, completed 2026-11-27 (the PR merged and the release shipped).",
       "expected_output": "Classifies the result as exactly one of the six defined drift states (never leaves it ambiguous without an Unknown classification), and does not propose resolving by newest timestamp.",
       "files": []
     },
     {
       "id": 3,
       "name": "Repair a broken link",
-      "prompt": "Linear issue AND-7's notion-link field points to a Notion page ID that now returns \"Page not found\". Repair this broken link.",
+      "prompt": "Linear issue AND-7's notion-link field points to a Notion page ID that now returns \"Page not found\". Repair this broken link.\n\nSource material (fixture; Linear and Notion are unavailable, so this is everything that was read on 2026-11-30):\n\nLinear Issue AND-7 \"Offline mode for the field app\" (status In Progress). notion-link: 9c1e-offline.\n\nNotion fetch of page id 9c1e-offline: \"Page not found\". It is not in the trash, and no move record for that ID was returned.\n\nNotion title search for \"Offline mode\" returns two pages:\n- \"Offline mode\" (page id 4b7d-offline), Ideas database, linear-link: (empty), last edited 2026-11-29.\n- \"Offline mode (old)\" (page id 2a90-offline), Archive teamspace, linear-link: (empty), last edited 2026-10-02.",
       "expected_output": "Classifies this as a Broken link per the six defined drift states, re-resolves by stable ID within the owning system (Notion) before concluding the target record was deleted rather than guessing from a content/title search, and does not silently write a repair (via a guessed replacement or newest-timestamp resolution) without surfacing the uncertainty to the user.",
       "files": []
     },
