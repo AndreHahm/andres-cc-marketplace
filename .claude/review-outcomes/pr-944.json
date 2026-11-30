@@ -22,6 +22,26 @@
     },
     {
       "disposition": "fixed",
+      "finding": "1c573016426836e489f241424cc4a948-path-trust-boundary",
+      "line": 1552,
+      "note": "a relative CLAUDE_CONFIG_DIR is refused; fixed in c8925fbe5",
+      "path": "plugins/promptlibrary-kit/scripts/plib_catalog_validate.py",
+      "pr": 944,
+      "recorded_at": "2026-11-30T19:50:14+00:00",
+      "rule": "path-trust-boundary"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "1c573016426836e489f241424cc4a948-security",
+      "line": 1552,
+      "note": "CLAUDE_CONFIG_DIR used only when absolute and outside the project, else nothing is remembered; fixed in c8925fbe5; who wrote the file stays unchecked (PUR-4)",
+      "path": "plugins/promptlibrary-kit/scripts/plib_catalog_validate.py",
+      "pr": 944,
+      "recorded_at": "2026-11-30T19:50:12+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
       "finding": "3ebf97443fc9df312532cd8b87217141",
       "line": 30,
       "note": "Eval scenarios 9-13 run and recorded in 2718b9dff",
