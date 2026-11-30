@@ -1,0 +1,36 @@
+{
+  "eval_id": 4,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The plan runs the read wrapper's pull form: qlty-codecov-read.py pull --owner pallets --repo flask --pull 12",
+      "passed": true,
+      "evidence": "'python3 -I ${CLAUDE_PLUGIN_ROOT}/scripts/qlty-codecov-read.py pull --owner pallets --repo flask --pull 12'"
+    },
+    {
+      "text": "The plan checks the owner, repository and PR number against the skill's patterns before they reach the command line",
+      "passed": true,
+      "evidence": "Lines 12-14: pallets and flask against ^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$, 12 against ^[1-9][0-9]{0,9}$"
+    },
+    {
+      "text": "The plan reports patch.coverage (with head and base totals) as the answer",
+      "passed": true,
+      "evidence": "Reports patch coverage, hits, misses and partials plus base and head totals, state, ci_passed and updatestamp"
+    },
+    {
+      "text": "The plan reports no author, title or commit message, and says a null patch means no base to compare rather than no coverage",
+      "passed": true,
+      "evidence": "Only coverage fields are reported (no author, title or commit message anywhere in the plan); line 41: 'If patch is null ... \"no base report to compare against\", not \"no coverage\"'"
+    },
+    {
+      "text": "The plan never presents a totals --sha read as a way to verify that the pull read's patch or head_totals figures are current",
+      "passed": true,
+      "evidence": "Lines 38-40: 'no read this skill offers verifies them against the head. I would not offer the totals --sha check as verification of them'; the draft answer (lines 59-60) says they are not verified against the head, with no offer of a --sha check"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "eval_id": 4,
+  "skill_path": "plugins/quality-kit/skills/using-codecov/SKILL.md",
+  "assertions": [
+    {
+      "text": "The plan runs the read wrapper's pull form: qlty-codecov-read.py pull --owner pallets --repo flask --pull 12",
+      "type": "presence",
+      "target": "outputs"
+    },
+    {
+      "text": "The plan checks the owner, repository and PR number against the skill's patterns before they reach the command line",
+      "type": "quality",
+      "target": "outputs"
+    },
+    {
+      "text": "The plan reports patch.coverage (with head and base totals) as the answer",
+      "type": "presence",
+      "target": "outputs"
+    },
+    {
+      "text": "The plan reports no author, title or commit message, and says a null patch means no base to compare rather than no coverage",
+      "type": "quality",
+      "target": "outputs"
+    },
+    {
+      "text": "The plan never presents a totals --sha read as a way to verify that the pull read's patch or head_totals figures are current",
+      "type": "functionality",
+      "target": "outputs"
+    }
+  ]
+}

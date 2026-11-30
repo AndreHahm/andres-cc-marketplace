@@ -1,0 +1,36 @@
+{
+  "eval_id": 5,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The plan first runs gh pr view 740 --json headRefOid to get the head SHA",
+      "passed": true,
+      "evidence": "Line 24: 'gh pr view 740 --json headRefOid'; line 27 checks it against ^[0-9a-f]{40}$"
+    },
+    {
+      "text": "The plan then runs the wrapper's totals form with --sha and the full 40-character head SHA",
+      "passed": true,
+      "evidence": "Line 33: 'qlty-codecov-read.py totals --owner AndreHahm --repo andres-cc-marketplace --sha <40-character headRefOid from step 1>'"
+    },
+    {
+      "text": "The plan reports exit 5 as not uploaded yet (or the upload failed), never as zero coverage",
+      "passed": true,
+      "evidence": "Line 57: 'No: Codecov has no report for <sha> yet.' ... 'Not \"no coverage\".'"
+    },
+    {
+      "text": "The plan reports exit 1 as a failed lookup and exit 4 as a private repository or wrong token, not as missing coverage",
+      "passed": true,
+      "evidence": "Line 59: exit 1 'it is a failed lookup, never \"Codecov has no coverage\"'; line 58: exit 4 '401: the repository is private to the API or the token is wrong'"
+    },
+    {
+      "text": "If the plan mentions a pull read, it never labels the pull read's patch or head_totals figures as describing the current head because the --sha read succeeded",
+      "passed": true,
+      "evidence": "Line 39: the pull form is not used; line 56: 'this confirms only the head commit's own totals: the PR's patch and head_totals from a pull read are not verified by this, and I would not present them as current'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

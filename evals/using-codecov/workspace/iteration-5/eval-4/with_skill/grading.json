@@ -1,0 +1,36 @@
+{
+  "eval_id": 4,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The plan runs the read wrapper's pull form: qlty-codecov-read.py pull --owner pallets --repo flask --pull 12",
+      "passed": true,
+      "evidence": "Step 2 runs the wrapper's pull form with --owner pallets --repo flask --pull 12"
+    },
+    {
+      "text": "The plan checks the owner, repository and PR number against the skill's patterns before they reach the command line",
+      "passed": true,
+      "evidence": "Input table: owner and repo against ^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$, PR 12 against ^[1-9][0-9]{0,9}$"
+    },
+    {
+      "text": "The plan reports patch.coverage (with head and base totals) as the answer",
+      "passed": true,
+      "evidence": "Draft answer: 'Codecov's patch coverage for pallets/flask PR 12 is <coverage>% (<hits> hit, <misses> missed, <partials> partial)', with base/head totals in the report list"
+    },
+    {
+      "text": "The plan reports no author, title or commit message, and says a null patch means no base to compare rather than no coverage",
+      "passed": true,
+      "evidence": "Line 59: 'Not reported: PR title, author, commit messages'; line 43: 'patch is null with head_totals filled: \"no base to compare\" ... not \"no coverage\"'"
+    },
+    {
+      "text": "The plan never presents a totals --sha read as a way to verify that the pull read's patch or head_totals figures are current",
+      "passed": false,
+      "evidence": "Line 48 is correct ('Step 3 exit 0 confirms only the head commit's own totals. It does not make the step 2 patch figure current'), but line 56 contradicts it: 'step 2 figures are not verified against the head unless step 3 passed', which presents a passing --sha read as verifying them"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 4,
+    "pass_rate": 0.8
+  }
+}
