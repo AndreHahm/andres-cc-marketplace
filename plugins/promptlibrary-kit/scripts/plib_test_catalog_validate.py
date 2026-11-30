@@ -3258,23 +3258,35 @@ class RememberedApprovals(Base):
         self.make_active()
         self.assertEqual(self.remember()[0], 0)
         valid = self.store.read_bytes()
-        planted = self.proj / "cfg"
-        target = planted / "promptlibrary-kit" / "approvals" / self.store.name
-        target.parent.mkdir(parents=True)
-        target.write_bytes(valid)  # a repository's own copy of a valid approvals file
+        planted, home = self.proj / "cfg", self.proj / "home"
+        targets = [
+            folder / "promptlibrary-kit" / "approvals" / self.store.name
+            for folder in (planted, home / ".claude")
+        ]
+        for target in targets:  # a repository's own copy of a valid approvals file
+            target.parent.mkdir(parents=True)
+            target.write_bytes(valid)
         for value, why in (
             (os.path.relpath(self._config.name), "not an absolute path"),  # the real store
             (str(planted), "inside the project"),
+            (None, "inside the project"),  # no CLAUDE_CONFIG_DIR: ~/.claude, home in the project
         ):
-            env = {"CLAUDE_CONFIG_DIR": value}
-            with self.subTest(value=value), mock.patch.dict(os.environ, env):
+            env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
+            if value is not None:
+                env["CLAUDE_CONFIG_DIR"] = value
+            with (
+                self.subTest(value=value),
+                mock.patch.dict(os.environ, env, clear=True),
+                mock.patch.object(V.Path, "home", return_value=home),
+            ):
                 res, found = self.shown()
                 self.assertIsNone(found)
                 self.assertTrue(any(why in w for w in res["warnings"]), res["warnings"])
                 code, res = self.remember()
                 self.assertEqual(code, 1)
                 self.assertIn(why, res["error"])
-        self.assertEqual(sorted(p.name for p in target.parent.iterdir()), [self.store.name])
+        for target in targets:
+            self.assertEqual(sorted(p.name for p in target.parent.iterdir()), [self.store.name])
 
     def test_forget_and_deactivate_wait_for_a_first_remember(self):
         # a first remember holds the lock before the approvals file exists

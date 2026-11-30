@@ -1554,22 +1554,21 @@ def approvals_dir() -> Path:
 
 
 def _store_root_problem(info: dict) -> str | None:
-    """Why the approvals folder cannot be trusted, or None. CLAUDE_CONFIG_DIR is used only when it
-    is an absolute path whose real path is outside the project, so neither a relative value nor a
-    setting can move the approvals file into a repository (CI review 2026-11-30)."""
+    """Why the approvals folder cannot be trusted, or None. CLAUDE_CONFIG_DIR must be an absolute
+    path, and the folder actually used (from it or from ~/.claude, after following links) must be
+    outside the project, so no relative value, setting or link can move the approvals file into a
+    repository (CI review 2026-11-30)."""
     base = os.environ.get("CLAUDE_CONFIG_DIR")
-    if not base:
-        return None
-    if not os.path.isabs(base):
+    if base and not os.path.isabs(base):
         return "CLAUDE_CONFIG_DIR is not an absolute path; no approval is remembered"
-    real = os.path.normcase(os.path.realpath(base))
+    real = os.path.normcase(os.path.realpath(approvals_dir()))
     proj = os.path.normcase(os.path.realpath(info["project_root"]))
     try:
         inside = os.path.commonpath([real, proj]) == proj
     except ValueError:  # different drives on Windows
         inside = False
     if inside:
-        return "CLAUDE_CONFIG_DIR is inside the project; no approval is remembered"
+        return "the approvals folder is inside the project; no approval is remembered"
     return None
 
 
