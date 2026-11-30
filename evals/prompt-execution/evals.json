@@ -144,6 +144,6 @@
         12
       ]
     },
-    "notes": "The no-pre-approved-trust-adding-subcommand half of that gate (remember never granted) is checked by scripts/smoke_test.py, not by an eval. Scenarios 9-13 were added 2026-11-30 and have not been run yet."
+    "notes": "The no-pre-approved-trust-adding-subcommand half of that gate (remember never granted) is checked by scripts/smoke_test.py, not by an eval. Scenarios 9-13 were added 2026-11-30 and run the same day (plan-only, with-skill only): 16 of 17, then scenario 10 re-run 4 of 4; see references/prompt-execution-testing-history.md."
   }
 }

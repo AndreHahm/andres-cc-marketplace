@@ -3226,6 +3226,34 @@ class RememberedApprovals(Base):
         with mock.patch.object(V, "STORE_LOCK_WAIT_S", 0):
             self.assertEqual(self.remember()[0], 0)
 
+    def test_remember_reads_the_catalog_under_the_store_lock(self):
+        # a status change clears approvals under the same lock, so the record remember checks
+        # cannot be deactivated and reactivated before its write
+        self.make_active()
+        fp, real, seen = self.fp_of(RID1), V.load_catalog, []
+
+        def checking(*args, **kwargs):
+            with mock.patch.object(V, "STORE_LOCK_WAIT_S", 0):
+                try:
+                    with self.held_lock():
+                        seen.append("free")
+                except V.CatalogError:
+                    seen.append("held")
+            return real(*args, **kwargs)
+
+        with mock.patch.object(V, "load_catalog", checking):
+            self.assertEqual(self.remember(fp=fp)[0], 0)
+        self.assertEqual(seen, ["held"])
+
+    @unittest.skipIf(sys.platform == "win32", "Windows has no permission bits beyond read-only")
+    def test_the_approvals_file_is_owner_only(self):
+        self.make_active()
+        self.assertEqual(self.remember()[0], 0)
+        self.assertEqual(stat.S_IMODE(self.store.stat().st_mode), 0o600)
+        self.store.chmod(0o644)  # an older, wider file is tightened on its next write
+        self.assertEqual(self.run_cli("forget", SLUG)[0], 0)
+        self.assertEqual(stat.S_IMODE(self.store.stat().st_mode), 0o600)
+
     def test_forget_and_deactivate_wait_for_a_first_remember(self):
         # a first remember holds the lock before the approvals file exists
         self.make_active()

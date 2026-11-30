@@ -488,7 +488,7 @@ def _target_mode(path: Path) -> int:
     return 0o666 & ~umask
 
 
-def _write_atomic(path: Path, text: str) -> None:
+def _write_atomic(path: Path, text: str, mode: int | None = None) -> None:
     """Write text to a temp file beside path, then replace path, so a failed write (an unencodable
     character, a full disk) never truncates the file that was already there. The temp file has a
     random name and is created exclusively (mkstemp), so a symlink a repository planted at a
@@ -496,12 +496,13 @@ def _write_atomic(path: Path, text: str) -> None:
     fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
     tmp = Path(tmp_name)
     try:
-        mode = _target_mode(path)
+        mode = _target_mode(path) if mode is None else mode
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(text)
             # mkstemp creates the file as 0600; give it the target's own permission bits (read from
             # the file itself, never through a link, and without setuid/setgid/sticky), or the
-            # umask default for a new file, so rewriting a record does not change who can read it.
+            # umask default for a new file, so rewriting a record does not change who can read it;
+            # a caller that passes mode gets exactly that instead.
             # Set on the open descriptor where the platform allows, so a swapped-in link at the
             # temp name is never followed. A filesystem that rejects chmod keeps the temp file's
             # own mode rather than failing the write.
@@ -1638,7 +1639,8 @@ def write_store(info: dict, entries: dict) -> None:
         "project_root": _store_owner(info),
         "approvals": dict(sorted(entries.items())),
     }
-    _write_atomic(path, json.dumps(body, ensure_ascii=False, indent=2) + "\n")
+    # owner-only, like its lock file: it holds the project's real path and what was approved
+    _write_atomic(path, json.dumps(body, ensure_ascii=False, indent=2) + "\n", 0o600)
 
 
 def approval_state(meta: dict, entries: dict, now: date) -> tuple[dict | None, str]:
@@ -1743,8 +1745,8 @@ def _context(info: dict) -> AttachContext:
     )
 
 
-def _load(args) -> tuple[dict, Path, dict, dict]:
-    info = resolve_root(getattr(args, "root", None))
+def _load(args, info: dict | None = None) -> tuple[dict, Path, dict, dict]:
+    info = info or resolve_root(getattr(args, "root", None))
     root = Path(info["catalog_root"])
     cat, records, errs = load_catalog(root, _context(info))
     info["errors"] = errs
@@ -1915,7 +1917,16 @@ def cmd_remember(args) -> dict:
     remember" on the preview whose fingerprint is passed in. Only the skill's question protects
     this call (SEC-3); the checks here make sure it can only ever remember exactly what was shown,
     for this attended session, with an expiry the validator computes itself."""
-    info, _, cat, records = _load(args)
+    info = resolve_root(getattr(args, "root", None))
+    # check and write under one lock: a status change clears approvals under the same lock before
+    # it writes the new status, so a record read here cannot be deactivated and reactivated before
+    # the write, and the first remember creates the folder the cleanup's shortcut looks for
+    with _store_lock(info):
+        return _remember_locked(args, info)
+
+
+def _remember_locked(args, info: dict) -> dict:
+    info, _, cat, records = _load(args, info)
     _need_ok(info)
     if attended() is not True:
         raise CatalogError(
@@ -1954,14 +1965,13 @@ def cmd_remember(args) -> dict:
         "approved_on": now.isoformat(),
         "expires_on": (now + timedelta(days=info["approval_max_days"])).isoformat(),
     }
-    with _store_lock(info):
-        store, problem = load_store(info)
-        if problem:
-            raise CatalogError(problem)
-        # the newest approval per prompt only: an older version's entry would only say "new version"
-        store = {k: e for k, e in store.items() if e["slug"] != meta["slug"]}
-        store[meta["internal_id"]] = entry
-        write_store(info, store)
+    store, problem = load_store(info)
+    if problem:
+        raise CatalogError(problem)
+    # the newest approval per prompt only: an older version's entry would only say "new version"
+    store = {k: e for k, e in store.items() if e["slug"] != meta["slug"]}
+    store[meta["internal_id"]] = entry
+    write_store(info, store)
     info.update(ok=True, remembered={"internal_id": meta["internal_id"], **entry})
     return info
 
