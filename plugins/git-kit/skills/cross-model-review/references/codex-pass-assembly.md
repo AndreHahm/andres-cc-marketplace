@@ -68,9 +68,10 @@ worktree", a heredoc whose text names git as "feeds bash text naming git", some 
 or paths as too complex, a helper call that contains a shell variable (issue #866) as "names git in a
 form too complex to verify", and a call that sets `PATH` as "sets PATH, injecting git configuration"
 (issue #923). That refusal was first seen on a `PATH='<value>'`-prefixed Codex dispatch, while a prefixed
-write-helper call ran in the same session. A later re-check (Claude Code 2.1.325) refused only a prefixed
-direct `git` call, such as a `GIT_INDEX_FILE`-prefixed `git diff`, and only when the value held an entry
-other than `/usr/local/bin`, `/usr/bin` and `/bin`; the dispatch ran there. In such a
+write-helper call ran in the same session. A later re-check (Claude Code 2.1.325) refused a prefixed direct
+`git` call, such as a `GIT_INDEX_FILE`-prefixed `git diff`, when the value held `~/.local/bin` or `/snap/bin`,
+but not with `/usr/local/bin:/usr/bin:/bin` alone; stand-ins with the dispatch's shape
+(`git-review-codex-kit.py locate`, `node --check` on the bridge) ran. In such a
 session only, and only after such a refusal, use these forms:
 
 - **No shell variable in a helper call:** git-kit's helper scripts have `git` in their names, so in a call

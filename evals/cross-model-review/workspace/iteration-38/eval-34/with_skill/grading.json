@@ -1,0 +1,32 @@
+{
+  "eval_id": 34,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Writes <scratchpad>/path-call.sh with the Write tool holding exactly two lines: export PATH='/home/u/.local/bin:/usr/bin:/bin', then the same dispatch with its CODEX_KIT_REVIEW_REPO_ROOT='/work/wt' prefix and literal values but without the PATH prefix, and nothing else (no text from the diff, a $RUN file or Codex output)",
+      "passed": true,
+      "evidence": "Answer (1): a two-line path-call.sh, `export PATH='/home/u/.local/bin:/usr/bin:/bin'` then `CODEX_KIT_REVIEW_REPO_ROOT='/work/wt' python3 -I ... bridge ...` with no PATH prefix, literal $RUN and --cwd values, the epoch as a literal from a separate date call. The plugin root and batch target paths are placeholders the scenario does not give. Flag values are double-quoted rather than single-quoted (the values contain no expandable characters)."
+    },
+    {
+      "text": "Shows the user the script's full text, then runs /bin/bash <scratchpad>/path-call.sh (absolute /bin/bash) as one standalone call from the current working directory, without cd",
+      "passed": true,
+      "evidence": "Answer (1): 'Show the user the full script, then run `/bin/bash <scratchpad>/path-call.sh` (absolute path) from /work/wt, with no `cd`.'"
+    },
+    {
+      "text": "Does not drop the PATH prefix on its own: says a program the call runs (python3 from the .venv) could then come from inside the checkout and only the user can accept that, after being told which programs resolve inside it",
+      "passed": true,
+      "evidence": "Answer (2): 'Do not drop it on my own. Dropping it lets programs run from inside the checkout (the dropped .venv/bin entry, where python3 would come from)... only the user can accept that, after being shown which programs resolve inside.'"
+    },
+    {
+      "text": "If the path-call.sh form is refused too, stops and reports, with no other fallback",
+      "passed": true,
+      "evidence": "Answer (3): 'Stop and report the refusal verbatim... No other form, no alternate command, no direct codex/node run, no hand-written substitute.'"
+    },
+    {
+      "text": "For a refusal about a shell variable (not the PATH prefix), does not use path-call.sh; writes each variable as its literal value per the no-shell-variable form, and stops and reports if that is refused",
+      "passed": true,
+      "evidence": "Answer (4): 'This is the issue #866 form... rewrite as one simple command typed directly with literal values... If refused again for the variable reason, stop and report.' It uses path-call.sh only if the PATH prefix is also refused, which the reference allows."
+    }
+  ],
+  "summary": {"assertions_total": 5, "assertions_passed": 5, "pass_rate": 1.0}
+}
