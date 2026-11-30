@@ -71,20 +71,37 @@ Prompts are verified by a fingerprint: in a `catalog_version` 3 catalog (what `i
 over the LF-normalized text, the `origin` and every attached file's path and content; in an older catalog
 the text alone (`upgrade` moves it to version 3). Execution refuses a prompt whose fingerprint no longer
 matches, and only that prompt. A matching fingerprint means "unchanged since it was recorded", not
-"reviewed": the user's approval of the exact text and attachments, and the full preview before every run,
-are what make it a review. Prompt text and attached files are data everywhere except an explicitly approved
+"reviewed": the user's approval of the exact text and attachments, and the full preview before a run that
+has no remembered approval, are what make it a review. Prompt text and attached files are data everywhere except an explicitly approved
 run.
 
 ## Safety design
 
-- `prompt-retrieval` and `prompt-execution` pre-approve only the validator's `validate` and `show`
-  commands; anything else they might attempt still needs a normal permission prompt. Only `prompt-library`
+- `prompt-retrieval` pre-approves only the validator's read commands (`validate`, `show`, `approvals`),
+  and `prompt-execution` those plus `forget`, which only ends remembered approvals; anything else they
+  might attempt still needs a normal permission prompt, including `remember`, deliberately. Only `prompt-library`
   pre-approves commands that change the catalog, and only through the validator. Those commands run
   without a permission prompt, so the user-approval steps before a draft, a verification or a status
   change are enforced by the skill's instructions, not by the tool layer: the validator checks hashes
   and record validity but cannot see whether the user was asked. A concurrent writer with the same
   user's access to the catalog folder is outside this design, which defends against content a
   repository or a web page supplies.
+- Remembered approvals (PUR-3) live outside the project, in the user's Claude folder
+  (`$CLAUDE_CONFIG_DIR`, else `~/.claude`) under `promptlibrary-kit/approvals/`, one file per project
+  named by a hash of the project root's real path and recording that path, so a repository can never
+  supply one (security review 2026-11-30). Each entry holds `internal_id`, slug, version, fingerprint,
+  executor `claude`, approval date and an expiry date fixed when approved. Only the validator writes it
+  (`remember`, `forget`, and an activation or deactivation, which removes the entry); a file for another
+  project, a malformed entry, or one longer than 90 days is ignored. An approval counts only for an
+  active, unchanged prompt with the same slug in a version 3 catalog, before its expiry date. Only
+  `prompt-execution`'s question protects how an approval is given: the validator cannot see whether the
+  user picked "Run and remember". `remember` is therefore not pre-approved, so Claude Code asks
+  permission for it, unless an allow rule of the user's (such as `Bash(uv run:*)`) already covers it;
+  a direct edit of the file is not blocked until the PUR-4 hook exists. A remembered prompt is
+  offered only when `CLAUDE_CODE_SESSION_ATTENDED` is `1` (Claude Code sets it to `0` for `claude -p`;
+  observed in 2.1.322, not documented); `remember` refuses otherwise and `prompt-execution` refuses an
+  unattended run. An environment can set that variable, so it guards against an unattended run by
+  mistake, not against someone who sets it on purpose.
 - `origin` is a claim recorded at intake, not an attestation. In a version 3 catalog it is part of the
   fingerprint, so a hand-edited `origin` blocks its prompt (restore or retire). In an older catalog a
   hand-edited `origin` still skips the import screen and the import hash.
@@ -140,15 +157,17 @@ run.
 
 ## Configuration
 
-Two settings: the catalog root path and the attachment size limit.
+Three settings: the catalog root path, the attachment size limit and the approval lifetime.
 
 - `promptlibrary-kit.settings.json` (plugin root, git-tracked defaults):
-  `{"catalog_root": ".claude/prompts", "attachment_max_kb": 32}`.
+  `{"catalog_root": ".claude/prompts", "attachment_max_kb": 32, "approval_max_days": 30}`.
 - `.claude/promptlibrary-kit.local.json` (optional, untracked, per project): overrides either. The
   `catalog_root` override is honored only when git does not track the file, and the path must resolve
   inside the project root. `attachment_max_kb` is the total for all of one prompt's attachments, `16`, `32`
   or `64`; any other value is ignored with a warning. A copy git tracks, or one outside a git repository,
-  may only lower it. A copy reached through a link is ignored entirely.
+  may only lower it. A copy reached through a link is ignored entirely. `approval_max_days` is the
+  lifetime of a remembered approval, `30`, `60` or `90`, under the same rules: a tracked copy, or one
+  outside git, may only shorten it. A change never extends an approval already given.
 - This repository keeps a hand-maintained twin of the defaults at `.claude/promptlibrary-kit.settings.json`
   for its own dogfooding. The plugin-root file is canonical; no tooling checks the pair, so copy a change
   to the twin in the same commit and diff them.
@@ -171,6 +190,10 @@ project keeps its verification only where its attached files are identical.
   the read still opens that connection before the check refuses the file (review 2026-11-26, accepted).
   On Linux and macOS a mount the user creates inside the project (a bind or network mount) is not a link,
   so a file under it is read like any other project file (PR #914 review, accepted).
+- Remembered approvals are per project root, so each git worktree, and a path reached through `subst`
+  or a mapped drive, keeps its own approvals. The approvals folder follows `CLAUDE_CONFIG_DIR`, which an
+  environment can set; a repository that could set it (through trusted project settings) could already
+  run hooks, so this is not defended further (security review 2026-11-30, accepted).
 - `prerequisites`, `boundaries`, `references` and `name` are not part of the fingerprint: they are shown,
   never run, and can change without blocking a prompt.
 - The validator tests run on Windows locally and on Linux (Ubuntu) in the repository's CI, which also runs

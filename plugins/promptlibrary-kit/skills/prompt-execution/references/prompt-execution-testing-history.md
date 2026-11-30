@@ -27,4 +27,6 @@ On 2026-11-15 all eight scenarios were re-run with and without the skill against
 baselines in `iteration-1/`: a mean per-scenario pass rate of 100% with the skill against 61.3% without. These dry runs are separate from the live `--plugin-dir`
 run recorded above, and no eval has been run from a marketplace install. On 2026-11-25 eval 3 (rewritten: a
 changed prompt blocks only itself, with-skill only) passed 3 of 4 (`iteration-5/`) and, after step 3's wording was
-tightened, 4 of 4 (`iteration-6/`).
+tightened, 4 of 4 (`iteration-6/`). Scenarios 9-13 (remembered approvals, the unattended refusal and
+`forget`) were added on 2026-11-30 and have not been run yet; the validator side of each is covered by the
+`RememberedApprovals` fixture tests and a live command run the same day.

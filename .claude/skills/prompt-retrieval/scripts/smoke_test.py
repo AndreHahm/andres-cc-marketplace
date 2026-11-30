@@ -16,7 +16,7 @@ from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 PLUGIN_SCRIPTS = SKILL_DIR.parent.parent / "scripts"
-EXPECTED_SUBCOMMANDS = ["show", "validate"]
+EXPECTED_SUBCOMMANDS = ["approvals", "show", "validate"]
 
 
 def _load_common():

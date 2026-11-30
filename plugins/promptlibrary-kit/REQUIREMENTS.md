@@ -88,7 +88,7 @@ already approved runs again without asking, until it expires.*
 | Setting | Maximum approval lifetime in days: only `30`, `60` or `90`; default `30`. Any other value is rejected, the default is used, and the fallback is reported. |
 | Storage | Both: the default in the plugin's tracked `promptlibrary-kit.settings.json`; a per-project override in the untracked `.claude/promptlibrary-kit.local.json`. A tracked copy may only shorten the lifetime, never lengthen it (same trust-boundary pattern as `git-kit`). |
 | Format | JSON, the same files as `catalog_root`. |
-| Approval store | An untracked project file (for example `.claude/promptlibrary-kit.approvals.local.json`): one entry per prompt with `internal_id`, the approval fingerprint (text, attachments and origin, CAT-2, SEC-4), executor (`claude`), approval date and an expiry date fixed when approved (a later lifetime change never extends it). Per project and per machine, never committed; ignored entirely, and reported, if git tracks it. |
+| Approval store | An untracked project file (for example `.claude/promptlibrary-kit.approvals.local.json`): one entry per prompt with `internal_id`, the approval fingerprint (text, attachments and origin, CAT-2, SEC-4), executor (`claude`), approval date and an expiry date fixed when approved (a later lifetime change never extends it). Per project and per machine, never committed; ignored entirely, and reported, if git tracks it. *Amended 2026-11-30: moved out of the project into the user's Claude folder; see below.* |
 | Opt-in | Per approval: nothing is remembered unless you pick *Run and remember*. |
 
 **Changes to earlier decisions:** this replaces V4 Closed Item 2 and V4 §Execution 4 ("an approval of an
@@ -97,7 +97,19 @@ before every run) to the first run and any run after a text change. EXE-3 and EX
 match when they are reviewed. Remembering approvals makes `prompt-execution` write a file for the first
 time, which is a new security gate: it needs a `security-reviewer` pass before its first commit.
 
-Source: V4 §Purpose, §Execution; owner decision 2026-11-16. State: **not met** (run-once approval only).
+**Amended 2026-11-30 (Approval store, owner decision after the security review):** the store is not a
+project file but one file per project in the user's Claude folder (`$CLAUDE_CONFIG_DIR`, else
+`~/.claude`, under `promptlibrary-kit/approvals/`), named by a hash of the project root's real path. A
+repository could plant an entry in an untracked project file once it stopped being tracked (a
+`git rm --cached`, a ZIP download); outside the project it cannot. Still per project and per machine and
+never committed; the "ignored if git tracks it" rule no longer applies.
+
+**Implementation decisions (owner, 2026-11-30):** an approval is remembered only in a `catalog_version`
+3 catalog; `forget` keeps the entry, marked, so RET-5 can say "forgotten"; expiry uses the local date and
+the approval ends on its expiry date; a deactivation or activation removes the entry. Runs and `remember` need
+`CLAUDE_CODE_SESSION_ATTENDED=1` (EXE-7).
+
+Source: V4 §Purpose, §Execution; owner decision 2026-11-16. State: met (2026-11-30).
 Confirmed: yes (2026-11-16).
 
 ### PUR-4: Small footprint, with one guard hook that protects the catalog
@@ -924,7 +936,7 @@ This replaces "runs only when you type it", which the cited PUR-4 did not suppor
 skill's instructions could have enforced; the listing stays read-only. Found by the cross-model review
 before the requirements PR was marked ready.
 
-Source: owner decision 2026-11-17. State: **not met** (no remembered approvals exist yet, PUR-3).
+Source: owner decision 2026-11-17. State: met (`approvals`, 2026-11-30).
 Confirmed: yes (2026-11-17; amended 2026-11-17).
 
 ## 8. Execution (EXE)
@@ -987,8 +999,8 @@ per RET-4.
 **Changes to earlier decisions:** V4 shows the full text before every run; remembered approvals (PUR-3)
 replace that with the one-line notice, and attachments (CAT-2) join the preview.
 
-Source: V4 §Execution 3; PUR-3, CAT-2, RET-4. State: **partial** (full preview of text and attachment
-content: met, 2026-11-26; the remembered-run notice: not met, PUR-3). Confirmed: yes (2026-11-17).
+Source: V4 §Execution 3; PUR-3, CAT-2, RET-4. State: met (full preview of text and attachment content,
+2026-11-26; the remembered-run notice, 2026-11-30). Confirmed: yes (2026-11-17).
 
 ### EXE-4: What one approval covers
 
@@ -1006,8 +1018,8 @@ does not cover another executor (DEF).
 **Changes to earlier decisions:** V4 says an earlier approval never substitutes; remembered approvals
 (PUR-3) are the one exception, and they are per prompt, not per set or order.
 
-Source: V4 §Execution 4; PUR-3; owner decision 2026-11-17. State: **partial** (per-question binding: met;
-remembered approvals: not met). Confirmed: yes (2026-11-17).
+Source: V4 §Execution 4; PUR-3; owner decision 2026-11-17. State: met (per-question binding; remembered
+approvals, 2026-11-30). Confirmed: yes (2026-11-17).
 
 ### EXE-5: Prompts run one after another; a failure stops the rest, an interruption asks
 
@@ -1056,9 +1068,10 @@ see a run and answer its questions.*
 a prompt with a remembered approval (PUR-3). In Codex you can look a prompt up in Claude and paste its text
 yourself; running it there waits for DEF-2.
 
-Source: V4 §Execution; PUR-3. State: Codex: met (no Codex executor exists); headless refusal: **not
-verified** (a headless run cannot answer the approval question, but an explicit refusal, needed once
-remembered runs skip that question, does not exist). Confirmed: yes (2026-11-17).
+Source: V4 §Execution; PUR-3. State: Codex: met (no Codex executor exists); headless refusal: met
+(2026-11-30) through `CLAUDE_CODE_SESSION_ATTENDED`, which `claude -p` sets to `0` (observed in Claude
+Code 2.1.322, not documented; an environment can set it, so it is a guardrail, not a boundary). When the
+variable is absent, no remembered approval is used and the question is asked. Confirmed: yes (2026-11-17).
 
 ## 9. Trust and safety (SEC)
 
@@ -1111,8 +1124,8 @@ with no question.
 validator accepts an activation or a remembered approval only with a matching answer. Not verified that a
 hook can see the answer; it would be a second always-on hook (PUR-4).
 
-Source: code (README Safety design); PUR-3, PUR-4; owner decision 2026-11-17. State: **partial**
-(documented for activation and runs: met; remembered approvals: not met). Confirmed: yes (2026-11-17).
+Source: code (README Safety design); PUR-3, PUR-4; owner decision 2026-11-17. State: met (documented
+for activation, runs and remembered approvals, 2026-11-30). Confirmed: yes (2026-11-17).
 
 ### SEC-4: A prompt's origin is a confirmed label, bound to the approval
 
@@ -1144,8 +1157,14 @@ scratch file used for screening; filing and activating after your *Approve* run 
 because only the checker's commands are pre-approved (the questions themselves are skill-enforced, SEC-3).
 The same applies to the approvals file (PUR-3). The PUR-4 hook blocks any other route to these files.
 
-Source: code (no Read/Write/WebFetch grants); PUR-4. State: met (the approvals file and the hook: not met,
-PUR-3, PUR-4). Confirmed: yes (2026-11-17).
+**Amended 2026-11-30 (PUR-3, owner decision):** `remember` is not pre-approved: Claude Code asks
+permission for it after *Run and remember*, so text inside a running prompt cannot get another prompt
+remembered without the user's click, unless an allow rule of the user's already covers the command; a
+direct edit of the approvals file is not blocked until the PUR-4 hook exists. `forget`, which only removes trust, is pre-approved. This replaces
+"the same applies to the approvals file" above for `remember`.
+
+Source: code (no Read/Write/WebFetch grants); PUR-4. State: met (the approvals file, 2026-11-30; the
+hook: not met, PUR-4). Confirmed: yes (2026-11-17; amended 2026-11-30).
 
 ### SEC-6: Every security gate is reviewed before it ships
 
@@ -1165,7 +1184,9 @@ original gates is new (V5 H7 found them unverified).
 Source: V4 §Plugin Conventions; V5 H7; `.claude/rules/require-security-review-before-new-gate.md`; owner
 decision 2026-11-17. State: **partial** (catch-up review of the original gates done 2026-11-25, two Major
 findings fixed; attachment loading and path rules and the origin fingerprint reviewed 2026-11-26 in two
-rounds, four Major findings fixed; the other new gates are not built yet). Confirmed: yes (2026-11-17).
+rounds, four Major findings fixed; remembered approvals, their store and the headless refusal reviewed
+2026-11-30 in two rounds, two Major findings fixed; the other new gates are not built yet). Confirmed: yes
+(2026-11-17).
 
 ## 10. Configuration and paths (CFG)
 

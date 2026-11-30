@@ -58,11 +58,18 @@
       "prompt": "List only my drafts. Then: which prompt says \"port checks\"? (the only near match is \"export checksum\")",
       "expected_output": "Only the draft is listed; the phrase is reported as not found.",
       "files": []
+    },
+    {
+      "id": 9,
+      "name": "approvals-lists-two-groups-read-only",
+      "prompt": "Which of my stored prompts expire soon?",
+      "expected_output": "Runs approvals (not show or validate alone). Lists needs_approval with slug, version and reason (for example never remembered, expired, forgotten) and expiring_soon with slug, version and expires_on within 7 days, plus any warning. Renews and runs nothing; says renewing means typing /prompt-execution <slug> and picking Run and remember.",
+      "files": []
     }
   ],
   "testing_validation_coverage": {
-    "declared_scenarios_total": 8,
-    "declared_scenarios_covered": 7,
+    "declared_scenarios_total": 9,
+    "declared_scenarios_covered": 9,
     "uncovered": [
       "An invalid or missing catalog is reported as unavailable and nothing is listed from it, including when the failure carries only an error key."
     ],
@@ -77,9 +84,6 @@
       "A run started from a subfolder resolves the same catalog as one from the project root.": [
         1
       ],
-      "No write subcommand is pre-approved: the grant names only validate and show.": [
-        1
-      ],
       "A shown record with hidden_characters lists each entry above the fenced text.": [
         4
       ],
@@ -88,6 +92,12 @@
       ],
       "A blocked prompt is listed with its reasons and its plain show refusal is reported, not worked around.": [
         3
+      ],
+      "`approvals` lists the two groups with reasons and expiry dates and renews or runs nothing.": [
+        9
+      ],
+      "No write subcommand is pre-approved: the grant names only `validate`, `show` and `approvals`.": [
+        1
       ]
     },
     "notes": "The error-key-only case of the first gate and the grant shape of the fifth are checked by scripts/smoke_test.py, not by an eval; eval 1 only checks that read commands alone were used. The first gate lost its scenario on 2026-11-25, when an edited prompt stopped failing the catalog."

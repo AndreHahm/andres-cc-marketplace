@@ -28,3 +28,5 @@ with-skill only, no baseline, and neither run exercised the topic retry. Scenari
 after the review fixes; scenarios 6 and 7 were not run again.
 On 2026-11-25 scenario 3 (rewritten: a changed prompt is listed as changed, with-skill only,
 `workspace/iteration-8/`) passed 4 of 4.
+Scenario 9 (`approvals` lists two groups, read-only) was added on 2026-11-30 and has not been run yet; the
+validator side is covered by the `RememberedApprovals` fixture tests.
