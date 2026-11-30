@@ -111,9 +111,38 @@ def make_fake_repo(tmp_path, bridge_stub=None):
     copy_plugin(root / "plugins" / "workmanagement-kit")
     target = root / "evidence.md"
     target.write_text("evidence content", encoding="utf-8")
+    write_evidence(root)
     if bridge_stub is not None:
         write_bridge(root / "plugins" / "codex-kit", bridge_stub)
     return root
+
+
+EVIDENCE = ".temp/workmanagement-kit-bridge/evidence.md"
+
+
+def write_evidence(root, name=EVIDENCE):
+    """The classifier's evidence file, where the dispatch procedure writes it."""
+    path = root / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("Mode: target\nevidence content", encoding="utf-8")
+    return path
+
+
+def link_folder(link, target):
+    """A directory symlink, or on Windows without that privilege a junction."""
+    try:
+        os.symlink(target, link, target_is_directory=True)
+        return True
+    except OSError:
+        if os.name != "nt":
+            return False
+    import _winapi  # noqa: PLC0415  # Windows only
+
+    try:
+        _winapi.CreateJunction(str(target), str(link))
+    except OSError:
+        return False
+    return True
 
 
 def write_bridge(kit, stub_text):
@@ -154,10 +183,25 @@ def locator_cases(base, failures):
     """Issue #279: where the bridge that gets executed may come from."""
     total = 0
 
-    def check(name, script, cwd, verdict=None, detail="", extra=(), home=None, env=None):
+    def check(
+        name,
+        script,
+        cwd,
+        verdict=None,
+        detail="",
+        extra=(),
+        home=None,
+        env=None,
+        agent="work-intake-classifier",
+        target=EVIDENCE,
+        fresh=True,
+    ):
         nonlocal total
         total += 1
-        argv = ["--agent", "work-intake-classifier", "--target-paths", "evidence.md"]
+        if fresh and target == EVIDENCE:
+            write_evidence(cwd)  # a classifier dispatch deletes it afterwards
+
+        argv = ["--agent", agent, "--target-paths", target]
         argv += ["--dispatch-id", "loc", "--execution-profile", "read-only", *extra]
         code, out, err = run(argv, cwd=cwd, script=script, home=home, extra_env=env)
         payload = json.loads(out) if out.strip() else {}
@@ -206,11 +250,12 @@ def locator_cases(base, failures):
     home = make_home(base / "echo", write_bridge(base / "echo" / "kit", echo))
     for where in (project, project / "sub"):
         total += 1
-        argv = ["--agent", "work-intake-classifier", "--target-paths", "evidence.md"]
+        write_evidence(project)  # each dispatch deletes it afterwards
+        argv = ["--agent", "work-intake-classifier", "--target-paths", EVIDENCE]
         argv += ["--dispatch-id", "echo", "--execution-profile", "read-only"]
         _, out, err = run(argv, cwd=where, script=script, home=home)
         got = json.loads(out).get("verdict", "") if out.strip() else ""
-        wanted = [f"--cwd {project.as_posix()} ", "--target-paths evidence.md "]
+        wanted = [f"--cwd {project.as_posix()} ", f"--target-paths {EVIDENCE} "]
         if not all(w in got for w in [*wanted, "--isolate-project true 1"]):
             failures.append(f"[child arguments from {where.name}] {out!r} {err!r}")
 
@@ -220,9 +265,9 @@ def locator_cases(base, failures):
     check("an unreadable git pointer", script, root, detail="could not read the git directory")
 
     project, script = installed("missing")
-    (project / "evidence.md").unlink()
+    (project / EVIDENCE).unlink()
     home = make_home(base / "missing", write_bridge(base / "missing" / "kit", stub("installed")))
-    check("a missing target", script, project, detail="does not exist", home=home)
+    check("a missing target", script, project, detail="does not exist", home=home, fresh=False)
 
     project, script = installed("alone")
     check("no codex-kit installed", script, project, detail="codex-kit is not installed")
@@ -234,6 +279,8 @@ def locator_cases(base, failures):
         project,
         detail="codex-kit is not installed",
         extra=("--repo-root", str(project)),
+        agent="work-transition-reviewer",
+        target="evidence.md",
     )
 
     root, script = checkout("in-repo")
@@ -271,7 +318,81 @@ def locator_cases(base, failures):
         detail="lies inside",
         extra=("--repo-root", str(elsewhere)),
         home=home,
+        agent="work-transition-reviewer",
+        target="evidence.md",
     )
+
+    # The classifier's limits (security-reviewer m3) and its evidence clean-up (m5).
+    root, script = checkout("classifier-root")
+    for flag in ("--repo-root", "--cwd"):
+        check(f"classifier {flag}", script, root, detail="refuses", extra=(flag, str(root)))
+    for name, target in (
+        ("a repository file", "evidence.md"),
+        ("a nested file", ".temp/workmanagement-kit-bridge/sub/x.md"),
+        ("a non-Markdown file", ".temp/workmanagement-kit-bridge/x.txt"),
+    ):
+        write_evidence(root, target)
+        check(f"classifier evidence: {name}", script, root, detail="directly under", target=target)
+    if not (root / "evidence.md").is_file():
+        failures.append("[classifier refusal] deleted a file it refused to send")
+
+    absolute = str(write_evidence(root))
+    check("classifier evidence: absolute", script, root, detail="directly under", target=absolute)
+
+    # A linked bridge folder (security-reviewer delta M1): refused, and nothing is deleted.
+    for where in ("inside", "outside"):
+        root, script = checkout(f"classifier-link-{where}")
+        folder = root / "docs" if where == "inside" else base / f"notes-{where}"
+        folder.mkdir()
+        (folder / "evidence.md").write_text("not evidence", encoding="utf-8")
+        (root / ".temp").mkdir(exist_ok=True)
+        shutil.rmtree(root / ".temp" / "workmanagement-kit-bridge")
+        if not link_folder(root / ".temp" / "workmanagement-kit-bridge", folder):
+            failures.append(f"[classifier link {where}] could not create a symlink or junction")
+            continue
+        check(
+            f"classifier evidence through a link {where}",
+            script,
+            root,
+            detail="through no link",
+            fresh=False,
+        )
+        if not (folder / "evidence.md").is_file():
+            failures.append(f"[classifier link {where}] deleted the linked file")
+
+    # A hard-linked evidence file would send another file's contents (recheck m3).
+    root, script = checkout("classifier-hard-link")
+    other = root / "docs.md"
+    other.write_text("not evidence", encoding="utf-8")
+    (root / EVIDENCE).unlink()
+    os.link(other, root / EVIDENCE)
+    check("classifier hard link", script, root, detail="directly under", fresh=False)
+    if not other.is_file():
+        failures.append("[classifier hard link] deleted the linked file")
+
+    # A refusal after the check still deletes the evidence (delta m1).
+    project, script = installed("classifier-late-refusal")
+    check("classifier late refusal", script, project, detail="codex-kit is not installed")
+    if (project / EVIDENCE).exists():
+        failures.append("[classifier late refusal] evidence file left after a refusal")
+
+    root, script = checkout("classifier-cleanup")
+    check("classifier success", script, root, verdict="sibling")
+    if (root / EVIDENCE).exists():
+        failures.append("[classifier cleanup] evidence file left after the dispatch")
+    check("classifier dry run", script, root, verdict="sibling", extra=("--dry-run",))
+    if not (root / EVIDENCE).exists():
+        failures.append("[classifier dry run] evidence file deleted by a dry run")
+    check(
+        "reviewer success",
+        script,
+        root,
+        verdict="sibling",
+        agent="work-transition-reviewer",
+        target="evidence.md",
+    )
+    if not (root / "evidence.md").exists():
+        failures.append("[reviewer cleanup] a work-transition-reviewer target was deleted")
 
     root, script = checkout("ambiguous")
     kits = [write_bridge(base / "ambiguous" / n, stub(n)) for n in ("a", "b")]

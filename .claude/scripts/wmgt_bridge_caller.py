@@ -41,6 +41,7 @@ import functools
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -49,7 +50,9 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import NoReturn
 
-AGENTS = {"work-transition-reviewer", "work-intake-classifier"}
+CLASSIFIER = "work-intake-classifier"
+AGENTS = {"work-transition-reviewer", CLASSIFIER}
+BRIDGE_DIR = Path(".temp") / "workmanagement-kit-bridge"
 
 # Same charset/length bridge-invoke.mjs's own isValidToken enforces on
 # --dispatch-id (^[A-Za-z0-9._-]{1,64}$) -- mirrored here deliberately so this
@@ -332,6 +335,11 @@ def dispatch(
         raise ValueError(f"unknown agent {agent!r}, expected one of {sorted(AGENTS)}")
     if not target_paths:
         raise ValueError("target_paths must be non-empty")
+    # The classifier's callers send untrusted text and pass no root of their own
+    # (FOUNDATION_CONTRACTS.md, Codex Bridge-Caller Dispatch): a --repo-root or --cwd here
+    # could only widen what reaches Codex, and the pre-approved Bash grant cannot stop it.
+    if agent == CLASSIFIER and (repo_root or cwd):
+        raise ValueError(f"{CLASSIFIER} refuses --repo-root and --cwd")
     # bridge-invoke.mjs itself refuses danger-full-access -- rejected here too,
     # as a local, no-cost defense-in-depth check across the process boundary,
     # not a replacement for the bridge's own authoritative refusal.
@@ -389,6 +397,77 @@ def dispatch(
     for target in resolved_targets:
         if not target.exists():
             raise FileNotFoundError(f"target path does not exist: {target}")
+    # Only the evidence file the procedure wrote, never another file of the repository.
+    # The path as written must equal the path resolved: a committed symlink or junction at
+    # .temp, the bridge folder or the file would otherwise let another file through, and the
+    # clean-up below would delete it.
+    evidence: list[Path] = []
+    if agent == CLASSIFIER:
+        bridge_dir = root / BRIDGE_DIR
+        for t, target in zip(target_paths, resolved_targets, strict=True):
+            written = bridge_dir / Path(t).name
+            if (
+                Path(t).is_absolute()
+                or Path(t).parent != BRIDGE_DIR
+                or written.suffix != ".md"
+                or target != written
+                or _is_link(written)
+                or not written.is_file()
+                or written.stat().st_nlink > 1  # a hard link would send another file
+            ):
+                raise ValueError(
+                    f"{CLASSIFIER} evidence must be a .md file directly under {BRIDGE_DIR}, "
+                    "given relative to the repository and reached through no link"
+                )
+            evidence.append(written)
+    try:
+        return _dispatch_checked(
+            agent,
+            body,
+            checkout,
+            root,
+            cwd_path,
+            resolved_targets,
+            dispatch_id,
+            execution_profile,
+            dry_run,
+        )
+    finally:
+        # The classifier's evidence is caller text, verbatim, in the project's working tree,
+        # where a project that does not ignore .temp/ could commit it; it serves only this
+        # dispatch. A dry run leaves it for the caller to inspect. A path that failed the
+        # check above is never deleted.
+        if not dry_run:
+            for written in evidence:
+                try:
+                    # Again, in case a folder above it was swapped for a link meanwhile.
+                    if not _is_link(written) and written.resolve() == written:
+                        written.unlink(missing_ok=True)
+                except OSError:
+                    pass
+
+
+def _is_link(path: Path) -> bool:
+    """A symlink or, on Windows, a junction or other reparse point, at path itself."""
+    try:
+        info = path.lstat()
+    except OSError:
+        return False
+    attributes = getattr(info, "st_file_attributes", 0)
+    return path.is_symlink() or bool(attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+def _dispatch_checked(
+    agent: str,
+    body: str,
+    checkout: Path | None,
+    root: Path,
+    cwd_path: Path,
+    resolved_targets: list[Path],
+    dispatch_id: str,
+    execution_profile: str,
+    dry_run: bool,
+) -> dict:
 
     # Scratch instruction file: a fresh OS temp directory, deliberately
     # OUTSIDE the repository entirely. An earlier version put this under
@@ -503,7 +582,7 @@ def dispatch(
             "--cwd",
             cwd_path.as_posix(),
         ]
-        if agent == "work-intake-classifier":
+        if agent == CLASSIFIER:
             # The repository's AGENTS.md and skills must not steer a classification.
             cmd += ["--isolate-project", "true"]
         if dry_run:

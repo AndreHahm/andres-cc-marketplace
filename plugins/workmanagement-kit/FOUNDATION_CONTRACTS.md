@@ -50,9 +50,11 @@ and follows this exact procedure rather than restating it:
    evidence file anywhere else means the dispatch looks for it at the wrong location and degrades to
    its unavailable-review fallback, even though the evidence was written successfully. `.temp/` is
    gitignored in this repository (an installing project must ignore it itself) — this file is never committed; it exists only as `--target-paths` input for
-   the one dispatch that reads it
-   and does not need to be independently deleted afterward (no citing skill holds a file-deletion
-   grant for this purpose).
+   the one dispatch that reads it. For `work-intake-classifier`, `wmgt_bridge_caller.py` deletes it after
+   the dispatch (not after a dry run, nor after a refusal before the path is checked), accepts only a
+   relative `.md` path directly under `.temp/workmanagement-kit-bridge/` reached through no symlink or
+   junction, and refuses `--repo-root` and `--cwd`. A `work-transition-reviewer`
+   evidence file is not deleted by the script, and no citing skill holds a file-deletion grant for it.
 2. **Choose `<dispatch-id>`** matching `^[A-Za-z0-9._-]{1,64}$` (`wmgt_bridge_caller.py`'s own
    validation) — `<calling-skill-name>-<short-unique-suffix>`, e.g. the Linear issue ID the
    transition concerns, or a timestamp if none applies.
