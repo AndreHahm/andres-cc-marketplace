@@ -687,6 +687,39 @@ def test_the_guard_still_accepts_a_git_outside_the_repository(tmp_path, monkeypa
     assert _find_git_from(monkeypatch, repo) is not None  # the system git
 
 
+@needs_sh_stub_git
+def test_an_empty_git_directory_above_the_repository_is_not_a_checkout(tmp_path, monkeypatch):
+    # Codex's Linux sandbox leaves an empty `.git` mount point in /tmp; git ignores it, and so does
+    # the guard.
+    (tmp_path / ".git").mkdir()
+    repo = _make_repo(tmp_path / "repo")
+    tools = _stub_git(tmp_path / "tools").parent
+    assert _find_git_from(monkeypatch, repo, tools) == str(tools / "git")
+
+
+def test_a_git_directory_with_head_above_the_repository_still_counts(tmp_path, monkeypatch):
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git" / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+    repo = _make_repo(tmp_path / "repo")
+    tools = _stub_git(tmp_path / "tools").parent
+    assert _find_git_from(monkeypatch, repo, tools) is None
+
+
+@pytest.mark.skipif(
+    not hasattr(os, "geteuid") or os.geteuid() == 0,
+    reason="needs POSIX directory permissions that the user cannot bypass",
+)
+def test_a_git_directory_that_cannot_be_inspected_still_counts(tmp_path, monkeypatch):
+    repo = _make_repo(tmp_path / "repo")
+    tools = _stub_git(tmp_path / "tools").parent
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git").chmod(0)
+    try:
+        assert _find_git_from(monkeypatch, repo, tools) is None
+    finally:
+        (tmp_path / ".git").chmod(0o755)
+
+
 def test_a_git_planted_in_the_repository_is_refused_from_any_subdirectory(tmp_path, monkeypatch):
     repo = _make_repo(tmp_path / "repo")
     plant = _stub_git(repo / "bin").parent

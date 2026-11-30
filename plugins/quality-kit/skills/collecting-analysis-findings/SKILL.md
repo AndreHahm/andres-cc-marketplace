@@ -193,7 +193,10 @@ one-way dependency with `resolving-analysis-findings`.
 Eval evidence (`evals/collecting-analysis-findings/evals.json`, Codacy evals 1 to 4 and Sonar evals 5 and 6) is in
 `references/testing-scenarios.md`.
 
-**Last dated run record:** 2026-11-30, `scripts/smoke_test.py` passed after the `qlty-sonar-read.py` checks began
+**Last dated run record:** 2026-11-30, `scripts/smoke_test.py` passed after `collect_codacy.py` and
+`qlty-sonar-read.py` stopped counting a `.git` directory without `HEAD` as a checkout (the empty mount point Codex's
+Linux sandbox leaves in `/tmp`); it also passed with an empty `.git` above `TMPDIR`, and the old copies of both
+scripts refused that layout, which the new checks rely on. No eval was re-run. Earlier on 2026-11-30, `scripts/smoke_test.py` passed after the `qlty-sonar-read.py` checks began
 clearing every inherited `SONAR*` variable; it also passed with fake `SONARQUBE_TOKEN` and `SONAR_CONTEXT_TOKEN`
 values set, none of which reached its output, and the new check that the stub sees only the placeholder token failed
 when the clear was skipped. No eval was re-run. 2026-11-17 (issue #760), `scripts/smoke_test.py` passed with the `resultDataId`,

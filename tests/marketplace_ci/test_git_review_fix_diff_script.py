@@ -492,6 +492,18 @@ def _load_module():
     return module
 
 
+def test_an_empty_git_directory_is_not_the_nearest_repository_root(tmp_path):
+    # Codex's Linux sandbox leaves an empty `.git` mount point in /tmp; git ignores it, so the
+    # lookup does too, and a `.git` that holds HEAD still counts.
+    module = _load_module()
+    inner = tmp_path / "inner"
+    inner.mkdir()
+    (tmp_path / ".git").mkdir()
+    assert module._repository_root(inner) is None
+    (tmp_path / ".git" / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+    assert module._repository_root(inner) == tmp_path
+
+
 @pytest.mark.parametrize(
     "path",
     ["plugins/git-kit/scripts/git-review-fix-diff.py", ".claude/scripts/git-review-fix-diff.py"],

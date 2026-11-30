@@ -238,7 +238,13 @@ def _functions(path, names):
 def test_the_git_lookup_helpers_match_the_drivers_copy():
     # The launcher cannot import them (the driver's copy in the tree is the untrusted one), so the
     # two copies are compared instead: a hardening fix to one has to land in both.
-    names = {"_main_working_tree", "_repository_roots", "_is_inside", "_find_git"}
+    names = {
+        "_marks_checkout",
+        "_main_working_tree",
+        "_repository_roots",
+        "_is_inside",
+        "_find_git",
+    }
     mine, theirs = _functions(SCRIPT, names), _functions(DRIVER, names)
     assert set(mine) == set(theirs) == names
     assert mine == theirs

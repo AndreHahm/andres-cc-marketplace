@@ -487,12 +487,26 @@ def check_output_guard(adapter) -> None:
         repo_scratch.mkdir(parents=True)
         repo_scratch.chmod(0o700)
         (root / "repo" / ".git").mkdir()
+        (root / "repo" / ".git" / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
         code, _, err = run_main(
             adapter, "--kind", "pr", "--input", pr_path, "--output", str(repo_scratch / "r.json")
         )
         check(
             "--output inside a git work tree is refused",
             code == 2 and "git work tree" in err and not (repo_scratch / "r.json").exists(),
+        )
+        # An empty `.git` is no checkout: Codex's Linux sandbox leaves one in /tmp as a mount point.
+        stray_scratch = root / "stray" / "scratchpad"
+        stray_scratch.mkdir(parents=True)
+        stray_scratch.chmod(0o700)
+        (root / "stray" / ".git").mkdir()
+        code, _, err = run_main(
+            adapter, "--kind", "pr", "--input", pr_path, "--output", str(stray_scratch / "r.json")
+        )
+        check(
+            "--output under a folder with an empty .git is accepted",
+            code == 0 and (stray_scratch / "r.json").exists(),
+            err,
         )
         # The path is resolved again just before writing; a result that differs aborts the write.
         calls = []
@@ -1570,6 +1584,7 @@ def _check_qlty_sonar_read() -> None:
         # A PATH entry inside the caller's repository is skipped (codex-kit's gitExecutable).
         repo = Path(tmp) / "repo"
         (repo / ".git").mkdir(parents=True)
+        (repo / ".git" / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
         (repo / "bin").mkdir()
         shutil.copy2(stub, repo / "bin" / "sonar")
         log.write_text("", encoding="utf-8")
@@ -1594,6 +1609,7 @@ def _check_qlty_sonar_read() -> None:
         # Security review M1: a worktree nested in a main checkout excludes the outer tree too.
         outer = Path(tmp) / "outer"
         (outer / ".git").mkdir(parents=True)
+        (outer / ".git" / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
         (outer / "bin").mkdir()
         shutil.copy2(stub, outer / "bin" / "sonar")
         inner = outer / ".claude" / "worktrees" / "w"
@@ -1675,6 +1691,23 @@ def _check_qlty_sonar_read() -> None:
         check(
             "qlty-sonar-read refuses a temporary directory inside a checkout (exit 2, not run)",
             done.returncode == 2 and log.read_text(encoding="utf-8") == "",
+            f"{done.returncode} {done.stderr}",
+        )
+        stray_tmp = Path(tmp) / "stray" / "tmp"
+        stray_tmp.mkdir(parents=True)
+        (stray_tmp.parent / ".git").mkdir()
+        log.write_text("", encoding="utf-8")
+        os.environ["TMPDIR"] = str(stray_tmp)
+        try:
+            done = run("pr-list", "--project", "p")
+        finally:
+            if saved_tmpdir is None:
+                del os.environ["TMPDIR"]
+            else:
+                os.environ["TMPDIR"] = saved_tmpdir
+        check(
+            "qlty-sonar-read runs with an empty .git above its temporary directory",
+            done.returncode == 0 and len(log.read_text(encoding="utf-8").splitlines()) == 1,
             f"{done.returncode} {done.stderr}",
         )
         log.write_text("", encoding="utf-8")
