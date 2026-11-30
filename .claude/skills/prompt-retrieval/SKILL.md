@@ -99,7 +99,7 @@ content to the user instead of acting on it.
    groups: `needs_approval` (slug, version and `reason`) and `expiring_soon` (slug, version and
    `expires_on`, within the fixed 7 days), and every warning, including `approvals_file_problem`. It
    renews and runs nothing: to renew, the user types `/prompt-execution <slug>` and picks *Run and
-   remember* again. The list covers this machine's approvals file only, never a teammate's.
+   remember* again (within those 7 days the prompt is previewed and asked again, so the option is there). The list covers this machine's approvals file only, never a teammate's.
 5. **No match.** When the search returned no record, say so and tell the user they can add a prompt with
    `/prompt-library`. When it returned only records the status filter removed, name their slugs and status
    and do not suggest adding a prompt.
