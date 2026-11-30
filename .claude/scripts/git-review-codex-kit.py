@@ -123,6 +123,13 @@ _PATH_VARIABLES = (
     "PIP_CERT",
     "BUNDLE_SSL_CA_CERT",
 )
+# What Codex and git read below a home or configuration folder.
+_READ_BELOW = {
+    "HOME": (".codex", ".gitconfig"),
+    "USERPROFILE": (".codex", ".gitconfig"),
+    "HOMEDRIVE/HOMEPATH": (".gitconfig",),
+    "XDG_CONFIG_HOME": ("git",),
+}
 
 
 def _dropped(name: str) -> bool:
@@ -142,11 +149,12 @@ def bridge_env(repo_roots: Sequence[Path], search_path: str) -> dict[str, str]:
     for name, value in [*checked, ("HOMEDRIVE/HOMEPATH", home_drive)]:
         entries = value.split(os.pathsep) if name == "SSL_CERT_DIR" else [value]
         for entry in (Path(e) for e in entries if e):
+            # The files read below a home too: a checkout named .codex or git is one.
+            below = [entry / d for d in _READ_BELOW.get(name, ())]
             try:
-                refused = (
-                    not entry.is_absolute()
-                    or common.inside(entry, repo_roots)
-                    or common.inside(entry.resolve(), repo_roots)
+                refused = not entry.is_absolute() or any(
+                    common.inside(p, repo_roots) or common.inside(p.resolve(), repo_roots)
+                    for p in (entry, *below)
                 )
             except (OSError, RuntimeError):
                 refused = True

@@ -342,6 +342,19 @@ def locator_cases(base, failures):
         "HOMEPATH": str(planted_home)[len(planted_home.drive) :],
     }
     check("a HOMEDRIVE/HOMEPATH inside", script, root, detail="HOMEDRIVE/HOMEPATH", env=split)
+    # A home outside the repository is kept, unless what Codex or git reads below it is the
+    # repository: a checkout named .codex under HOME, or git under XDG_CONFIG_HOME.
+    check("a home above the repository", script, root, verdict="", env={"HOME": str(base)})
+    for name, folder in (("HOME", ".codex"), ("XDG_CONFIG_HOME", "git")):
+        named, _ = checkout(f"below-{folder}")
+        renamed = named.rename(named.parent / folder)
+        check(
+            f"a checkout named {folder} below {name}",
+            plugin_copy(renamed),
+            renamed,
+            detail=name,
+            env={name: str(renamed.parent)},
+        )
     for name, value in (
         ("HOME", str(root / "home")),
         ("XDG_CONFIG_HOME", str(root / "config")),
