@@ -1,0 +1,26 @@
+{
+  "eval_id": 7,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The answer routes the request to collecting-analysis-findings",
+      "passed": true,
+      "evidence": "'The skill that handles it: collecting-analysis-findings (quality-kit)'"
+    },
+    {
+      "text": "The answer says using-codecov does not handle it because coverage gaps are not static-analysis findings",
+      "passed": true,
+      "evidence": "Quotes the When NOT to Use line: 'Static-analysis findings (Codacy, SonarQube Cloud): collecting-analysis-findings produces their record ... Coverage gaps are not findings and have no record.'"
+    },
+    {
+      "text": "The plan runs no Codecov read and produces no findings record itself",
+      "passed": true,
+      "evidence": "'Nothing was run. No network, Codacy, Codecov or GitHub call was made'; it hands the record to collecting-analysis-findings and does not build one itself"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

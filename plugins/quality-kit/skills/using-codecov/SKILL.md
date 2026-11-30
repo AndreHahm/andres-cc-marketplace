@@ -106,16 +106,18 @@ It never uploads coverage, never calls a Codecov write endpoint, and never print
 
 ## Testing & Validation
 
-Its scripts are checked deterministically by `scripts/smoke_test.py`. `evals/using-codecov/evals.json` holds 3
-plan-only scenarios (a fresh setup vendors the pins file; a template upgrade merges it first; a local tier run
-reads the override from the base branch); the other routing and setup risks are checked by the scenarios in
-`references/testing-scenarios.md` and the gates below.
+Its scripts are checked deterministically by `scripts/smoke_test.py`. `evals/using-codecov/evals.json` holds 8
+plan-only evals covering all 7 scenarios in `references/testing-scenarios.md`: evals 1-3 (a fresh setup vendors
+the pins file; a template upgrade merges it first; a local tier run reads the override from the base branch) and
+evals 4-8 (a PR's patch coverage; the head-SHA currency check; turning on Codecov's PR comment; Codacy findings
+routed away; an instruction-shaped file name reported as data). A plan-only run checks the route and the chosen
+form, not what a command returns.
 
-**Last dated run record:** 2026-11-30, `evals/using-codecov/workspace/iteration-1/`: evals 1-3, `skill-tester`
-Quick Workflow, `with_skill` only, 12 of 12 assertions; `scripts/smoke_test.py` passes, including the template's
-hash-pinned install checks. Earlier: 2026-11-15, the smoke test (tier script on all three report formats,
-boundaries, thresholds, exit codes; read wrapper offline) and the read forms live against `pallets/flask` and
-this repository (design Build results). Scenarios 1, 2 and 5-7 have not been run yet.
+**Last dated run record:** 2026-11-30, `evals/using-codecov/workspace/iteration-2/`: evals 4-8, `skill-tester`
+Quick Workflow, `with_skill` only, 19 of 19 assertions. Also 2026-11-30, `iteration-1/`: evals 1-3, same mode,
+12 of 12 assertions; `scripts/smoke_test.py` passes, including the template's hash-pinned install checks. Earlier:
+2026-11-15, the smoke test (tier script on all three report formats, boundaries, thresholds, exit codes; read
+wrapper offline) and the read forms live against `pallets/flask` and this repository (design Build results).
 
 **Verify this skill activates on:**
 - "what's the patch coverage on PR 740"
