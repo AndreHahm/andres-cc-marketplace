@@ -925,7 +925,9 @@ rely on before they start asking again.*
 name, version and the reason or expiry date. It is read-only like every lookup (RET-2) and, like any
 lookup (RET-3), also starts when you ask in plain words ("which of my prompts expire soon?"). It shows this
 machine's approvals file (PUR-3), never a teammate's. The 7-day window
-is fixed, not a setting. To renew, run the prompt and pick *Run and remember* again.
+is fixed, not a setting. To renew, run the prompt and pick *Run and remember* again: within the same 7 days a
+remembered prompt gets the full preview and the question instead of the one-line notice, so the option is
+offered before the approval lapses (owner decision 2026-11-30, cross-model review).
 
 **Changes to earlier decisions:** `prompt-retrieval` gains one new read-only checker subcommand that reads
 the approvals file; today it may only run `validate` and `show`. PUR-6's status report keeps its own

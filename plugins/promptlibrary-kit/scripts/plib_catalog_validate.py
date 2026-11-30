@@ -1842,6 +1842,10 @@ def cmd_show(args) -> dict:
     now = today()
     for entry, m in zip(info["records"], shown, strict=True):
         found = approval_state(m, store, now)[0] if not args.history else None
+        entry["renewal_due"] = None
+        if found and (date.fromisoformat(found["expires_on"]) - now).days <= EXPIRY_NOTICE_DAYS:
+            # RET-5: in the last days the prompt is previewed again, so "Run and remember" renews it
+            entry["renewal_due"], found = found["expires_on"], None
         entry["remembered"] = found if info["attended"] else None
     withheld = sorted({h["path"] for m in shown if screened_out(m) for h in attachment_screen(m)})
     if not args.history and withheld:

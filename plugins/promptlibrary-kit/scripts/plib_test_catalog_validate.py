@@ -3069,9 +3069,27 @@ class RememberedApprovals(Base):
             self.assertEqual(self.reasons(), {})
             soon = self.run_cli("approvals")[1]["expiring_soon"]
             self.assertEqual([(e["slug"], e["expires_on"]) for e in soon], [(SLUG, "2026-12-10")])
+        with mock.patch.object(V, "today", return_value=date(2026, 12, 2)):
+            self.assertIsNotNone(self.shown()[1])
         with mock.patch.object(V, "today", return_value=date(2026, 12, 9)):
+            # RET-5 renewal: within the last 7 days the prompt is previewed and asked again
+            res, found = self.shown()
+            self.assertIsNone(found)
+            self.assertEqual(res["records"][0]["renewal_due"], "2026-12-10")
+            self.assertEqual(self.reasons(), {})  # still valid until it expires
+            self.assertEqual(self.remember()[0], 0)  # "Run and remember" renews it
+            self.assertEqual(self.entries()[RID1]["expires_on"], "2027-01-08")
             self.assertIsNotNone(self.shown()[1])
         with mock.patch.object(V, "today", return_value=date(2026, 12, 10)):
+            self.write_entries(
+                {
+                    RID1: {
+                        **self.entries()[RID1],
+                        "approved_on": "2026-11-10",
+                        "expires_on": "2026-12-10",
+                    }
+                }
+            )
             self.assertIsNone(self.shown()[1])
             self.assertEqual(self.reasons(), {SLUG: "expired"})
 
