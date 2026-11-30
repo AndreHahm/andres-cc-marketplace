@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "disposition": "false_positive",
+      "finding": "7275477924",
+      "line": 109,
+      "note": "Comment block matches the Default settings block in Codecov's codecov.yml reference (layout diff, flags, files; behavior default; require_changes false), rechecked 2026-11-30 via Context7. The cited line 79 is unrelated.",
+      "path": "plugins/quality-kit/skills/using-codecov/references/project-setup.md",
+      "pr": 937,
+      "recorded_at": "2026-11-30T10:26:23+00:00"
+    }
+  ]
+}
