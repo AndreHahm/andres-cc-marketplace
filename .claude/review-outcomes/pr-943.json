@@ -129,6 +129,26 @@
       "pr": 943,
       "recorded_at": "2026-11-30T18:42:55+00:00",
       "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142094115277-J",
+      "line": 184,
+      "note": "Python now fails closed on a worktree record holding a control character (C0, DEL, C1), as the shell does; fixed in the round-6 commit.",
+      "path": "plugins/git-kit/scripts/git_review_common.py",
+      "pr": 943,
+      "recorded_at": "2026-11-30T19:03:46+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142094115277-K",
+      "line": 177,
+      "note": "A record or worktrees folder that cannot be inspected, or a worktrees folder that lists nothing, now fails closed in the shell and Python; missing or non-regular records are still skipped as git does; fixed in the round-6 commit.",
+      "path": "plugins/git-kit/scripts/git_review_common.py",
+      "pr": 943,
+      "recorded_at": "2026-11-30T19:03:46+00:00",
+      "rule": "security"
     }
   ]
 }

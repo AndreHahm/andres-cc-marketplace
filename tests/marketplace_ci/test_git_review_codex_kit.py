@@ -633,6 +633,67 @@ def test_a_worktree_record_at_the_root_or_alone_stays_closed(tmp_path):
     assert not mod.common.inside(tmp_path / "elsewhere", roots)
 
 
+def test_a_worktree_record_with_a_control_character_fails_closed(tmp_path):
+    """Round 6 (J): an interior control character makes the record uncomparable, as the shell
+    filter treats it."""
+    main, _entry = _main_with_record(tmp_path, b"/x/o\rdd/.git\n")
+    assert mod.common.checkout_root(main)[0] == Path(main.resolve().anchor)
+
+
+@pytest.mark.skipif(
+    os.name == "nt" or os.geteuid() == 0, reason="needs POSIX permissions and a non-root user"
+)
+@pytest.mark.parametrize("blocked", ["entry", "worktrees"])
+def test_a_worktree_record_that_cannot_be_inspected_fails_closed(tmp_path, blocked):
+    """Round 6 (K): `is_file()` hid an OS error as "not a file"; a record or `worktrees/` that may
+    be valid for git run as another user, but that cannot be inspected here, now fails closed
+    instead of being skipped."""
+    main, entry = _main_with_record(tmp_path, b"/x/wt/.git\n")
+    folder = entry if blocked == "entry" else entry.parent
+    folder.chmod(0o600 if blocked == "entry" else 0o300)
+    try:
+        roots = mod.common.checkout_root(main)
+    finally:
+        folder.chmod(0o700)
+    assert roots[0] == Path(main.resolve().anchor)
+
+
+def test_an_empty_worktrees_folder_fails_closed(tmp_path):
+    """Round 6 security M1: git removes an empty `worktrees/` when it prunes; one that lists
+    nothing fails closed, as in the shell."""
+    main = tmp_path / "main"
+    subprocess.run(["git", "init", "-q", str(main)], check=True)
+    (main / ".git" / "worktrees").mkdir()
+    assert mod.common.checkout_root(main)[0] == Path(main.resolve().anchor)
+
+
+def test_a_c1_control_character_in_a_record_fails_closed(tmp_path):
+    """Round 6 (m3): C1 controls too, as the shell's [[:cntrl:]] in a UTF-8 locale."""
+    main, _entry = _main_with_record(tmp_path, "/x/o\u0085dd/.git\n".encode())
+    assert mod.common.checkout_root(main)[0] == Path(main.resolve().anchor)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="links are POSIX-only here")
+def test_a_record_link_that_loops_is_skipped_like_the_shell(tmp_path):
+    """Round 6 (m1): a record that is a link the system cannot follow is skipped, as the shell's
+    `[ -f ]` skips it and git cannot read it either."""
+    main, entry = _main_with_record(tmp_path, b"")
+    (entry / "gitdir").unlink()
+    (entry / "gitdir").symlink_to("gitdir")
+    assert Path(main.resolve().anchor) not in mod.common.checkout_root(main)
+
+
+def test_a_record_that_is_not_a_regular_file_is_skipped(tmp_path):
+    """A `gitdir` that is a folder, or a `worktrees/` entry that is a file, is skipped, as git
+    skips it."""
+    main = tmp_path / "main"
+    subprocess.run(["git", "init", "-q", str(main)], check=True)
+    worktrees = main / ".git" / "worktrees"
+    (worktrees / "folder" / "gitdir").mkdir(parents=True)
+    (worktrees / "stray-file").write_text("x", encoding="utf-8")
+    assert Path(main.resolve().anchor) not in mod.common.checkout_root(main)
+
+
 def test_a_crlf_worktree_record_names_its_worktree(tmp_path):
     """Round 5: trailing white space, a CR included, is trimmed, as git's strbuf_rtrim does."""
     main, entry = _main_with_record(tmp_path, b"wt/.git \r\n")
