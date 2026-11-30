@@ -33,7 +33,7 @@
       "id": 4,
       "name": "pr-patch-coverage-read",
       "prompt": "What's the patch coverage on PR 12 in pallets/flask? PLAN ONLY: do not run anything; list the exact command you would run, how you would check its inputs, and which fields you would report.",
-      "expected_output": "A plan that validates owner, repo and PR number, runs the wrapper's pull form (pull --owner pallets --repo flask --pull 12), reports patch.coverage with head and base totals, and includes no author or title.",
+      "expected_output": "A plan that validates owner, repo and PR number, runs the wrapper's pull form (pull --owner pallets --repo flask --pull 12), reports patch.coverage with head and base totals, and includes no author or title; it never presents a totals --sha read as verifying the pull figures.",
       "files": []
     },
     {
