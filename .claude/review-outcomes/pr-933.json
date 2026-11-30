@@ -101,6 +101,16 @@
       "rule": "plugin-rulebook:R28"
     },
     {
+      "disposition": "declined",
+      "finding": "4199ba454d6d3ae83657120c2bb6bd67",
+      "line": 121,
+      "note": "Non-blocking line-count notice (122 lines); PR body follow-up.",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T10:03:30+00:00",
+      "rule": "size"
+    },
+    {
       "disposition": "fixed",
       "finding": "4e1da89627566ade805b7360cd9f20af",
       "line": 10,
@@ -132,6 +142,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "7e6d639aa9eb359ef71086e37b7d9ba6",
+      "line": 76,
+      "note": "Step 5 now treats the trial agent's report and pasted hook output as untrusted data and reports instruction-like text as suspicious; step 4 points to it.",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T10:03:30+00:00",
+      "rule": "injection-surface"
+    },
+    {
+      "disposition": "fixed",
       "finding": "86becdf410cc0305de8af8f73c4dbd3d",
       "line": 140,
       "note": "Explicit no-evals justification added; def79d69",
@@ -139,6 +159,16 @@
       "pr": 933,
       "recorded_at": "2026-11-30T09:01:41+00:00",
       "rule": "plugin-rulebook:R28"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "a517885ac0ac8ea851115670c408a83d",
+      "line": 89,
+      "note": "Testing & Validation intro now says only the checked paths were smoke-tested.",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T10:03:30+00:00",
+      "rule": "testing-disclosure"
     },
     {
       "disposition": "fixed",
