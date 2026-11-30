@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import re
+import stat
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -115,8 +116,9 @@ def broken_hint(path: Path, roots: Sequence[Path]) -> str:
         if fallback or any(broken_git_entry(a) for a in (path, *path.parents)):
             return (
                 "; a .git git would not accept, above it or the working directory, or a worktree"
-                " record under the git directory that is empty, unreadable, too long or names no"
-                " .git counts too"
+                " record under the git directory that cannot be read or inspected, is empty, too"
+                " long, holds a control character or names no .git, or a worktrees folder that"
+                " lists nothing, counts too"
                 " (git worktree prune removes a stale record)"
             )
     except OSError:
@@ -167,14 +169,29 @@ def checkout_root(start: Path) -> list[Path]:
     roots.append(common_dir)
     if common_dir.name == ".git":
         roots.append(common_dir.parent)
+    uncomparable = False
     try:
         entries = sorted((common_dir / "worktrees").iterdir())
+    except (FileNotFoundError, NotADirectoryError):
+        entries = []  # no linked worktree
     except OSError:
-        return roots
-    uncomparable = False
+        entries, uncomparable = [], True  # `worktrees/` cannot be listed (round 6, K)
+    else:
+        # git removes an empty `worktrees/` when it prunes, so one that lists nothing is
+        # abnormal; the shell fails closed on it too (round 6 security M1).
+        uncomparable = uncomparable or not entries
     for entry in entries:
         record = entry / "gitdir"
-        if not record.is_file():  # a link to nothing, a folder or a FIFO: skipped, as git does
+        try:
+            info = record.stat()
+        except (FileNotFoundError, NotADirectoryError):
+            continue  # no record, or a link to nothing: skipped, as git does
+        except OSError:
+            if os.path.islink(record):  # False, not an error, when it cannot be inspected
+                continue  # a link whose target cannot be read (a loop): skipped, like the shell
+            uncomparable = True  # a record that cannot be inspected (round 6, K)
+            continue
+        if not stat.S_ISREG(info.st_mode):  # a folder or a FIFO: skipped, as git does
             continue
         try:
             # <worktree>/.git, absolute or relative to the entry, up to a NUL as the shell reads
@@ -185,7 +202,9 @@ def checkout_root(start: Path) -> list[Path]:
         except (OSError, ValueError):
             text = ""  # ValueError: over the limit, or not decodable (Windows only)
         named = entry / text
-        if not text or named.name != ".git" or (named.drive and not named.root):
+        # As the shell's [[:cntrl:]] in a UTF-8 locale: C0, DEL and C1 (round 6, J and m3).
+        control = any(ord(c) < 32 or 127 <= ord(c) <= 159 for c in text)
+        if not text or control or named.name != ".git" or (named.drive and not named.root):
             # git takes the worktree as the record minus `/.git`; a record not naming a `.git`
             # cannot be compared to it (PR #943 round 5), nor can a drive-relative one such as
             # `D:wt\.git`, which the shell refuses too.

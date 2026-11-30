@@ -2542,7 +2542,11 @@ def test_the_skill_path_filter_drops_a_registered_worktree_whose_git_file_is_gon
         folder.mkdir(parents=True)
     entries = (outside, absolute / "bin", relative / "bin")
     out = _run_skill_path_filter(plain_repo, entries, prelude, shell=shell)
-    assert out == ["1", kept]
+    # The records as git and this test wrote them, shown if the filter does not match them.
+    records = {
+        p.parent.name: p.read_bytes() for p in (plain_repo / ".git" / "worktrees").glob("*/gitdir")
+    }
+    assert out == ["1", kept], records
 
 
 @pytest.mark.parametrize(
@@ -2581,6 +2585,75 @@ def test_the_skill_path_filter_keeps_nothing_when_a_worktree_record_cannot_be_co
     (record / "gitdir").write_text(record_text.replace("{tmp}", str(tmp_path)))
     out = _run_skill_path_filter(plain_repo, (outside,), prelude, shell=shell)
     assert out == ["1", ""]
+
+
+@pytest.mark.skipif(
+    os.name == "nt" or os.geteuid() == 0, reason="needs POSIX permissions and a non-root user"
+)
+@pytest.mark.parametrize("blocked", ["entry", "worktrees"])
+@pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
+def test_the_skill_path_filter_keeps_nothing_when_a_worktree_record_cannot_be_inspected(
+    plain_repo, tmp_path, blocked, shell, prelude
+):
+    """Round 6 (K): a record that may be valid for git run as another user, but that this filter
+    cannot inspect (its entry folder cannot be searched, or `worktrees/` cannot be read), fails
+    closed instead of being skipped."""
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    worktrees = plain_repo / ".git" / "worktrees"
+    (worktrees / "hidden").mkdir(parents=True)
+    (worktrees / "hidden" / "gitdir").write_text(f"{tmp_path}/hidden-wt/.git\n")
+    folder = worktrees / "hidden" if blocked == "entry" else worktrees
+    folder.chmod(0o600 if blocked == "entry" else 0o300)
+    try:
+        out = _run_skill_path_filter(plain_repo, (outside,), prelude, shell=shell)
+    finally:
+        folder.chmod(0o700)
+    assert out == ["1", ""]
+
+
+@pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
+def test_the_skill_path_filter_keeps_nothing_when_worktrees_lists_nothing(
+    plain_repo, tmp_path, shell, prelude
+):
+    """Round 6 security M1: git removes an empty `worktrees/` when it prunes, so one that lists
+    nothing is abnormal (or unlistable where permission bits are not real) and fails closed."""
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (plain_repo / ".git" / "worktrees").mkdir()
+    assert _run_skill_path_filter(plain_repo, (outside,), prelude, shell=shell) == ["1", ""]
+
+
+def test_rv_wt_lifts_and_restores_a_callers_globignore(tmp_path):
+    """Round 6 (m4): a GLOBIGNORE from the caller would hide entries from the glob; `_rv_wt`
+    unsets it for its loop and restores it after."""
+    own, folder = tmp_path / "common", tmp_path / "wt"
+    folder.mkdir()
+    _record(own, "w", f"{folder}/.git\n")
+    definitions = _skill_path_filter().splitlines()[0]
+    chain = (
+        f"{_HELPER_STRICTNESS}GLOBIGNORE='*'\n{definitions}\n"
+        f"OWN={shlex.quote(str(own))}; W={shlex.quote(str(folder))}; IN=; _rv_wt\n"
+        'printf "%s|%s" "${IN:-0}" "${GLOBIGNORE-unset}"\n'
+    )
+    ran = subprocess.run([BASH, "-c", chain], cwd=tmp_path, capture_output=True, text=True)
+    assert ran.returncode == 0, ran.stderr
+    assert ran.stdout == "1|*"
+
+
+@pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
+def test_the_skill_path_filter_skips_a_record_that_is_not_a_regular_file(
+    plain_repo, tmp_path, shell, prelude
+):
+    """A `gitdir` that is a folder, or a `worktrees/` entry that is a file, is skipped, as git
+    skips it, so the other entries are kept."""
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    worktrees = plain_repo / ".git" / "worktrees"
+    (worktrees / "folder" / "gitdir").mkdir(parents=True)
+    (worktrees / "stray-file").write_text("x")
+    out = _run_skill_path_filter(plain_repo, (outside,), prelude, shell=shell)
+    assert out == ["0", _bash_path(outside)]
 
 
 def _run_rv_wt(shell: str, cwd: Path, own: Path, walked: Path, prelude: str = "") -> str:
