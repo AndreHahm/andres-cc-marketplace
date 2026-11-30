@@ -32,6 +32,11 @@ from collections.abc import Callable
 from datetime import date, timedelta
 from pathlib import Path
 
+if sys.platform == "win32":
+    import msvcrt
+else:
+    import fcntl
+
 SETTINGS_NAME = "promptlibrary-kit.settings.json"
 LOCAL_OVERRIDE = Path(".claude") / "promptlibrary-kit.local.json"
 DEFAULT_ROOT = ".claude/prompts"
@@ -52,7 +57,6 @@ MAX_STORE_BYTES = 1048576
 EXECUTOR = "claude"
 ATTENDED_ENV = "CLAUDE_CODE_SESSION_ATTENDED"
 STORE_LOCK_WAIT_S = 10
-STORE_LOCK_STALE_S = 60
 STATUSES = ("draft", "active", "inactive", "historical")
 ORIGINS = ("user", "claude", "codex", "session", "web")
 
@@ -1662,34 +1666,52 @@ def approval_state(meta: dict, entries: dict, now: date) -> tuple[dict | None, s
     return {"approved_on": entry["approved_on"], "expires_on": entry["expires_on"]}, ""
 
 
+def _try_os_lock(fd: int) -> bool:
+    """Take an exclusive, non-blocking OS lock on the open lock file; False while one is held."""
+    try:
+        if sys.platform == "win32":
+            os.lseek(fd, 0, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        else:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return False
+    return True
+
+
+def _os_unlock(fd: int) -> None:
+    with contextlib.suppress(OSError):
+        if sys.platform == "win32":
+            os.lseek(fd, 0, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+        else:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+
+
 @contextlib.contextmanager
 def _store_lock(info: dict):
-    """Hold an exclusive lock file beside the approvals file for one read-change-write, so two
-    sessions can never undo each other's change (a forget overwritten by a stale remember). A lock
-    older than STORE_LOCK_STALE_S is taken as left by a killed process and removed."""
+    """Hold an exclusive OS lock on a lock file beside the approvals file for one
+    read-change-write, so two sessions can never undo each other's change (a forget overwritten by
+    a stale remember). The operating system releases the lock when its process ends, so a killed
+    process never leaves it held; the file itself stays, since deleting it would let two sessions
+    lock two different files."""
     lock = store_path(info).with_suffix(".lock")
     lock.parent.mkdir(parents=True, exist_ok=True)
-    deadline = time.monotonic() + STORE_LOCK_WAIT_S
-    while True:
-        try:
-            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-            break
-        except FileExistsError:
-            with contextlib.suppress(OSError):
-                if time.time() - lock.stat().st_mtime > STORE_LOCK_STALE_S:
-                    lock.unlink()
-                    continue
+    fd = os.open(lock, os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    try:
+        deadline = time.monotonic() + STORE_LOCK_WAIT_S
+        while not _try_os_lock(fd):
             if time.monotonic() > deadline:
                 raise CatalogError(
                     f"the approvals file is busy (another session holds {lock}); try again"
-                ) from None
+                )
             time.sleep(0.1)
-    try:
-        os.close(fd)
-        yield
+        try:
+            yield
+        finally:
+            _os_unlock(fd)
     finally:
-        with contextlib.suppress(OSError):
-            lock.unlink()
+        os.close(fd)
 
 
 def _clear_store_entry(info: dict, internal_id: str) -> None:

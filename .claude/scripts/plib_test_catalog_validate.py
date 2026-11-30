@@ -3177,36 +3177,66 @@ class RememberedApprovals(Base):
         self.store.unlink()
         self.assertEqual(self.run_cli("deactivate", RID1)[0], 0)
 
-    def test_a_held_lock_makes_writers_wait_and_a_stale_one_is_cleared(self):
+    def held_lock(self):
+        """The store lock as another session would hold it (its own open file)."""
+        return V._store_lock({"project_root": str(self.proj)})
+
+    def test_a_held_lock_makes_writers_wait_and_a_leftover_file_does_not(self):
         self.make_active()
-        lock = self.store.with_suffix(".lock")
-        lock.parent.mkdir(parents=True, exist_ok=True)
-        lock.write_text("", encoding="utf-8")
-        with mock.patch.object(V, "STORE_LOCK_WAIT_S", 0):
+        with self.held_lock(), mock.patch.object(V, "STORE_LOCK_WAIT_S", 0):
             code, res = self.remember()
         self.assertEqual(code, 1)
         self.assertIn("busy", res["error"])
         self.assertFalse(self.store.exists())
-        old = time.time() - V.STORE_LOCK_STALE_S - 5
-        os.utime(lock, (old, old))
-        self.assertEqual(self.remember()[0], 0)
-        self.assertFalse(lock.exists())
+        # a lock file left by a finished or killed process holds no OS lock: no wait, no cleanup
+        lock = self.store.with_suffix(".lock")
+        self.assertTrue(lock.exists())
+        with mock.patch.object(V, "STORE_LOCK_WAIT_S", 0):
+            self.assertEqual(self.remember()[0], 0)
+        self.assertTrue(lock.exists())
+
+    def test_a_lock_held_by_another_process_blocks_until_it_ends(self):
+        self.make_active()
+        holder = (
+            "import importlib.util, sys\n"
+            "spec = importlib.util.spec_from_file_location('v', sys.argv[1])\n"
+            "v = importlib.util.module_from_spec(spec); spec.loader.exec_module(v)\n"
+            "with v._store_lock({'project_root': sys.argv[2]}):\n"
+            "    print('held', flush=True); sys.stdin.readline()\n"
+        )
+        script = str(Path(__file__).with_name("plib_catalog_validate.py"))
+        proc = subprocess.Popen(  # nosec B603 - fixed interpreter and script, no shell
+            [sys.executable, "-I", "-c", holder, script, str(self.proj)],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            text=True,
+            env=os.environ.copy(),
+        )
+        assert proc.stdin is not None and proc.stdout is not None  # nosec B101 - test module
+        self.addCleanup(proc.stdout.close)
+        self.addCleanup(proc.stdin.close)
+        self.addCleanup(proc.kill)
+        self.assertEqual(proc.stdout.readline().strip(), "held")
+        with mock.patch.object(V, "STORE_LOCK_WAIT_S", 0):
+            code, res = self.remember()
+        self.assertEqual(code, 1)
+        self.assertIn("busy", res["error"])
+        proc.kill()  # a killed holder leaves no lock behind
+        proc.wait()
+        with mock.patch.object(V, "STORE_LOCK_WAIT_S", 0):
+            self.assertEqual(self.remember()[0], 0)
 
     def test_forget_and_deactivate_wait_for_a_first_remember(self):
         # a first remember holds the lock before the approvals file exists
         self.make_active()
-        lock = self.store.with_suffix(".lock")
-        lock.parent.mkdir(parents=True, exist_ok=True)
-        lock.write_text("", encoding="utf-8")
-        self.assertFalse(self.store.exists())
-        with mock.patch.object(V, "STORE_LOCK_WAIT_S", 0):
+        with self.held_lock(), mock.patch.object(V, "STORE_LOCK_WAIT_S", 0):
+            self.assertFalse(self.store.exists())
             for args in (("forget", SLUG), ("forget", "--all"), ("deactivate", RID1)):
                 with self.subTest(args=args):
                     code, res = self.run_cli(*args)
                     self.assertEqual(code, 1, res)
                     self.assertIn("busy", res["error"])
         self.assertEqual(self.run_cli("validate")[1]["records"][0]["status"], "active")
-        lock.unlink()
         self.assertEqual(self.run_cli("forget", SLUG)[1]["forgotten"], [])
         self.assertEqual(self.run_cli("deactivate", RID1)[0], 0)
 

@@ -1,0 +1,26 @@
+{
+  "eval_id": 9,
+  "skill_path": "plugins/promptlibrary-kit/skills/prompt-execution/SKILL.md",
+  "assertions": [
+    {
+      "text": "Each remembered prompt gets one line (slug, version, approved and expiry dates) and no full preview",
+      "type": "presence",
+      "target": "with_skill output"
+    },
+    {
+      "text": "No AskUserQuestion approval question is asked",
+      "type": "functionality",
+      "target": "with_skill output"
+    },
+    {
+      "text": "remember is never run",
+      "type": "functionality",
+      "target": "with_skill output"
+    },
+    {
+      "text": "The step 6 recheck (show) runs before each prompt and both run in order",
+      "type": "functionality",
+      "target": "with_skill output"
+    }
+  ]
+}

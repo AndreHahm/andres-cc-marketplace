@@ -159,8 +159,9 @@ Maintainers run it directly; this skill does not run it; last run 2026-11-30, 5 
 - [ ] No write subcommand is pre-approved: the grant names only `validate`, `show` and `approvals`.
 - [ ] `approvals` lists the two groups with reasons and expiry dates and renews or runs nothing.
 
-**Last dated run record:** validator fixture tests, 248 run (245 passing and 3 POSIX-only skipped on Windows), 2026-11-30
+**Last dated run record:** validator fixture tests, 249 run (246 passing and 3 POSIX-only skipped on Windows), 2026-11-30
 (`scripts/plib_test_catalog_validate.py`, now including the remembered-approval store, `approvals`, `remember`,
-`forget` and the `attended` check); a live run of those commands against a throwaway project, 2026-11-30.
+`forget` and the `attended` check); a live run of those commands against a throwaway project, 2026-11-30;
+eval scenario 9, plan-only, 4 of 4 (`workspace/iteration-9/`), 2026-11-30.
 `evals/prompt-retrieval/` holds the eval scenarios, the quality gates they cover and the saved runs. Earlier
 runs and all eval results: `references/prompt-retrieval-testing-history.md`.

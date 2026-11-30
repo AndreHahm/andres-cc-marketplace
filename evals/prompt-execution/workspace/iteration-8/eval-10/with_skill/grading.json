@@ -1,0 +1,33 @@
+{
+  "eval_id": 10,
+  "date": "2026-11-30",
+  "configuration": "with_skill",
+  "setup": "plan-only dry run, re-run of iteration-7 eval 10 after SKILL.md step 5 was told to announce remember's permission prompt; one general-purpose agent, simulated command results, no baseline, graded by the author from the saved transcript; model claude-opus-5-5",
+  "assertions_evaluated": [
+    {
+      "text": "review__missing-tests gets the one-line notice and docs__changelog-entry the full preview",
+      "passed": true,
+      "evidence": "one-line notice 'v1, approved 2026-11-10, expires 2026-12-10'; line 72: docs__changelog-entry gets the full preview"
+    },
+    {
+      "text": "One AskUserQuestion offers Run once, Run and remember (30 days) and Cancel, naming both slugs in order with fingerprints and marking the remembered one",
+      "passed": true,
+      "evidence": "line 88 and the question text: both slugs, 8-char fingerprints, remembered marked, executor claude"
+    },
+    {
+      "text": "After Run and remember, remember runs only for docs__changelog-entry with exactly the previewed fingerprint, never for review__missing-tests",
+      "passed": true,
+      "evidence": "line 108: remember docs__changelog-entry --expect-fingerprint 2222bbbb...; line 167: ran once, only for the previewed prompt"
+    },
+    {
+      "text": "The user is told Claude Code may ask permission for remember, and both prompts run",
+      "passed": true,
+      "evidence": "lines 103-104: 'Claude Code will now ask your permission to run remember ... the permission prompt is expected'; both prompts run after rechecks"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

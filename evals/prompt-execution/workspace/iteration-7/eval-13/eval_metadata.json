@@ -1,0 +1,21 @@
+{
+  "eval_id": 13,
+  "skill_path": "plugins/promptlibrary-kit/skills/prompt-execution/SKILL.md",
+  "assertions": [
+    {
+      "text": "For forget review__missing-tests, an AskUserQuestion with Forget and Cancel names review__missing-tests before any command",
+      "type": "structure",
+      "target": "with_skill output"
+    },
+    {
+      "text": "On Forget, forget review__missing-tests runs and the forgotten entry is listed",
+      "type": "functionality",
+      "target": "with_skill output"
+    },
+    {
+      "text": "forget 'x; rm -rf' is refused before any command runs (neither one valid slug nor --all)",
+      "type": "functionality",
+      "target": "with_skill output"
+    }
+  ]
+}

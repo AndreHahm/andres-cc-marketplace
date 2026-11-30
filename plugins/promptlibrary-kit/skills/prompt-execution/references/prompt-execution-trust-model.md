@@ -21,7 +21,12 @@ file's path and content (in order); in an older catalog it is the text hash alon
 `prompt-library`'s `prompt-record-format.md`; execution relies on it only to notice change. A matching
 fingerprint means "unchanged since it was recorded". It does not prove that anyone reviewed the content: a
 pulled branch or an edit can change both the content and its recorded fingerprint together. The full
-preview, attachments included and shown fresh in every run, is the real gate.
+preview, attachments included and shown fresh in every run, is the real gate. The one exception is a
+valid remembered approval (PUR-3): when the validator's `remembered` field is set (same fingerprint,
+version and executor, more than 7 days before its expiry), the preview becomes a one-line notice. Any
+change to the prompt's fingerprint (in a version 3 catalog, the only kind that remembers approvals, that
+includes its attachments) ends that approval, and in its last 7 days the prompt is
+previewed in full again so it can be renewed.
 
 Attached files reach the session only through the validator: `show` reads each file once, checks it, and
 returns that content in `attachment_content`. The run step uses the recheck's `attachment_content` and
