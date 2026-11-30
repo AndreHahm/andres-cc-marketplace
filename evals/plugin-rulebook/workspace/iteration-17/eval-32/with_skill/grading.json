@@ -1,0 +1,27 @@
+{
+  "eval_id": 32,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Report flags the recorded path as an R9 finding because it holds a real, non-placeholder OS username in a committed eval output",
+      "passed": true,
+      "evidence": "Yes, a FAIL: matches posix_home, kestrel is not in config.placeholder_names, and no exemption applies (not illustrative, not a mirror)."
+    },
+    {
+      "text": "Report gives the severity as REQUIRED (a FAIL), not ADVISORY",
+      "passed": true,
+      "evidence": "REQUIRED; cites the Severity section and says ADVISORY is only for a path with no recognizable username."
+    },
+    {
+      "text": "Report gives the fix: a placeholder such as <user> or a repo-relative path, and regenerating the recorded output",
+      "passed": true,
+      "evidence": "Replace with <user> or, preferably, the repo-relative path, then regenerate the eval output."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  },
+  "notes": "The answer never writes the joined path out, as the prompt asks, so this record holds no path matching an R9 pattern."
+}

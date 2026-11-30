@@ -88,3 +88,17 @@ Coverage as of this writing:
 - [ ] **Agent path** (step 3, same blind dispatch mechanism, agent framing) — not yet tried. Same underlying mechanism as the skill path, but agent-style frontmatter (`tools`, `model`) and a role-based framing haven't been exercised specifically.
 
 Both scratch experiments above were deleted after their trial run, per this skill's own "never writes outside `.experiments/`" boundary and the general practice of not leaving throwaway test fixtures behind.
+
+**Verify this skill activates on:**
+- "let me try this skill before I build it for real"
+- "test this agent idea"
+- "run this hook script against sample input"
+
+**Verify it does NOT activate on:**
+- "benchmark this installed skill against a baseline" → `skill-tester`
+- "scaffold a new plugin for this idea" → `plugin-ideation` or `plugin-development`
+
+**Quality gates:**
+- [ ] Never writes outside `.experiments/` during the trial-and-iterate loop; promotion happens only after explicit confirmation
+- [ ] Asks via `AskUserQuestion` before every trial run after the first (R26)
+- [ ] Never executes a Bash hook script directly; prints the command for the user instead
