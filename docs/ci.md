@@ -50,13 +50,15 @@ carry step reports `carried=true`, every later step of the job is skipped, and t
 re-running its checks.
 
 The carry step does not make the decision itself (issue #857). A separate job, `carry-decision` (`Decide carried
-results on a description edit`), runs only on the first attempt of an `edited` run of a same-repository PR (a
-fork PR never carries), checks out nothing, and writes one verdict per job, `carry` or `run`, as a job output.
-Each carry step reads its own verdict through `needs.carry-decision.outputs`, which a job running PR code cannot
-change (unlike an artifact, see #775), and reports `carried=true` only on the exact value `carry`. The five jobs
-`need` `carry-decision` and run under `!cancelled()`, so a skipped or failed decision job runs them in full. On
-an edit they start after it, by its run time, which is shortest when no earlier run exists and at most its
-10-minute timeout.
+results on a description edit`), checks out nothing and writes one verdict per job, `carry` or `run`, as a job
+output. Its lookup step runs only on the first attempt of an `edited` run of a same-repository PR (a fork PR never
+carries). Each carry step reads its own verdict through `needs.carry-decision.outputs`, which a job running PR
+code cannot change (unlike an artifact, see #775), and reports `carried=true` only on the exact value `carry`.
+The five jobs `need` `carry-decision` and run under `!cancelled()`, so a failed decision job runs them in full.
+The job itself has no `if` and always ends in success (its step has a 10-minute timeout and
+`continue-on-error`): `codex-review` needs three of the five jobs without a status function, so a skipped or
+failed job further up would skip it and fail `publish` closed. The five jobs therefore start after
+`carry-decision` on every event: a few seconds when the step is skipped, and on an edit the lookup's run time.
 
 A plain `if:` skip is not used: a job skipped by `if:` counts as passing for a required check, and the
 workflow's `cancel-in-progress` concurrency lets an edit cancel an in-flight run, so a skip could turn a failed

@@ -36,7 +36,7 @@ from datetime import datetime
 # The same short retry as the review-anchor lookup (review.py's _GH_RETRY_DELAYS, Codex R5).
 RETRY_DELAYS = (1, 3)
 
-# This script's lookup gives up well before the timeout-minutes (10) of the carry-decision job,
+# This script's lookup gives up well before the timeout-minutes (10) of the carry-decision step,
 # which runs the five lookups in parallel, so a stalled `gh` here ends in `run` and the job still
 # runs its real checks; each request gets at most the time left (PR #859 review). The workflow
 # cuts off each attempt to fetch this file at 30 seconds; a failed fetch runs every job in full.

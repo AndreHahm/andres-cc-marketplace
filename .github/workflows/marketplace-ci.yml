@@ -240,16 +240,16 @@ jobs:
   # artifacts, which no job running PR code can change. Anything but `carry`, including any error,
   # an empty output or a skipped or failed job, runs the job in full; each job's `!cancelled()`
   # keeps a skipped or failed decision from skipping it.
+  #
+  # The job itself has no `if` and must always end in success: codex-review needs python-quality,
+  # marketplace-parity and prefix-permanence without a status function, so a skipped or failed job
+  # anywhere up that chain would skip codex-review and fail publish closed (PR #947's first run).
+  # The condition sits on the step instead, which has its own timeout and `continue-on-error`.
   carry-decision:
     name: Decide carried results on a description edit
-    # A fork PR never carries (prior_result.py requires this repository as the head), so its lookups
-    # are skipped rather than spent on a certain `run`.
-    if: >-
-      github.event.action == 'edited' && github.run_attempt == 1
-      && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    # The five lookups run in parallel, each bounded by prior_result.py's LOOKUP_BUDGET.
-    timeout-minutes: 10
+    # Above the step's own timeout, so a hung lookup ends as a failed step, not a failed job.
+    timeout-minutes: 12
     permissions:
       contents: read
       # The lookup reads this workflow's earlier runs and jobs, and the PR's issue events for a base
@@ -265,7 +265,14 @@ jobs:
     steps:
       - name: Decide each carrying job's verdict with the base SHA's prior_result.py
         id: decide
+        # A fork PR never carries (prior_result.py requires this repository as the head), so its
+        # lookups are skipped rather than spent on a certain `run`.
+        if: >-
+          github.event.action == 'edited' && github.run_attempt == 1
+          && github.event.pull_request.head.repo.full_name == github.repository
         continue-on-error: true
+        # The five lookups run in parallel, each bounded by prior_result.py's LOOKUP_BUDGET.
+        timeout-minutes: 10
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

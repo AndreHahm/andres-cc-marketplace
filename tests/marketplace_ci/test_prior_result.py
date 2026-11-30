@@ -348,9 +348,9 @@ def test_gh_api_caps_a_request_at_the_time_left(monkeypatch):
     assert 0 < seen[0] <= 5
 
 
-def test_the_lookup_budget_ends_well_before_the_decision_job_timeout():
+def test_the_lookup_budget_ends_well_before_the_decision_step_timeout():
     # carry-decision runs the lookups in parallel, so one budget bounds them all.
-    assert prior_result.LOOKUP_BUDGET <= JOBS[DECIDER]["timeout-minutes"] * 60 / 4
+    assert prior_result.LOOKUP_BUDGET <= JOBS[DECIDER]["steps"][0]["timeout-minutes"] * 60 / 4
 
 
 def test_main_prints_run_and_exits_zero_on_any_fault(monkeypatch, capsys):
@@ -455,12 +455,23 @@ def test_the_carry_step_trusts_only_an_exact_carry_verdict_and_holds_no_token():
     assert "gh " not in step["run"] and "token" not in json.dumps(step)
 
 
-def test_the_decider_checks_out_nothing_and_holds_only_the_lookup_scopes():
+def test_the_decider_job_always_runs_and_only_its_step_is_conditional():
+    # PR #947's first run: a skipped carry-decision skipped codex-review, which needs three of the
+    # carrying jobs without a status function, and publish failed closed. The job must always run
+    # and end in success; the condition, a timeout and continue-on-error sit on the step.
     job = JOBS[DECIDER]
-    assert " ".join(job["if"].split()) == (
+    assert "if" not in job
+    (step,) = job["steps"]
+    assert " ".join(step["if"].split()) == (
         "github.event.action == 'edited' && github.run_attempt == 1"
         " && github.event.pull_request.head.repo.full_name == github.repository"
     )
+    assert step["continue-on-error"] is True
+    assert step["timeout-minutes"] < job["timeout-minutes"]
+
+
+def test_the_decider_checks_out_nothing_and_holds_only_the_lookup_scopes():
+    job = JOBS[DECIDER]
     assert job["permissions"] == {"contents": "read", "actions": "read", "issues": "read"}
     for s in job["steps"]:
         assert "uses" not in s, s.get("name")
