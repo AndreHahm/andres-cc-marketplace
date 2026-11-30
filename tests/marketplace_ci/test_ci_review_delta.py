@@ -803,7 +803,8 @@ def test_python_quality_skip_is_wired_fail_closed():
     and the flag comes from the check-pr step that runs the base SHA's code."""
     jobs = yaml.safe_load(_WORKFLOW.read_text(encoding="utf-8"))["jobs"]
     pq = jobs["python-quality"]
-    assert pq["needs"] == "hygiene"
+    # carry-decision only supplies the carry verdict (#857); the condition below ignores it.
+    assert pq["needs"] == ["hygiene", "carry-decision"]
     condition = " ".join(pq["if"].split())
     assert condition == (
         "!cancelled() && !(needs.hygiene.result == 'success' "
@@ -825,8 +826,10 @@ def test_node_tests_job_is_wired_into_publish():
     needs it and reads its result."""
     jobs = yaml.safe_load(_WORKFLOW.read_text(encoding="utf-8"))["jobs"]
     node = jobs["node-tests"]
-    assert "if" not in node
-    assert "needs" not in node
+    # Its only dependency is carry-decision's verdict (#857), and !cancelled() runs it whatever
+    # that job's result.
+    assert node["if"] == "${{ !cancelled() }}"
+    assert node["needs"] == "carry-decision"
     (run,) = [
         s["run"]
         for s in node["steps"]

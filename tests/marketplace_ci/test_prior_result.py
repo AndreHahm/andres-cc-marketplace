@@ -348,9 +348,9 @@ def test_gh_api_caps_a_request_at_the_time_left(monkeypatch):
     assert 0 < seen[0] <= 5
 
 
-def test_the_lookup_budget_ends_well_before_the_shortest_carrying_job_timeout():
-    shortest = min(JOBS[job]["timeout-minutes"] for job in CARRIED) * 60
-    assert prior_result.LOOKUP_BUDGET <= shortest / 4
+def test_the_lookup_budget_ends_well_before_the_decision_job_timeout():
+    # carry-decision runs the lookups in parallel, so one budget bounds them all.
+    assert prior_result.LOOKUP_BUDGET <= JOBS[DECIDER]["timeout-minutes"] * 60 / 4
 
 
 def test_main_prints_run_and_exits_zero_on_any_fault(monkeypatch, capsys):
@@ -394,12 +394,23 @@ CARRIED = (
 # codex-review acts on compute-scope's carried findings and has its own no-new-commit anchor;
 # publish re-evaluates the policy.
 NOT_CARRIED = ("hygiene", "compute-scope", "codex-review", "publish", "fork-unsupported")
+# The job that makes every carry decision, so no job that runs PR code holds its scopes (#857).
+DECIDER = "carry-decision"
+
+
+def _key(job):
+    return job.replace("-", "_")
 
 
 def _carry_index(job):
     names = [s.get("name") for s in JOBS[job]["steps"]]
     assert names.count(CARRY_STEP) == 1, job
     return names.index(CARRY_STEP)
+
+
+def _needs(job):
+    needs = JOBS[job].get("needs", [])
+    return [needs] if isinstance(needs, str) else needs
 
 
 @pytest.mark.parametrize("job", CARRIED)
@@ -410,41 +421,70 @@ def test_each_commit_dependent_job_has_the_carry_step_and_gates_every_later_step
     assert step["id"] == "carry_prior"
     assert step["if"] == "github.event.action == 'edited' && github.run_attempt == 1"
     assert step["continue-on-error"] is True
-    assert step["env"]["JOB_NAME"] == JOBS[job]["name"]
-    assert step["env"]["BASE_CHANGE"] == "${{ toJSON(github.event.changes.base) }}"
-    assert step["env"]["BASE_SHA"] == "${{ github.event.pull_request.base.sha }}"
+    assert step["env"] == {"VERDICT": f"${{{{ needs.{DECIDER}.outputs.{_key(job)} }}}}"}
     later = steps[i + 1 :]
     assert later
     for s in later:
         assert GATE in s.get("if", ""), (job, s.get("name") or s.get("run") or s.get("uses"))
     for s in steps[:i]:
         assert "carry_prior" not in s.get("if", "")
-    perms = JOBS[job]["permissions"]
-    assert perms == {
-        "contents": "read",
-        "actions": "read",
-        "issues": "read",
-    }
 
 
-def test_every_copy_of_the_carry_step_is_identical_but_for_the_job_name():
+@pytest.mark.parametrize("job", CARRIED)
+def test_a_carrying_job_holds_no_scope_beyond_contents_and_never_skips_with_the_decider(job):
+    # Issue #857: these jobs run PR code, which can read the job token from the runner.
+    assert JOBS[job]["permissions"] == {"contents": "read"}
+    assert DECIDER in _needs(job)
+    assert "!cancelled()" in JOBS[job]["if"]
+    assert "always()" not in JOBS[job]["if"]
+
+
+def test_every_copy_of_the_carry_step_is_identical_but_for_the_verdict():
     copies = set()
     for job in CARRIED:
         step = dict(JOBS[job]["steps"][_carry_index(job)])
-        step["env"] = {k: v for k, v in step["env"].items() if k != "JOB_NAME"}
+        step.pop("env")
         copies.add(json.dumps(step, sort_keys=True))
     assert len(copies) == 1
 
 
-def test_the_carry_step_runs_the_base_shas_copy_isolated_and_only_trusts_a_carry_line():
-    run = JOBS["python-quality"]["steps"][_carry_index("python-quality")]["run"]
+def test_the_carry_step_trusts_only_an_exact_carry_verdict_and_holds_no_token():
+    step = JOBS["python-quality"]["steps"][_carry_index("python-quality")]
+    assert 'if [ "$VERDICT" = carry ]; then' in step["run"]
+    assert "carried=false" in step["run"].split("\n")[0]
+    assert "gh " not in step["run"] and "token" not in json.dumps(step)
+
+
+def test_the_decider_checks_out_nothing_and_holds_only_the_lookup_scopes():
+    job = JOBS[DECIDER]
+    assert job["if"] == "github.event.action == 'edited' && github.run_attempt == 1"
+    assert job["permissions"] == {"contents": "read", "actions": "read", "issues": "read"}
+    for s in job["steps"]:
+        assert "uses" not in s, s.get("name")
+    assert "needs" not in job
+
+
+def test_the_decider_names_every_carrying_job_and_outputs_its_verdict():
+    job = JOBS[DECIDER]
+    step = job["steps"][0]
+    assert step["continue-on-error"] is True
+    lines = [line for line in step["env"]["JOBS"].splitlines() if line]
+    assert lines == [f"{_key(j)}={JOBS[j]['name']}" for j in CARRIED]
+    assert job["outputs"] == {
+        _key(j): f"${{{{ steps.{step['id']}.outputs.{_key(j)} }}}}" for j in CARRIED
+    }
+    assert step["env"]["BASE_CHANGE"] == "${{ toJSON(github.event.changes.base) }}"
+    assert step["env"]["BASE_SHA"] == "${{ github.event.pull_request.base.sha }}"
+
+
+def test_the_decider_runs_the_base_shas_copy_isolated_and_only_trusts_a_carry_line():
+    run = JOBS[DECIDER]["steps"][0]["run"]
     assert '"repos/$REPO/contents/scripts/marketplace_ci/prior_result.py" -f ref="$BASE_SHA"' in run
+    assert "timeout 30 gh api" in run
     assert 'script="$RUNNER_TEMP/prior_result.py"' in run
     assert '"$py" -I "$script"' in run
     assert 'if [ "$verdict" = carry ]; then' in run
-    # Native Windows Python writes CRLF; the CR is dropped before the exact comparison.
     assert "| tail -n 1 | tr -d '\\r')" in run
-    assert "carried=false" in run.split("\n")[0]
 
 
 @pytest.mark.parametrize("job", NOT_CARRIED)

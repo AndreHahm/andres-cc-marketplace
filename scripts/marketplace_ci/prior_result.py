@@ -3,10 +3,12 @@
 A `pull_request` `edited` event that does not retarget the base changes neither the PR head nor
 its base, so a job that depends only on that content would compute the same result again. A job
 skipped by `if:` counts as passing for a required check, so skipping it could turn a failure on
-the same head green. Instead, each such job runs this file first and ends successfully without
-running its real steps only when the same job SUCCEEDED in the newest earlier run of this
-workflow for this PR and head. When that job was itself carried, the same must hold back through
-the chain of carries, and the base-change check is dated from the run that really ran the job.
+the same head green. Instead, the carry-decision job runs this file once for each such job
+(issue #857: that job alone holds the read scopes and runs no PR code), and each job ends
+successfully without running its real steps only when the same job SUCCEEDED in the newest
+earlier run of this workflow for this PR and head. When that job was itself carried, the same
+must hold back through the chain of carries, and the base-change check is dated from the run that
+really ran the job.
 Anything else, including any API error or data it cannot read, prints `run` and the job runs in
 full.
 
@@ -34,10 +36,10 @@ from datetime import datetime
 # The same short retry as the review-anchor lookup (review.py's _GH_RETRY_DELAYS, Codex R5).
 RETRY_DELAYS = (1, 3)
 
-# This script's lookup gives up well before the shortest carrying job's timeout-minutes (10), so a
-# stalled `gh` here ends in `run` and the job still runs its real checks; each request gets at most
-# the time left (PR #859 review). The workflow's fetch of this file is bounded only by the job's
-# timeout, which fails the job (never turns it green).
+# This script's lookup gives up well before the timeout-minutes (10) of the carry-decision job,
+# which runs the five lookups in parallel, so a stalled `gh` here ends in `run` and the job still
+# runs its real checks; each request gets at most the time left (PR #859 review). The workflow
+# cuts off each attempt to fetch this file at 30 seconds; a failed fetch runs every job in full.
 LOOKUP_BUDGET = 120.0
 REQUEST_TIMEOUT = 30.0
 

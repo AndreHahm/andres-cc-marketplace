@@ -231,25 +231,110 @@ jobs:
           fi
           uv run --no-sync --no-build python -m scripts.marketplace_ci check-pr "${args[@]}"
 
+  # Issue #857: decides, for each job that may carry an earlier result on a description-only edit
+  # (issue #706), whether it does. It holds the Actions and issue read scopes the lookup needs and
+  # checks out no PR code, so the five jobs that read its verdict need only contents: read and their
+  # PR-code steps cannot use those scopes. The decision code is fetched from the base SHA, never
+  # taken from the PR; a PR that edits this workflow file can still change this job itself, the same
+  # limit the kill-switch restore steps accept. The verdicts reach the jobs as job outputs, not artifacts, which no job running
+  # PR code can change. Anything but `carry`, including any error, an empty output or a skipped or
+  # failed job, runs the job in full; each job's `!cancelled()` keeps a skipped or failed decision
+  # from skipping it.
+  carry-decision:
+    name: Decide carried results on a description edit
+    if: github.event.action == 'edited' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    # The five lookups run in parallel, each bounded by prior_result.py's LOOKUP_BUDGET.
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # The lookup reads this workflow's earlier runs and jobs, and the PR's issue events for a base
+      # change (the endpoint compute-scope's anchor lookup also reads).
+      actions: read
+      issues: read
+    outputs:
+      python_quality: ${{ steps.decide.outputs.python_quality }}
+      review_helpers_windows: ${{ steps.decide.outputs.review_helpers_windows }}
+      node_tests: ${{ steps.decide.outputs.node_tests }}
+      marketplace_parity: ${{ steps.decide.outputs.marketplace_parity }}
+      prefix_permanence: ${{ steps.decide.outputs.prefix_permanence }}
+    steps:
+      - name: Decide each carrying job's verdict with the base SHA's prior_result.py
+        id: decide
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT_ACTION: ${{ github.event.action }}
+          BASE_CHANGE: ${{ toJSON(github.event.changes.base) }}
+          # Output key, then the job's display name, which prior_result.py matches in earlier runs.
+          JOBS: |
+            python_quality=Python quality (ruff, ty, pytest)
+            review_helpers_windows=Review helpers on Windows Git Bash (informational)
+            node_tests=Plugin Node tests (node --test)
+            marketplace_parity=Marketplace mirror/export parity
+            prefix_permanence=Plugin component-file prefix permanence (R33)
+        run: |
+          script="$RUNNER_TEMP/prior_result.py"
+          fetched=false
+          for delay in 1 3 0; do
+            # Each attempt is cut off at 30 seconds, so a stalled request cannot hold the five jobs.
+            if timeout 30 gh api --method GET -H "Accept: application/vnd.github.raw+json" \
+                "repos/$REPO/contents/scripts/marketplace_ci/prior_result.py" -f ref="$BASE_SHA" \
+                > "$script" 2>/dev/null; then
+              fetched=true
+              break
+            fi
+            sleep "$delay"
+          done
+          if [ "$fetched" != true ]; then
+            echo "::notice::no carry script readable at the base SHA; every job runs in full"
+            exit 0
+          fi
+          py=python3
+          "$py" -c '' 2>/dev/null || py=python
+          keys=()
+          while IFS='=' read -r key name; do
+            [ -n "$key" ] || continue
+            keys+=("$key")
+            # Each lookup writes only its own file, so the parallel runs never share GITHUB_OUTPUT.
+            ( verdict=$("$py" -I "$script" --repo "$REPO" --run-id "$RUN_ID" --pr-number "$PR_NUMBER" \
+                --head-sha "$HEAD_SHA" --job-name "$name" --event-action "$EVENT_ACTION" \
+                --base-change "$BASE_CHANGE" | tail -n 1 | tr -d '\r') || verdict=""
+              printf '%s\n' "$verdict" > "$RUNNER_TEMP/verdict-$key" ) &
+          done <<< "$JOBS"
+          wait
+          for key in "${keys[@]}"; do
+            verdict=$(cat "$RUNNER_TEMP/verdict-$key" 2>/dev/null) || verdict=""
+            if [ "$verdict" = carry ]; then
+              echo "$key=carry" >> "$GITHUB_OUTPUT"
+            else
+              echo "$key=run" >> "$GITHUB_OUTPUT"
+            fi
+          done
+
   python-quality:
     name: Python quality (ruff, ty, pytest)
     # Skipped only when hygiene SUCCEEDED and reported skip_python_quality=true
     # (a verified dependabot PR changing only package.json/pnpm-lock.yaml).
     # A failed, cancelled or skipped hygiene still runs this job (fail closed);
     # publish accepts the skip only under the same condition.
-    needs: hygiene
+    needs: [hygiene, carry-decision]
     if: >-
       !cancelled()
       && !(needs.hygiene.result == 'success'
       && needs.hygiene.outputs.skip_python_quality == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Only contents: the carry-decision job holds the read scopes the carry lookup needs, so the
+    # steps below that run PR code get no Actions or issue access (issue #857).
     permissions:
       contents: read
-      # The carry step (issue #706) reads this workflow's earlier runs and jobs, and the PR's
-      # issue events for a base change (the endpoint compute-scope's anchor lookup also reads).
-      actions: read
-      issues: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
         with:
@@ -324,49 +409,21 @@ jobs:
       # when this job succeeded in the newest earlier run of this workflow for this PR and head
       # (docs/ci.md, "Carried results on a description edit"). A skipped job would count as passing
       # for a required check even after a failure, so the job still runs and reports success only
-      # for a real earlier success. The decision code is fetched from the base SHA, never taken from
-      # the PR; anything but a `carry` verdict, including any error here, runs the job in full.
+      # for a real earlier success. The carry-decision job makes the decision, with code from the base
+      # SHA and without checking out the PR (issue #857); this step only reads its verdict, so the
+      # step name stays the marker prior_result.py looks for. Anything but a `carry` verdict,
+      # including a failed or skipped carry-decision job, runs the job in full.
       - name: Carry this job's earlier result on a description-only edit
         id: carry_prior
         if: github.event.action == 'edited' && github.run_attempt == 1
         continue-on-error: true
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          EVENT_ACTION: ${{ github.event.action }}
-          BASE_CHANGE: ${{ toJSON(github.event.changes.base) }}
-          JOB_NAME: Python quality (ruff, ty, pytest)
+          VERDICT: ${{ needs.carry-decision.outputs.python_quality }}
         run: |
           carried=false
-          script="$RUNNER_TEMP/prior_result.py"
-          fetched=false
-          for delay in 1 3 0; do
-            if gh api --method GET -H "Accept: application/vnd.github.raw+json" \
-                "repos/$REPO/contents/scripts/marketplace_ci/prior_result.py" -f ref="$BASE_SHA" \
-                > "$script" 2>/dev/null; then
-              fetched=true
-              break
-            fi
-            sleep "$delay"
-          done
-          if [ "$fetched" = true ]; then
-            py=python3
-            "$py" -c '' 2>/dev/null || py=python
-            verdict=$("$py" -I "$script" --repo "$REPO" --run-id "$RUN_ID" --pr-number "$PR_NUMBER" \
-              --head-sha "$HEAD_SHA" --job-name "$JOB_NAME" --event-action "$EVENT_ACTION" \
-              --base-change "$BASE_CHANGE" | tail -n 1 | tr -d '\r') || verdict=""
-            if [ "$verdict" = carry ]; then
-              carried=true
-            fi
-          else
-            echo "::notice::no carry script readable at the base SHA; this job runs in full"
-          fi
-          if [ "$carried" = true ]; then
+          if [ "$VERDICT" = carry ]; then
+            carried=true
             echo "::notice::this job succeeded in an earlier run on this head; its steps are not re-run"
             echo "Carried an earlier success on the same head (issue #706); no step re-ran." >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -412,17 +469,19 @@ jobs:
     # Not for Dependabot (#714; the same two checks as codex-review): a dependency bump cannot
     # change what these review-helper tests cover, and each triage rebase or bypass-label run
     # would otherwise spend a Windows runner on it.
+    # carry-decision only supplies the carry verdict (#857); !cancelled() runs this job when it is
+    # skipped or failed.
+    needs: carry-decision
     if: >-
-      github.actor != 'dependabot[bot]'
+      !cancelled()
+      && github.actor != 'dependabot[bot]'
       && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: windows-latest
     timeout-minutes: 15
+    # Only contents: the carry-decision job holds the read scopes the carry lookup needs, so the
+    # steps below that run PR code get no Actions or issue access (issue #857).
     permissions:
       contents: read
-      # The carry step (issue #706) reads this workflow's earlier runs and jobs, and the PR's
-      # issue events for a base change (the endpoint compute-scope's anchor lookup also reads).
-      actions: read
-      issues: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
         with:
@@ -432,49 +491,21 @@ jobs:
       # when this job succeeded in the newest earlier run of this workflow for this PR and head
       # (docs/ci.md, "Carried results on a description edit"). A skipped job would count as passing
       # for a required check even after a failure, so the job still runs and reports success only
-      # for a real earlier success. The decision code is fetched from the base SHA, never taken from
-      # the PR; anything but a `carry` verdict, including any error here, runs the job in full.
+      # for a real earlier success. The carry-decision job makes the decision, with code from the base
+      # SHA and without checking out the PR (issue #857); this step only reads its verdict, so the
+      # step name stays the marker prior_result.py looks for. Anything but a `carry` verdict,
+      # including a failed or skipped carry-decision job, runs the job in full.
       - name: Carry this job's earlier result on a description-only edit
         id: carry_prior
         if: github.event.action == 'edited' && github.run_attempt == 1
         continue-on-error: true
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          EVENT_ACTION: ${{ github.event.action }}
-          BASE_CHANGE: ${{ toJSON(github.event.changes.base) }}
-          JOB_NAME: Review helpers on Windows Git Bash (informational)
+          VERDICT: ${{ needs.carry-decision.outputs.review_helpers_windows }}
         run: |
           carried=false
-          script="$RUNNER_TEMP/prior_result.py"
-          fetched=false
-          for delay in 1 3 0; do
-            if gh api --method GET -H "Accept: application/vnd.github.raw+json" \
-                "repos/$REPO/contents/scripts/marketplace_ci/prior_result.py" -f ref="$BASE_SHA" \
-                > "$script" 2>/dev/null; then
-              fetched=true
-              break
-            fi
-            sleep "$delay"
-          done
-          if [ "$fetched" = true ]; then
-            py=python3
-            "$py" -c '' 2>/dev/null || py=python
-            verdict=$("$py" -I "$script" --repo "$REPO" --run-id "$RUN_ID" --pr-number "$PR_NUMBER" \
-              --head-sha "$HEAD_SHA" --job-name "$JOB_NAME" --event-action "$EVENT_ACTION" \
-              --base-change "$BASE_CHANGE" | tail -n 1 | tr -d '\r') || verdict=""
-            if [ "$verdict" = carry ]; then
-              carried=true
-            fi
-          else
-            echo "::notice::no carry script readable at the base SHA; this job runs in full"
-          fi
-          if [ "$carried" = true ]; then
+          if [ "$VERDICT" = carry ]; then
+            carried=true
             echo "::notice::this job succeeded in an earlier run on this head; its steps are not re-run"
             echo "Carried an earlier success on the same head (issue #706); no step re-ran." >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -531,14 +562,16 @@ jobs:
     # editing this job (#758). Linux only: the reviewadapters-kit suite does not load on Windows (#770).
     # publish needs this job and fails closed on any result but success. No kill-switch restore or
     # check: the job holds no secrets, and publish's own kill-switch check still blocks the merge.
+    # carry-decision only supplies the carry verdict (#857); !cancelled() runs this job when it is
+    # skipped or failed.
+    needs: carry-decision
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Only contents: the carry-decision job holds the read scopes the carry lookup needs, so the
+    # steps below that run PR code get no Actions or issue access (issue #857).
     permissions:
       contents: read
-      # The carry step (issue #706) reads this workflow's earlier runs and jobs, and the PR's
-      # issue events for a base change (the endpoint compute-scope's anchor lookup also reads).
-      actions: read
-      issues: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
         with:
@@ -548,49 +581,21 @@ jobs:
       # when this job succeeded in the newest earlier run of this workflow for this PR and head
       # (docs/ci.md, "Carried results on a description edit"). A skipped job would count as passing
       # for a required check even after a failure, so the job still runs and reports success only
-      # for a real earlier success. The decision code is fetched from the base SHA, never taken from
-      # the PR; anything but a `carry` verdict, including any error here, runs the job in full.
+      # for a real earlier success. The carry-decision job makes the decision, with code from the base
+      # SHA and without checking out the PR (issue #857); this step only reads its verdict, so the
+      # step name stays the marker prior_result.py looks for. Anything but a `carry` verdict,
+      # including a failed or skipped carry-decision job, runs the job in full.
       - name: Carry this job's earlier result on a description-only edit
         id: carry_prior
         if: github.event.action == 'edited' && github.run_attempt == 1
         continue-on-error: true
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          EVENT_ACTION: ${{ github.event.action }}
-          BASE_CHANGE: ${{ toJSON(github.event.changes.base) }}
-          JOB_NAME: Plugin Node tests (node --test)
+          VERDICT: ${{ needs.carry-decision.outputs.node_tests }}
         run: |
           carried=false
-          script="$RUNNER_TEMP/prior_result.py"
-          fetched=false
-          for delay in 1 3 0; do
-            if gh api --method GET -H "Accept: application/vnd.github.raw+json" \
-                "repos/$REPO/contents/scripts/marketplace_ci/prior_result.py" -f ref="$BASE_SHA" \
-                > "$script" 2>/dev/null; then
-              fetched=true
-              break
-            fi
-            sleep "$delay"
-          done
-          if [ "$fetched" = true ]; then
-            py=python3
-            "$py" -c '' 2>/dev/null || py=python
-            verdict=$("$py" -I "$script" --repo "$REPO" --run-id "$RUN_ID" --pr-number "$PR_NUMBER" \
-              --head-sha "$HEAD_SHA" --job-name "$JOB_NAME" --event-action "$EVENT_ACTION" \
-              --base-change "$BASE_CHANGE" | tail -n 1 | tr -d '\r') || verdict=""
-            if [ "$verdict" = carry ]; then
-              carried=true
-            fi
-          else
-            echo "::notice::no carry script readable at the base SHA; this job runs in full"
-          fi
-          if [ "$carried" = true ]; then
+          if [ "$VERDICT" = carry ]; then
+            carried=true
             echo "::notice::this job succeeded in an earlier run on this head; its steps are not re-run"
             echo "Carried an earlier success on the same head (issue #706); no step re-ran." >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -629,14 +634,16 @@ jobs:
 
   marketplace-parity:
     name: Marketplace mirror/export parity
+    # carry-decision only supplies the carry verdict (#857); !cancelled() runs this job when it is
+    # skipped or failed.
+    needs: carry-decision
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Only contents: the carry-decision job holds the read scopes the carry lookup needs, so the
+    # steps below that run PR code get no Actions or issue access (issue #857).
     permissions:
       contents: read
-      # The carry step (issue #706) reads this workflow's earlier runs and jobs, and the PR's
-      # issue events for a base change (the endpoint compute-scope's anchor lookup also reads).
-      actions: read
-      issues: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
         with:
@@ -708,49 +715,21 @@ jobs:
       # when this job succeeded in the newest earlier run of this workflow for this PR and head
       # (docs/ci.md, "Carried results on a description edit"). A skipped job would count as passing
       # for a required check even after a failure, so the job still runs and reports success only
-      # for a real earlier success. The decision code is fetched from the base SHA, never taken from
-      # the PR; anything but a `carry` verdict, including any error here, runs the job in full.
+      # for a real earlier success. The carry-decision job makes the decision, with code from the base
+      # SHA and without checking out the PR (issue #857); this step only reads its verdict, so the
+      # step name stays the marker prior_result.py looks for. Anything but a `carry` verdict,
+      # including a failed or skipped carry-decision job, runs the job in full.
       - name: Carry this job's earlier result on a description-only edit
         id: carry_prior
         if: github.event.action == 'edited' && github.run_attempt == 1
         continue-on-error: true
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          EVENT_ACTION: ${{ github.event.action }}
-          BASE_CHANGE: ${{ toJSON(github.event.changes.base) }}
-          JOB_NAME: Marketplace mirror/export parity
+          VERDICT: ${{ needs.carry-decision.outputs.marketplace_parity }}
         run: |
           carried=false
-          script="$RUNNER_TEMP/prior_result.py"
-          fetched=false
-          for delay in 1 3 0; do
-            if gh api --method GET -H "Accept: application/vnd.github.raw+json" \
-                "repos/$REPO/contents/scripts/marketplace_ci/prior_result.py" -f ref="$BASE_SHA" \
-                > "$script" 2>/dev/null; then
-              fetched=true
-              break
-            fi
-            sleep "$delay"
-          done
-          if [ "$fetched" = true ]; then
-            py=python3
-            "$py" -c '' 2>/dev/null || py=python
-            verdict=$("$py" -I "$script" --repo "$REPO" --run-id "$RUN_ID" --pr-number "$PR_NUMBER" \
-              --head-sha "$HEAD_SHA" --job-name "$JOB_NAME" --event-action "$EVENT_ACTION" \
-              --base-change "$BASE_CHANGE" | tail -n 1 | tr -d '\r') || verdict=""
-            if [ "$verdict" = carry ]; then
-              carried=true
-            fi
-          else
-            echo "::notice::no carry script readable at the base SHA; this job runs in full"
-          fi
-          if [ "$carried" = true ]; then
+          if [ "$VERDICT" = carry ]; then
+            carried=true
             echo "::notice::this job succeeded in an earlier run on this head; its steps are not re-run"
             echo "Carried an earlier success on the same head (issue #706); no step re-ran." >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -778,14 +757,16 @@ jobs:
 
   prefix-permanence:
     name: Plugin component-file prefix permanence (R33)
+    # carry-decision only supplies the carry verdict (#857); !cancelled() runs this job when it is
+    # skipped or failed.
+    needs: carry-decision
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Only contents: the carry-decision job holds the read scopes the carry lookup needs, so the
+    # steps below that run PR code get no Actions or issue access (issue #857).
     permissions:
       contents: read
-      # The carry step (issue #706) reads this workflow's earlier runs and jobs, and the PR's
-      # issue events for a base change (the endpoint compute-scope's anchor lookup also reads).
-      actions: read
-      issues: read
     steps:
       # fetch-depth: 0 (not marketplace-parity's default shallow depth) --
       # this job needs `git show $BASE_SHA:...` below, which requires the
@@ -862,49 +843,21 @@ jobs:
       # when this job succeeded in the newest earlier run of this workflow for this PR and head
       # (docs/ci.md, "Carried results on a description edit"). A skipped job would count as passing
       # for a required check even after a failure, so the job still runs and reports success only
-      # for a real earlier success. The decision code is fetched from the base SHA, never taken from
-      # the PR; anything but a `carry` verdict, including any error here, runs the job in full.
+      # for a real earlier success. The carry-decision job makes the decision, with code from the base
+      # SHA and without checking out the PR (issue #857); this step only reads its verdict, so the
+      # step name stays the marker prior_result.py looks for. Anything but a `carry` verdict,
+      # including a failed or skipped carry-decision job, runs the job in full.
       - name: Carry this job's earlier result on a description-only edit
         id: carry_prior
         if: github.event.action == 'edited' && github.run_attempt == 1
         continue-on-error: true
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          EVENT_ACTION: ${{ github.event.action }}
-          BASE_CHANGE: ${{ toJSON(github.event.changes.base) }}
-          JOB_NAME: Plugin component-file prefix permanence (R33)
+          VERDICT: ${{ needs.carry-decision.outputs.prefix_permanence }}
         run: |
           carried=false
-          script="$RUNNER_TEMP/prior_result.py"
-          fetched=false
-          for delay in 1 3 0; do
-            if gh api --method GET -H "Accept: application/vnd.github.raw+json" \
-                "repos/$REPO/contents/scripts/marketplace_ci/prior_result.py" -f ref="$BASE_SHA" \
-                > "$script" 2>/dev/null; then
-              fetched=true
-              break
-            fi
-            sleep "$delay"
-          done
-          if [ "$fetched" = true ]; then
-            py=python3
-            "$py" -c '' 2>/dev/null || py=python
-            verdict=$("$py" -I "$script" --repo "$REPO" --run-id "$RUN_ID" --pr-number "$PR_NUMBER" \
-              --head-sha "$HEAD_SHA" --job-name "$JOB_NAME" --event-action "$EVENT_ACTION" \
-              --base-change "$BASE_CHANGE" | tail -n 1 | tr -d '\r') || verdict=""
-            if [ "$verdict" = carry ]; then
-              carried=true
-            fi
-          else
-            echo "::notice::no carry script readable at the base SHA; this job runs in full"
-          fi
-          if [ "$carried" = true ]; then
+          if [ "$VERDICT" = carry ]; then
+            carried=true
             echo "::notice::this job succeeded in an earlier run on this head; its steps are not re-run"
             echo "Carried an earlier success on the same head (issue #706); no step re-ran." >> "$GITHUB_STEP_SUMMARY"
           fi
