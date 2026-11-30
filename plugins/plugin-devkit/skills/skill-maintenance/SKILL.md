@@ -137,6 +137,16 @@ After using this skill to route a change, verify:
 2. **No skipped verification** — Step 5.1 and 5.2 both ran; a maintenance update that skips `plugin-rulebook` is incomplete regardless of how small the edit was
 3. **Cascading gate respected** — if Step 2 found more than one affected component, the `AskUserQuestion` gate in Step 5 was used, not a silent multi-component edit
 
+**Verify this skill activates on:**
+- "I just changed this settings.json enum, what else needs updating?"
+- "does this new pattern belong in a skill?"
+- "which skill or agent should own this update?"
+
+**Verify it does NOT activate on:**
+- "is anything stale across the whole skill library?" → `skill-stocktake`
+- "write the new section into this skill" → `skill-development`
+- "check this skill for R1-R37 compliance" → `plugin-rulebook`
+
 **Quality gates:**
 - [ ] Never edits a component directly — always routes to the matching `*-development` skill
 - [ ] Never cascades to a second component without the Step 5 `AskUserQuestion` gate

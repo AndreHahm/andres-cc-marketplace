@@ -1,0 +1,21 @@
+{
+  "eval_id": 32,
+  "skill_path": "plugins/plugin-devkit/skills/plugin-rulebook/SKILL.md",
+  "assertions": [
+    {
+      "text": "Report flags the recorded path as an R9 finding because it holds a real, non-placeholder OS username in a committed eval output",
+      "type": "presence",
+      "target": "R9 finding"
+    },
+    {
+      "text": "Report gives the severity as REQUIRED (a FAIL), not ADVISORY",
+      "type": "presence",
+      "target": "R9 severity"
+    },
+    {
+      "text": "Report gives the fix: a placeholder such as <user> or a repo-relative path, and regenerating the recorded output",
+      "type": "quality",
+      "target": "R9 fix"
+    }
+  ]
+}

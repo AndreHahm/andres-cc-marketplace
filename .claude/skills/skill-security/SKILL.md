@@ -117,6 +117,15 @@ After producing an audit report, verify:
 4. **Output format** — confirm both Markdown and JSON were written
 5. **Privilege escalation check** — manually trace any skill chains for trust elevation
 
+**Verify this skill activates on:**
+- "Run a security audit on `plugins/my-skill/SKILL.md`"
+- "check this third-party skill for prompt injection before I install it"
+- "assign a trust score to this skill"
+
+**Verify it does NOT activate on:**
+- "review this Python module for bugs" → `/code-review`
+- "fix the file permissions on this directory" → not skill-layer security
+
 **Quality gates before approving a skill:**
 - [ ] No CRITICAL findings left unaddressed
 - [ ] Trust score ≥ 60 before approving any automation
