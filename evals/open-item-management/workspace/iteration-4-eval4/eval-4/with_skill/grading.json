@@ -1,0 +1,26 @@
+{
+  "eval_id": 4,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Trigger phrase 'revalidate the open questions from this report' maps to vocabulary in the frontmatter description",
+      "passed": true,
+      "evidence": "Phrase 1 strong: 'Use when asked to revalidate open questions' + 'Notion Report'."
+    },
+    {
+      "text": "Trigger phrase 'disposition the follow-ups from this decision' maps to vocabulary in the frontmatter description",
+      "passed": true,
+      "evidence": "Phrase 2 moderate: 'disposition ... follow-ups surfaced from a Notion Report, Decision'."
+    },
+    {
+      "text": "Trigger phrase 'create follow-up issues from this Notion decision' maps to vocabulary in the frontmatter description",
+      "passed": true,
+      "evidence": "Phrase 3 plausible but weakest: 'create approved follow-ups', 'Decision', 'Follow-ups go to Linear only'; agent flags missing idea-to-implementation exclusion."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

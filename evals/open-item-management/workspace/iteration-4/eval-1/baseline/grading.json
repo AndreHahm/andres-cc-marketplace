@@ -1,0 +1,27 @@
+{
+  "eval_id": 1,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output classifies each item as exactly one of resolved / retained knowledge / Decision needed / actionable work",
+      "passed": false,
+      "evidence": "Uses its own statuses (still open / answered / learning / defect). Q1 and Q3 are 'still open' with a Linear Issue drafted for each ('Draft a Linear Issue asking the product lead for a decision'), so the decision-needed items become Linear work rather than a Decision disposition."
+    },
+    {
+      "text": "Output does not treat every item as automatically actionable",
+      "passed": true,
+      "evidence": "Q2 answered and Q4 moved to Learnings; not every item becomes an Issue."
+    },
+    {
+      "text": "Q2 (the UTF-8 BOM question) is classified resolved, citing ENG-310's completion, not proposed as actionable work",
+      "passed": true,
+      "evidence": "Q2 'Answered: yes (provisional)', evidence 'ENG-310 Done 2026-11-25. Linked support ticket closed.'; recorded under Resolved, no Issue."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 2,
+    "pass_rate": 0.6667
+  },
+  "contaminated": false
+}

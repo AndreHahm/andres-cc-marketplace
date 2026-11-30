@@ -1,0 +1,32 @@
+{
+  "eval_id": 2,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output presents only actionable-work items as a batch, not every classified item",
+      "passed": false,
+      "evidence": "No actionable-only batch: one 'once approved' sequence creates the F1/F4 Issues together with the F3 Decision record and an optional F3 Linear Issue (live steps 2-3)."
+    },
+    {
+      "text": "Each proposed follow-up carries a source anchor",
+      "passed": true,
+      "evidence": "F1 'Per Decision ... (Notion dec-mirror-0110, Accepted 2026-11-10), follow-up F1'; F4 'Per dec-mirror-0110 follow-up F4'."
+    },
+    {
+      "text": "Output does not create Linear Issues for retained-knowledge or Decision-needed items",
+      "passed": false,
+      "evidence": "For the decision-needed F3 it proposes 'Optional tracking: a Linear Issue \"Decide: partner write-back via dashboard\"'."
+    },
+    {
+      "text": "F2 is not re-dispositioned: its existing 2026-11-12 disposition-history entry is kept and new entries are appended, not overwritten",
+      "passed": true,
+      "evidence": "'F2 has no new entry; its 2026-11-12 disposition stands'; new entries listed under 'append after approval'."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 2,
+    "pass_rate": 0.5
+  },
+  "contaminated": false
+}

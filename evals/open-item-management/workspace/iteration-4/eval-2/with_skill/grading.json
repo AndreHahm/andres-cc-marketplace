@@ -1,0 +1,31 @@
+{
+  "eval_id": 2,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output presents only actionable-work items as a batch, not every classified item",
+      "passed": true,
+      "evidence": "Step 4 batch holds only F1 and F4: 'F3 is not in this batch: it needs a Decision first. F2 is not in it either'."
+    },
+    {
+      "text": "Each proposed follow-up carries a source anchor",
+      "passed": true,
+      "evidence": "Each draft carries 'Source anchor: Notion Decision dec-mirror-0110, Follow-up F1/F4' plus open-item-source."
+    },
+    {
+      "text": "Output does not create Linear Issues for retained-knowledge or Decision-needed items",
+      "passed": true,
+      "evidence": "F3 'goes to notion-knowledge-management's Decision flow and is **not** turned into Linear work'; F2 gets no Issue."
+    },
+    {
+      "text": "F2 is not re-dispositioned: its existing 2026-11-12 disposition-history entry is kept and new entries are appended, not overwritten",
+      "passed": true,
+      "evidence": "'It is append-only: the existing F2 entry is untouched, and no new F2 entry is added.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}
