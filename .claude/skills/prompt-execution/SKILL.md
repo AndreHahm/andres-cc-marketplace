@@ -210,7 +210,7 @@ Maintainers run it directly; this skill does not run it; last run 2026-11-30, 6 
 - [ ] With `attended` false the whole run is refused, remembered prompts included (EXE-7).
 - [ ] `forget` asks for confirmation first and accepts only one valid slug or `--all`.
 
-**Last dated run record:** validator fixture tests, 245 run (242 passing and 3 POSIX-only skipped on Windows), 2026-11-30
+**Last dated run record:** validator fixture tests, 248 run (245 passing and 3 POSIX-only skipped on Windows), 2026-11-30
 (`scripts/plib_test_catalog_validate.py`, now including the remembered-approval store, `approvals`, `remember`,
 `forget` and the `attended` check); a live run of those commands against a throwaway project, 2026-11-30.
 `evals/prompt-execution/` holds the eval scenarios, the quality gates they cover and the saved runs. Earlier
