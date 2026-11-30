@@ -1553,6 +1553,26 @@ def approvals_dir() -> Path:
     return Path(base) / "promptlibrary-kit" / "approvals"
 
 
+def _store_root_problem(info: dict) -> str | None:
+    """Why the approvals folder cannot be trusted, or None. CLAUDE_CONFIG_DIR is used only when it
+    is an absolute path whose real path is outside the project, so neither a relative value nor a
+    setting can move the approvals file into a repository (CI review 2026-11-30)."""
+    base = os.environ.get("CLAUDE_CONFIG_DIR")
+    if not base:
+        return None
+    if not os.path.isabs(base):
+        return "CLAUDE_CONFIG_DIR is not an absolute path; no approval is remembered"
+    real = os.path.normcase(os.path.realpath(base))
+    proj = os.path.normcase(os.path.realpath(info["project_root"]))
+    try:
+        inside = os.path.commonpath([real, proj]) == proj
+    except ValueError:  # different drives on Windows
+        inside = False
+    if inside:
+        return "CLAUDE_CONFIG_DIR is inside the project; no approval is remembered"
+    return None
+
+
 def store_path(info: dict) -> Path:
     """One file per project on this machine, named by a hash of the project root's real path."""
     real = os.path.normcase(os.path.realpath(info["project_root"]))
@@ -1592,6 +1612,9 @@ def load_store(info: dict) -> tuple[dict, str | None]:
     """Return ({internal_id: entry}, problem). problem is set when the file cannot be read or is
     not a valid approvals file for this project: reads then see no remembered approval at all, and
     writes refuse. A single malformed entry is dropped with a warning; the rest stay usable."""
+    root_problem = _store_root_problem(info)
+    if root_problem:
+        return {}, root_problem
     path = store_path(info)
     if not path.exists():
         return {}, None
@@ -1918,6 +1941,9 @@ def cmd_remember(args) -> dict:
     this call (SEC-3); the checks here make sure it can only ever remember exactly what was shown,
     for this attended session, with an expiry the validator computes itself."""
     info = resolve_root(getattr(args, "root", None))
+    root_problem = _store_root_problem(info)
+    if root_problem:  # before the lock, which would create the folder there
+        raise CatalogError(root_problem)
     # check and write under one lock: a status change clears approvals under the same lock before
     # it writes the new status, so a record read here cannot be deactivated and reactivated before
     # the write, and the first remember creates the folder the cleanup's shortcut looks for
