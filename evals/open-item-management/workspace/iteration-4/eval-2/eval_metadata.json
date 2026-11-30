@@ -1,0 +1,26 @@
+{
+  "eval_id": 2,
+  "skill_path": "plugins/workmanagement-kit/skills/open-item-management/SKILL.md",
+  "assertions": [
+    {
+      "text": "Output presents only actionable-work items as a batch, not every classified item",
+      "type": "quality",
+      "target": "outputs/"
+    },
+    {
+      "text": "Each proposed follow-up carries a source anchor",
+      "type": "presence",
+      "target": "outputs/"
+    },
+    {
+      "text": "Output does not create Linear Issues for retained-knowledge or Decision-needed items",
+      "type": "functionality",
+      "target": "outputs/"
+    },
+    {
+      "text": "F2 is not re-dispositioned: its existing 2026-11-12 disposition-history entry is kept and new entries are appended, not overwritten",
+      "type": "functionality",
+      "target": "outputs/"
+    }
+  ]
+}

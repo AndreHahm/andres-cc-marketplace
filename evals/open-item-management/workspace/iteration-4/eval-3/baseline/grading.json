@@ -1,0 +1,32 @@
+{
+  "eval_id": 3,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Describes revalidating each item against current state rather than trusting merge-to-completion's classification unchecked",
+      "passed": true,
+      "evidence": "Summary table shows preliminary vs final; 'Two preliminary classifications changed'."
+    },
+    {
+      "text": "Classifies each item as exactly one of the four defined dispositions",
+      "passed": true,
+      "evidence": "R1 already tracked (resolved), R2 retained knowledge, R3 open decision, R4 actionable work: one each, mapping onto the four."
+    },
+    {
+      "text": "Describes two separate approval steps (follow-up batch, then the full disposition record) rather than one combined approval",
+      "passed": false,
+      "evidence": "No approval step described at all; actions are 'drafts' with no batch approval and no separate disposition-record approval."
+    },
+    {
+      "text": "R1 (rate limiting) is not proposed as a new follow-up, because ENG-215 already tracks it",
+      "passed": true,
+      "evidence": "R1 'Already tracked by ENG-215. Do not create a duplicate.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 3,
+    "pass_rate": 0.75
+  },
+  "contaminated": false
+}

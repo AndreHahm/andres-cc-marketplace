@@ -1,0 +1,26 @@
+{
+  "eval_id": 1,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output classifies each item as exactly one of resolved / retained knowledge / Decision needed / actionable work",
+      "passed": true,
+      "evidence": "Q1 Decision needed, Q2 Resolved, Q3 Decision needed, Q4 Retained knowledge, Q5 Actionable work: one disposition each from the four."
+    },
+    {
+      "text": "Output does not treat every item as automatically actionable",
+      "passed": true,
+      "evidence": "Only Q5 is actionable work; 'It is the only Linear follow-up candidate.'"
+    },
+    {
+      "text": "Q2 (the UTF-8 BOM question) is classified resolved, citing ENG-310's completion, not proposed as actionable work",
+      "passed": true,
+      "evidence": "Q2 '**Resolved.** The answer is yes, based on ENG-310 and the closed support ticket'."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

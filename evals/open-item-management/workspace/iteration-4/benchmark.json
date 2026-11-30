@@ -1,0 +1,84 @@
+{
+  "skill_name": "open-item-management",
+  "iteration": 4,
+  "timestamp": "2026-11-30T19:17:30+01:00",
+  "evals": [
+    {
+      "eval_id": 1,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 3,
+        "assertions_total": 3,
+        "avg_tokens": 123991,
+        "avg_duration_ms": 131577
+      },
+      "baseline": {
+        "pass_rate": 0.6667,
+        "assertions_passed": 2,
+        "assertions_total": 3,
+        "avg_tokens": 100952,
+        "avg_duration_ms": 52623
+      },
+      "delta": {
+        "pass_rate": 0.3333,
+        "tokens": 23039,
+        "duration_ms": 78954
+      }
+    },
+    {
+      "eval_id": 2,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 4,
+        "assertions_total": 4,
+        "avg_tokens": 122590,
+        "avg_duration_ms": 129172
+      },
+      "baseline": {
+        "pass_rate": 0.5,
+        "assertions_passed": 2,
+        "assertions_total": 4,
+        "avg_tokens": 99455,
+        "avg_duration_ms": 41330
+      },
+      "delta": {
+        "pass_rate": 0.5,
+        "tokens": 23135,
+        "duration_ms": 87842
+      }
+    },
+    {
+      "eval_id": 3,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 4,
+        "assertions_total": 4,
+        "avg_tokens": 124269,
+        "avg_duration_ms": 133446
+      },
+      "baseline": {
+        "pass_rate": 0.75,
+        "assertions_passed": 3,
+        "assertions_total": 4,
+        "avg_tokens": 99646,
+        "avg_duration_ms": 43163
+      },
+      "delta": {
+        "pass_rate": 0.25,
+        "tokens": 24623,
+        "duration_ms": 90283
+      }
+    }
+  ],
+  "summary": {
+    "with_skill_avg_pass_rate": 1.0,
+    "baseline_avg_pass_rate": 0.6389,
+    "improvement": 0.3611,
+    "avg_tokens_with_skill": 123617,
+    "avg_tokens_baseline": 100018,
+    "token_cost": 23599,
+    "avg_duration_ms_with_skill": 131398,
+    "avg_duration_ms_baseline": 45705,
+    "duration_cost_ms": 85693
+  }
+}

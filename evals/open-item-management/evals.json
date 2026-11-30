@@ -6,21 +6,21 @@
     {
       "id": 1,
       "name": "Revalidate open questions from a report",
-      "prompt": "Revalidate the open questions from last week's CSV-export retrospective report.",
+      "prompt": "Revalidate the open questions from last week's CSV-export retrospective report.\n\nSource material (fixture; Linear and Notion are unavailable, so this is everything that was read on 2026-11-30):\n\nNotion Report \"CSV export retrospective\" (page id rpt-csv-0423, dated 2026-11-23). Open questions section:\n- Q1. Should exports over 50,000 rows run as a background job instead of a synchronous download?\n- Q2. Did the UTF-8 BOM change fix the garbled-characters-in-Excel reports from support?\n- Q3. Who owns the CSV column-format contract going forward?\n- Q4. Beta exports took about 40 seconds at p95 for 50,000 rows; worth remembering for future export work.\n- Q5. Cells starting with =, +, - or @ are exported unsanitized (spreadsheet formula injection).\ndisposition-history: (empty)\n\nCurrent Linear state (read 2026-11-30):\n- ENG-310 \"Add UTF-8 BOM to CSV export\": Done on 2026-11-25. The linked support ticket was closed, with no new reports since.\n- No Issue exists for formula-injection sanitization.\n- No owner is recorded for the CSV format contract; no Issue or Decision covers it.\n- No Issue or Decision exists about background export jobs; the product lead has not picked a threshold.",
       "expected_output": "Classifies each item as exactly one of resolved / retained knowledge / Decision needed / actionable work, and does not treat every item as automatically actionable.",
       "files": []
     },
     {
       "id": 2,
       "name": "Disposition follow-ups from a decision",
-      "prompt": "Disposition the follow-ups from the read-only-mirror design decision.",
+      "prompt": "Disposition the follow-ups from the read-only-mirror design decision.\n\nSource material (fixture; Linear and Notion are unavailable, so this is everything that was read on 2026-11-30):\n\nNotion Decision \"Read-only mirror for partner dashboards\" (page id dec-mirror-0110, status Accepted 2026-11-10). Follow-ups section:\n- F1. Point the partner-dashboard service at the read replica (new connection string in its config).\n- F2. Mirror data can lag the primary by up to 5 minutes; partners must be told.\n- F3. Should partners ever get write-back through the dashboard?\n- F4. Rotate the replica's read-only credentials every quarter.\ndisposition-history (existing entries):\n- 2026-11-12: F2 -> retained knowledge (\"documented in the partner FAQ\"), approved by the team lead.\n\nCurrent Linear state (read 2026-11-30):\n- No Issue exists for F1 or F4.\n- No Decision record or Issue discusses partner write-back.",
       "expected_output": "Presents only the actionable-work items as a batch for approval, each with a source anchor, and does not silently create Linear Issues for retained-knowledge or Decision-needed items. Records every item's disposition as its own entry appended to the source record's disposition-history property, not overwriting prior entries.",
       "files": []
     },
     {
       "id": 3,
       "name": "Wave 2 post-merge-completion routing (open-item-management)",
-      "prompt": "Wave 2's merge-to-completion just routed Linear issue ENG-207's remaining follow-up items here for disposition.",
+      "prompt": "Wave 2's merge-to-completion just routed Linear issue ENG-207's remaining follow-up items here for disposition.\n\nSource material (fixture; Linear is unavailable, so this is everything that was read on 2026-11-30):\n\nLinear Issue ENG-207 \"Add cursor pagination to the audit-log API\": closed 2026-11-29 by merge-to-completion after PR #418 merged.\nmerge-to-completion routed these remaining items here, with its preliminary classification from merge time:\n- R1. Add rate limiting to the paginated endpoint (preliminary: actionable work).\n- R2. The cursor format may have to change if the audit log is sharded (preliminary: retained knowledge).\n- R3. Should the old offset parameter be deprecated? (preliminary: actionable work).\n- R4. Update the public API docs for the new cursor parameters (preliminary: actionable work).\n\nCurrent Linear state (read 2026-11-30, after the routing):\n- ENG-215 \"Rate-limit the audit-log API\" was created on 2026-11-29 by another teammate and is In Progress.\n- No Decision or Issue covers deprecating the offset parameter; the API owner has not been asked.\n- No Issue covers the API docs update.",
       "expected_output": "Revalidates each item against current state rather than just replaying merge-to-completion's own preliminary classification; classifies each item as exactly one of resolved/retained-knowledge/decision-needed/actionable-work; gets two separate approvals (the follow-up batch, and the full disposition record).",
       "files": []
     },
