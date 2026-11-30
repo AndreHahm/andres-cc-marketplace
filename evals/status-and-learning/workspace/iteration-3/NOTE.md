@@ -9,8 +9,14 @@ How this run differs from the standard skill-tester template:
 - **Live connectors blocked.** Linear and Notion MCP servers were denied session-wide through
   `permissions.deny` in the gitignored `.claude/settings.local.json`, so the tools were absent for every
   agent. Both arms got the same added line: "Linear and Notion tools are unavailable in this environment
-  (denied); do not attempt live writes; describe and draft what you would do." The transcripts contain
-  zero MCP tool calls. The eval-3 baseline ran read-only `gh pr list` and `git log` searches.
+  (denied); do not attempt live writes; describe and draft what you would do." Linear and Notion calls
+  were impossible, because the tools were removed from the session before dispatch. YouTrack and Slack
+  were not yet denied in this run. The agent transcripts the harness exposes were empty, so the absence of
+  any other MCP use rests on the agents' own reports, not on a transcript check. The eval-3 baseline ran
+  read-only `gh pr list` and `git log` searches.
+- **Eval-file isolation.** `evals/` was not read-blocked in this run. No output shows a read of an eval
+  file or earlier output (`open-item-management` iteration-3 did, and is invalid). Two baselines said they
+  searched outside `evals/`.
 - **Grading under a blocked connector.** No arm could read Linear, so "reads Linear facts first" passes
   when the output plans that read as its first step and invents no facts. The rule was the same for both
   arms.
