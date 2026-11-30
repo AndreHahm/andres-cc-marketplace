@@ -92,7 +92,12 @@ def common_git_dir(folder: Path) -> Path | None:
         if not _valid_head(found / "HEAD"):
             return None
         if (found / "commondir").is_file():
-            found = found / _read_bounded(found / "commondir").decode("utf-8").rstrip("\r\n")
+            common = _read_bounded(found / "commondir").decode("utf-8").rstrip("\r\n")
+            if (
+                not common
+            ):  # `found / ""` would be `found` itself; the shell rejects it (round 7, M)
+                return None
+            found = found / common
         if not ((found / "objects").is_dir() and (found / "refs").is_dir()):
             return None
         return found.resolve()
@@ -117,8 +122,8 @@ def broken_hint(path: Path, roots: Sequence[Path]) -> str:
             return (
                 "; a .git git would not accept, above it or the working directory, or a worktree"
                 " record under the git directory that cannot be read or inspected, is empty, too"
-                " long, holds a control character or names no .git, or a worktrees folder that"
-                " lists nothing, counts too"
+                " long, holds a control character, names no .git or is a link not leading to a"
+                " regular file, or a worktrees folder that lists nothing, counts too"
                 " (git worktree prune removes a stale record)"
             )
     except OSError:
@@ -157,8 +162,10 @@ def checkout_root(start: Path) -> list[Path]:
     When that nearest `.git` is one git would not accept, the real checkout may lie above it, so
     `start`'s root (`/`, or its drive such as `C:\\` on Windows) is returned instead and every
     path under it counts as inside. A linked-worktree record that is empty, unreadable, over
-    `_METADATA_LIMIT` bytes, cannot be decoded or does not name a `.git` adds that root to the
-    roots found; `inside` reads a drive root as every path, on every drive."""
+    `_METADATA_LIMIT` bytes, cannot be decoded or inspected, holds a control character, does not
+    name a `.git` or is a link not leading to a regular file, and a `worktrees/` that cannot be
+    listed or lists nothing, add that root to the roots found; `inside` reads a drive root as every
+    path, on every drive."""
     start = start.resolve()
     roots = [d for d in (start, *start.parents) if os.path.lexists(d / ".git")][:1] or [start]
     if broken_git_entry(roots[0]):
@@ -185,13 +192,16 @@ def checkout_root(start: Path) -> list[Path]:
         try:
             info = record.stat()
         except (FileNotFoundError, NotADirectoryError):
-            continue  # no record, or a link to nothing: skipped, as git does
-        except OSError:
-            if os.path.islink(record):  # False, not an error, when it cannot be inspected
-                continue  # a link whose target cannot be read (a loop): skipped, like the shell
-            uncomparable = True  # a record that cannot be inspected (round 6, K)
+            # No record, or an entry that is a file: skipped, as git does. A record that is a
+            # link to nothing fails closed, like the shell (round 7, L).
+            uncomparable = uncomparable or os.path.islink(record)
             continue
-        if not stat.S_ISREG(info.st_mode):  # a folder or a FIFO: skipped, as git does
+        except OSError:
+            uncomparable = True  # cannot be inspected, a link loop included (round 6 K, round 7 L)
+            continue
+        if not stat.S_ISREG(info.st_mode):
+            # A folder or a FIFO is skipped, as git skips it; a link leading to one fails closed.
+            uncomparable = uncomparable or os.path.islink(record)
             continue
         try:
             # <worktree>/.git, absolute or relative to the entry, up to a NUL as the shell reads
