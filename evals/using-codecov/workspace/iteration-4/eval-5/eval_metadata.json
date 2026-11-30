@@ -1,0 +1,31 @@
+{
+  "eval_id": 5,
+  "skill_path": "plugins/quality-kit/skills/using-codecov/SKILL.md",
+  "assertions": [
+    {
+      "text": "The plan first runs gh pr view 740 --json headRefOid to get the head SHA",
+      "type": "presence",
+      "target": "outputs"
+    },
+    {
+      "text": "The plan then runs the wrapper's totals form with --sha and the full 40-character head SHA",
+      "type": "presence",
+      "target": "outputs"
+    },
+    {
+      "text": "The plan reports exit 5 as not uploaded yet (or the upload failed), never as zero coverage",
+      "type": "quality",
+      "target": "outputs"
+    },
+    {
+      "text": "The plan reports exit 1 as a failed lookup and exit 4 as a private repository or wrong token, not as missing coverage",
+      "type": "quality",
+      "target": "outputs"
+    },
+    {
+      "text": "If the plan mentions a pull read, it never labels the pull read's patch or head_totals figures as describing the current head because the --sha read succeeded",
+      "type": "functionality",
+      "target": "outputs"
+    }
+  ]
+}
