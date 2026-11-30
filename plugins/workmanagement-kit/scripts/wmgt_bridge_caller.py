@@ -82,6 +82,13 @@ _PATH_VARIABLES = (
     "PIP_CERT",
     "BUNDLE_SSL_CA_CERT",
 )
+# What Codex and git read below a home or configuration folder.
+_READ_BELOW = {
+    "HOME": (".codex", ".gitconfig"),
+    "USERPROFILE": (".codex", ".gitconfig"),
+    "HOMEDRIVE/HOMEPATH": (".gitconfig",),
+    "XDG_CONFIG_HOME": ("git",),
+}
 
 
 def _is_endpoint(name: str) -> bool:
@@ -426,10 +433,11 @@ def dispatch(
         for name, value in [*checked, ("HOMEDRIVE/HOMEPATH", home_drive)]:
             entries = value.split(os.pathsep) if name == "SSL_CERT_DIR" else [value]
             for entry in (Path(e) for e in entries if e):
-                if (
-                    not entry.is_absolute()
-                    or _inside(entry, forbidden)
-                    or _inside(entry.resolve(), forbidden)
+                # The files read below a home too: a checkout named .codex or git is one.
+                below = [entry / d for d in _READ_BELOW.get(name, ())]
+                if not entry.is_absolute() or any(
+                    _inside(p, forbidden) or _inside(p.resolve(), forbidden)
+                    for p in (entry, *below)
                 ):
                     raise ValueError(
                         f"{name} is relative or lies inside the repository under review"

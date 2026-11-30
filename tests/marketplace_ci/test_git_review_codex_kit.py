@@ -198,6 +198,19 @@ def test_a_homedrive_and_homepath_inside_the_repository_is_refused(env, monkeypa
         mod.bridge_env([repo], "the-path")
 
 
+@pytest.mark.parametrize("name, folder", [("HOME", ".codex"), ("XDG_CONFIG_HOME", "git")])
+def test_a_checkout_read_below_a_home_is_refused(env, monkeypatch, name, folder):
+    repo, tmp, _register = env
+    monkeypatch.setenv(name, str(tmp))  # a home above the repository is kept
+    mod.bridge_env([repo], "the-path")
+    named = tmp / "homes" / folder
+    named.mkdir(parents=True)
+    subprocess.run(["git", "init", "-q", str(named)], check=True)
+    monkeypatch.setenv(name, str(named.parent))
+    with pytest.raises(mod.Unavailable, match=name):
+        mod.bridge_env([named], "the-path")
+
+
 @pytest.mark.parametrize(
     "name, value",
     [
