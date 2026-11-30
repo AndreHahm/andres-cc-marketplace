@@ -113,8 +113,10 @@ evals 4-8 (a PR's patch coverage; the head-SHA currency check; turning on Codeco
 routed away; an instruction-shaped file name reported as data). A plan-only run checks the route and the chosen
 form, not what a command returns.
 
-**Last dated run record:** 2026-11-30, `evals/using-codecov/workspace/iteration-2/`: evals 4-8, `skill-tester`
-Quick Workflow, `with_skill` only, 19 of 19 assertions. Also 2026-11-30, `iteration-1/`: evals 1-3, same mode,
+**Last dated run record:** 2026-11-30, `evals/using-codecov/workspace/iteration-3/`: eval 6 re-run after
+`project-setup.md` documented Codecov's `comment:` block, `with_skill` only, 5 of 5 assertions (the plan uses the
+documented keys). Also 2026-11-30: `iteration-2/`, evals 4-8, `skill-tester` Quick Workflow, `with_skill` only,
+19 of 19 assertions; `iteration-1/`, evals 1-3, same mode,
 12 of 12 assertions; `scripts/smoke_test.py` passes, including the template's hash-pinned install checks. Earlier:
 2026-11-15, the smoke test (tier script on all three report formats, boundaries, thresholds, exit codes; read
 wrapper offline) and the read forms live against `pallets/flask` and this repository (design Build results).
