@@ -193,7 +193,10 @@ one-way dependency with `resolving-analysis-findings`.
 Eval evidence (`evals/collecting-analysis-findings/evals.json`, Codacy evals 1 to 4 and Sonar evals 5 and 6) is in
 `references/testing-scenarios.md`.
 
-**Last dated run record:** 2026-11-17 (issue #760), `scripts/smoke_test.py` passed with the `resultDataId`,
+**Last dated run record:** 2026-11-30, `scripts/smoke_test.py` passed after the `qlty-sonar-read.py` checks began
+clearing every inherited `SONAR*` variable; it also passed with fake `SONARQUBE_TOKEN` and `SONAR_CONTEXT_TOKEN`
+values set, none of which reached its output, and the new check that the stub sees only the placeholder token failed
+when the clear was skipped. No eval was re-run. 2026-11-17 (issue #760), `scripts/smoke_test.py` passed with the `resultDataId`,
 `issue_key` and truncation checks, and the adapter was run by hand against PR #759's real `pr` output and the real
 `ignored` list; an `issue_id` from that record resolved with the read-only `codacy pull-request ... --issue <id>` (run as `-i`, which `codacy pull-request --help` lists as the short form of the same option). No eval
 was re-run. 2026-11-09, eval 5 re-run (iteration 5, with skill, 8 of 8), and `scripts/smoke_test.py` passed, including the `qlty-sonar-read.py` checks
