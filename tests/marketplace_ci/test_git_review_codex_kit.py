@@ -198,17 +198,56 @@ def test_a_homedrive_and_homepath_inside_the_repository_is_refused(env, monkeypa
         mod.bridge_env([repo], "the-path")
 
 
-@pytest.mark.parametrize("name, folder", [("HOME", ".codex"), ("XDG_CONFIG_HOME", "git")])
+@pytest.mark.parametrize(
+    "name, folder",
+    [("HOME", ".codex"), ("HOME", ".config/git"), ("XDG_CONFIG_HOME", "git")],
+)
 def test_a_checkout_read_below_a_home_is_refused(env, monkeypatch, name, folder):
     repo, tmp, _register = env
     monkeypatch.setenv(name, str(tmp))  # a home above the repository is kept
     mod.bridge_env([repo], "the-path")
-    named = tmp / "homes" / folder
+    home = tmp / "homes"
+    named = home / folder
     named.mkdir(parents=True)
     subprocess.run(["git", "init", "-q", str(named)], check=True)
-    monkeypatch.setenv(name, str(named.parent))
+    monkeypatch.setenv(name, str(home))
     with pytest.raises(mod.Unavailable, match=name):
         mod.bridge_env([named], "the-path")
+
+
+@pytest.mark.parametrize(
+    "name, below", [("XDG_CONFIG_HOME", "git/config"), ("CODEX_HOME", "config.toml")]
+)
+def test_a_configuration_file_linked_into_the_repository_is_refused(env, monkeypatch, name, below):
+    repo, tmp, _register = env
+    link = tmp / "config-home" / below
+    link.parent.mkdir(parents=True)
+    (repo / "planted.conf").write_text("", encoding="utf-8")
+    try:
+        link.symlink_to(repo / "planted.conf")
+    except OSError:
+        pytest.skip("creating a symlink needs a privilege this account lacks")
+    monkeypatch.setenv(name, str(tmp / "config-home"))
+    with pytest.raises(mod.Unavailable, match=name):
+        mod.bridge_env([repo], "the-path")
+
+
+def test_systemroot_and_comspec_come_from_the_os(env, monkeypatch):
+    repo, _tmp, _register = env
+    monkeypatch.setenv("SystemRoot", str(repo))
+    monkeypatch.setenv("ComSpec", str(repo / "cmd.exe"))
+    env_out = mod.bridge_env([repo], "the-path")
+    found = {k.upper(): v for k, v in env_out.items() if k.upper() in ("SYSTEMROOT", "COMSPEC")}
+    if os.name != "nt":
+        assert found == {}  # Linux and macOS: dropped, nothing runs cmd.exe there
+        return
+    assert sorted(k for k in env_out if k.upper() in ("SYSTEMROOT", "COMSPEC")) == [
+        "ComSpec",
+        "SystemRoot",
+    ]
+    root = Path(found["SYSTEMROOT"])
+    assert root.is_dir() and not root.samefile(repo)
+    assert found["COMSPEC"] == str(root / "System32" / "cmd.exe")
 
 
 @pytest.mark.parametrize(
@@ -221,6 +260,9 @@ def test_a_checkout_read_below_a_home_is_refused(env, monkeypatch, name, folder)
         ("CODEX_CA_CERTIFICATE", "ca.pem"),
         ("CURL_CA_BUNDLE", "repo/ca.pem"),
         ("SSL_CERT_DIR", "outside" + os.pathsep + "repo/certs"),
+        ("TMPDIR", "repo/tmp"),
+        ("TMP", "repo/tmp"),
+        ("TEMP", "repo/tmp"),
     ],
 )
 def test_a_configuration_or_certificate_inside_the_repository_is_refused(
