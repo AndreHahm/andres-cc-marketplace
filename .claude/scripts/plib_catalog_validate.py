@@ -8,9 +8,9 @@ Every subcommand prints one JSON object on stdout and exits 0 (ok) or 1 (not ok)
 library only.
 
 Usage: plib_catalog_validate.py [--root PATH] <subcommand> [args]
-Subcommands: validate, show, review-bundle, hash, screen, init, new-id, draft, update-draft,
-             register, discard-orphan, discard-draft, record-verification, activate,
-             deactivate, finalize, retire, upgrade
+Subcommands: validate, show, approvals, remember, forget, review-bundle, hash, screen, init,
+             new-id, draft, update-draft, register, discard-orphan, discard-draft,
+             record-verification, activate, deactivate, finalize, retire, upgrade
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ import sys
 import tempfile
 import unicodedata
 from collections.abc import Callable
+from datetime import date, timedelta
 from pathlib import Path
 
 SETTINGS_NAME = "promptlibrary-kit.settings.json"
@@ -42,6 +43,13 @@ SUPPORTED_SCOPES = {"repo"}
 ATTACHMENT_LIMITS_KB = (16, 32, 64)
 DEFAULT_ATTACHMENT_KB = 32
 FINGERPRINT_TAG = "promptlibrary-kit fingerprint 3"
+APPROVAL_STORE_VERSION = 1
+APPROVAL_DAYS = (30, 60, 90)
+DEFAULT_APPROVAL_DAYS = 30
+EXPIRY_NOTICE_DAYS = 7  # RET-5: fixed, not a setting
+MAX_STORE_BYTES = 1048576
+EXECUTOR = "claude"
+ATTENDED_ENV = "CLAUDE_CODE_SESSION_ATTENDED"
 STATUSES = ("draft", "active", "inactive", "historical")
 ORIGINS = ("user", "claude", "codex", "session", "web")
 
@@ -1164,6 +1172,35 @@ def _attachment_limit(defaults, local, trusted: bool, warnings: list[str]) -> di
     return {"attachment_max_kb": kb, "attachment_limit_source": source}
 
 
+def _days_value(value) -> bool:
+    return type(value) is int and value in APPROVAL_DAYS
+
+
+def _approval_lifetime(defaults, local, trusted: bool, warnings: list[str]) -> dict:
+    """approval_max_days (PUR-3): the plugin default, then the local override. A local file that
+    git tracks, that is reached through a link or that git cannot check may only shorten it."""
+    days, source = DEFAULT_APPROVAL_DAYS, "built-in default"
+    allowed = "/".join(str(n) for n in APPROVAL_DAYS)
+    if isinstance(defaults, dict) and "approval_max_days" in defaults:
+        if _days_value(defaults["approval_max_days"]):
+            days, source = defaults["approval_max_days"], "plugin default"
+        else:
+            warnings.append(f"plugin default approval_max_days is not {allowed}; using {days}")
+    if isinstance(local, dict) and "approval_max_days" in local:
+        value = local["approval_max_days"]
+        name = LOCAL_OVERRIDE.as_posix()
+        if not _days_value(value):
+            warnings.append(f"{name} approval_max_days is not {allowed}; using {days}")
+        elif trusted or value <= days:
+            days, source = value, "local override"
+        else:
+            warnings.append(
+                f"{name} may only shorten approval_max_days here (tracked, linked or outside "
+                f"git); using {days}"
+            )
+    return {"approval_max_days": days, "approval_days_source": source}
+
+
 def resolve_root(cli_root: str | None, cwd: Path | None = None) -> dict:
     cwd = cwd or Path.cwd()
     top = _git_toplevel(cwd)
@@ -1204,11 +1241,15 @@ def resolve_root(cli_root: str | None, cwd: Path | None = None) -> dict:
             trusted = True
             if isinstance(data, dict) and "catalog_root" in data:
                 candidates.append(("local override", data["catalog_root"]))
-            elif not (isinstance(data, dict) and "attachment_max_kb" in data):
+            elif not (
+                isinstance(data, dict)
+                and ("attachment_max_kb" in data or "approval_max_days" in data)
+            ):
                 info["warnings"].append(
                     f"{LOCAL_OVERRIDE.as_posix()} is unreadable or has no catalog_root"
                 )
     info.update(_attachment_limit(defaults, data, trusted, info["warnings"]))
+    info.update(_approval_lifetime(defaults, data, trusted, info["warnings"]))
     candidates.append(("default", default_value))
     for source, value in candidates:
         resolved, reason = check_catalog_path(value, project_root)
@@ -1465,6 +1506,174 @@ def _attachment_view(meta: dict) -> list[dict]:
     return out
 
 
+# ------------------------------------------------------ remembered approvals
+
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_ENTRY_KEYS = {"slug", "version", "fingerprint", "executor", "approved_on", "expires_on"}
+
+
+def attended() -> bool | None:
+    """Whether a person is watching this Claude session (EXE-7): True only when Claude Code says so,
+    False when it says not (claude -p sets 0), None when the variable is absent (another harness or
+    an older Claude Code). Observed in Claude Code 2.1.322, not documented. An environment can set
+    it, so it is a guardrail against an unattended run, not a security boundary."""
+    value = os.environ.get(ATTENDED_ENV)
+    if value is None:
+        return None
+    return value == "1"
+
+
+def today() -> date:
+    """The local calendar date: approval and expiry dates are the ones the user sees (PUR-3)."""
+    return date.today()
+
+
+def _parse_date(value) -> date | None:
+    if not isinstance(value, str) or not _DATE_RE.match(value):
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def approvals_dir() -> Path:
+    """The user's own folder for remembered approvals, outside every project, so a repository can
+    never plant one (security review 2026-11-30, M1): Claude Code's config folder, which
+    CLAUDE_CONFIG_DIR moves, else ~/.claude."""
+    base = os.environ.get("CLAUDE_CONFIG_DIR") or str(Path.home() / ".claude")
+    return Path(base) / "promptlibrary-kit" / "approvals"
+
+
+def store_path(info: dict) -> Path:
+    """One file per project on this machine, named by a hash of the project root's real path."""
+    real = os.path.normcase(os.path.realpath(info["project_root"]))
+    return approvals_dir() / (hashlib.sha256(real.encode("utf-8")).hexdigest()[:32] + ".json")
+
+
+def _store_owner(info: dict) -> str:
+    return os.path.realpath(info["project_root"])
+
+
+def _entry_problem(ident, entry, now: date) -> str | None:
+    if not isinstance(ident, str) or not ID_RE.match(ident) or not isinstance(entry, dict):
+        return "malformed entry"
+    keys = set(entry)
+    if not _ENTRY_KEYS <= keys or keys - _ENTRY_KEYS - {"forgotten_on"}:
+        return "wrong fields"
+    if not isinstance(entry["slug"], str) or not SLUG_RE.match(entry["slug"]):
+        return "bad slug"
+    if type(entry["version"]) is not int or entry["version"] < 1:
+        return "bad version"
+    if not isinstance(entry["fingerprint"], str) or not HASH_RE.match(entry["fingerprint"]):
+        return "bad fingerprint"
+    if entry["executor"] != EXECUTOR:
+        return "unknown executor"
+    approved, expires = _parse_date(entry["approved_on"]), _parse_date(entry["expires_on"])
+    if approved is None or expires is None or approved > now:
+        return "bad approval date"
+    # a hand edit is capped at the longest lifetime any setting can give (90 days)
+    if not 0 < (expires - approved).days <= max(APPROVAL_DAYS):
+        return "bad expiry date"
+    if "forgotten_on" in entry and _parse_date(entry["forgotten_on"]) is None:
+        return "bad forgotten_on"
+    return None
+
+
+def load_store(info: dict) -> tuple[dict, str | None]:
+    """Return ({internal_id: entry}, problem). problem is set when the file cannot be read or is
+    not a valid approvals file for this project: reads then see no remembered approval at all, and
+    writes refuse. A single malformed entry is dropped with a warning; the rest stay usable."""
+    path = store_path(info)
+    if not path.exists():
+        return {}, None
+    name = str(path)
+    try:
+        with path.open("rb") as handle:
+            raw = handle.read(MAX_STORE_BYTES + 1)
+    except OSError as exc:
+        return {}, f"{name} cannot be read ({exc.strerror or exc}); no approval is remembered"
+    if len(raw) > MAX_STORE_BYTES:
+        return {}, f"{name} is larger than {MAX_STORE_BYTES} bytes; no approval is remembered"
+    try:
+        data = json.loads(raw.decode("utf-8-sig"))
+    except ValueError:
+        data = None
+    if (
+        not isinstance(data, dict)
+        or set(data) != {"store_version", "project_root", "approvals"}
+        or data["store_version"] != APPROVAL_STORE_VERSION
+        or data["project_root"] != _store_owner(info)
+        or not isinstance(data["approvals"], dict)
+    ):
+        return {}, (
+            f"{name} is not a valid approvals file for this project; no approval is remembered "
+            "(delete it to start over)"
+        )
+    now = today()
+    entries = {}
+    for ident, entry in data["approvals"].items():
+        problem = _entry_problem(ident, entry, now)
+        if problem:
+            label = ident if isinstance(ident, str) and ID_RE.match(ident) else "an entry"
+            info["warnings"].append(f"approvals file: {label} ignored ({problem})")
+        else:
+            entries[ident] = entry
+    return entries, None
+
+
+def write_store(info: dict, entries: dict) -> None:
+    path = store_path(info)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = {
+        "store_version": APPROVAL_STORE_VERSION,
+        "project_root": _store_owner(info),
+        "approvals": dict(sorted(entries.items())),
+    }
+    _write_atomic(path, json.dumps(body, ensure_ascii=False, indent=2) + "\n")
+
+
+def approval_state(meta: dict, entries: dict, now: date) -> tuple[dict | None, str]:
+    """(the valid remembered approval, or None; and the reason when there is none). A remembered
+    approval counts only for an active, verified, unblocked prompt in a version 3 catalog whose
+    fingerprint still matches, before its expiry date, and only for the claude executor."""
+    entry = entries.get(meta.get("internal_id"))
+    if entry is None:
+        same_slug = any(e["slug"] == meta.get("slug") for e in entries.values())
+        return None, "new version since approval" if same_slug else "never remembered"
+    if "forgotten_on" in entry:
+        return None, "forgotten"
+    if (
+        meta.get("status") != "active"
+        or meta.get("_version", 1) < 3
+        or meta.get("_blocked")
+        or hash_problems(meta)
+        or entry["fingerprint"] != current_fingerprint(meta)
+        or entry["version"] != meta.get("version")
+        or entry["slug"] != meta.get("slug")
+    ):
+        return None, "changed since approval"
+    if now >= date.fromisoformat(entry["expires_on"]):
+        return None, "expired"
+    return {"approved_on": entry["approved_on"], "expires_on": entry["expires_on"]}, ""
+
+
+def _drop_store_entry(info: dict, internal_id: str) -> None:
+    """On a deactivation or an activation: the approval ends (PUR-3), so a record reactivated later
+    never brings it back. Best effort, after the catalog change already succeeded."""
+    entries, problem = load_store(info)
+    if problem:
+        info["warnings"].append(f"{problem}; a remembered approval may not have been removed")
+        return
+    if internal_id not in entries:
+        return
+    del entries[internal_id]
+    try:
+        write_store(info, entries)
+    except (OSError, CatalogError) as exc:
+        info["warnings"].append(f"the remembered approval could not be removed: {exc}")
+
+
 # ------------------------------------------------------------------ commands
 
 
@@ -1589,6 +1798,15 @@ def cmd_show(args) -> dict:
         entry["hidden_characters"], entry["hidden_characters_truncated"] = hidden_characters(
             m["_body"]
         )
+    # PUR-3 / EXE-7: a remembered approval is offered only to a session a person is watching
+    info["attended"] = attended()
+    store, problem = load_store(info)
+    if problem:
+        info["warnings"].append(problem)
+    now = today()
+    for entry, m in zip(info["records"], shown, strict=True):
+        found = approval_state(m, store, now)[0] if not args.history else None
+        entry["remembered"] = found if info["attended"] else None
     withheld = sorted({h["path"] for m in shown if screened_out(m) for h in attachment_screen(m)})
     if not args.history and withheld:
         # a run must never start without the attachments its approval covers
@@ -1596,6 +1814,105 @@ def cmd_show(args) -> dict:
             f"{args.slug}: possible secret or personal data found in an attachment "
             f"({', '.join(withheld)}); it does not run"
         )
+    return info
+
+
+def cmd_approvals(args) -> dict:
+    """RET-5, read-only: active prompts without a valid remembered approval (with the reason), and
+    those whose approval expires within EXPIRY_NOTICE_DAYS. Renews and runs nothing."""
+    info, _, _, records = _load(args)
+    _need_ok(info)
+    store, problem = load_store(info)
+    if problem:
+        info["warnings"].append(problem)
+    now = today()
+    needs, soon = [], []
+    active = sorted(
+        (m for m in records.values() if m.get("status") == "active"), key=lambda m: m["slug"]
+    )
+    for m in active:
+        found, reason = approval_state(m, store, now)
+        if found is None:
+            needs.append({"slug": m["slug"], "version": m["version"], "reason": reason})
+        elif (date.fromisoformat(found["expires_on"]) - now).days <= EXPIRY_NOTICE_DAYS:
+            soon.append({"slug": m["slug"], "version": m["version"], **found})
+    info.update(
+        ok=True,
+        approvals_file_problem=problem,
+        approval_max_days=info["approval_max_days"],
+        needs_approval=needs,
+        expiring_soon=soon,
+    )
+    return info
+
+
+def cmd_remember(args) -> dict:
+    """PUR-3: record a remembered approval for one active prompt, after the user picked "Run and
+    remember" on the preview whose fingerprint is passed in. Only the skill's question protects
+    this call (SEC-3); the checks here make sure it can only ever remember exactly what was shown,
+    for this attended session, with an expiry the validator computes itself."""
+    info, _, cat, records = _load(args)
+    _need_ok(info)
+    if attended() is not True:
+        raise CatalogError(
+            "an approval can only be remembered in an interactive Claude session someone is "
+            "watching (EXE-7)"
+        )
+    if cat.get("catalog_version", 1) < CURRENT_CATALOG_VERSION:
+        raise CatalogError(
+            "approvals are remembered only in a catalog_version 3 catalog, where the fingerprint "
+            "also binds origin and attachments: /prompt-library upgrade moves it there"
+        )
+    _refuse_blocked(records, args.slug)
+    meta = next(
+        (m for m in records.values() if m["slug"] == args.slug and m["status"] == "active"), None
+    )
+    if meta is None:
+        raise CatalogError(f"{args.slug} has no active record")
+    problems = hash_problems(meta)
+    if problems:
+        raise CatalogError("not verified: " + "; ".join(problems))
+    if screened_out(meta):
+        raise CatalogError(f"{args.slug}: an attachment holds possible secret or personal data")
+    _check_expected(meta, args.expect_fingerprint)
+    store, problem = load_store(info)
+    if problem:
+        raise CatalogError(problem)
+    now = today()
+    entry = {
+        "slug": meta["slug"],
+        "version": meta["version"],
+        "fingerprint": current_fingerprint(meta),
+        "executor": EXECUTOR,
+        "approved_on": now.isoformat(),
+        "expires_on": (now + timedelta(days=info["approval_max_days"])).isoformat(),
+    }
+    # the newest approval per prompt only: an older version's entry would only say "new version"
+    store = {k: e for k, e in store.items() if e["slug"] != meta["slug"]}
+    store[meta["internal_id"]] = entry
+    write_store(info, store)
+    info.update(ok=True, remembered={"internal_id": meta["internal_id"], **entry})
+    return info
+
+
+def cmd_forget(args) -> dict:
+    """PUR-3: end remembered approvals, for one prompt or all. It only ever removes trust, so it
+    works on any catalog state; the entry stays, marked, so RET-5 can say "forgotten"."""
+    info = resolve_root(getattr(args, "root", None))
+    store, problem = load_store(info)
+    if problem:
+        raise CatalogError(problem)
+    if not args.all and not SLUG_RE.match(args.slug or ""):
+        raise CatalogError("name one prompt slug, or pass --all")
+    stamp = today().isoformat()
+    forgotten = []
+    for entry in store.values():
+        if (args.all or entry["slug"] == args.slug) and "forgotten_on" not in entry:
+            entry["forgotten_on"] = stamp
+            forgotten.append({"slug": entry["slug"], "version": entry["version"]})
+    if forgotten:
+        write_store(info, store)
+    info.update(ok=True, forgotten=sorted(forgotten, key=lambda e: e["slug"]))
     return info
 
 
@@ -2330,6 +2647,8 @@ def _lifecycle(args, op: str) -> dict:
             except (OSError, ValueError):
                 break
         raise
+    if op in ("deactivate", "activate"):
+        _drop_store_entry(info, meta["internal_id"])
     info["ok"] = True
     info["status"] = meta["status"]
     return info
@@ -2346,6 +2665,14 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("show")
     s.add_argument("slug")
     s.add_argument("--history", action="store_true")
+    sub.add_parser("approvals")
+    rm = sub.add_parser("remember")
+    rm.add_argument("slug")
+    rm.add_argument("--expect-fingerprint", required=True, help="the fingerprint previewed")
+    fg = sub.add_parser("forget")
+    fg_target = fg.add_mutually_exclusive_group(required=True)
+    fg_target.add_argument("slug", nargs="?")
+    fg_target.add_argument("--all", action="store_true")
     sub.add_parser("review-bundle").add_argument("internal_id")
     up = sub.add_parser("upgrade")
     up.add_argument("--expect-listing", help="the listing_id shown with the upgrade listing")
@@ -2401,6 +2728,9 @@ def build_parser() -> argparse.ArgumentParser:
 COMMANDS = {
     "validate": cmd_validate,
     "show": cmd_show,
+    "approvals": cmd_approvals,
+    "remember": cmd_remember,
+    "forget": cmd_forget,
     "review-bundle": cmd_review_bundle,
     "upgrade": cmd_upgrade,
     "hash": cmd_hash,

@@ -1,4 +1,5 @@
 {
   "catalog_root": ".claude/prompts",
-  "attachment_max_kb": 32
+  "attachment_max_kb": 32,
+  "approval_max_days": 30
 }

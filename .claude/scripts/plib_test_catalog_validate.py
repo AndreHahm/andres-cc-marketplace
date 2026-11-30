@@ -19,6 +19,7 @@ import sys
 import tempfile
 import time
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -61,6 +62,12 @@ class Base(unittest.TestCase):
         self._cwd = os.getcwd()
         os.chdir(self.proj)
         self.addCleanup(self._cleanup)
+        # remembered approvals live in the user's Claude folder: never the real one in a test
+        self._config = tempfile.TemporaryDirectory()
+        self.addCleanup(self._config.cleanup)
+        config_env = mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": self._config.name})
+        config_env.start()
+        self.addCleanup(config_env.stop)
 
     def _cleanup(self):
         os.chdir(self._cwd)
@@ -2930,6 +2937,283 @@ class OriginAndAttachments(Base):
         self.assertEqual(code, 1)
         self.assertIn(second.relative_to(self.root).as_posix(), res["error"])
         self.assertEqual(first.read_bytes(), before[first])
+
+
+DAY = date(2026, 11, 10)
+
+
+class RememberedApprovals(Base):
+    """PUR-3 remembered approvals, RET-5 listing, EXE-7 attended check."""
+
+    def setUp(self):
+        super().setUp()
+        self.env = mock.patch.dict(os.environ, {V.ATTENDED_ENV: "1"})
+        self.env.start()
+        self.addCleanup(self.env.stop)
+        self.set_day(DAY)
+
+    def set_day(self, day):
+        patcher = mock.patch.object(V, "today", return_value=day)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    @property
+    def store(self) -> Path:
+        return V.store_path({"project_root": str(self.proj)})
+
+    def entries(self) -> dict:
+        return json.loads(self.store.read_text(encoding="utf-8"))["approvals"]
+
+    def write_entries(self, entries):
+        self.store.parent.mkdir(parents=True, exist_ok=True)
+        self.store.write_text(
+            json.dumps(
+                {
+                    "store_version": 1,
+                    "project_root": os.path.realpath(self.proj),
+                    "approvals": entries,
+                }
+            ),
+            encoding="utf-8",
+        )
+
+    def write_local(self, data, track=False):
+        local = self.proj / ".claude" / "promptlibrary-kit.local.json"
+        local.parent.mkdir(parents=True, exist_ok=True)
+        local.write_text(json.dumps(data), encoding="utf-8")
+        if track:
+            subprocess.run(  # nosec B603 B607
+                ["git", "add", "-f", str(local)], cwd=self.proj, check=True
+            )
+
+    def remember(self, slug=SLUG, fp=None):
+        return self.run_cli("remember", slug, "--expect-fingerprint", fp or self.fp_of(RID1))
+
+    def shown(self):
+        code, res = self.run_cli("show", SLUG)
+        self.assertEqual(code, 0, res)
+        return res, res["records"][0]["remembered"]
+
+    def reasons(self):
+        res = self.run_cli("approvals")[1]
+        return {e["slug"]: e["reason"] for e in res["needs_approval"]}
+
+    def test_remember_records_the_shown_fingerprint_with_a_fixed_expiry(self):
+        self.make_active()
+        self.assertEqual(self.reasons(), {SLUG: "never remembered"})
+        code, res = self.remember()
+        self.assertEqual(code, 0, res)
+        entry = self.entries()[RID1]
+        self.assertEqual(
+            (entry["approved_on"], entry["expires_on"], entry["executor"], entry["fingerprint"]),
+            ("2026-11-10", "2026-12-10", "claude", self.fp_of(RID1)),
+        )
+        res, found = self.shown()
+        self.assertEqual(found, {"approved_on": "2026-11-10", "expires_on": "2026-12-10"})
+        self.assertIs(res["attended"], True)
+        self.assertEqual(self.reasons(), {})
+
+    def test_remember_refuses_a_fingerprint_that_was_not_shown(self):
+        self.make_active()
+        code, res = self.remember(fp="0" * 64)
+        self.assertEqual(code, 1)
+        self.assertIn("changed since it was approved", res["error"])
+        self.assertFalse(self.store.exists())
+
+    def test_nothing_is_remembered_or_offered_without_an_attended_session(self):
+        self.make_active()
+        self.assertEqual(self.remember()[0], 0)
+        for value, attended in (("0", False), (None, None)):
+            with self.subTest(value=value):
+                env = {k: v for k, v in os.environ.items() if k != V.ATTENDED_ENV}
+                if value is not None:
+                    env[V.ATTENDED_ENV] = value
+                with mock.patch.dict(os.environ, env, clear=True):
+                    res, found = self.shown()
+                    self.assertIs(res["attended"], attended)
+                    self.assertIsNone(found)
+                    code, res = self.remember()
+                    self.assertEqual(code, 1)
+                    self.assertIn("interactive Claude session", res["error"])
+
+    def test_remember_needs_a_version_3_catalog_and_an_active_prompt(self):
+        self.add_draft()
+        self.assertIn("no active record", self.remember()[1]["error"])
+
+    def test_remember_refuses_a_catalog_below_version_3(self):
+        self.assertEqual(self.run_cli("init")[0], 0)
+        cat = self.root / "catalog.yaml"
+        cat.write_text(
+            cat.read_text(encoding="utf-8").replace("catalog_version: 3", "catalog_version: 1"),
+            encoding="utf-8",
+        )
+        self.make_active()
+        code, res = self.remember()
+        self.assertEqual(code, 1, res)
+        self.assertIn("catalog_version 3", res["error"])
+
+    def test_a_text_change_ends_the_approval(self):
+        self.make_active()
+        self.assertEqual(self.remember()[0], 0)
+        path = self.root / SLUG / "active.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("gap", "hole"), encoding="utf-8")
+        self.assertEqual(self.reasons(), {SLUG: "changed since approval"})
+        self.assertEqual(self.run_cli("show", SLUG)[0], 1)
+
+    def test_the_approval_ends_on_its_expiry_date(self):
+        self.make_active()
+        self.assertEqual(self.remember()[0], 0)
+        with mock.patch.object(V, "today", return_value=date(2026, 12, 2)):  # 8 days left
+            self.assertEqual(self.run_cli("approvals")[1]["expiring_soon"], [])
+        with mock.patch.object(V, "today", return_value=date(2026, 12, 3)):  # 7 days left
+            self.assertEqual(self.reasons(), {})
+            soon = self.run_cli("approvals")[1]["expiring_soon"]
+            self.assertEqual([(e["slug"], e["expires_on"]) for e in soon], [(SLUG, "2026-12-10")])
+        with mock.patch.object(V, "today", return_value=date(2026, 12, 9)):
+            self.assertIsNotNone(self.shown()[1])
+        with mock.patch.object(V, "today", return_value=date(2026, 12, 10)):
+            self.assertIsNone(self.shown()[1])
+            self.assertEqual(self.reasons(), {SLUG: "expired"})
+
+    def test_forget_marks_the_entry_and_a_new_remember_replaces_it(self):
+        self.make_active()
+        self.assertEqual(self.remember()[0], 0)
+        code, res = self.run_cli("forget", SLUG)
+        self.assertEqual((code, res["forgotten"]), (0, [{"slug": SLUG, "version": 1}]), res)
+        self.assertEqual(self.entries()[RID1]["forgotten_on"], "2026-11-10")
+        self.assertEqual(self.reasons(), {SLUG: "forgotten"})
+        self.assertIsNone(self.shown()[1])
+        self.assertEqual(self.run_cli("forget", SLUG)[1]["forgotten"], [])
+        self.assertEqual(self.remember()[0], 0)
+        self.assertNotIn("forgotten_on", self.entries()[RID1])
+        self.assertEqual(
+            self.run_cli("forget", "--all")[1]["forgotten"], [{"slug": SLUG, "version": 1}]
+        )
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            V.main(["forget"])
+
+    def test_deactivating_ends_the_approval_for_good(self):
+        self.make_active()
+        self.assertEqual(self.remember()[0], 0)
+        self.assertEqual(self.run_cli("deactivate", RID1)[0], 0)
+        self.assertEqual(self.entries(), {})
+        self.assertEqual(self.act(RID1)[0], 0)
+        self.assertEqual(self.reasons(), {SLUG: "never remembered"})
+
+    def test_an_approval_for_an_earlier_version_reports_a_new_version(self):
+        self.make_active()
+        self.write_entries(
+            {
+                "p000000000009": {
+                    "slug": SLUG,
+                    "version": 1,
+                    "fingerprint": "a" * 64,
+                    "executor": "claude",
+                    "approved_on": "2026-11-01",
+                    "expires_on": "2026-12-01",
+                }
+            }
+        )
+        self.assertEqual(self.reasons(), {SLUG: "new version since approval"})
+
+    def test_the_store_lives_outside_the_project_and_belongs_to_one_project(self):
+        self.make_active()
+        self.assertEqual(self.remember()[0], 0)
+        self.assertTrue(self.store.is_file())
+        self.assertFalse(V._within(self.store, self.proj))
+        self.assertTrue(V._within(self.store, Path(self._config.name)))
+        # a copy made for another project (or planted under this one's name) is not used
+        data = json.loads(self.store.read_text(encoding="utf-8"))
+        data["project_root"] = os.path.realpath(self._config.name)
+        self.store.write_text(json.dumps(data), encoding="utf-8")
+        res, found = self.shown()
+        self.assertIsNone(found)
+        self.assertTrue(any("not a valid approvals file" in w for w in res["warnings"]))
+        self.assertEqual(self.remember()[0], 1)
+
+    def test_an_entry_for_another_slug_does_not_count(self):
+        self.make_active()
+        self.assertEqual(self.remember()[0], 0)
+        entries = self.entries()
+        entries[RID1]["slug"] = "review__other"
+        self.write_entries(entries)
+        self.assertIsNone(self.shown()[1])
+
+    def test_activating_also_removes_a_leftover_entry(self):
+        self.make_active()
+        self.assertEqual(self.remember()[0], 0)
+        saved = self.entries()
+        self.assertEqual(self.run_cli("deactivate", RID1)[0], 0)
+        self.write_entries(saved)  # as if the removal on deactivation had failed
+        self.assertEqual(self.act(RID1)[0], 0)
+        self.assertEqual(self.entries(), {})
+
+    def test_hand_edited_entries_are_dropped_and_a_broken_file_refuses_writes(self):
+        self.make_active()
+        good = {
+            "slug": SLUG,
+            "version": 1,
+            "fingerprint": self.fp_of(RID1),
+            "executor": "claude",
+            "approved_on": "2026-11-01",
+        }
+        for bad in (
+            {"expires_on": "2027-06-01"},  # longer than 90 days
+            {"approved_on": "2026-12-01", "expires_on": "2026-12-31"},  # in the future
+            {"expires_on": "2026-12-01", "executor": "codex"},
+            {"expires_on": "2026-12-01", "extra": True},
+        ):
+            with self.subTest(bad=bad):
+                self.write_entries({RID1: {**good, **bad}})
+                res, found = self.shown()
+                self.assertIsNone(found)
+                self.assertTrue(any("ignored" in w for w in res["warnings"]), res["warnings"])
+        self.store.write_text("{not json", encoding="utf-8")
+        self.assertIsNone(self.shown()[1])
+        code, res = self.remember()
+        self.assertEqual(code, 1)
+        self.assertIn("not a valid approvals file", res["error"])
+
+    def test_the_lifetime_setting_and_its_trust_boundary(self):
+        self.make_active()
+        for data, track, days in (
+            ({"approval_max_days": 90}, False, 90),
+            ({"approval_max_days": 90}, True, 30),  # a tracked copy may only shorten
+            ({"approval_max_days": 45}, False, 30),  # not an allowed value
+        ):
+            with self.subTest(data=data, track=track):
+                subprocess.run(  # nosec B603 B607
+                    [
+                        "git",
+                        "rm",
+                        "-q",
+                        "--cached",
+                        "--ignore-unmatch",
+                        ".claude/promptlibrary-kit.local.json",
+                    ],
+                    cwd=self.proj,
+                    check=True,
+                )
+                self.write_local(data, track=track)
+                self.assertEqual(self.run_cli("validate")[1]["approval_max_days"], days)
+        self.assertEqual(self.remember()[0], 0)  # remembered with 30 days
+        subprocess.run(  # nosec B603 B607
+            [
+                "git",
+                "rm",
+                "-q",
+                "--cached",
+                "--ignore-unmatch",
+                ".claude/promptlibrary-kit.local.json",
+            ],
+            cwd=self.proj,
+            check=True,
+        )
+        self.write_local({"approval_max_days": 90})
+        self.assertEqual(self.shown()[1]["expires_on"], "2026-12-10")  # never extended
+
+
+RID1 = "p000000000001"
 
 
 if __name__ == "__main__":

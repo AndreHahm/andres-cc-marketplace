@@ -3,8 +3,9 @@
 
 Guards the properties the approval gate depends on: frontmatter validity and
 disable-model-invocation, referenced-file existence, a tool grant that reaches ONLY the validator's
-read commands (approved prompt text must never be able to reach a write command), a body that names
-no other subcommand, the slug pattern in SKILL.md agreeing with the validator's own pattern (the
+read commands and forget (approved prompt text must never be able to reach a write command that adds
+trust), remember left ungranted so Claude Code asks permission for it, a body that names no other
+subcommand, the slug pattern in SKILL.md agreeing with the validator's own pattern (the
 slug goes into a shell command line), and live behavior: an edited prompt is refused on its own.
 Exit code 0 means every check passed.
 """
@@ -18,7 +19,9 @@ from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 PLUGIN_SCRIPTS = SKILL_DIR.parent.parent / "scripts"
-EXPECTED_SUBCOMMANDS = ["show", "validate"]
+EXPECTED_SUBCOMMANDS = ["forget", "show", "validate"]
+# used by the body, never granted: Claude Code asks permission for each one (PUR-3)
+PROMPTED_SUBCOMMANDS = {"remember"}
 VALID_SLUGS = ["review__missing-tests", "a__b", "x1__y-2", "docs__changelog-entry"]
 INVALID_SLUGS = [
     "review",
@@ -94,12 +97,14 @@ def check_body_uses_only_granted_subcommands():
         C.validator_subcommands_granted(C.frontmatter_field(frontmatter, "allowed-tools") or "")
     )
     used = C.body_subcommands(body)
-    extra = sorted(used - granted)
+    if granted & PROMPTED_SUBCOMMANDS:
+        return False, f"pre-approves {sorted(granted & PROMPTED_SUBCOMMANDS)}, which must ask first"
+    extra = sorted(used - granted - PROMPTED_SUBCOMMANDS)
     if extra:
         return False, f"body runs ungranted subcommand(s): {extra}"
     if not used:
         return False, "body names no validator subcommand at all"
-    return True, f"body uses {sorted(used)}, all granted"
+    return True, f"body uses {sorted(used)}: granted, or remember behind a permission prompt"
 
 
 def check_slug_pattern_matches_validator():
@@ -154,7 +159,7 @@ def main() -> int:
     checks = [
         ("frontmatter", check_frontmatter),
         ("referenced files", check_referenced_files),
-        ("grants are read-only", check_grants_are_read_only),
+        ("grants reach only read commands and forget", check_grants_are_read_only),
         ("body uses only granted subcommands", check_body_uses_only_granted_subcommands),
         ("slug pattern matches validator", check_slug_pattern_matches_validator),
         ("live: edited prompt is refused", check_live_edited_prompt_is_refused),
