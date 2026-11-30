@@ -1,0 +1,194 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "019b291f794a444f98562e31af8f931e",
+      "line": 28,
+      "note": "Data-only boundary added for Step 2 grep hits; def79d69",
+      "path": "plugins/plugin-devkit/skills/skill-maintenance/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:01:41+00:00",
+      "rule": "plugin-rulebook:R32"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "102464aece3fa2360fdc78f872bc091a",
+      "line": 76,
+      "note": "Round 2: user reversed the round 1 acceptance; step 4 now inspects the script and runs it only after AskUserQuestion approval (0391e715). Covers the security and execution-risk variants; waiver line removed.",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:16:44+00:00",
+      "rule": "execution-risk"
+    },
+    {
+      "disposition": "declined",
+      "finding": "102464aece3fa2360fdc78f872bc091a-tool-scoping",
+      "line": 75,
+      "note": "Non-blocking; unpinned interpreter grants predate this PR; PR body follow-up",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:01:41+00:00",
+      "rule": "tool-scoping"
+    },
+    {
+      "disposition": "declined",
+      "finding": "1985dd2230f19f78053dffdd87e216bc",
+      "line": 17,
+      "note": "Non-blocking R13 weak warning (122 lines); listed as a follow-up in the PR body per the user's rulebook-findings constraint.",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:16:45+00:00",
+      "rule": "R13-line-count"
+    },
+    {
+      "disposition": "declined",
+      "finding": "23053c322f94bf2b95f30b7d6d1e32a0",
+      "line": 57,
+      "note": "Non-blocking size advisory; PR body follow-up",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:01:41+00:00",
+      "rule": "plugin-rulebook:R18"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "28a04658417b3108f913b59cdd0a4428",
+      "line": 58,
+      "note": "Round 2: step 3 now states its boundary lines are prompt instructions, not a technical sandbox (0391e715).",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:16:45+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "declined",
+      "finding": "382957894bebcf9f927164eceddfc71e",
+      "line": 112,
+      "note": "Non-blocking size advisory; PR body follow-up",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:01:41+00:00",
+      "rule": "plugin-rulebook:R13"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "3c1b0435c7b8a2a8226d45f0bee82947",
+      "line": 23,
+      "note": "Quick Start now splits Python/Node (run) from Bash (print command), fixed in def79d69",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:01:41+00:00",
+      "rule": "governance-consistency"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "411b51e6d78fdad51d9924457e720359",
+      "line": 108,
+      "note": "Explicit no-evals justification added; def79d69",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:01:41+00:00",
+      "rule": "plugin-rulebook:R28"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "6f400dfb8bd8c7e5225254bb6ccc294e",
+      "line": 97,
+      "note": "Round 2: boundary run details moved to references/boundary-trial.md in 0391e715; one-line summary kept in SKILL.md.",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:16:44+00:00",
+      "rule": "plugin-rulebook:R30"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "86becdf410cc0305de8af8f73c4dbd3d",
+      "line": 140,
+      "note": "Explicit no-evals justification added; def79d69",
+      "path": "plugins/plugin-devkit/skills/skill-maintenance/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:01:41+00:00",
+      "rule": "plugin-rulebook:R28"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "a8c0326485188350afbfbf82e594e371",
+      "line": 122,
+      "note": "Data-only boundary added for target and third-party skill content; def79d69",
+      "path": "plugins/plugin-devkit/skills/skill-security/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:01:41+00:00",
+      "rule": "plugin-rulebook:R32"
+    },
+    {
+      "disposition": "declined",
+      "finding": "a9fab42b7dc51c00cd30889904f19736",
+      "line": 34,
+      "note": "Non-blocking R36 advisory on skill-tester's name-back; user chose a PR body follow-up.",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:26:35+00:00",
+      "rule": "plugin-rulebook:R36"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "b162c79b262616a68445e32185a889d1",
+      "line": 76,
+      "note": "Round 3: step 4 no longer runs any hook script in the session; it prints the command for the user, and the python/node grants are removed.",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:26:34+00:00",
+      "rule": "execution-risk"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "b605615ec114ce6626cd866398118798",
+      "line": 73,
+      "note": "Round 3: user accepted the prompt-only trial boundary as disclosed; no per-dispatch sandbox exists for a general-purpose agent. Waiver line in the PR body.",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:26:34+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "declined",
+      "finding": "c16f2017d7a84fbc80c50f1476ca1cf9",
+      "line": 101,
+      "note": "Non-blocking R13 weak warning (121 lines); PR body follow-up per the user's rulebook-findings constraint.",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:26:35+00:00",
+      "rule": "plugin-rulebook:R13"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "c7cb7a1fe7cdc0ca32c32896a8131902",
+      "line": 110,
+      "note": "Explicit no-evals justification added; def79d69",
+      "path": "plugins/plugin-devkit/skills/skill-security/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:01:41+00:00",
+      "rule": "plugin-rulebook:R28"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "d7bb3e2ad815fdf2030790007c7490f5",
+      "line": 59,
+      "note": "Step 3 trial prompt forbids credential/unrelated reads and network calls; canary trial re-run passed; def79d69",
+      "path": "plugins/plugin-devkit/skills/component-prototyping/SKILL.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:01:41+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "declined",
+      "finding": "fdbc6b92e1d40e31ebbf4d5a0b224a00",
+      "line": 250,
+      "note": "Out of scope (pre-existing design); filed as #935, deferred waiver in PR body",
+      "path": "plugins/plugin-devkit/skills/plugin-auditor/references/codex-backend.md",
+      "pr": 933,
+      "recorded_at": "2026-11-30T09:01:41+00:00",
+      "rule": "credential-pii-leakage"
+    }
+  ]
+}
