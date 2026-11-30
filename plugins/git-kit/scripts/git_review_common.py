@@ -107,13 +107,16 @@ def broken_git_entry(folder: Path) -> bool:
 def broken_hint(path: Path, roots: Sequence[Path]) -> str:
     """A note for a refusal that a `.git` git would not accept, or a worktree record that cannot
     be compared, may have caused, not the checkout: one above `path`, or `checkout_root`'s fallback
-    to the file system root."""
+    to the file system root. A checkout at a drive root gets the same note, which then names a
+    cause that is not there; telling the two apart would need another signal from
+    `checkout_root`."""
     try:
         fallback = any(root == Path(root.anchor) for root in roots)
         if fallback or any(broken_git_entry(a) for a in (path, *path.parents)):
             return (
                 "; a .git git would not accept, above it or the working directory, or a worktree"
-                " record under the git directory that is empty, unreadable or too long counts too"
+                " record under the git directory that is empty, unreadable, too long or names no"
+                " .git counts too"
                 " (git worktree prune removes a stale record)"
             )
     except OSError:
@@ -125,7 +128,12 @@ def inside(path: Path, roots: Sequence[Path]) -> bool:
     """Whether `path` or a directory above it is one of `roots`, by identity, not by spelling, or a
     worktree whose common git directory is one of them. A directory above it with a `.git` git
     would not accept (per `common_git_dir`, close to git's check but not identical) counts as
-    inside too, failing closed like `git-review-path.sh`."""
+    inside too, failing closed like `git-review-path.sh`. When a root is a drive's own root, every
+    path counts as inside, on every drive. For `checkout_root`'s fail-closed fallbacks that is what
+    the shell filter does (it keeps no entry); for a real checkout or worktree at a Windows drive
+    root it is stricter than the shell, which then drops only that drive's entries."""
+    if any(root == Path(root.anchor) for root in roots):
+        return True
     for ancestor in (path, *path.parents):
         if broken_git_entry(ancestor):
             return True
@@ -147,7 +155,8 @@ def checkout_root(start: Path) -> list[Path]:
     When that nearest `.git` is one git would not accept, the real checkout may lie above it, so
     `start`'s root (`/`, or its drive such as `C:\\` on Windows) is returned instead and every
     path under it counts as inside. A linked-worktree record that is empty, unreadable, over
-    `_METADATA_LIMIT` bytes or cannot be decoded adds that root to the roots found."""
+    `_METADATA_LIMIT` bytes, cannot be decoded or does not name a `.git` adds that root to the
+    roots found; `inside` reads a drive root as every path, on every drive."""
     start = start.resolve()
     roots = [d for d in (start, *start.parents) if os.path.lexists(d / ".git")][:1] or [start]
     if broken_git_entry(roots[0]):
@@ -175,14 +184,18 @@ def checkout_root(start: Path) -> list[Path]:
             text = os.fsdecode(data).rstrip(" \t\n\r")
         except (OSError, ValueError):
             text = ""  # ValueError: over the limit, or not decodable (Windows only)
-        if not text:
+        named = entry / text
+        if not text or named.name != ".git" or (named.drive and not named.root):
+            # git takes the worktree as the record minus `/.git`; a record not naming a `.git`
+            # cannot be compared to it (PR #943 round 5), nor can a drive-relative one such as
+            # `D:wt\.git`, which the shell refuses too.
             uncomparable = True
             continue
-        roots.append((entry / text).parent)
+        roots.append(named.parent)
     if uncomparable:
         # A worktree that cannot be compared fails closed, like the shell filter: the root of
-        # `start`'s drive, plus every root found, so a worktree on another drive whose `.git`
-        # names this common directory still counts.
+        # `start`'s drive, which `inside` reads as "every path, on every drive", plus every
+        # root found.
         return [Path(start.anchor), *roots]
     return roots
 

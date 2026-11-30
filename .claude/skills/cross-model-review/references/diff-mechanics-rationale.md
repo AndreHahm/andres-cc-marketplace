@@ -79,18 +79,25 @@ chain still stops on it. A chain of folder links that only passes
 through the checkout, from an entry outside to a target outside, is not followed. Another worktree of the
 repository, the main checkout included, counts as inside: either the folder's own `.git` names the same common git
 directory, or the common git directory records the folder as a linked worktree (`worktrees/*/gitdir`, dot-prefixed
-record names included, absolute or relative to its own record folder; the worktree is the record's folder after a
-trailing `/` or `/.` is dropped, and a drive-letter record also splits on `\`), so a worktree whose `.git` is gone, or
-altered to name another directory, is still recognized while git keeps its record. The glob runs with globbing on and
-unmatched patterns dropped whatever the caller's `set -f`, `failglob` or zsh `noglob` say, which are restored after. The
-Python helpers' `checkout_root` reads the same records but not identically: like git's `strbuf_rtrim` it trims
-trailing white space only (the shell removes one final line feed), keeps a control character (the shell keeps no
-entry), and, like the shell, fails closed on a record that is empty or only white space, unreadable or over the size
-limit, and also on one it cannot decode; it then adds the drive root to the roots it found rather than replacing
-them, so a worktree on another Windows drive whose `.git` names this common directory still counts. A
+record names included, absolute or relative to its own record folder; as git reads it, trailing space, tab, LF and CR
+are trimmed (`strbuf_rtrim`, so a CRLF record works) and the worktree is the record minus its `/.git`, or `\.git` for
+a drive-letter record, after a trailing `/` or `/.` is dropped; a record not naming a `.git` keeps no entry), so a
+worktree whose `.git` is gone, or altered to name another directory, is still recognized while git keeps its record.
+The glob runs with globbing on and unmatched patterns dropped whatever the caller's `set -f`, `failglob` or zsh
+`noglob` say, which are restored after. The Python helpers' `checkout_root` reads the same records the same way,
+except that it keeps a control character (the shell keeps no entry); like the shell, it fails closed on a record that
+is empty or only white space, unreadable, over the size limit or not naming a `.git`, and also on one it cannot
+decode, and on a drive-relative record such as `D:wt\.git`, which the shell refuses too. It then adds the drive root
+to the roots it found, and `inside` reads a drive root among the roots as every path on every drive: for these
+fallbacks that matches the shell, which keeps no entry, while for a real checkout or worktree at a Windows drive root
+it is stricter than the shell, which drops only that drive's entries (the refusal hint then names a broken `.git` or
+record that is not there). On POSIX a record spelled `C:\x\wt\.git` is a drive path to the shell, compared relative
+to the working directory, but a single file name to Python, which refuses it; neither keeps an entry git would
+place inside. A
 `worktrees/*/gitdir` entry that is not a regular file (a link to nothing, a folder, a FIFO) is skipped in both, as git
 skips it. A folder whose `.git` or `commondir` content holds a control character counts as inside, and a record
-that holds one, or is empty, unreadable or over 8192 characters, keeps no entry; the empty-PATH message names both
+that holds one, or is empty, unreadable, over 8192 characters or not naming a `.git`, keeps no entry; the empty-PATH
+message names both
 and points at `git worktree prune`. A `gitdir:`, `commondir` or
 worktree-record value counts as a Windows drive path only as a letter, a colon and a slash, so `x:1/...` stays relative on POSIX. On POSIX
 a value such as `C:/x` is still taken as absolute, so it is looked up relative to the working directory, where git

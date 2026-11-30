@@ -2554,6 +2554,17 @@ def test_the_skill_path_filter_drops_a_registered_worktree_whose_git_file_is_gon
         pytest.param("{tmp}/wt" + "/" * 9000 + "/.git\n", id="over-limit"),
         pytest.param(" \t\r\n", id="white-space-only"),
         pytest.param("\0{tmp}/wt/.git\n", id="nul-first"),
+        # Round 5 (H): git takes the worktree as the record minus `/.git`; anything else
+        # cannot be compared.
+        pytest.param("garbage\n", id="not-a-git"),
+        pytest.param("{tmp}/wt\n", id="no-git-suffix"),
+        # Round 5 edge spellings (m6): exactly `.git`; `\v` is not git white space; a
+        # drive-relative record is refused; `/.git` names `/`, so every entry is inside.
+        pytest.param("{tmp}/wt/.GIT\n", id="upper-case"),
+        pytest.param("{tmp}/wt/.git/..\n", id="dot-dot"),
+        pytest.param("{tmp}/wt/.git\v\n", id="vertical-tab"),
+        pytest.param("D:wt\\.git\n", id="drive-relative"),
+        pytest.param("/.git\n", id="root"),
     ],
 )
 @pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
@@ -2609,6 +2620,8 @@ def test_rv_wt_reads_every_record_spelling(tmp_path, shell, prelude):
         "back": (tmp_path / "C:\\x\\wt", "C:\\x\\wt\\.git\n"),
         "back-trailing": (tmp_path / "C:\\y\\wt", "C:\\y\\wt\\.git\\\n"),
         "forward": (tmp_path / "C:" / "z" / "wt", "C:/z/wt/.git\n"),
+        # Round 5: trailing white space, a CR included, is trimmed as git's strbuf_rtrim does.
+        "crlf": (tmp_path / "crlf-wt", f"{tmp_path}/crlf-wt/.git \r\n"),
     }
     for name, (folder, text) in cases.items():
         folder.mkdir(parents=True)
