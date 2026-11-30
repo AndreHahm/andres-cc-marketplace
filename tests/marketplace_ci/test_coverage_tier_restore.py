@@ -106,13 +106,12 @@ def test_base_with_every_file_is_used_and_the_pr_copy_never(tmp_path):
     assert "fallback=true" not in output
 
 
-def test_base_without_the_pins_file_leaves_none_so_the_tier_step_keeps_unhashed_pins(tmp_path):
+def test_base_with_the_tier_files_but_no_pins_file_fails_closed(tmp_path):
     base = {p: base_copy(p) for p in (TIER, DEFAULTS)}
     done, read, output = _run(tmp_path, base)
-    assert done.returncode == 0, done.stderr
-    assert read("tier.py") == base_copy(TIER)
-    assert read("requirements.txt") is None
-    assert read("override.yml") is None
+    assert done.returncode == 1
+    assert "not its hash-pinned requirements" in done.stdout
+    assert read("requirements.txt") is None, "the PR's own pins file is never used"
     assert "fallback=true" not in output
 
 

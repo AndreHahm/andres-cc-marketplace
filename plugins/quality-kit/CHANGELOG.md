@@ -15,7 +15,8 @@ All notable changes to this plugin are documented here.
   `uv pip install --require-hashes --no-build`, taken from the base SHA like the tier script. `uv run --with` and
   `--with-requirements` do not check hashes (a wrong hash installed anyway with uv 0.12.21). The weekly mutation job
   takes mutmut from a locked `mutation` dependency group. A test now runs the tier's trusted-restore step for each
-  state of the base branch.
+  state of the base branch. The unhashed `uv run --with` fallback for a base without the pins file is gone: such a
+  base now fails the tier job closed (security review m3).
 - `assets/qlty-coverage-workflow.yml` installs uv 0.13.7 (was 0.12.21), the version the repository's uv pre-commit
   hooks run (issue #774).
 - The weekly mutation job's timeout is 15 minutes, set from its first run (each module took 0.4 to 3.1 minutes).
