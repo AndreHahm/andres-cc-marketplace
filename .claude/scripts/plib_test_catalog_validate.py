@@ -3017,7 +3017,7 @@ class RememberedApprovals(Base):
         self.make_active()
         code, res = self.remember(fp="0" * 64)
         self.assertEqual(code, 1)
-        self.assertIn("changed since it was approved", res["error"])
+        self.assertIn("--expect-fingerprint does not match", res["error"])
         self.assertFalse(self.store.exists())
 
     def test_nothing_is_remembered_or_offered_without_an_attended_session(self):
@@ -3147,6 +3147,32 @@ class RememberedApprovals(Base):
         self.write_entries(saved)  # as if the removal on deactivation had failed
         self.assertEqual(self.act(RID1)[0], 0)
         self.assertEqual(self.entries(), {})
+
+    def test_a_status_change_is_refused_when_the_approval_cannot_be_removed(self):
+        self.make_active()
+        self.assertEqual(self.remember()[0], 0)
+        self.store.write_text("{not json", encoding="utf-8")
+        code, res = self.run_cli("deactivate", RID1)
+        self.assertEqual(code, 1)
+        self.assertIn("status change is refused", res["error"])
+        self.assertEqual(self.run_cli("validate")[1]["records"][0]["status"], "active")
+        self.store.unlink()
+        self.assertEqual(self.run_cli("deactivate", RID1)[0], 0)
+
+    def test_a_held_lock_makes_writers_wait_and_a_stale_one_is_cleared(self):
+        self.make_active()
+        lock = self.store.with_suffix(".lock")
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        lock.write_text("", encoding="utf-8")
+        with mock.patch.object(V, "STORE_LOCK_WAIT_S", 0):
+            code, res = self.remember()
+        self.assertEqual(code, 1)
+        self.assertIn("busy", res["error"])
+        self.assertFalse(self.store.exists())
+        old = time.time() - V.STORE_LOCK_STALE_S - 5
+        os.utime(lock, (old, old))
+        self.assertEqual(self.remember()[0], 0)
+        self.assertFalse(lock.exists())
 
     def test_hand_edited_entries_are_dropped_and_a_broken_file_refuses_writes(self):
         self.make_active()
