@@ -80,14 +80,32 @@ def _main_working_tree(entry: Path) -> Path | None:
     return common.parent if common.name == ".git" else common
 
 
+def _marks_checkout(entry: Path) -> bool:
+    """Whether a `.git` entry marks a checkout: a file (the gitdir pointer a linked worktree or
+    submodule has), or a directory git itself would use, which always holds `HEAD`. An empty `.git`
+    directory, such as the mount point Codex's Linux sandbox creates in every writable root, `/tmp`
+    included, is not a repository to git and does not count. An entry that cannot be inspected
+    counts, so a permission error never hides a checkout."""
+    try:
+        entry.stat()  # raises every error but "not found", so an unreadable entry counts
+        if not entry.is_dir():
+            return True
+        (entry / "HEAD").lstat()
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+    return True
+
+
 def _repository_roots(start: Path) -> list[Path]:
-    """Every directory above `start` that a branch could have written: each ancestor holding a
-    `.git` entry (a directory, or the file a linked worktree or submodule has) and, for a linked
-    worktree, the main working tree. Found without running git."""
+    """Every directory above `start` that a branch could have written: each ancestor whose `.git`
+    entry marks a checkout (see `_marks_checkout`) and, for a linked worktree, the main working
+    tree. Found without running git."""
     roots: list[Path] = []
     for candidate in (start, *start.parents):
         entry = candidate / ".git"
-        if not entry.exists():
+        if not _marks_checkout(entry):
             continue
         roots.append(candidate)
         if entry.is_file():

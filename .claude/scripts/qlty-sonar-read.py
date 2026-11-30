@@ -413,11 +413,31 @@ STRIPPED_ENV = frozenset(
 )
 
 
+def _marks_checkout(entry: Path) -> bool:
+    """Whether a `.git` entry marks a checkout: a file (the gitdir pointer a linked worktree or
+    submodule has), or a directory git itself would use, which always holds `HEAD`. An empty `.git`
+    directory, such as the mount point Codex's Linux sandbox creates in every writable root, `/tmp`
+    included, is not a repository to git and does not count. An entry that cannot be inspected
+    counts, so a permission error never hides a checkout."""
+    try:
+        entry.stat()  # raises every error but "not found", so an unreadable entry counts
+        if not entry.is_dir():
+            return True
+        (entry / "HEAD").lstat()
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+    return True
+
+
 def _repo_roots(start: Path) -> list[Path]:
     # Every enclosing checkout, not only the nearest: this repository keeps worktrees inside the
     # main checkout, and a submodule sits inside its superproject, so the outer tree's own `.venv`
     # or `node_modules/.bin` must count as inside too (security review M1, 2026-11-09).
-    return [directory for directory in (start, *start.parents) if (directory / ".git").exists()]
+    return [
+        directory for directory in (start, *start.parents) if _marks_checkout(directory / ".git")
+    ]
 
 
 def _norm(path: str) -> str:

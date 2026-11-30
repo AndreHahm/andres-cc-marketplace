@@ -61,11 +61,29 @@ _KEEP_ENV = ("LANG", "LC_ALL", "LC_CTYPE", "TZ")
 _FAILED = "could not show the diff: not a repository, an unknown commit, or git is unavailable"
 
 
+def _marks_checkout(entry: Path) -> bool:
+    """Whether a `.git` entry marks a checkout: a file (the gitdir pointer a linked worktree or
+    submodule has), or a directory git itself would use, which always holds `HEAD`. An empty `.git`
+    directory, such as the mount point Codex's Linux sandbox creates in every writable root, `/tmp`
+    included, is not a repository to git and does not count. An entry that cannot be inspected
+    counts, so a permission error never hides a checkout."""
+    try:
+        entry.stat()  # raises every error but "not found", so an unreadable entry counts
+        if not entry.is_dir():
+            return True
+        (entry / "HEAD").lstat()
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+    return True
+
+
 def _repository_root(start: Path) -> Path | None:
-    """The nearest ancestor of `start` holding a `.git` entry (a directory, or the file a linked
-    worktree has), found without running git."""
+    """The nearest ancestor of `start` whose `.git` entry marks a checkout (see `_marks_checkout`),
+    found without running git."""
     for candidate in (start, *start.parents):
-        if (candidate / ".git").exists():
+        if _marks_checkout(candidate / ".git"):
             return candidate
     return None
 

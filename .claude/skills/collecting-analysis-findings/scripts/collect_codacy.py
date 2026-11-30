@@ -342,13 +342,31 @@ def _private_dir(directory: Path) -> bool:
     return info.st_uid == getuid() and not info.st_mode & 0o022
 
 
+def _marks_checkout(entry: Path) -> bool:
+    """Whether a `.git` entry marks a checkout: a file (the gitdir pointer a linked worktree or
+    submodule has), or a directory git itself would use, which always holds `HEAD`. An empty `.git`
+    directory, such as the mount point Codex's Linux sandbox creates in every writable root, `/tmp`
+    included, is not a repository to git and does not count. An entry that cannot be inspected
+    counts, so a permission error never hides a checkout."""
+    try:
+        entry.stat()  # raises every error but "not found", so an unreadable entry counts
+        if not entry.is_dir():
+            return True
+        (entry / "HEAD").lstat()
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+    return True
+
+
 def _scratch_path(raw: str, option: str) -> Path:
     """Resolve a path that must sit in a scratchpad directory you own, outside any git work tree.
 
     Symlinks are followed first, so a link at the name or in a parent cannot point elsewhere.
     On POSIX the nearest enclosing scratchpad directory must be owned by the current user and not
-    writable by group or others. A path under any folder that contains `.git` is refused. A work
-    tree whose git directory lives elsewhere is not detected.
+    writable by group or others. A path under any folder whose `.git` marks a checkout (see
+    `_marks_checkout`) is refused. A work tree whose git directory lives elsewhere is not detected.
     """
     path = Path(raw).resolve()
     scratch_dirs = [parent for parent in path.parents if parent.name == "scratchpad"]
@@ -358,7 +376,7 @@ def _scratch_path(raw: str, option: str) -> Path:
         raise ShapeError(
             f"{option}'s scratchpad directory must be owned by you and not writable by others"
         )
-    if any((parent / ".git").exists() for parent in path.parents):
+    if any(_marks_checkout(parent / ".git") for parent in path.parents):
         raise ShapeError(f"{option} must be outside any git work tree")
     return path
 
