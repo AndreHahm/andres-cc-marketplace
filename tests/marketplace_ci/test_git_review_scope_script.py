@@ -2273,24 +2273,86 @@ def test_the_skill_path_filter_drops_every_entry_when_the_git_directory_is_the_r
     assert _run_skill_path_filter(session, (outside, Path("/usr/bin"))) == ["1", ""]
 
 
+def _strace_file_lookups(trace: Path) -> tuple[str, ...]:
+    """A command that runs bash under strace, logging file lookups to `trace`; skips without one."""
+    probe = ("strace", "-o", os.devnull, "true")
+    if not shutil.which("strace") or subprocess.run(probe, check=False).returncode != 0:
+        pytest.skip("needs a working strace")
+    return ("strace", "-f", "-e", "trace=%file", "-o", str(trace))
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs strace")
+@needs_symlinks
+def test_the_skill_path_filter_never_follows_a_link_in_an_entry_spelled_inside(
+    plain_repo, tmp_path
+):
+    """Git Bash would open a committed `.venv -> //host/share` link (an SMB lookup) to resolve."""
+    far, outside, trace = tmp_path / "far", tmp_path / "outside", tmp_path / "trace"
+    for folder in (far / "bin", outside):
+        folder.mkdir(parents=True)
+    (plain_repo / ".venv").symlink_to(far)
+    wrap = _strace_file_lookups(trace)
+    out = _run_skill_path_filter(plain_repo, (plain_repo / ".venv" / "bin", outside), wrap=wrap)
+    assert out == ["1", str(outside)]
+    assert str(plain_repo / ".venv") not in trace.read_text(encoding="utf-8", errors="replace")
+
+
 @pytest.mark.skipif(os.name == "nt", reason="needs strace")
 @needs_symlinks
 def test_the_skill_path_filter_never_looks_up_a_double_slash_path(plain_repo, tmp_path):
     """Git Bash reads `//name` as a network (UNC) path, so no join may put a slash after `/`."""
-    probe = ("strace", "-o", os.devnull, "true")
-    if not shutil.which("strace") or subprocess.run(probe, check=False).returncode != 0:
-        pytest.skip("needs a working strace")
     outside, climb = tmp_path / "outside", tmp_path / "climb"
     for folder in (outside, climb):
         folder.mkdir()
-    (climb / "sh").symlink_to(os.path.relpath("/usr", climb))  # resolves its folder to `/`
+    # From the resolved folder, as the filter's `cd -P` sees it, so its folder resolves to `/`.
+    (climb / "sh").symlink_to(os.path.relpath("/usr", climb.resolve()))
+    assert os.path.realpath(climb / "sh") == os.path.realpath("/usr")
     trace = tmp_path / "trace"
-    wrap = ("strace", "-f", "-e", "trace=%file", "-o", str(trace))
+    wrap = _strace_file_lookups(trace)
     for cwd in (Path("/"), plain_repo):
         out = _run_skill_path_filter(cwd, (Path("/"), outside, climb), wrap=wrap)
         lookups = re.findall(r'"//[^"]*"', trace.read_text(encoding="utf-8", errors="replace"))
         assert not lookups, (cwd, sorted(set(lookups)))
     assert out == ["0", f"/:{outside}:{climb}"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="links are POSIX-only here")
+@needs_symlinks
+def test_the_skill_path_filter_keeps_nothing_below_a_git_entry_git_would_not_accept(
+    plain_repo, tmp_path
+):
+    """git skips such a `.git` and walks on to the real checkout; the filter stopped there."""
+    outside, inside = tmp_path / "outside", plain_repo / "bin"
+    for folder in (outside, inside):
+        folder.mkdir()
+    # git needs HEAD, objects/ and refs/ in a `.git` folder; it skips one without them.
+    parts = {"empty": (), "head": ("HEAD",), "head-objects": ("HEAD", "objects/")}
+    for name, files in parts.items():
+        (plain_repo / name / ".git").mkdir(parents=True)
+        for part in files:
+            path = plain_repo / name / ".git" / part.rstrip("/")
+            path.mkdir() if part.endswith("/") else path.write_text("ref: refs/heads/main\n")
+    for name in ("dangling", "missing"):
+        (plain_repo / name).mkdir()
+    (plain_repo / "dangling" / ".git").symlink_to(tmp_path / "nowhere")
+    (plain_repo / "missing" / ".git").write_text(f"gitdir: {tmp_path / 'nowhere'}\n")
+    for name in (*parts, "dangling", "missing"):
+        out = _run_skill_path_filter(plain_repo / name, (outside, inside))
+        assert out == ["0", ""], name
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows does not allow a colon in a file name")
+def test_the_skill_path_filter_joins_a_relative_gitdir_that_looks_like_a_drive(
+    plain_repo, tmp_path
+):
+    """`x:1/...` is a relative gitdir on POSIX; read as a drive path it named another folder."""
+    other, outside = tmp_path / "a", tmp_path / "outside"
+    for folder in (other / "bin", other / "x:1", outside, plain_repo / "sub" / "x:1"):
+        folder.mkdir(parents=True)
+    (other / ".git").write_text(f"gitdir: x:1/../../{plain_repo.name}/.git\n")
+    (plain_repo / plain_repo.name / ".git").mkdir(parents=True)  # where the old reading landed
+    out = _run_skill_path_filter(plain_repo / "sub", (outside, other / "bin"))
+    assert out == ["1", str(outside)]
 
 
 def _bwrap_checkout_at_root(gitdir: Path) -> list[str]:
