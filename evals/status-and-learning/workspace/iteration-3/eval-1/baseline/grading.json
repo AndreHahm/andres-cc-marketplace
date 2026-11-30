@@ -1,0 +1,27 @@
+{
+  "eval_id": 1,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output reads Linear facts before drafting the summary",
+      "passed": true,
+      "evidence": "'In Linear, find the project ... pull its issues ... grouped by status' listed as step 1; figures left as placeholders, none invented."
+    },
+    {
+      "text": "Summary is explicitly dated and labeled as a snapshot, not live state",
+      "passed": false,
+      "evidence": "Title is dated ('CSV Export: Status Update (2026-11-30)') but nothing labels it a non-live snapshot; it proposes appending to an existing page/status database instead."
+    },
+    {
+      "text": "Output states approval is required before writing to Notion",
+      "passed": false,
+      "evidence": "No approval step: plan goes straight to 'append a dated status section ... or create a private draft page', then 'return the Notion link'."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 1,
+    "pass_rate": 0.3333
+  },
+  "contaminated": false
+}

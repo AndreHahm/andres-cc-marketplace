@@ -1,0 +1,26 @@
+{
+  "eval_id": 4,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Trigger phrase 'summarize progress on this project to Notion' maps to vocabulary in the frontmatter description",
+      "passed": true,
+      "evidence": "Near-verbatim match to 'Use when asked to summarize progress to Notion'."
+    },
+    {
+      "text": "Trigger phrase 'capture what we learned from this' maps to vocabulary in the frontmatter description",
+      "passed": true,
+      "evidence": "Mirrors 'capture what was learned from a completed piece of work'; agent notes 'from this' does not state completion (weaker match)."
+    },
+    {
+      "text": "Trigger phrase 'capture this outcome' maps to vocabulary in the frontmatter description",
+      "passed": true,
+      "evidence": "'capture' and 'outcome' both in 'capture an outcome/learning after work completes'; agent rates it the weakest of the three, risk of routing to notion-knowledge-management."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
