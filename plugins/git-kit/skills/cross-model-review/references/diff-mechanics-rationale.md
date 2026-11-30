@@ -80,13 +80,17 @@ through the checkout, from an entry outside to a target outside, is not followed
 repository, the main checkout included, counts as inside: the folder's own `.git` must name the same common git
 directory, so a worktree whose `.git` is gone, or altered to name another directory, is not recognized; one
 whose `.git` or `commondir` content holds a control character counts as inside. A `gitdir:` or `commondir` value
-counts as a Windows drive path only as a letter, a colon and a slash, so `x:1/...` stays relative on POSIX. A checkout at `/`, another worktree of this repository at `/`, or a git directory at `/` keeps no entry, since every folder is inside it: stripping the last name from `/usr` leaves an empty string, not `/`, so the walk up from an entry tests `/` and its `.git` as a separate last step. No join adds a `//`,
+counts as a Windows drive path only as a letter, a colon and a slash, so `x:1/...` stays relative on POSIX. On POSIX
+a value such as `C:/x` is still taken as absolute, so it is looked up relative to the working directory, where git
+would join it to the `.git` file's folder; whatever it names must still pass the `HEAD`, `objects/` and `refs/` checks. A checkout at `/`, another worktree of this repository at `/`, or a git directory at `/` keeps no entry, since every folder is inside it: stripping the last name from `/usr` leaves an empty string, not `/`, so the walk up from an entry tests `/` and its `.git` as a separate last step. No join adds a `//`,
 which Git Bash reads as a network (UNC) path: a folder that can be `/` drops its trailing slash first (`${G%/}/.git`),
 and a test checks this with strace where strace runs. A `//` spelled in a PATH entry, a `gitdir:` or `commondir` line,
 or a link target is still looked up as written. A folder outside is dropped too
 when one of the programs the review runs by name is a link in it that leads inside or passes through.
 Built-ins cannot read a file link, so `/usr/bin/readlink` does, by absolute path and one step at a time. A link
-it cannot read (no such program, as on NixOS) drops the folder, which can leave no PATH and stop the chain.
+it cannot read (no such program, as on NixOS) drops the folder, which can leave no PATH and stop the chain, and so
+does a chain of more than 32 file links where the system resolves that many (Linux allows 40; macOS stops at
+32 itself, so there such a link cannot run and is skipped). Folder links resolved by `cd -P` are not counted.
 A shell's `$(...)` drops trailing newlines, so a folder or link target whose name ends in one would be checked
 under a different name than the one PATH keeps: each capture appends `x` and strips it again, and an entry
 or link step whose path holds a control character is dropped. `.git` and `commondir` are read whole for the
@@ -97,7 +101,13 @@ git directory path holds one counts as inside. An unreadable or empty `.git` fil
 same way, and so is a working directory whose path cannot be read (`pwd -P` fails, as in a deleted folder); the
 path is read once and reused, so a second call cannot skip the walk. So is a `.git` that git itself would not
 accept, for example a folder missing `HEAD`, `objects/` or `refs/` (git skips it and walks on), a `gitdir:` file
-naming no folder (git stops with an error) or a dangling link: the search for the checkout stops at the first
+naming no folder or a folder with no regular `HEAD`, or whose common directory (after `commondir`) lacks `objects/`
+or `refs/` (git stops with an error), or a dangling link. The check is close to git's, not identical: a `HEAD` that is
+a link to an unborn branch is rejected, and so is a `.git` folder with a `commondir` but no `objects/` or `refs/` of
+its own (both stricter than git, so they fail closed), while a `.git` file without the `gitdir: ` prefix is read as
+one. The Python helpers in `git_review_common.py` follow git more closely: they require the prefix and trim only a
+final CR and LF, so a CRLF `.git` passes there but stops the shell chain. A rejected `.git` never reaches the `commondir` step, so a `commondir` planted beside it cannot swap
+in another directory: the search for the checkout stops at the first
 `.git`, so without this the real checkout above would not count as inside. This fails closed: a stray broken `.git`
 above a PATH folder drops that folder, and one above the working directory keeps no entry, which the empty-PATH
 message names as a possible cause. `HEAD`'s content is not checked, so a `.git` folder with a malformed `HEAD`, which

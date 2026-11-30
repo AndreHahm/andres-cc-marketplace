@@ -188,7 +188,10 @@ def bridge_env(repo_roots: Sequence[Path], search_path: str) -> dict[str, str]:
             except (OSError, RuntimeError):
                 refused = True
             if refused:
-                raise Unavailable(f"{name} is relative or lies inside the repository under review")
+                raise Unavailable(
+                    f"{name} is relative or lies inside the repository under review"
+                    + common.broken_hint(entry, repo_roots)
+                )
     env = {k: v for k, v in _clean_env().items() if not _dropped(k)}
     # Otherwise cmd.exe, running an npm codex shim, finds a bare `node` in the working
     # directory, the repository under review, before PATH.
@@ -251,7 +254,10 @@ def locate() -> tuple[Path, list[Path]]:
     # The resolved bridge too: a link inside the root could lead back into the repository.
     repo_roots = worktree_roots()
     if common.inside(root, repo_roots) or common.inside(bridge.resolve(), repo_roots):
-        raise Unavailable("the installed codex-kit lies inside the repository under review")
+        raise Unavailable(
+            "the installed codex-kit lies inside the repository under review"
+            + common.broken_hint(root, repo_roots)
+        )
     # SKILL.md puts the root between single quotes in a shell command.
     if "'" in root.as_posix() or not root.as_posix().isprintable():
         raise Unavailable("the installed codex-kit's path cannot be quoted safely")

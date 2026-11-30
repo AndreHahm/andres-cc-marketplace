@@ -556,6 +556,11 @@ def test_a_program_in_the_checkout_is_never_run():
         result = run_bash(linked, f'PATH="{planted}:$PATH"\n' + diff_build_chain())
         if list(planted.glob("*.ran")) or "no PATH entry outside" not in result.stdout:
             return False, f"a CRLF .git file did not stop the chain: {result.stdout}"
+        (repo / ".git" / "commondir").write_bytes(b".\r\n")
+        result = run_bash(repo, f'PATH="{planted}:$PATH"\n' + diff_build_chain())
+        (repo / ".git" / "commondir").unlink()
+        if list(planted.glob("*.ran")) or "no PATH entry outside" not in result.stdout:
+            return False, f"a CRLF main-checkout commondir did not stop the chain: {result.stdout}"
         return True, "programs inside the checkout or the main checkout are never run"
 
 

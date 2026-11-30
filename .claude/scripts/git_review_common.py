@@ -38,22 +38,57 @@ def has_sensitive_name(text: str) -> bool:
 
 
 def common_git_dir(folder: Path) -> Path | None:
-    """The common git directory that `folder`'s own `.git` names, read without running git."""
+    """The common git directory that `folder`'s own `.git` names, read without running git.
+
+    None when there is no `.git` entry, and when there is one git would not accept: a `.git` file
+    without the `gitdir: ` prefix, a git directory with no regular `HEAD`, or a common directory
+    without `objects/` or `refs/` (`broken_git_entry` tells the two apart). Like git, only a final
+    CR and LF are trimmed from `.git` and `commondir`. The check is close to git's, not identical:
+    a `HEAD` that is a link to an unborn branch is rejected (stricter), and it differs from the
+    shell filter, which also rejects a carriage return."""
     found = folder / ".git"
     try:
         if found.is_file():
-            found = folder / found.read_text(encoding="utf-8").removeprefix("gitdir:").strip()
+            text = found.read_text(encoding="utf-8")
+            if not text.startswith("gitdir: "):
+                return None
+            found = folder / text.removeprefix("gitdir: ").rstrip("\r\n")
+        if not (found / "HEAD").is_file():
+            return None
         if (found / "commondir").is_file():
-            found = found / (found / "commondir").read_text(encoding="utf-8").strip()
-        return found.resolve() if found.is_dir() else None
+            found = found / (found / "commondir").read_text(encoding="utf-8").rstrip("\r\n")
+        if not ((found / "objects").is_dir() and (found / "refs").is_dir()):
+            return None
+        return found.resolve()
     except (OSError, ValueError, RuntimeError):
         return None
 
 
+def broken_git_entry(folder: Path) -> bool:
+    """Whether `folder` has a `.git` entry, a dangling link included, that git would not accept."""
+    return os.path.lexists(folder / ".git") and common_git_dir(folder) is None
+
+
+def broken_hint(path: Path, roots: Sequence[Path]) -> str:
+    """A note for a refusal that a `.git` git would not accept may have caused, not the checkout:
+    one above `path`, or `checkout_root`'s fallback to the file system root."""
+    try:
+        fallback = any(root == Path(root.anchor) for root in roots)
+        if fallback or any(broken_git_entry(a) for a in (path, *path.parents)):
+            return "; a .git git would not accept, above it or the working directory, counts too"
+    except OSError:
+        pass
+    return ""
+
+
 def inside(path: Path, roots: Sequence[Path]) -> bool:
     """Whether `path` or a directory above it is one of `roots`, by identity, not by spelling, or a
-    worktree whose common git directory is one of them."""
+    worktree whose common git directory is one of them. A directory above it with a `.git` git
+    would not accept (per `common_git_dir`, close to git's check but not identical) counts as
+    inside too, failing closed like `git-review-path.sh`."""
     for ancestor in (path, *path.parents):
+        if broken_git_entry(ancestor):
+            return True
         common_dir = common_git_dir(ancestor)
         for candidate in (ancestor,) if common_dir is None else (ancestor, common_dir):
             for root in roots:
@@ -67,9 +102,15 @@ def inside(path: Path, roots: Sequence[Path]) -> bool:
 
 def checkout_root(start: Path) -> list[Path]:
     """The nearest directory with a `.git` entry, or `start`, then the repository's git directory,
-    main checkout and other worktrees, all found without running git."""
+    main checkout and other worktrees, all found without running git.
+
+    When that nearest `.git` is one git would not accept, the real checkout may lie above it, so
+    `start`'s root (`/`, or its drive such as `C:\\` on Windows) is returned instead and every
+    path under it counts as inside."""
     start = start.resolve()
     roots = [d for d in (start, *start.parents) if os.path.lexists(d / ".git")][:1] or [start]
+    if broken_git_entry(roots[0]):
+        return [Path(start.anchor)]
     common_dir = common_git_dir(roots[0])
     if common_dir is None:
         return roots
@@ -104,7 +145,10 @@ def tool(name: str, forbidden: Sequence[Path]) -> str:
         if not os.path.isfile(candidate) or not os.access(candidate, os.X_OK):
             continue
         if inside(candidate, forbidden) or inside(candidate.resolve(), forbidden):
-            raise FileNotFoundError(f"the {name} on PATH lies inside the repository under review")
+            raise FileNotFoundError(
+                f"the {name} on PATH lies inside the repository under review"
+                + broken_hint(candidate, forbidden)
+            )
         return str(candidate)
     raise FileNotFoundError(f"{name} was not found on PATH")
 
