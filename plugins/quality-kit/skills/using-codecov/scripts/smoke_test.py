@@ -711,7 +711,10 @@ def check_skill() -> None:
     )
     check(
         "template: the tier's dependencies install only with hash checks (no uv run --with)",
-        "--require-hashes" in tier_step and "--with " not in tier_step,
+        "--require-hashes" in tier_step
+        and not any(
+            "uv run" in line for line in tier_step.splitlines() if not line.lstrip().startswith("#")
+        ),
     )
     check(
         "template: a base with the tier script but no pins file fails closed",
