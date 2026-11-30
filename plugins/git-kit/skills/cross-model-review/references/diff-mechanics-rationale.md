@@ -66,13 +66,19 @@ the `PLANNER_TOUCHED` question. Refusing such a PATH would stop every session wi
 entries are dropped instead, before any program found through PATH runs. The lines are the same as `git-review-path.sh`, which the
 shell helpers source first; a test compares the two. The chain still stops on an empty or relative entry.
 An entry counts as inside when it is spelled inside (also with a `..` that leads out again) or resolves
-inside, so an entry spelled inside that is a link leading out is dropped too. A chain of folder links that only passes
+inside, so an entry spelled inside that is a link leading out is dropped too. An entry spelled under the checkout's
+path or its git directory (as `pwd -P` and the `.git` file give them) is dropped by its text before any lookup, so a
+link committed inside the checkout is not followed for that entry (on Git Bash a link to `//host/share` would
+otherwise reach that host). Still resolved first: an entry that reaches the checkout through another spelling, and the
+target of a program link outside that is spelled inside the checkout. A chain of folder links that only passes
 through the checkout, from an entry outside to a target outside, is not followed. Another worktree of the
 repository, the main checkout included, counts as inside: the folder's own `.git` must name the same common git
 directory, so a worktree whose `.git` is gone, or altered to name another directory, is not recognized; one
-whose `.git` or `commondir` content holds a control character counts as inside. A checkout at `/`, another worktree of this repository at `/`, or a git directory at `/` keeps no entry, since every folder is inside it: stripping the last name from `/usr` leaves an empty string, not `/`, so the walk up from an entry tests `/` and its `.git` as a separate last step. Every path joined to a folder
-that can be `/` drops that folder's trailing slash first (`${G%/}/.git`), so no lookup starts with `//`, which
-Git Bash reads as a network (UNC) path; a test checks this with strace where strace runs. A folder outside is dropped too
+whose `.git` or `commondir` content holds a control character counts as inside. A `gitdir:` or `commondir` value
+counts as a Windows drive path only as a letter, a colon and a slash, so `x:1/...` stays relative on POSIX. A checkout at `/`, another worktree of this repository at `/`, or a git directory at `/` keeps no entry, since every folder is inside it: stripping the last name from `/usr` leaves an empty string, not `/`, so the walk up from an entry tests `/` and its `.git` as a separate last step. No join adds a `//`,
+which Git Bash reads as a network (UNC) path: a folder that can be `/` drops its trailing slash first (`${G%/}/.git`),
+and a test checks this with strace where strace runs. A `//` spelled in a PATH entry, a `gitdir:` or `commondir` line,
+or a link target is still looked up as written. A folder outside is dropped too
 when one of the programs the review runs by name is a link in it that leads inside or passes through.
 Built-ins cannot read a file link, so `/usr/bin/readlink` does, by absolute path and one step at a time. A link
 it cannot read (no such program, as on NixOS) drops the folder, which can leave no PATH and stop the chain.
@@ -84,7 +90,13 @@ check treats it as inside; that is stricter than git, which also drops a final C
 in the checkout stops the chain. A checkout or git directory path holding one keeps no entry, so the chain stops, and a folder whose
 git directory path holds one counts as inside. An unreadable or empty `.git` file or `commondir` is treated the
 same way, and so is a working directory whose path cannot be read (`pwd -P` fails, as in a deleted folder); the
-path is read once and reused, so a second call cannot skip the walk. Not
+path is read once and reused, so a second call cannot skip the walk. So is a `.git` that git itself would not
+accept, for example a folder missing `HEAD`, `objects/` or `refs/` (git skips it and walks on), a `gitdir:` file
+naming no folder (git stops with an error) or a dangling link: the search for the checkout stops at the first
+`.git`, so without this the real checkout above would not count as inside. This fails closed: a stray broken `.git`
+above a PATH folder drops that folder, and one above the working directory keeps no entry, which the empty-PATH
+message names as a possible cause. `HEAD`'s content is not checked, so a `.git` folder with a malformed `HEAD`, which
+git also skips, still counts as the checkout. Not
 caught: a link to a program outside that list, and a hard link. Each name is also checked with `.exe`, the
 suffix Git Bash adds; this was run on Linux only (issue #877). `safe_path` covers the other Windows suffixes
 for `codex`, `node` and `git`. If nothing is left, the chain stops: an empty PATH would make the shell look in the current
