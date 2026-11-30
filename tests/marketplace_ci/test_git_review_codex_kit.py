@@ -397,6 +397,8 @@ def test_a_main_checkout_with_a_separate_git_directory_is_inside(env, monkeypatc
 _STRAY_GIT_ENTRIES = [
     "file-to-empty-folder",
     "folder-without-head",
+    "folder-with-invalid-head",
+    "file-to-folder-with-invalid-head",
     "file-without-prefix",
     "commondir-without-objects",
     "commondir-with-leading-space",
@@ -418,6 +420,15 @@ def _plant_stray_git(nested: Path, tmp: Path, stray: str) -> None:
     elif stray == "folder-without-head":
         (nested / ".git" / "objects").mkdir(parents=True)
         (nested / ".git" / "refs").mkdir()
+    elif stray == "folder-with-invalid-head":
+        (nested / ".git" / "objects").mkdir(parents=True)
+        (nested / ".git" / "refs").mkdir()
+        (nested / ".git" / "HEAD").write_text("garbage\n", encoding="utf-8")
+    elif stray == "file-to-folder-with-invalid-head":
+        (gitdir / "objects").mkdir(parents=True)
+        (gitdir / "refs").mkdir()
+        (gitdir / "HEAD").write_text("ref: heads/main\n", encoding="utf-8")
+        (nested / ".git").write_text(f"gitdir: {gitdir}\n", encoding="utf-8")
     elif stray == "file-without-prefix":
         (nested / ".git").write_text(f"{valid}\n", encoding="utf-8")
         (valid / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
@@ -450,6 +461,61 @@ def test_a_stray_git_entry_git_would_not_accept_hides_no_checkout(env, monkeypat
     with pytest.raises(FileNotFoundError, match="inside the repository.*would not accept"):
         mod.common.tool("git", mod.common.checkout_root(nested))
     assert mod.common.common_git_dir(repo) == (repo / ".git").resolve()
+
+
+_HEAD_CASES = [
+    (b"ref: refs/heads/main\n", True),
+    (b"ref:\trefs/heads/main", True),
+    (b"ref:\r\n refs/heads/main\n", True),
+    (b"ref:refs/heads/main\n", True),
+    (b"a" * 40 + b"\n", True),
+    (b"A" * 64 + b"\n", True),
+    (b"garbage\n", False),
+    (b"deadbeef\n", False),
+    (b"ref: heads/main\n", False),
+    (b"ref: " + b"a" * 40 + b"\n", False),
+    (b"", False),
+    (b"ref:" + b" " * 260 + b"refs/heads/main\n", False),
+    (b"\0" + b"a" * 40, False),
+    # git's own white space is space, tab, LF and CR only (PR #943 round 2, security M1).
+    (b"ref:\vrefs/heads/main\n", False),
+    (b"ref:\frefs/heads/main\n", False),
+    ("ref:　refs/heads/main\n".encode(), False),
+]
+
+
+@pytest.mark.parametrize(("text", "accepted"), _HEAD_CASES)
+def test_head_is_accepted_as_gits_validate_headref_does(tmp_path, text, accepted):
+    """PR #943 round 2: a `.git` folder with a `HEAD` git refuses is skipped by git."""
+    head = tmp_path / "HEAD"
+    head.write_bytes(text)
+    assert mod.common._valid_head(head) is accepted
+
+
+def test_head_cases_match_a_real_git(tmp_path):
+    """Each expected verdict in `_HEAD_CASES` is git's own: git takes a nested `.git` folder with
+    that `HEAD` as the checkout, or skips it and finds the one above."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    outer = tmp_path / "outer"
+    subprocess.run(["git", "init", "-q", str(outer)], check=True, env=env)
+    for index, (text, accepted) in enumerate(_HEAD_CASES):
+        nested = outer / f"n{index}"
+        (nested / ".git" / "objects").mkdir(parents=True)
+        (nested / ".git" / "refs").mkdir()
+        (nested / ".git" / "HEAD").write_bytes(text)
+        argv = ["git", "-C", str(nested), "rev-parse", "--show-toplevel"]
+        found = subprocess.run(argv, capture_output=True, text=True, env=env).stdout.strip()
+        assert (Path(found).resolve() == nested.resolve()) is accepted, text
+
+
+@pytest.mark.skipif(os.name == "nt", reason="links are POSIX-only here")
+def test_a_head_link_is_accepted_only_into_refs(tmp_path):
+    """git accepts a `HEAD` link whose target starts with `refs/`, even an unborn branch."""
+    (tmp_path / "into").symlink_to("refs/heads/main")
+    (tmp_path / "outside").symlink_to("objects")
+    assert mod.common._valid_head(tmp_path / "into")
+    assert not mod.common._valid_head(tmp_path / "outside")
+    assert not mod.common._valid_head(tmp_path / "missing")
 
 
 def test_real_layouts_still_pass_the_stricter_git_check(tmp_path):

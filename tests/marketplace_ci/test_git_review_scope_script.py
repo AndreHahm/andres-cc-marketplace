@@ -2396,6 +2396,43 @@ def test_the_skill_path_filter_keeps_nothing_below_a_git_entry_git_would_not_acc
             (target / part).write_text(text)
         (plain_repo / name).mkdir()
         (plain_repo / name / ".git").write_text(f"gitdir: {target}\n")
+    # A `HEAD` git's `validate_headref` refuses, in a `.git` folder and behind a `.git` file, and
+    # a `.git` file without the `gitdir: ` prefix naming a valid folder (PR #943 round 2).
+    bad_heads = {
+        "head-garbage": "garbage\n",
+        "head-short-hex": "deadbeef\n",
+        "head-ref-outside-refs": "ref: heads/main\n",
+        "head-ref-then-hex": "ref: " + "a" * 40 + "\n",
+        "head-empty": "",
+        "head-ref-past-255": "ref:" + " " * 260 + "refs/heads/main\n",
+        # git's own white space is space, tab, LF and CR only (security M1).
+        "head-ref-vertical-tab": "ref:\vrefs/heads/main\n",
+        "head-ref-form-feed": "ref:\frefs/heads/main\n",
+        "head-ref-ideographic-space": "ref:　refs/heads/main\n",
+        "head-hex-accented": "á" + "a" * 39 + "\n",
+    }
+    for name, text in bad_heads.items():
+        for part in ("objects", "refs"):
+            (plain_repo / name / ".git" / part).mkdir(parents=True)
+        (plain_repo / name / ".git" / "HEAD").write_text(text)
+    (plain_repo / "head-link-outside-refs" / ".git" / "objects").mkdir(parents=True)
+    (plain_repo / "head-link-outside-refs" / ".git" / "refs").mkdir()
+    (plain_repo / "head-link-outside-refs" / ".git" / "HEAD").symlink_to("objects")
+    valid = tmp_path / "valid-gitdir"
+    for part in ("objects", "refs"):
+        (valid / part).mkdir(parents=True)
+    (valid / "HEAD").write_text("ref: refs/heads/main\n")
+    bad_target = tmp_path / "bad-head-gitdir"
+    for part in ("objects", "refs"):
+        (bad_target / part).mkdir(parents=True)
+    (bad_target / "HEAD").write_text("garbage\n")
+    for name, text in (
+        ("file-no-prefix", f"{valid}\n"),
+        ("file-bad-head", f"gitdir: {bad_target}\n"),
+    ):
+        (plain_repo / name).mkdir()
+        (plain_repo / name / ".git").write_text(text)
+    extra = (*bad_heads, "head-link-outside-refs", "file-no-prefix", "file-bad-head")
     # A rejected `.git` must not reach the `commondir` step: a committed `\x01/commondir` beside
     # it, read relative to the working directory, would swap in a clean, valid-looking directory.
     planted = plain_repo / "planted"
@@ -2407,9 +2444,34 @@ def test_the_skill_path_filter_keeps_nothing_below_a_git_entry_git_would_not_acc
     # The same file beside a rejected `.git` folder, where the marker itself is the relative path.
     (plain_repo / "head" / "\x01").mkdir()
     (plain_repo / "head" / "\x01" / "commondir").write_text(f"{planted / 'fake'}\n")
-    for name in (*parts, "dangling", "missing", *files, "planted"):
+    for name in (*parts, "dangling", "missing", *files, "planted", *extra):
         out = _run_skill_path_filter(plain_repo / name, (outside, inside))
         assert out == ["0", ""], name
+
+
+@pytest.mark.skipif(os.name == "nt", reason="links are POSIX-only here")
+@needs_symlinks
+def test_the_skill_path_filter_accepts_every_head_form_git_accepts(plain_repo, tmp_path):
+    """A `.git` folder whose `HEAD` git's `validate_headref` accepts is the checkout: its own
+    entries are dropped and the rest are kept, rather than the fail-closed empty PATH."""
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    heads = {
+        "symbolic": "ref: refs/heads/main\n",
+        "symbolic-tab-no-lf": "ref:\trefs/heads/main",
+        "symbolic-no-space": "ref:refs/heads/main\n",
+        "sha1": "a" * 40 + "\n",
+        "sha256-upper": "A" * 64 + "\n",
+        "reftable": "ref: refs/heads/.invalid\n",
+    }
+    for name, text in {**heads, "link": None}.items():
+        checkout = tmp_path / name
+        for part in (".git/objects", ".git/refs", "bin"):
+            (checkout / part).mkdir(parents=True)
+        head = checkout / ".git" / "HEAD"
+        head.symlink_to("refs/heads/main") if text is None else head.write_text(text)
+        out = _run_skill_path_filter(checkout, (outside, checkout / "bin"))
+        assert out == ["1", str(outside)], name
 
 
 @pytest.mark.skipif(os.name == "nt", reason="links are POSIX-only here")

@@ -37,15 +37,34 @@ def has_sensitive_name(text: str) -> bool:
     return any(_SENSITIVE_NAME_RE.fullmatch(part) for part in parts)
 
 
+_HEX40_RE = re.compile(rb"[0-9a-fA-F]{40}")
+
+
+def _valid_head(head: Path) -> bool:
+    """Whether git would accept `head` as a repository's `HEAD`, as git's `validate_headref` does:
+    a link whose target starts with `refs/`, or a file whose first 255 bytes, up to a NUL, are
+    `ref:` and optional spaces, tabs, LFs or CRs (git's own white space; not `\\v` or `\\f`)
+    before `refs/`, or start with 40 hex digits (a SHA-256 id starts with them too)."""
+    if head.is_symlink():
+        return os.readlink(head).startswith("refs/")
+    if not head.is_file():
+        return False
+    with head.open("rb") as stream:
+        data = stream.read(255).split(b"\0", 1)[0]
+    if data.startswith(b"ref:"):
+        return data[4:].lstrip(b" \t\n\r").startswith(b"refs/")
+    return _HEX40_RE.match(data) is not None
+
+
 def common_git_dir(folder: Path) -> Path | None:
     """The common git directory that `folder`'s own `.git` names, read without running git.
 
     None when there is no `.git` entry, and when there is one git would not accept: a `.git` file
-    without the `gitdir: ` prefix, a git directory with no regular `HEAD`, or a common directory
-    without `objects/` or `refs/` (`broken_git_entry` tells the two apart). Like git, only a final
-    CR and LF are trimmed from `.git` and `commondir`. The check is close to git's, not identical:
-    a `HEAD` that is a link to an unborn branch is rejected (stricter), and it differs from the
-    shell filter, which also rejects a carriage return."""
+    without the `gitdir: ` prefix, a git directory whose `HEAD` git would not accept (see
+    `_valid_head`), or a common directory without `objects/` or `refs/` (`broken_git_entry` tells
+    the two apart). Like git, only trailing CRs and LFs are trimmed from `.git` and `commondir`. The
+    check is close to git's, not identical, and it differs from the shell filter, which also
+    rejects a carriage return."""
     found = folder / ".git"
     try:
         if found.is_file():
@@ -53,7 +72,7 @@ def common_git_dir(folder: Path) -> Path | None:
             if not text.startswith("gitdir: "):
                 return None
             found = folder / text.removeprefix("gitdir: ").rstrip("\r\n")
-        if not (found / "HEAD").is_file():
+        if not _valid_head(found / "HEAD"):
             return None
         if (found / "commondir").is_file():
             found = found / (found / "commondir").read_text(encoding="utf-8").rstrip("\r\n")
