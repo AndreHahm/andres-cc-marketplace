@@ -28,10 +28,11 @@ at the trust level of this script, which is the same checkout's code.
 logic follows git-kit's git-review-codex-kit.py, copied because an installed plugin
 cannot import a sibling plugin's scripts. The endpoint variables are dropped and the
 configuration and certificate variables (HOME and USERPROFILE among them) must lie outside
-the repository (issue #918). Not covered: SystemRoot and ComSpec (which choose the cmd.exe
-that starts codex), the proxy variables, the start-up variables of interpreters Codex runs
-(PYTHON*, PERL5LIB, RUBYOPT) and CODEX_* names that are not endpoints reach the child, so a
-project whose settings the user trusts to set variables can still influence it.
+the repository (issue #918), as must TMPDIR, TMP and TEMP. On Windows SystemRoot and ComSpec come
+from the OS, elsewhere they are dropped. Not covered: the proxy variables, the start-up variables
+of interpreters Codex runs (PYTHON*, PERL5LIB, RUBYOPT) and CODEX_* names that are not endpoints
+reach the child, so a project whose settings the user trusts to set variables can still
+influence it.
 """
 
 import argparse
@@ -66,7 +67,9 @@ _ENDPOINT_VARIABLES = {"OPENAI_BASE_URL", "CODEX_KIT_REVIEW_REPO_ROOT"}
 _ENDPOINT_WORDS = ("URL", "ISSUER", "ENDPOINT", "HOST", "BASE")
 # Where Codex and git find their configuration, and the certificates Codex trusts: kept only
 # when absolute and outside the repository. A HOME inside it would plant ~/.codex/config.toml
-# or ~/.gitconfig. SSL_CERT_DIR may list several directories; empty entries are skipped.
+# or ~/.gitconfig. SSL_CERT_DIR may list several directories; empty entries are skipped. The
+# bridge's Node runtime writes its own scratch files to os.tmpdir(), which on Linux and macOS reads
+# TMP before TEMP (Python's tempfile reads TEMP first), so all three are checked.
 _PATH_VARIABLES = (
     "HOME",
     "USERPROFILE",
@@ -81,14 +84,24 @@ _PATH_VARIABLES = (
     "CARGO_HTTP_CAINFO",
     "PIP_CERT",
     "BUNDLE_SSL_CA_CERT",
+    "TMPDIR",
+    "TMP",
+    "TEMP",
 )
-# What Codex and git read below a home or configuration folder.
+# What Codex and git read below a home or configuration folder, files included: resolving a
+# folder does not resolve a link inside it. Git reads HOME/.config/git when XDG_CONFIG_HOME is
+# unset or empty.
+_HOME_FILES = (".codex", ".codex/config.toml", ".gitconfig", ".config/git", ".config/git/config")
 _READ_BELOW = {
-    "HOME": (".codex", ".gitconfig"),
-    "USERPROFILE": (".codex", ".gitconfig"),
-    "HOMEDRIVE/HOMEPATH": (".gitconfig",),
-    "XDG_CONFIG_HOME": ("git",),
+    "HOME": _HOME_FILES,
+    "USERPROFILE": _HOME_FILES,
+    "HOMEDRIVE/HOMEPATH": (".gitconfig", ".config/git", ".config/git/config"),
+    "XDG_CONFIG_HOME": ("git", "git/config"),
+    "CODEX_HOME": ("config.toml",),
 }
+# Codex's runner builds the cmd.exe path for a Windows .cmd shim from SystemRoot, and ComSpec names
+# cmd.exe itself: on Windows both are set from the OS, elsewhere both are dropped.
+_WINDOWS_VARIABLES = {"SYSTEMROOT", "COMSPEC"}
 
 
 def _is_endpoint(name: str) -> bool:
@@ -134,6 +147,18 @@ def _home() -> Path:
     if get_path(folder, 0, None, ctypes.byref(found)) != 0 or not found.value:
         raise ValueError("the account's home could not be found")
     return Path(found.value)
+
+
+def _windows_variables() -> dict[str, str]:
+    """SystemRoot and ComSpec from the OS on Windows, whatever the environment says; else none."""
+    if os.name != "nt":
+        return {}
+    found = ctypes.create_unicode_buffer(32768)
+    length = ctypes.windll.kernel32.GetSystemWindowsDirectoryW(found, len(found))
+    if not 0 < length < len(found):
+        raise ValueError("the Windows directory could not be found")
+    root = Path(found.value)
+    return {"SystemRoot": str(root), "ComSpec": str(root / "System32" / "cmd.exe")}
 
 
 @functools.cache  # _safe_path asks about the same folders many times
@@ -424,8 +449,10 @@ def dispatch(
             for k, v in os.environ.items()
             if not k.upper().startswith(("GIT_", "NODE_", "LD_", "DYLD_"))
             and k.upper() not in dropped
+            and k.upper() not in _WINDOWS_VARIABLES
             and not _is_endpoint(k)
         }
+        env.update(_windows_variables())
         # Never a configuration or a trusted certificate from the repository.
         # With HOME unset, Git for Windows takes its home from HOMEDRIVE + HOMEPATH.
         home_drive = os.environ.get("HOMEDRIVE", "") + os.environ.get("HOMEPATH", "")

@@ -27,6 +27,7 @@ or a missing required option bypassing the typed-failure contract entirely
 via argparse's own direct sys.exit(2).
 """
 
+import ctypes
 import json
 import os
 import shutil
@@ -345,16 +346,22 @@ def locator_cases(base, failures):
     # A home outside the repository is kept, unless what Codex or git reads below it is the
     # repository: a checkout named .codex under HOME, or git under XDG_CONFIG_HOME.
     check("a home above the repository", script, root, verdict="", env={"HOME": str(base)})
-    for name, folder in (("HOME", ".codex"), ("XDG_CONFIG_HOME", "git")):
-        named, _ = checkout(f"below-{folder}")
-        renamed = named.rename(named.parent / folder)
+    for name, folder in (("HOME", ".codex"), ("HOME", ".config/git"), ("XDG_CONFIG_HOME", "git")):
+        named, _ = checkout(f"below-{folder.replace('/', '-')}")
+        home = named.parent
+        (home / folder).parent.mkdir(parents=True, exist_ok=True)
+        renamed = named.rename(home / folder)
         check(
             f"a checkout named {folder} below {name}",
             plugin_copy(renamed),
             renamed,
             detail=name,
-            env={name: str(renamed.parent)},
+            env={name: str(home)},
         )
+    # On Linux and macOS Node's os.tmpdir() reads TMP before TEMP, Python's tempfile TEMP before
+    # TMP: each is checked.
+    temp = {"TMPDIR": str(base), "TEMP": str(base), "TMP": str(root / "tmp2")}
+    check("a TMP inside the repository", script, root, detail="TMP is relative", env=temp)
     for name, value in (
         ("HOME", str(root / "home")),
         ("XDG_CONFIG_HOME", str(root / "config")),
@@ -372,6 +379,21 @@ def locator_cases(base, failures):
     check("a temp directory inside the repository", script, root, detail="temp directory", env=temp)
     if scratch_leaks(planted):
         failures.append("[a temp directory inside the repository] scratch left behind")
+
+    # SystemRoot and ComSpec: from the OS on Windows, dropped on Linux and macOS.
+    root, script = checkout("windows-variables", bridge=None)
+    write_bridge(
+        root / "plugins" / "codex-kit",
+        "console.log(JSON.stringify({verdict: "
+        "[process.env.SystemRoot, process.env.ComSpec].join('|')}))",
+    )
+    expected = "|"
+    if os.name == "nt":
+        found = ctypes.create_unicode_buffer(32768)
+        ctypes.windll.kernel32.GetSystemWindowsDirectoryW(found, len(found))
+        expected = f"{found.value}|{Path(found.value) / 'System32' / 'cmd.exe'}"
+    planted = {"SystemRoot": str(root), "ComSpec": str(root / "cmd.exe")}
+    check("SystemRoot and ComSpec come from the OS", script, root, verdict=expected, env=planted)
 
     # The real _home(): no variable a repository's settings could set may move it.
     code = (
