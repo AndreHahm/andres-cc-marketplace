@@ -194,12 +194,14 @@ jobs:
             echo "fallback=true" >> "$GITHUB_OUTPUT"
           fi
           # The tier script's hash-pinned dependencies: the base copy, or the PR's own copy only when the
-          # PR's own script runs anyway. Absent from a base that predates the file, so the next step then
-          # keeps its unhashed pins.
+          # PR's own script runs anyway. A base with the tier script but no pins file fails closed.
           rm -f "$trusted/requirements.txt"
           if ! fetch plugins/quality-kit/assets/qlty-coverage-tier-requirements.txt "$trusted/requirements.txt"; then
             if [ "$have" -eq 0 ]; then
               cp plugins/quality-kit/assets/qlty-coverage-tier-requirements.txt "$trusted/requirements.txt"
+            else
+              echo "::error::the base branch has the tier script but not its hash-pinned requirements; rebase onto a newer base"
+              exit 1
             fi
           fi
           # The repository override: the base copy, or none. The PR's own copy is never used.
@@ -233,18 +235,13 @@ jobs:
             || { echo "::error::could not build the PR diff"; exit 1; }
           # Hashes are checked only by `uv pip install --require-hashes`: `uv run --with-requirements`
           # installs a package whose hash does not match (checked 2026-11-18, uv 0.12.21).
-          if [ -f "$trusted/requirements.txt" ]; then
-            venv="$RUNNER_TEMP/tier-venv"
-            { uv venv --no-config --quiet --python 3.13 "$venv" \
-              && uv pip install --no-config --quiet --python "$venv/bin/python" --require-hashes --no-build \
-                -r "$trusted/requirements.txt"; } \
-              || { echo "::error::could not install the tier script's hash-pinned dependencies"; exit 1; }
-            tier_python=("$venv/bin/python")
-          else
-            tier_python=(uv run --no-project --no-config --with "pyyaml==6.0.3" --with "defusedxml==0.7.1" python)
-          fi
+          venv="$RUNNER_TEMP/tier-venv"
+          { uv venv --no-config --quiet --python 3.13 "$venv" \
+            && uv pip install --no-config --quiet --python "$venv/bin/python" --require-hashes --no-build \
+              -r "$trusted/requirements.txt"; } \
+            || { echo "::error::could not install the tier script's hash-pinned dependencies"; exit 1; }
           run_tier() {
-            "${tier_python[@]}" -I "$trusted/tier.py" \
+            "$venv/bin/python" -I "$trusted/tier.py" \
               --coverage "$out/coverage.json" --diff "$out/patch.diff" \
               --defaults "$trusted/defaults.yml" --override "$trusted/override.yml" "$@"
           }
@@ -294,5 +291,5 @@ jobs:
           case "$CODE" in
             0) exit 0 ;;
             1) echo "Coverage tier is orange or red (see the comment or summary)."; exit 1 ;;
-            *) echo "::error::the tier script exited $CODE (invalid input, or PyYAML or defusedxml missing)"; exit 1 ;;
+            *) echo "::error::the tier script exited $CODE (invalid input or a script error)"; exit 1 ;;
           esac
