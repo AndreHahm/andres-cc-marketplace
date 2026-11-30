@@ -1696,7 +1696,9 @@ def _clear_store_entry(info: dict, internal_id: str) -> None:
     """Before a deactivation, or the reactivation of an inactive record: end its remembered
     approval (PUR-3) first, and refuse the status change if that cannot be done, so a failed
     cleanup can never let the same record's old approval come back later."""
-    if not store_path(info).exists():
+    # the folder, not the file: remember creates it before taking the lock, so a missing folder
+    # means no remember holds or awaits the lock, and an existing one makes this wait for it
+    if not store_path(info).parent.exists():
         return
     with _store_lock(info):
         entries, problem = load_store(info)
@@ -1950,7 +1952,7 @@ def cmd_forget(args) -> dict:
         raise CatalogError("name one prompt slug, or pass --all")
     stamp = today().isoformat()
     forgotten = []
-    if store_path(info).exists():
+    if store_path(info).parent.exists():  # the folder, as in _clear_store_entry
         with _store_lock(info):
             store, problem = load_store(info)
             if problem:

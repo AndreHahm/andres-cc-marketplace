@@ -3192,6 +3192,24 @@ class RememberedApprovals(Base):
         self.assertEqual(self.remember()[0], 0)
         self.assertFalse(lock.exists())
 
+    def test_forget_and_deactivate_wait_for_a_first_remember(self):
+        # a first remember holds the lock before the approvals file exists
+        self.make_active()
+        lock = self.store.with_suffix(".lock")
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        lock.write_text("", encoding="utf-8")
+        self.assertFalse(self.store.exists())
+        with mock.patch.object(V, "STORE_LOCK_WAIT_S", 0):
+            for args in (("forget", SLUG), ("forget", "--all"), ("deactivate", RID1)):
+                with self.subTest(args=args):
+                    code, res = self.run_cli(*args)
+                    self.assertEqual(code, 1, res)
+                    self.assertIn("busy", res["error"])
+        self.assertEqual(self.run_cli("validate")[1]["records"][0]["status"], "active")
+        lock.unlink()
+        self.assertEqual(self.run_cli("forget", SLUG)[1]["forgotten"], [])
+        self.assertEqual(self.run_cli("deactivate", RID1)[0], 0)
+
     def test_hand_edited_entries_are_dropped_and_a_broken_file_refuses_writes(self):
         self.make_active()
         good = {
