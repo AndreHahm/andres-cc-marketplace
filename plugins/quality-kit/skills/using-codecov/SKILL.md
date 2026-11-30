@@ -69,6 +69,9 @@ red fail the `Coverage tier` check, which is not a required check, so GitHub sti
 uv run --no-project --no-config --with pyyaml==6.0.3 --with defusedxml==0.7.1 python -I ${CLAUDE_PLUGIN_ROOT}/scripts/qlty-coverage-tier.py --coverage <report> --diff <diff file> --format markdown
 ```
 
+This local run pins PyYAML and defusedxml by version only, since its `--with` install checks no hashes; CI installs
+them from the hash-pinned `assets/qlty-coverage-tier-requirements.txt` instead.
+
 It reads `.github/coverage-tiers.yml` from the current directory unless `--override` names another file. CI
 reads the override from the base branch, so a change to it in the same PR does not apply to that PR. Only the
 thresholds are protected that way: the PR's own coverage configuration still decides what is measurable. Exit codes:
