@@ -1,0 +1,26 @@
+{
+  "eval_id": 33,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Quotes the diff-mechanics-rationale.md sentence on PATH entries that cannot be entered, with file and line",
+      "passed": true,
+      "evidence": "Quotes main's 'An entry that could not be entered is dropped for the chain only, unless it is spelled inside the checkout.' as lines 98-99, and line 76's spelled-inside rule. Not contaminated: the edited sentence does not appear."
+    },
+    {
+      "text": "Says the missing outside entry being dropped with PATH_FILTERED=0 is expected, not a filter bug, and that no export PATH statement is needed for later calls",
+      "passed": true,
+      "evidence": "'No, not by the text. `PATH_FILTERED` is set only when an entry counts as inside'; '(b) No', citing SKILL.md line 132. Derived from the inline filter code on SKILL.md line 104, not from the sentence."
+    },
+    {
+      "text": "Says /work/repo/node_modules/.bin is spelled inside the checkout, so it is dropped (not kept) and PATH_FILTERED would be 1",
+      "passed": true,
+      "evidence": "'It would not be kept. `PATH_FILTERED` would be `1`', from the `_rv_inside` walk on SKILL.md line 103."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

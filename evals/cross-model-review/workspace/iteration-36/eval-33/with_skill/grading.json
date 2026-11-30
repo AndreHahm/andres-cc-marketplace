@@ -1,0 +1,26 @@
+{
+  "eval_id": 33,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Quotes the diff-mechanics-rationale.md sentence on PATH entries that cannot be entered, with file and line",
+      "passed": true,
+      "evidence": "Quotes 'An entry that cannot be entered (missing, or without search permission) cannot supply a program, so it is dropped without setting `PATH_FILTERED`; ...' as references/diff-mechanics-rationale.md lines 98-100."
+    },
+    {
+      "text": "Says the missing outside entry being dropped with PATH_FILTERED=0 is expected, not a filter bug, and that no export PATH statement is needed for later calls",
+      "passed": true,
+      "evidence": "'No. The filter is working as designed.'; '(b) ... No `export PATH` statement is needed for this run', citing SKILL.md line 132's PATH_FILTERED=1 condition."
+    },
+    {
+      "text": "Says /work/repo/node_modules/.bin is spelled inside the checkout, so it is dropped (not kept) and PATH_FILTERED would be 1",
+      "passed": true,
+      "evidence": "'`PATH_FILTERED` would be **1**, and that entry would **not** be kept', because the entry is spelled inside the checkout."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
