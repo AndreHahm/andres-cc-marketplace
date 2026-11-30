@@ -66,8 +66,9 @@ After the `EnterWorktree` tool, Claude Code's worktree-isolation check refuses s
 run (issue #723): a chained call (`&&` or `;`) as "too complex to verify that it stays inside the
 worktree", a heredoc whose text names git as "feeds bash text naming git", some heredocs with JSON
 or paths as too complex, a helper call that contains a shell variable (issue #866) as "names git in a
-form too complex to verify", and a `PATH='<value>'` prefix on a command that names git, such as a
-`git-kit` or `codex-kit` path (issue #923), as "sets PATH, injecting git configuration". In such a
+form too complex to verify", and a call that sets `PATH`, such as a `PATH='<value>'`-prefixed Codex
+dispatch (issue #923; a prefixed write-helper call ran in the same session), as "sets PATH, injecting
+git configuration". In such a
 session only, and only after such a refusal, use these forms:
 
 - **No shell variable in a helper call:** git-kit's helper scripts have `git` in their names, so in a call
