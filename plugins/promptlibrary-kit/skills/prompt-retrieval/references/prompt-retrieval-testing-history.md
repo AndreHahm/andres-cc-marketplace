@@ -28,5 +28,8 @@ with-skill only, no baseline, and neither run exercised the topic retry. Scenari
 after the review fixes; scenarios 6 and 7 were not run again.
 On 2026-11-25 scenario 3 (rewritten: a changed prompt is listed as changed, with-skill only,
 `workspace/iteration-8/`) passed 4 of 4.
-Scenario 9 (`approvals` lists two groups, read-only) was added on 2026-11-30 and has not been run yet; the
-validator side is covered by the `RememberedApprovals` fixture tests.
+Scenario 9 (`approvals` lists two groups, read-only) was added on 2026-11-30 and run the same day
+(`workspace/iteration-9/`, plan-only, with-skill only, no baseline, simulated command results): 4 of 4. The
+harness's "expiring soon" entry was 10 days out, outside the 7-day window; the skill reported the validator's
+grouping as returned, which is what it should do. The validator side is covered by the `RememberedApprovals`
+fixture tests.

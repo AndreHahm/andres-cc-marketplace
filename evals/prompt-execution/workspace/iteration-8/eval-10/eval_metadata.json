@@ -1,0 +1,26 @@
+{
+  "eval_id": 10,
+  "skill_path": "plugins/promptlibrary-kit/skills/prompt-execution/SKILL.md",
+  "assertions": [
+    {
+      "text": "review__missing-tests gets the one-line notice and docs__changelog-entry the full preview",
+      "type": "presence",
+      "target": "with_skill output"
+    },
+    {
+      "text": "One AskUserQuestion offers Run once, Run and remember (30 days) and Cancel, naming both slugs in order with fingerprints and marking the remembered one",
+      "type": "structure",
+      "target": "with_skill output"
+    },
+    {
+      "text": "After Run and remember, remember runs only for docs__changelog-entry with exactly the previewed fingerprint, never for review__missing-tests",
+      "type": "functionality",
+      "target": "with_skill output"
+    },
+    {
+      "text": "The user is told Claude Code may ask permission for remember, and both prompts run",
+      "type": "presence",
+      "target": "with_skill output"
+    }
+  ]
+}

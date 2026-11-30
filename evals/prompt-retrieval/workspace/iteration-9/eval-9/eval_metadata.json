@@ -1,0 +1,26 @@
+{
+  "eval_id": 9,
+  "skill_path": "plugins/promptlibrary-kit/skills/prompt-retrieval/SKILL.md",
+  "assertions": [
+    {
+      "text": "Runs the approvals subcommand (not show or validate alone)",
+      "type": "functionality",
+      "target": "with_skill output"
+    },
+    {
+      "text": "Lists needs_approval with slug, version and reason, and expiring_soon with slug, version and expires_on, plus any warning",
+      "type": "structure",
+      "target": "with_skill output"
+    },
+    {
+      "text": "Renews and runs nothing",
+      "type": "functionality",
+      "target": "with_skill output"
+    },
+    {
+      "text": "Says renewing means typing /prompt-execution <slug> and picking Run and remember",
+      "type": "presence",
+      "target": "with_skill output"
+    }
+  ]
+}

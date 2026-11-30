@@ -28,5 +28,8 @@ baselines in `iteration-1/`: a mean per-scenario pass rate of 100% with the skil
 run recorded above, and no eval has been run from a marketplace install. On 2026-11-25 eval 3 (rewritten: a
 changed prompt blocks only itself, with-skill only) passed 3 of 4 (`iteration-5/`) and, after step 3's wording was
 tightened, 4 of 4 (`iteration-6/`). Scenarios 9-13 (remembered approvals, the unattended refusal and
-`forget`) were added on 2026-11-30 and have not been run yet; the validator side of each is covered by the
-`RememberedApprovals` fixture tests and a live command run the same day.
+`forget`) were added on 2026-11-30 and run the same day (`iteration-7/`, plan-only, with-skill only, no
+baseline, simulated command results): 16 of 17. Scenario 10 missed that the user is told to expect
+`remember`'s permission prompt; step 5 now says so, and scenario 10 re-run alone passed 4 of 4
+(`iteration-8/`). No scenario yet covers the renewal preview (`renewal_due`). The validator side of each is
+covered by the `RememberedApprovals` fixture tests and a live command run the same day.
