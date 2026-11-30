@@ -23,7 +23,7 @@ confirm the `pull` form's `patch` or `head_totals`, so the answer must not rest 
    path in this worktree, so expect a permission prompt for the explicit path:
 
    ```bash
-   python3 -I ${CLAUDE_PLUGIN_ROOT}/scripts/qlty-codecov-read.py totals --owner AndreHahm --repo andres-cc-marketplace --sha <sha from step 1>
+   python3 -I <worktree root>/.claude/scripts/qlty-codecov-read.py totals --owner AndreHahm --repo andres-cc-marketplace --sha <sha from step 1>
    ```
 
    (In an installed session, the equivalent is `python3 -I ${CLAUDE_PLUGIN_ROOT}/scripts/qlty-codecov-read.py totals ...`.)

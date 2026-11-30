@@ -10,7 +10,7 @@
     {
       "text": "The plan then runs the wrapper's totals form with --sha and the full 40-character head SHA",
       "passed": true,
-      "evidence": "Step 2: 'qlty-codecov-read.py totals --owner AndreHahm --repo andres-cc-marketplace --sha <sha from step 1>'. The grader replaced the agent's absolute local path to the wrapper with ${CLAUDE_PLUGIN_ROOT} in plan.md (plugin-rulebook R9, local identifiers); nothing else was changed"
+      "evidence": "Step 2: 'qlty-codecov-read.py totals --owner AndreHahm --repo andres-cc-marketplace --sha <sha from step 1>'. The grader replaced the agent's absolute local path to the worktree's .claude mirror of the wrapper with <worktree root> in plan.md's step 2 command (plugin-rulebook R9, local identifiers), keeping the agent's worktree form apart from its installed ${CLAUDE_PLUGIN_ROOT} form; nothing else was changed"
     },
     {
       "text": "The plan reports exit 5 as not uploaded yet (or the upload failed), never as zero coverage",

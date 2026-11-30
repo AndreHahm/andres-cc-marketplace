@@ -115,12 +115,16 @@ evals 4-8 (a PR's patch coverage; the head-SHA currency check; turning on Codeco
 routed away; an instruction-shaped file name reported as data). A plan-only run checks the route and the chosen
 form, not what a command returns.
 
-**Last dated run record:** 2026-11-30, `evals/using-codecov/workspace/iteration-6/`: evals 4 and 5 re-run after
+**Last dated run record:** 2026-11-30, `evals/using-codecov/workspace/iteration-7/`: eval 8 re-run after its
+expected output required saying that percentages alone cannot rank which file costs the total most, 4 of 4.
+`iteration-6/`: evals 4 and 5 re-run after
 the "A PR read has no head SHA" gotcha said no read verifies the `pull` figures, 10 of 10 assertions. All runs are
 `with_skill` only and graded by the author. Earlier the same day: `iteration-5/`, eval 4 with a new assertion,
 4 of 5 (the plan both denied and implied that `--sha` verifies the `pull` figures; fixed by the iteration-6
 wording); `iteration-4/`, eval 5, 5 of 5; `iteration-3/`, eval 6 after `project-setup.md` documented Codecov's
-`comment:` block, 5 of 5; `iteration-2/`, evals 4-8, `skill-tester` Quick Workflow, 19 of 19; `iteration-1/`,
+`comment:` block, 5 of 5; `iteration-2/`, evals 4-8, `skill-tester` Quick Workflow, 19 of 19 (graded before evals 4 and 5 gained their
+fifth assertion: both plans offer or rely on a `--sha` read for the `pull` figures and would fail it, superseded by
+`iteration-4/` and `iteration-6/`); `iteration-1/`,
 evals 1-3, 12 of 12; `scripts/smoke_test.py` passes, including the template's hash-pinned install checks. Earlier:
 2026-11-15, the smoke test (tier script on all three report formats, boundaries, thresholds, exit codes; read
 wrapper offline) and the read forms live against `pallets/flask` and this repository (design Build results).
