@@ -90,7 +90,7 @@ If a dimension's signal source genuinely doesn't apply (e.g. `robustness` when n
 ## Type-Matched Reviewer Table
 
 **Since M3: informational here, not the dispatch source.** `plugin-auditor` is what actually decides
-and runs this dispatch now (its own `references/dispatch-table.md` is the live source, not this
+and runs this dispatch now (`plugin-auditor/references/dispatch-table.md` is the live source, not this
 copy) — this table stays here because Step 4's dimension mapping still needs to know which reviewer
 backs `structure_architecture`/`content_quality`/`actionability` for a given target type, without
 requiring a second file load just to read this one. If the mapping ever changes, update

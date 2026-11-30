@@ -193,7 +193,7 @@ own blocking finding — don't attempt Checks 2/3 against unparseable content,
 and don't silently skip them as if the file were simply absent.
 
 Field names below are `evals.json`'s own `testing_validation_coverage` object,
-owned and schema-defined by `skill-tester`'s `references/eval-schema.md` — read
+owned and schema-defined by `skill-tester/references/eval-schema.md` — read
 that file if a field's meaning is unclear rather than trusting this restatement,
 since this section can drift out of sync with the schema it describes.
 
@@ -232,7 +232,7 @@ The scenario-exercised-by-which-eval judgment below still needs a human read.
   `benchmark.json` under `evals/<skill>/workspace/iteration-N/` (Full Pipeline)
   or a `grading.json` under `workspace/iteration-N/eval-M/{with_skill,baseline}/`
   (Quick Workflow). This is the same evidence tier `plugin-grader`'s own rubric
-  (`references/rubric.md`) checks for its testing dimension: `evals/` +
+  (`plugin-grader/references/rubric.md`) checks for its testing dimension: `evals/` +
   `evals.json` present with no `benchmark.json`/`grading.json` scores as
   "exists, no run evidence" — not full credit — even though the static files
   look complete.
@@ -390,6 +390,6 @@ to reproduce.
 | `scripts/check_evals.py` | Bundled script for the mechanical portions of Checks 1 and 2 (vacuous-assertion pattern extraction, coverage arithmetic) |
 | `scripts/test_check_evals.py` | Fixture-based test suite for `check_evals.py` itself |
 | `scripts/smoke_test.py` | This skill's own structural self-test |
-| `skill-tester`'s `references/eval-schema.md` | Owns and schema-defines `evals.json`'s `testing_validation_coverage` object |
+| `skill-tester/references/eval-schema.md` | Owns and schema-defines `evals.json`'s `testing_validation_coverage` object |
 | `plugin-auditor` skill | Typical downstream caller — dispatched after Checks 1-6 pass, against the passing target set |
 | `.claude/THIRD_PARTY_REVIEW_LEARNINGS.md` | Source of the seven recurring defect classes this skill checks for |

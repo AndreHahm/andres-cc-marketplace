@@ -14,6 +14,30 @@ allowed-tools: Read Write Glob Agent Bash(python:*) Bash(node:*) AskUserQuestion
 
 Try a skill, agent, or hook idea by running it against a sample scenario — without it ever being live in `.claude/skills/`, `.claude/agents/`, or any plugin. The experiment stays in a gitignored scratch directory the whole time; nothing here makes it discoverable or invocable by name.
 
+## Quick Start
+
+Say "let me try this skill before I build it for real", or "run this hook script against sample input".
+
+1. Find or scaffold the experiment under `.experiments/<name>/` (step 1).
+2. Identify it as a skill, agent or hook (step 2).
+3. For a skill or agent, give a sample scenario for one blind trial run; for a hook, run the script against sample event JSON (steps 3-4).
+4. Read the result, then iterate or promote it (steps 5-7).
+
+## When to Use
+
+Prototyping a new skill, agent or hook idea that isn't ready to belong to any plugin yet: "let me try this skill
+before I build it for real", "test this agent idea", "run this hook script against sample input", or iterating on
+such a component without installing it into `.claude/skills/` or starting a separate `cc --plugin-dir` session.
+
+## When NOT to Use
+
+- **Benchmarking a real, installed skill** (with-skill vs. baseline, timing and token metrics, persisted `evals/`) —
+  use `skill-tester`. This skill covers the step before such a component exists.
+- **Seeding a new plugin or scaffolding its structure** — use `plugin-ideation` or `plugin-development`; this skill
+  only hands off to them at step 7.
+- **Testing a behavior change to a shipped component** — that falls under `require-tests-for-behavior-changes.md`'s
+  gate, not an experiment trial run.
+
 ## Where experiments live
 
 `.experiments/<component-name>/` at the repo root — gitignored (`**/.experiments/`), separate from `.draft/` (which holds whole draft *plugins*, not single loose components). Shape matches the real component type:
@@ -41,7 +65,7 @@ Try a skill, agent, or hook idea by running it against a sample scenario — wit
    Do the work the instructions describe. Report what you did and produced.
    ```
 
-   This reuses `skill-tester`'s own blind-content pattern (see its `references/eval-schema.md` "WITH_SKILL_ONLY Template") — same mechanism, lighter purpose: one quick trial, not a formal benchmark. No `evals.json`, no workspace directory, no baseline comparison.
+   This reuses `skill-tester`'s own blind-content pattern (see `skill-tester/references/eval-schema.md`, "WITH_SKILL_ONLY Template") — same mechanism, lighter purpose: one quick trial, not a formal benchmark. No `evals.json`, no workspace directory, no baseline comparison.
 4. **Hook — run directly or hand off.** For a Python or Node hook script, run it directly (`Bash(python:*)`/`Bash(node:*)`) with representative event JSON piped via stdin, matching how Claude Code actually invokes hooks; show stdout/stderr/exit code. For a Bash hook script, don't execute it directly — a general shell-interpreter grant is exactly what `plugin-rulebook`'s R6 forbids, experiment or not. Instead, print the exact command the user can run themselves (`bash .experiments/<name>/script.sh <<< '<sample-json>'`).
 5. **Present the trial run plainly** — what the subagent did, what it produced, whether it matched intent. This is a read of behavior, not a verdict; the user judges whether it's close enough to keep going.
 6. **Iterate or stop.** If the user wants to keep going, edit the experiment file directly, then ask via `AskUserQuestion` before dispatching another trial run — never loop silently (R26: each trial is a real LLM-cost dispatch, opt in per round, not just on the first one).

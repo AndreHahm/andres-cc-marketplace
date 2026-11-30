@@ -21,7 +21,7 @@ This skill acts as the security layer for the skill ecosystem. It evaluates SKIL
 1. **Choose mode:** Audit (before deploy), Guard (during execution), or Trust Scorer (permission gating)
 2. **Point at the target skill:** provide the path to its `SKILL.md`
 3. **Always run Audit first** — this is a mandatory pre-execution gate
-4. **Write outputs** to `docs/security/` in the project root (configurable — see Section 4)
+4. **Write outputs** to `docs/security/` in the project root (configurable — see Section 3)
 
 **Example invocations:**
 - Audit: "Run a security audit on `plugins/my-skill/SKILL.md`"
@@ -51,7 +51,7 @@ This skill acts as the security layer for the skill ecosystem. It evaluates SKIL
 
 ## 2. Threat Analysis Methodology
 
-> **Prerequisite:** Load all four reference files (Section 3) before proceeding.
+> **Prerequisite:** Load all four reference files (see Reference Guide) before proceeding.
 
 1. **Prompt Injection & Execution Override:**
    Verify that user inputs are sanitized and never passed directly into `eval`, `exec`, or generic command runners without safeguards.
@@ -64,7 +64,7 @@ This skill acts as the security layer for the skill ecosystem. It evaluates SKIL
 5. **Skill Chain Security:**
    A low-trust skill must NEVER trigger a high-trust skill (Privilege Escalation protection).
 
-## 3. Reference Files
+## Reference Guide
 
 Load all four before making security decisions:
 
@@ -75,7 +75,7 @@ Load all four before making security decisions:
 | `references/trust-matrix.md` | Trust score thresholds and permission mappings |
 | `references/api-whitelist.md` | Approved external API endpoints |
 
-## 4. Expected Output Structure
+## 3. Expected Output Structure
 
 Write BOTH outputs to the project's security output directory (default: `docs/security/`). Override by specifying a different path at invocation.
 
@@ -107,7 +107,7 @@ Write BOTH outputs to the project's security output directory (default: `docs/se
 }
 ```
 
-## 5. Testing & Validation
+## 4. Testing & Validation
 
 After producing an audit report, verify:
 

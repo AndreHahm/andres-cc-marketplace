@@ -68,7 +68,7 @@ Tool output (from check)
 
 Files
 ------
-- Scratch inventory (input): C:\Users\andre\AppData\Local\Temp\claude\C--Dev-Repos-andres-cc-marketplace\b8bceab0-f6f7-4691-82e3-49704f55ab62\scratchpad\eval3-baseline\plugin-inventory.json
+- Scratch inventory (input): <scratchpad-dir>\eval3-baseline\plugin-inventory.json
 - Copy of scratch input: evals/marketplace-inventory/workspace/iteration-2/eval-3/baseline/outputs/scratch-plugin-inventory.json
 - Full check output: evals/marketplace-inventory/workspace/iteration-2/eval-3/baseline/outputs/check-output.json
 - Real inventory (untouched, verified clean): .claude-plugin/marketplace-inventory.json
