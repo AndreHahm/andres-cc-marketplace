@@ -554,12 +554,8 @@ def test_a_program_in_the_checkout_is_never_run():
             newline="",
         )
         result = run_bash(linked, f'PATH="{planted}:$PATH"\n' + diff_build_chain())
-        if (
-            list(planted.glob("*.ran"))
-            or f"PATH={planted}" in result.stdout
-            or not finished(result)
-        ):
-            return False, f"a CRLF .git file hid the main checkout: {result.stdout}"
+        if list(planted.glob("*.ran")) or "no PATH entry outside" not in result.stdout:
+            return False, f"a CRLF .git file did not stop the chain: {result.stdout}"
         return True, "programs inside the checkout or the main checkout are never run"
 
 
