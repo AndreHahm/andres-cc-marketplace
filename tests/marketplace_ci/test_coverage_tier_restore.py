@@ -53,11 +53,13 @@ def _restore_script() -> str:
     return "\n".join(line[width:] for line in body)
 
 
-def _run(tmp_path: Path, base: dict[str, str], *, fail: bool = False):
+def _run(tmp_path: Path, base: dict[str, str], *, fail: bool = False, pr_pins: bool = True):
     workspace, runner_temp, bin_dir = (tmp_path / n for n in ("ws", "rt", "bin"))
     for directory in (workspace, runner_temp, bin_dir):
         directory.mkdir()
     for path in (TIER, DEFAULTS, PINS, OVERRIDE):
+        if path == PINS and not pr_pins:
+            continue
         (workspace / path).parent.mkdir(parents=True, exist_ok=True)
         (workspace / path).write_text(f"pr copy of {path}\n", encoding="utf-8")
     stub = bin_dir / "gh"
@@ -124,6 +126,12 @@ def test_base_without_the_tier_files_falls_back_to_the_pr_copies_and_says_so(tmp
     assert read("override.yml") is None, "the PR's own override is never used"
     assert "fallback=true" in output
     assert "PR's own copy computed the tier" in (read("notes.txt") or "")
+
+
+def test_fallback_pr_without_its_own_pins_file_fails_closed(tmp_path):
+    done, read, _ = _run(tmp_path, {}, pr_pins=False)
+    assert done.returncode != 0
+    assert read("requirements.txt") is None
 
 
 @pytest.mark.parametrize("present", [TIER, DEFAULTS])

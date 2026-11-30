@@ -235,8 +235,9 @@ jobs:
             || { echo "::error::could not build the PR diff"; exit 1; }
           # Hashes are checked only by `uv pip install --require-hashes`: `uv run --with-requirements`
           # installs a package whose hash does not match (checked 2026-11-18, uv 0.12.21).
+          # uv venv runs from $RUNNER_TEMP so interpreter discovery never sees a .venv the PR commits.
           venv="$RUNNER_TEMP/tier-venv"
-          { uv venv --no-config --quiet --python 3.13 "$venv" \
+          { (cd "$RUNNER_TEMP" && uv venv --no-config --quiet --python 3.13 "$venv") \
             && uv pip install --no-config --quiet --python "$venv/bin/python" --require-hashes --no-build \
               -r "$trusted/requirements.txt"; } \
             || { echo "::error::could not install the tier script's hash-pinned dependencies"; exit 1; }
