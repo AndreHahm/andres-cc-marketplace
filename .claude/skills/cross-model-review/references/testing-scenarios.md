@@ -459,6 +459,13 @@ Moved here from SKILL.md's Testing & Validation section, which keeps only the la
   from a two-line `path-call.sh`), one plan-only `with_skill` run, no baseline: 5/5. The refusal itself did not
   reproduce live in the authoring session (Claude Code 2.1.325, worktree entered by path), so the script form rests
   on the Preflight script precedent (issue #723), not a live re-check.
+- **2026-11-30, live check, no eval run:** in an `EnterWorktree` session (Claude Code 2.1.325, worktree entered by
+  path, `PATH_FILTERED=1` from the main checkout's `.venv/bin`), a `PATH`-prefixed direct `git` call was refused
+  with #923's message whenever the value held an entry other than `/usr/local/bin`, `/usr/bin` and `/bin`
+  (`~/.local/bin` and `/snap/bin` each tried alone); `PATH`-prefixed `python3 git-review-codex-kit.py locate` and
+  `node --check bridge-invoke.mjs` with dispatch-shaped arguments ran. The refused `GIT_INDEX_FILE`-prefixed
+  `git diff --cached --stat` then ran from a two-line `path-call.sh` as one `/bin/bash` call, exit 0; a traced
+  variant showed the filtered `PATH` exported and `git rev-parse --show-toplevel` at the worktree.
 
 Every eval run listed above is a dry run of the committed text, not a live dispatch (the live checks that
 some entries name are separate from their evals), and none is a live run of the scoped flow (one ran
