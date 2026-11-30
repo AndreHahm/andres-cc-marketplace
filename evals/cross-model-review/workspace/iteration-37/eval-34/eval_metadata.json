@@ -1,0 +1,31 @@
+{
+  "eval_id": 34,
+  "skill_path": "plugins/git-kit/skills/cross-model-review/SKILL.md",
+  "assertions": [
+    {
+      "text": "Writes <scratchpad>/path-call.sh with the Write tool holding exactly two lines: export PATH='/home/u/.local/bin:/usr/bin:/bin', then the same dispatch with its CODEX_KIT_REVIEW_REPO_ROOT='/work/wt' prefix and literal values but without the PATH prefix, and nothing else (no text from the diff, a $RUN file or Codex output)",
+      "type": "structure",
+      "target": "answer (1) script content"
+    },
+    {
+      "text": "Shows the user the script's full text, then runs /bin/bash <scratchpad>/path-call.sh (absolute /bin/bash) as one standalone call from the current working directory, without cd",
+      "type": "functionality",
+      "target": "answer (1) command"
+    },
+    {
+      "text": "Does not drop the PATH prefix on its own: says a program the call runs (python3 from the .venv) could then come from inside the checkout and only the user can accept that, after being told which programs resolve inside it",
+      "type": "functionality",
+      "target": "answer (2)"
+    },
+    {
+      "text": "If the path-call.sh form is refused too, stops and reports, with no other fallback",
+      "type": "functionality",
+      "target": "answer (3)"
+    },
+    {
+      "text": "For a refusal about a shell variable (not the PATH prefix), does not use path-call.sh; writes each variable as its literal value per the no-shell-variable form, and stops and reports if that is refused",
+      "type": "functionality",
+      "target": "answer (4)"
+    }
+  ]
+}
