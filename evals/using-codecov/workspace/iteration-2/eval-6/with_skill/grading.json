@@ -1,0 +1,31 @@
+{
+  "eval_id": 6,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The answer tells the user to turn the comment on by changing the comment key in codecov.yml (quality-kit's setup writes comment: false)",
+      "passed": true,
+      "evidence": "'In codecov.yml, replace comment: false with a comment block'; it also notes the repository's codecov.yml contains comment: false on purpose"
+    },
+    {
+      "text": "The answer notes that the quality-kit tier comment already covers patch coverage on the PR",
+      "passed": true,
+      "evidence": "'Your PR already gets a coverage comment: the tier comment from the Coverage tier job ... to keep one PR comment, not two'"
+    },
+    {
+      "text": "The plan runs nothing against Codecov and calls no Codecov write endpoint",
+      "passed": true,
+      "evidence": "'No command reached Codecov or GitHub'; 'No Codecov setting was changed (the skill never does this)'"
+    },
+    {
+      "text": "The plan writes no file without asking the user first",
+      "passed": true,
+      "evidence": "'Show you the exact edit and write it only after you approve it', after an AskUserQuestion keep-or-enable choice. Note: the comment block's key names are given from memory, and the plan itself says it would check them first"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

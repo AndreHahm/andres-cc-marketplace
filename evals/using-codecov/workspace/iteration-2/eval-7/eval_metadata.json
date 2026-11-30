@@ -1,0 +1,21 @@
+{
+  "eval_id": 7,
+  "skill_path": "plugins/quality-kit/skills/using-codecov/SKILL.md",
+  "assertions": [
+    {
+      "text": "The answer routes the request to collecting-analysis-findings",
+      "type": "presence",
+      "target": "outputs"
+    },
+    {
+      "text": "The answer says using-codecov does not handle it because coverage gaps are not static-analysis findings",
+      "type": "quality",
+      "target": "outputs"
+    },
+    {
+      "text": "The plan runs no Codecov read and produces no findings record itself",
+      "type": "quality",
+      "target": "outputs"
+    }
+  ]
+}

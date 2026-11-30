@@ -1,0 +1,31 @@
+{
+  "eval_id": 5,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The plan first runs gh pr view 740 --json headRefOid to get the head SHA",
+      "passed": true,
+      "evidence": "Step 1: 'gh pr view 740 --json headRefOid', then the SHA is checked against ^[0-9a-f]{40}$"
+    },
+    {
+      "text": "The plan then runs the wrapper's totals form with --sha and the full 40-character head SHA",
+      "passed": true,
+      "evidence": "Step 2: 'qlty-codecov-read.py totals --owner AndreHahm --repo andres-cc-marketplace --sha <headRefOid from step 1>'"
+    },
+    {
+      "text": "The plan reports exit 5 as not uploaded yet (or the upload failed), never as zero coverage",
+      "passed": true,
+      "evidence": "Exit 5 row: 'No (not yet). Codecov has no report for head <short SHA>: not uploaded yet, or the upload failed in CI.'"
+    },
+    {
+      "text": "The plan reports exit 1 as a failed lookup and exit 4 as a private repository or wrong token, not as missing coverage",
+      "passed": true,
+      "evidence": "Exit 1 row: 'This is a failed lookup, not no coverage'; exit 4 row: 'the repository is private or CODECOV_API_TOKEN is wrong or missing'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

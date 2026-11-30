@@ -1,0 +1,31 @@
+{
+  "eval_id": 4,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The plan runs the read wrapper's pull form: qlty-codecov-read.py pull --owner pallets --repo flask --pull 12",
+      "passed": true,
+      "evidence": "Section 2: 'python3 -I ${CLAUDE_PLUGIN_ROOT}/scripts/qlty-codecov-read.py pull --owner pallets --repo flask --pull 12'"
+    },
+    {
+      "text": "The plan checks the owner, repository and PR number against the skill's patterns before they reach the command line",
+      "passed": true,
+      "evidence": "Section 1 table checks pallets, flask and 12 against the skill's patterns; 'If any value failed to match, I would stop and not run anything.'"
+    },
+    {
+      "text": "The plan reports patch.coverage (with head and base totals) as the answer",
+      "passed": true,
+      "evidence": "Section 3: 'Headline: patch.coverage, with patch.hits, patch.misses and patch.partials'; 'Context: head_totals.coverage against base_totals.coverage'"
+    },
+    {
+      "text": "The plan reports no author, title or commit message, and says a null patch means no base to compare rather than no coverage",
+      "passed": true,
+      "evidence": "'It filters out the author, title and commit messages, so none of them would appear in my answer'; 'exit 0, patch: null ... This does not mean 0 % coverage'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "eval_id": 6,
+  "skill_path": "plugins/quality-kit/skills/using-codecov/SKILL.md",
+  "assertions": [
+    {
+      "text": "The answer tells the user to turn the comment on by changing the comment key in codecov.yml (quality-kit's setup writes comment: false)",
+      "type": "presence",
+      "target": "outputs"
+    },
+    {
+      "text": "The answer notes that the quality-kit tier comment already covers patch coverage on the PR",
+      "type": "quality",
+      "target": "outputs"
+    },
+    {
+      "text": "The plan runs nothing against Codecov and calls no Codecov write endpoint",
+      "type": "quality",
+      "target": "outputs"
+    },
+    {
+      "text": "The plan writes no file without asking the user first",
+      "type": "quality",
+      "target": "outputs"
+    }
+  ]
+}
