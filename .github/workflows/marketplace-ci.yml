@@ -236,10 +236,10 @@ jobs:
   # checks out no PR code, so the five jobs that read its verdict need only contents: read and their
   # PR-code steps cannot use those scopes. The decision code is fetched from the base SHA, never
   # taken from the PR; a PR that edits this workflow file can still change this job itself, the same
-  # limit the kill-switch restore steps accept. The verdicts reach the jobs as job outputs, not artifacts, which no job running
-  # PR code can change. Anything but `carry`, including any error, an empty output or a skipped or
-  # failed job, runs the job in full; each job's `!cancelled()` keeps a skipped or failed decision
-  # from skipping it.
+  # limit the kill-switch restore steps accept. The verdicts reach the jobs as job outputs, not
+  # artifacts, which no job running PR code can change. Anything but `carry`, including any error,
+  # an empty output or a skipped or failed job, runs the job in full; each job's `!cancelled()`
+  # keeps a skipped or failed decision from skipping it.
   carry-decision:
     name: Decide carried results on a description edit
     # A fork PR never carries (prior_result.py requires this repository as the head), so its lookups
