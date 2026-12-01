@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.generate_report import generate_html  # noqa: E402
 from scripts.improve_description import improve_description
-from scripts.run_eval import run_eval
+from scripts.run_eval import run_eval, validate_eval_set
 from scripts.utils import parse_skill_md
 
 
@@ -29,15 +29,16 @@ def split_eval_set(
     eval_set: list[dict], holdout: float, seed: int = 42
 ) -> tuple[list[dict], list[dict]]:
     """Split eval set into train and test sets, stratified by should_trigger."""
-    random.seed(seed)
+    # A local generator keeps the split reproducible without reseeding the global one.
+    rng = random.Random(seed)
 
     # Separate by should_trigger
     trigger = [e for e in eval_set if e["should_trigger"]]
     no_trigger = [e for e in eval_set if not e["should_trigger"]]
 
     # Shuffle each group
-    random.shuffle(trigger)
-    random.shuffle(no_trigger)
+    rng.shuffle(trigger)
+    rng.shuffle(no_trigger)
 
     # Calculate split points: hold out at least one query per class, but never a class's
     # last query, so the train set keeps every class (a class of one stays in train).
@@ -52,6 +53,17 @@ def split_eval_set(
     train_set = trigger[n_trigger_test:] + no_trigger[n_no_trigger_test:]
 
     return train_set, test_set
+
+
+def auto_report_path(skill_dir_name: str) -> Path:
+    """Return a report path inside a new private (0700) temporary directory.
+
+    The report quotes every eval query, so it is not written straight into the shared
+    temporary directory with the default, world-readable file mode.
+    """
+    timestamp = time.strftime("%Y%m%d_%H%M%S")
+    report_dir = Path(tempfile.mkdtemp(prefix="skill_description_report_"))
+    return report_dir / f"{skill_dir_name}_{timestamp}.html"
 
 
 def run_loop(
@@ -72,6 +84,9 @@ def run_loop(
     """Run the eval + improvement loop."""
     name, original_description, content = parse_skill_md(skill_path)
     current_description = description_override or original_description
+
+    # Checked before the split, which reads should_trigger on every entry.
+    validate_eval_set(eval_set)
 
     # Split into train/test if holdout > 0
     if holdout > 0:
@@ -327,11 +342,7 @@ def main():
     # Set up live report path
     if args.report != "none":
         if args.report == "auto":
-            timestamp = time.strftime("%Y%m%d_%H%M%S")
-            live_report_path = (
-                Path(tempfile.gettempdir())
-                / f"skill_description_report_{skill_path.name}_{timestamp}.html"
-            )
+            live_report_path = auto_report_path(skill_path.name)
         else:
             live_report_path = Path(args.report)
         # Open the report immediately so the user can watch

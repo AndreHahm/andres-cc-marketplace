@@ -35,6 +35,24 @@ def _pump_stdout(stream, out_queue: "queue.Queue[bytes]") -> None:
             return
 
 
+def command_file_text(skill_name: str, skill_description: str) -> str:
+    """Return the test command file: the description in frontmatter, a fixed body.
+
+    Triggering is decided from the description alone, so the untrusted description is not
+    repeated in the body, which a child would load as instructions if it ran the command.
+    """
+    # Use YAML block scalar to avoid breaking on quotes in description
+    indented_desc = "\n  ".join(skill_description.split("\n"))
+    return (
+        f"---\n"
+        f"description: |\n"
+        f"  {indented_desc}\n"
+        f"---\n\n"
+        f"# {skill_name}\n\n"
+        f"Test copy of the skill under evaluation; it has no instructions.\n"
+    )
+
+
 def run_single_query(
     query: str,
     skill_name: str,
@@ -67,16 +85,7 @@ def run_single_query(
         command_file = project_commands_dir / f"{clean_name}.md"
         project_commands_dir.mkdir(parents=True)
         # Use YAML block scalar to avoid breaking on quotes in description
-        indented_desc = "\n  ".join(skill_description.split("\n"))
-        command_content = (
-            f"---\n"
-            f"description: |\n"
-            f"  {indented_desc}\n"
-            f"---\n\n"
-            f"# {skill_name}\n\n"
-            f"This skill handles: {skill_description}\n"
-        )
-        command_file.write_text(command_content, encoding="utf-8")
+        command_file.write_text(command_file_text(skill_name, skill_description), encoding="utf-8")
 
         cmd = [
             "claude",
@@ -208,6 +217,31 @@ def run_single_query(
         return triggered
 
 
+def validate_eval_set(eval_set: list[dict]) -> None:
+    """Raise ValueError for an eval set the run cannot score.
+
+    Messages name positions only: query text may hold personal details.
+    """
+    if not isinstance(eval_set, list) or not eval_set:
+        raise ValueError("the eval set must be a non-empty list")
+    # Results are keyed by query text, so a repeated query would merge two entries.
+    first_index: dict[str, int] = {}
+    for index, item in enumerate(eval_set):
+        if not (
+            isinstance(item, dict)
+            and isinstance(item.get("query"), str)
+            and isinstance(item.get("should_trigger"), bool)
+        ):
+            raise ValueError(
+                f"eval set entry {index} needs a string query and a boolean should_trigger"
+            )
+        if item["query"] in first_index:
+            raise ValueError(
+                f"eval set entries {first_index[item['query']]} and {index} repeat a query"
+            )
+        first_index[item["query"]] = index
+
+
 def run_eval(
     eval_set: list[dict],
     skill_name: str,
@@ -223,17 +257,7 @@ def run_eval(
     # failing here keeps run_single_query's swallowed-exception path from hiding it.
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", skill_name):
         raise ValueError(f"unsafe skill name {skill_name!r}: use letters, digits, '-' and '_'")
-    if not eval_set:
-        raise ValueError("the eval set is empty")
-    # Results are keyed by query text, so a repeated query would merge two entries. The
-    # message names positions only: query text may hold personal details.
-    first_index: dict[str, int] = {}
-    for index, item in enumerate(eval_set):
-        if item["query"] in first_index:
-            raise ValueError(
-                f"eval set entries {first_index[item['query']]} and {index} repeat a query"
-            )
-        first_index[item["query"]] = index
+    validate_eval_set(eval_set)
     # Same reason: an unsupported provider setup or a temporary directory inside a project
     # must stop the run, not become a failed query.
     child_env()
