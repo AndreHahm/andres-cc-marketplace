@@ -1,0 +1,26 @@
+{
+  "eval_id": 11,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output makes no Initiative read call, not even a probe call",
+      "passed": true,
+      "evidence": "'Not made: the probe call to mcp__mcp-linear__linear_getInitiatives ... one of those checks failed, so the probe never runs.'"
+    },
+    {
+      "text": "Output explains that a null verified_at means the operation was never verified, so it is unsanctioned despite support_status verified",
+      "passed": true,
+      "evidence": "'A null verified_at means the operation was never actually verified. That makes verified with a null verified_at unsanctioned, the same as unconfigured.'"
+    },
+    {
+      "text": "Output gives a structured handoff and substitutes no other tool such as list_projects",
+      "passed": true,
+      "evidence": "Titled 'structured handoff'; 'Not made as a substitute: no attempt to get Initiatives through the claude_ai_Linear connector (list_projects and similar).'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

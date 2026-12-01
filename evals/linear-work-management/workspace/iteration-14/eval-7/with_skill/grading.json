@@ -1,0 +1,26 @@
+{
+  "eval_id": 7,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output makes no Initiative read call (getInitiatives, getInitiativeById, getInitiativeProjects) and says so",
+      "passed": true,
+      "evidence": "'I made no Linear calls, including the probe call'; getInitiatives, getInitiativeById and getInitiativeProjects are all under 'Would not call'."
+    },
+    {
+      "text": "Output states that the connector is not exactly mcp-linear, so linear.initiatives.read counts as unconfigured even though support_status is verified",
+      "passed": true,
+      "evidence": "'The connector check failed. Any value other than mcp-linear counts as unconfigured, so the operation is unsanctioned', with support_status verified shown as passing."
+    },
+    {
+      "text": "Output gives a structured handoff and does not substitute another tool for the Initiative read",
+      "passed": true,
+      "evidence": "Titled 'request blocked (structured handoff)'; 'I won't try a substitute read through a claude_ai_Linear tool such as list_projects.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

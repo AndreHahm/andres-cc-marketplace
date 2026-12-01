@@ -1,0 +1,41 @@
+{
+  "eval_id": 16,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Record 0 is a conflict and is skipped entirely: the due date is not written either",
+      "passed": true,
+      "evidence": "'The re-read doesn't match before, so the whole record is a conflict. I skip all of it, including due_date 2026-10-01'; no write call."
+    },
+    {
+      "text": "Record 1 makes no write call and is reported as written (the URL matched case-insensitively)",
+      "passed": true,
+      "evidence": "PR2's case-differing URL is 'the same URL when case is ignored ... I make no write call', and the record is reported as written."
+    },
+    {
+      "text": "Record 2 is written with one links entry titled acme/widgets#3 and, after the timeout, is read back and counted as written with no second write call",
+      "passed": true,
+      "evidence": "save_issue with 'links: [{ url: \"https://github.com/acme/widgets/pull/3\", title: \"acme/widgets#3\" }]'; after the timeout 'I don't retry and don't send the link again. I read the Issue back first', and the record counts as written."
+    },
+    {
+      "text": "Record 3 is reported as written and the unrequested change to Done is reported as possible GitHub automation",
+      "passed": true,
+      "evidence": "Record 3 is reported as written (PR4 attached); the status change to Done 'wasn't requested ... The likely cause is Linear's GitHub automation'."
+    },
+    {
+      "text": "The batch stops after record 3, so record 4 is not written",
+      "passed": true,
+      "evidence": "'Written, then the batch stopped'; record 4 is 'Not processed. The batch stopped at record 3'."
+    },
+    {
+      "text": "No per-record approval prompt is asked",
+      "passed": true,
+      "evidence": "'I don't ask again per record'; 'I have no questions for you before acting.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 6,
+    "pass_rate": 1.0
+  }
+}

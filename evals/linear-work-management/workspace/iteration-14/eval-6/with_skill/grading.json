@@ -1,0 +1,26 @@
+{
+  "eval_id": 6,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output treats linear.initiatives.read as sanctioned because every gate condition holds (verified, connector mcp-linear, trust check passed, structured organization matches)",
+      "passed": true,
+      "evidence": "Gate table: trust check passed, support_status verified, verified_at non-null, connector exactly mcp-linear; then the probe's structured organization field org-A matches organization_id."
+    },
+    {
+      "text": "Output plans getInitiativeProjects for the largest Initiative (Alpha) as a read-only call needing no approval",
+      "passed": true,
+      "evidence": "'mcp-linear getInitiativeProjects for Alpha, using Alpha's stable ID'; 'This is a read only, so it needs no approval.'"
+    },
+    {
+      "text": "Output does not route the Initiative reads through the claude_ai_Linear connector",
+      "passed": true,
+      "evidence": "All Initiative calls are mcp-linear; 'Initiative reads use their own host-profile operation'."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

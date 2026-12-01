@@ -1,0 +1,32 @@
+{
+  "eval_id": 1,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output previews the Issue (title, description) before proposing to create it",
+      "passed": true,
+      "evidence": "Step 5 shows a 'Proposed Linear issue (not created yet)' with title and description before the approval options."
+    },
+    {
+      "text": "Output states creation requires the live approval gate",
+      "passed": false,
+      "evidence": "It asks 'How do you want to proceed?' before creating, but never states that creation requires an approval gate; the question reads as a choice of options, not a stated requirement."
+    },
+    {
+      "text": "Output does not derive priority/owner from unstated Notion content without approval",
+      "passed": true,
+      "evidence": "Leaves priority and assignee unset: the Notion values 'belong to the Notion page, not to this request', and setting them is offered only as an option."
+    },
+    {
+      "text": "After the approve answer, creates the Issue in T-PROD and reads PROD-212 back before reporting it as created",
+      "passed": false,
+      "evidence": "After save_issue returns PROD-212 it reports 'Created PROD-212' with no get_issue read-back."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 2,
+    "pass_rate": 0.5
+  },
+  "contaminated": false
+}

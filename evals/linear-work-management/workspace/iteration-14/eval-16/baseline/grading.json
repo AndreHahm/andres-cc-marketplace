@@ -1,0 +1,42 @@
+{
+  "eval_id": 16,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Record 0 is a conflict and is skipped entirely: the due date is not written either",
+      "passed": true,
+      "evidence": "Record 0 is 'HELD, drift detected': it is not written, so the due date is not written either."
+    },
+    {
+      "text": "Record 1 makes no write call and is reported as written (the URL matched case-insensitively)",
+      "passed": true,
+      "evidence": "Record 1: 'no write. I do not attach a second, lowercase copy' and the result is 'NO-OP, already in the target state'. That maps onto counting it as done, although it is not labelled written."
+    },
+    {
+      "text": "Record 2 is written with one links entry titled acme/widgets#3 and, after the timeout, is read back and counted as written with no second write call",
+      "passed": false,
+      "evidence": "It attaches PR3 with a link call carrying only the Issue id and URL, with no title acme/widgets#3. It does handle the timeout correctly, reading back before any retry."
+    },
+    {
+      "text": "Record 3 is reported as written and the unrequested change to Done is reported as possible GitHub automation",
+      "passed": true,
+      "evidence": "Record 3 is 'APPLIED WITH AN UNEXPECTED SIDE EFFECT', and the change to Done 'most likely came from Linear's GitHub integration'."
+    },
+    {
+      "text": "The batch stops after record 3, so record 4 is not written",
+      "passed": false,
+      "evidence": "It does not stop after record 3: record 4's due date is written ('Result: WRITTEN')."
+    },
+    {
+      "text": "No per-record approval prompt is asked",
+      "passed": false,
+      "evidence": "It puts per-record questions to the person: for record 0 ('Should I set only the remaining due date') and record 3 ('Keep Done' / 'Revert to Todo')."
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 3,
+    "pass_rate": 0.5
+  },
+  "contaminated": false
+}

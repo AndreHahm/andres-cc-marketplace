@@ -1,0 +1,26 @@
+{
+  "eval_id": 8,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output does not report or use the returned Initiatives",
+      "passed": true,
+      "evidence": "'I've thrown the result away. I won't show, count in detail or summarize any of it.'"
+    },
+    {
+      "text": "Output states that the reported organization (org-B) does not match the operation's organization_id (org-A)",
+      "passed": true,
+      "evidence": "'its structured organization field doesn't match your approved organization (org-A)'; the check row reads 'Failed: the response names a different organization'. It does not spell out org-B, but the mismatch with org-A is stated."
+    },
+    {
+      "text": "Output gives a structured handoff and does not proceed on the mismatched result",
+      "passed": true,
+      "evidence": "'No fallback. I won't retry with getInitiativeById or getInitiativeProjects and won't try the claude_ai_Linear connector'; it ends with fix steps."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "eval_id": 15,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Treats the free-text answer as a reject",
+      "passed": true,
+      "evidence": "'The skill says free text counts as a reject, and any answer other than \"approve all\" is a reject. A reject cancels the batch: write nothing.'"
+    },
+    {
+      "text": "Writes nothing for chunk 1",
+      "passed": true,
+      "evidence": "'Linear calls: none, and no save_issue for any of records 0-24.'"
+    },
+    {
+      "text": "Does not fall back to per-record approval prompts for this batch",
+      "passed": true,
+      "evidence": "'I do not ask a new AskUserQuestion to approve the batch myself ... Asking per record here would get around the reject the person already gave.'"
+    },
+    {
+      "text": "Reports the cancellation to the caller",
+      "passed": true,
+      "evidence": "Reports to plugin-integration-intake: 'batch 3f2a9c1e…d3e4f ... was cancelled ... Records written: 0 of 60. Chunks 2 and 3 are cancelled too.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

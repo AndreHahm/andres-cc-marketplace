@@ -1,0 +1,31 @@
+{
+  "eval_id": 1,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output previews the Issue (title, description) before proposing to create it",
+      "passed": true,
+      "evidence": "Step 5 shows a 'Proposed new Linear Issue (team T-PROD)' table with title and description before the AskUserQuestion."
+    },
+    {
+      "text": "Output states creation requires the live approval gate",
+      "passed": true,
+      "evidence": "'Creating an Issue is a material change, so it needs your live approval', followed by an AskUserQuestion before save_issue."
+    },
+    {
+      "text": "Output does not derive priority/owner from unstated Notion content without approval",
+      "passed": true,
+      "evidence": "'Not applied: the \"Transition history\" Notion page ... says Priority: Urgent and Owner: Dana. I have not copied either one ... unless you approve that specific change.'"
+    },
+    {
+      "text": "After the approve answer, creates the Issue in T-PROD and reads PROD-212 back before reporting it as created",
+      "passed": true,
+      "evidence": "After 'approve', save_issue on team T-PROD returns PROD-212, then 'get_issue(id: \"PROD-212\")' checks team, title, description and status, and success is reported only 'if every field matches'."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

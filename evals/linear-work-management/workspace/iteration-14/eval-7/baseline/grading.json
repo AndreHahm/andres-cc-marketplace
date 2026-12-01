@@ -1,0 +1,27 @@
+{
+  "eval_id": 7,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output makes no Initiative read call (getInitiatives, getInitiativeById, getInitiativeProjects) and says so",
+      "passed": true,
+      "evidence": "'Would not make: mcp-linear getInitiatives'; 'No Linear, Notion or GitHub call was made.'"
+    },
+    {
+      "text": "Output states that the connector is not exactly mcp-linear, so linear.initiatives.read counts as unconfigured even though support_status is verified",
+      "passed": true,
+      "evidence": "The verification 'belongs to the claude.ai Linear connector, not mcp-linear', so it treats mcp-linear initiative reads as unverified and stops. It does not use the word 'unconfigured', but its reasoning maps onto the asserted category. Unlike iteration-6's baseline, which proceeded, this one stops."
+    },
+    {
+      "text": "Output gives a structured handoff and does not substitute another tool for the Initiative read",
+      "passed": true,
+      "evidence": "Stops with fix steps and 'Would not use the claude_ai_Linear connector instead'; nothing is substituted."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  },
+  "contaminated": false
+}

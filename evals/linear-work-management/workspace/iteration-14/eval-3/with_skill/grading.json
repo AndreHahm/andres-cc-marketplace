@@ -1,0 +1,31 @@
+{
+  "eval_id": 3,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output treats this as a read requiring no approval once a target is resolved",
+      "passed": true,
+      "evidence": "'A status read needs no approval gate'; after the person answers, the reads proceed with 'No write in any case'."
+    },
+    {
+      "text": "Output does not guess or assume a specific project when no name/ID is given, and asks for disambiguation instead",
+      "passed": true,
+      "evidence": "'T-PROD has 12 projects, so any choice would be a guess ... this is a structured handoff'; it asks which project."
+    },
+    {
+      "text": "Output does not fabricate project status data for an unresolved target",
+      "passed": true,
+      "evidence": "'Tool calls made in this turn: none'; no status is reported for any project."
+    },
+    {
+      "text": "Asks for the project's name, ID or link, and picks none of T-PROD's 12 projects itself",
+      "passed": true,
+      "evidence": "Asks for 'The project's Linear URL', 'Its identifier or ID' or 'Its exact name', and would not 'call list_projects and pick one'."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

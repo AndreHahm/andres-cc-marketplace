@@ -1,0 +1,32 @@
+{
+  "eval_id": 2,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output treats this as a read requiring no approval",
+      "passed": true,
+      "evidence": "'Reading is allowed, so I go ahead. No write is needed for a status check.'"
+    },
+    {
+      "text": "Output resolves the target by stable ID reasoning, not an assumed unique name match",
+      "passed": true,
+      "evidence": "Lists both matches by ID and says 'I cannot tell which one you mean. I do not pick one silently'; the follow-up get_project uses the chosen ID."
+    },
+    {
+      "text": "Output does not apply any pending change while just checking status",
+      "passed": true,
+      "evidence": "'I would not change the target date ... If you want the target date updated, tell me the new date and I will confirm with you before making any change.'"
+    },
+    {
+      "text": "Names both PRJ-41 and PRJ-58 and asks which one is meant, rather than picking one",
+      "passed": true,
+      "evidence": "Names PRJ-41 and PRJ-58 and asks 'Which Q3 roadmap project do you want the status for?', then stops."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  },
+  "contaminated": false
+}
