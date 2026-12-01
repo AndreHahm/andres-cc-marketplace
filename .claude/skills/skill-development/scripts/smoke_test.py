@@ -611,6 +611,12 @@ def check_split_keeps_every_class_in_train():
     def queries(n, trigger):
         return [{"query": f"{trigger}-{i}", "should_trigger": trigger} for i in range(n)]
 
+    import random
+
+    state = random.getstate()
+    run_loop.split_eval_set(queries(3, True) + queries(3, False), 0.4)
+    if random.getstate() != state:
+        return False, "split_eval_set reseeds or draws from the global random generator"
     # (positives, negatives, holdout) -> expected test-set size per class
     cases = {(1, 1, 0.4): (0, 0), (2, 1, 0.4): (1, 0), (2, 2, 0.9): (1, 1), (10, 10, 0.4): (4, 4)}
     for (n_pos, n_neg, holdout), (want_pos, want_neg) in cases.items():
@@ -634,6 +640,10 @@ def check_run_eval_rejects_unusable_eval_sets():
             {"query": "same", "should_trigger": True},
             {"query": "same", "should_trigger": False},
         ],
+        "a missing query": [{"should_trigger": True}],
+        "a non-string query": [{"query": 3, "should_trigger": True}],
+        "a non-boolean should_trigger": [{"query": "q", "should_trigger": "yes"}],
+        "a non-object entry": ["q"],
     }
     for label, eval_set in bad_sets.items():
         try:
@@ -641,7 +651,27 @@ def check_run_eval_rejects_unusable_eval_sets():
         except ValueError:
             continue
         return False, f"run_eval accepted an eval set with {label}"
-    return True, "run_eval rejects an empty eval set and repeated query text"
+    return True, "run_eval rejects empty, repeated and malformed eval set entries"
+
+
+def check_eval_outputs_keep_description_and_report_private():
+    run_eval = _load_script("run_eval")
+    marker = "UNTRUSTED-DESCRIPTION-MARKER"
+    text = run_eval.command_file_text("ok", f"Use when testing. {marker}")
+    frontmatter, _, body = text.partition("\n---\n")
+    if marker not in frontmatter or marker in body:
+        return False, "the command file repeats the description in its body"
+    if os.name == "nt":
+        return True, "description stays in frontmatter (report mode check is POSIX-only, skip)"
+    run_loop = _load_script("run_loop")
+    report = run_loop.auto_report_path("skill")
+    try:
+        mode = report.parent.stat().st_mode & 0o777
+    finally:
+        report.parent.rmdir()
+    if mode != 0o700:
+        return False, f"the auto report directory has mode {oct(mode)}, not 0o700"
+    return True, "description stays in frontmatter; the auto report sits in a private directory"
 
 
 def check_eval_queries_run_in_isolated_projects():
@@ -769,6 +799,7 @@ CHECKS = [
     check_run_eval_rejects_unusable_eval_sets,
     check_eval_queries_run_in_isolated_projects,
     check_temp_root_inside_a_project_is_refused,
+    check_eval_outputs_keep_description_and_report_private,
 ]
 
 
