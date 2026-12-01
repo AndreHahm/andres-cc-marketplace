@@ -114,7 +114,11 @@ job showed `cygpath` and `-ef` work there (round 10) and an xtrace found the rea
 through `-c`, the filter's bracket `[/\\]` arrived as `[/\]`, which never closes, so `C:/...` never matched as a drive
 path. The filter now spells a backslash as a quoted single one (`'\'`) and holds no double backslash, which a test
 checks. These steps are checked only by the informational Windows job; issue #955 tracks checking every Windows change
-on a Windows machine. The Python helpers compare `C:/` natively with `samefile`. A folder whose `.git` or `commondir` content holds a control character counts as inside, and a record
+on a Windows machine. The Python helpers compare `C:/` natively with `samefile`. Each `cygpath` and `cd -P` is a
+process start, which costs tens of milliseconds on Git Bash, so the shell reads and resolves the records once per run
+and then only compares each folder against the stored result (issue #965: redoing it for every folder checked took a
+Windows run about 18 minutes, now about 5 seconds). A record added or changed while the filter runs is seen by the next
+run only, as Python, which also collects the records once, already does. A folder whose `.git` or `commondir` content holds a control character counts as inside, and a record
 that holds one, or is empty, unreadable, over 8192 characters or not naming a `.git`, keeps no entry; the empty-PATH
 message names both
 and points at `git worktree prune`. A `gitdir:`, `commondir` or

@@ -2802,6 +2802,89 @@ def test_rv_wt_finds_a_record_under_zsh_noglob(tmp_path):
     assert out.startswith("1|")
 
 
+@pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
+def test_rv_wt_reads_the_records_once_and_compares_each_folder(tmp_path, shell, prelude):
+    """Issue #965: the records are read once per common git directory, then every later call
+    only compares its folder; a record that keeps no entry still does so on every call."""
+    own, first, second, other = (tmp_path / n for n in ("common", "wt1", "wt2", "other"))
+    for folder in (first, second, other):
+        folder.mkdir()
+    _record(own, "a", f"{first.as_posix()}/.git\n")
+    _record(own, "b", f"{second.as_posix()}/.git\n")
+    definitions = _skill_path_filter().splitlines()[0]
+    probe = "".join(
+        f'W={shlex.quote(str(w))}; IN=; _rv_wt; printf "%s" "${{IN:-0}}"\n'
+        for w in (first, second, other, first)
+    )
+    chain = f"{prelude}{definitions}\nOWN={shlex.quote(str(own))}\n{probe}"
+
+    def run() -> str:
+        ran = subprocess.run(
+            [shell, "-c", chain, "bash", "diff"],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        assert ran.returncode == 0, ran.stderr
+        return ran.stdout
+
+    if os.name == "nt":
+        # A `C:/` record whose folder has no `.git` keeps no entry on Git Bash (PR #943).
+        assert run() == "1111"
+    else:
+        assert run() == "1101"
+    _record(own, "empty", "")  # an empty record keeps no entry, whatever the folder
+    assert run() == "1111"
+
+
+@pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
+def test_the_skill_path_filter_repeats_its_decision_for_a_repeated_entry(
+    plain_repo, tmp_path, shell, prelude
+):
+    """Issue #965: a repeated entry is decided once; a kept one stays in PATH every time it is
+    listed, and a dropped one is dropped every time."""
+    outside, in_repo = tmp_path / "outside", plain_repo / "bin"
+    for folder in (outside, in_repo):
+        folder.mkdir()
+    out = _run_skill_path_filter(
+        plain_repo, (outside, in_repo, outside, in_repo), prelude, shell=shell
+    )
+    assert out == ["1", f"{_bash_path(outside)}:{_bash_path(outside)}"]
+
+
+@pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
+def test_the_skill_path_filter_reads_the_records_again_on_each_run(
+    plain_repo, tmp_path, shell, prelude
+):
+    """Issue #965: the records are read once per run, not once per shell, so a record added
+    between two runs in the same shell is seen by the second."""
+    folder = tmp_path / "later-wt"
+    folder.mkdir()
+    record = plain_repo / ".git" / "worktrees" / "later"
+    record.mkdir(parents=True)  # without `gitdir` it is skipped, as git skips it
+    path = _bash_path(folder)
+    run = f"PATH={shlex.quote(path)}\n{_skill_path_filter()}\n"
+    run += 'printf "%s|%s;" "${PATH_FILTERED:-0}" "$PATH"\n'
+    # echo and the redirection are built-ins, so they still work once PATH is narrowed
+    target = shlex.quote(folder.as_posix() + "/.git")
+    add = f"echo {target} > {shlex.quote(_bash_path(record / 'gitdir'))}\n"
+    # From a file: Git Bash's command-line parsing rewrote this chain when passed with `-c`.
+    chain = tmp_path / "chain.sh"
+    chain.write_text(f"{prelude}{run}{add}{run}", encoding="utf-8", newline="\n")
+    ran = subprocess.run(
+        [shell, _bash_path(chain)],
+        cwd=plain_repo,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert ran.returncode == 0, ran.stderr
+    assert ran.stdout == f"0|{path};1|;"
+
+
 @pytest.mark.skipif(os.name == "nt", reason="links are POSIX-only here")
 @needs_symlinks
 def test_the_skill_path_filter_bounds_a_program_link_chain(plain_repo, tmp_path):
