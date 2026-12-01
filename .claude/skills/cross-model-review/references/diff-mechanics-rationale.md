@@ -113,7 +113,9 @@ folder, so `cygpath` and the PATH entry spell it differently), so the shell then
 that may not help either, so a drive-letter record whose worktree folder still exists without its `.git` keeps no
 entry (round 9; a record whose folder is gone protects nothing and is still compared; `git worktree prune` clears a
 stale one). All three steps are checked only by the informational Windows job, which also prints how Git Bash spells
-the record and whether `-ef` matches it (issue #945). The Python helpers compare `C:/` natively with `samefile`. A folder whose `.git` or `commondir` content holds a control character counts as inside, and a record
+the record and whether `-ef` matches it (issue #945). In round 10 that probe showed `cygpath` and `-ef` both work, yet
+the stale record's entry was still kept, so the drive-letter branch is apparently never reached for git's record; the
+job now prints an xtrace of `_rv_wt`, and issue #955 tracks checking every Windows change on a Windows machine. The Python helpers compare `C:/` natively with `samefile`. A folder whose `.git` or `commondir` content holds a control character counts as inside, and a record
 that holds one, or is empty, unreadable, over 8192 characters or not naming a `.git`, keeps no entry; the empty-PATH
 message names both
 and points at `git worktree prune`. A `gitdir:`, `commondir` or

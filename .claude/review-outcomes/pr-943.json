@@ -249,6 +249,36 @@
       "pr": 943,
       "recorded_at": "2026-12-01T07:11:07+00:00",
       "rule": "security"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "codex-delta-142473290470-U",
+      "line": 57,
+      "note": "Repeat of codex-delta-142458532752-Q (the shell FIFO race), tracked in issue 952; not fixed in this PR.",
+      "path": "plugins/git-kit/scripts/git-review-path.sh",
+      "pr": 943,
+      "recorded_at": "2026-12-01T07:40:18+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142473290470-V",
+      "line": 15,
+      "note": "The cygpath grant is narrowed to its one form, /usr/bin/cygpath -u; fixed in the round-10 commit.",
+      "path": "plugins/git-kit/skills/cross-model-review/SKILL.md",
+      "pr": 943,
+      "recorded_at": "2026-12-01T07:40:18+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142473290470-W",
+      "line": 15,
+      "note": "Removed the echo grant (documented as built-in read-only) and the printf grant (its two calls may now prompt); explained in Boundaries; fixed in the round-10 commit.",
+      "path": "plugins/git-kit/skills/cross-model-review/SKILL.md",
+      "pr": 943,
+      "recorded_at": "2026-12-01T07:40:18+00:00",
+      "rule": "security"
     }
   ]
 }
