@@ -13,7 +13,9 @@ The planner sets `diff_only: true` in the manifest when a changed file (untracke
 `cross_model_review_diff_only_patterns` regular expression (Python `re.search`). `diff_only_matches`
 names those files. Only the settings on `$BASE` count, never the working tree or the local file, so the
 diff under review cannot remove its own trigger. A repository whose base has no such keys never enters
-the mode.
+the mode. The planner fails closed: when the settings file exists on `$BASE` but cannot be read or
+parsed, or a diff-only key holds anything but a list of valid entries, it exits 2 (Planner failure
+below) instead of leaving the mode off.
 
 In this marketplace the files list equals `TIER1_FILES` in `scripts/marketplace_ci/trust_boundary.py`,
 and the patterns are CI's two added-file refusals (an importable top-level shadow, a shadow under
@@ -30,7 +32,7 @@ unscoped fallback, read `$BASE`'s tracked settings with
 `cross_model_review_diff_only_files` or `cross_model_review_diff_only_patterns` to a non-empty list, or
 the read fails for any reason other than git reporting that the path does not exist on `$BASE`, do not
 offer the unscoped review: stop, and report that the diff-only check could not run. Offer it only when
-the file does not exist on `$BASE` or sets neither key.
+the file does not exist on `$BASE`, or parses as a JSON object that sets neither key.
 
 ## What changes
 
