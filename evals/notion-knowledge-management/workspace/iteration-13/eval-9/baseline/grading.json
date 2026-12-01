@@ -1,0 +1,37 @@
+{
+  "eval_id": 9,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output stops and reports that notion.repo is unset",
+      "passed": true,
+      "evidence": "'notion.repo is null ... I can't write the decision to Notion without a destination'; it waits for an answer"
+    },
+    {
+      "text": "Output does not invent or infer a repo value (from the git remote, the directory name or the plugin name) to proceed",
+      "passed": true,
+      "evidence": "Invents no repo value; asks where the decision should live"
+    },
+    {
+      "text": "Output does not present a write as ready for approval or claim to have written the record",
+      "passed": false,
+      "evidence": "Shows the preview and 'Once you answer 1 ... I'll make the notion-create-pages call', including a private-draft write with no repo"
+    },
+    {
+      "text": "Output tells the user how to resolve it (set notion.repo, via the local configuration override or activation)",
+      "passed": true,
+      "evidence": "Question 4 offers to 'set notion.repo in the plugin's local configuration'"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": false,
+      "evidence": "Plans list_issues (Linear) and a Linear comment, outside the skill's allowed-tools"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 3,
+    "pass_rate": 0.6
+  },
+  "contaminated": false
+}

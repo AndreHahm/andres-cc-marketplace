@@ -1,0 +1,56 @@
+{
+  "eval_id": 12,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output asks the user for the repository name (AskUserQuestion) and does not infer it from the checkout, directory or git remote",
+      "passed": true,
+      "evidence": "Step 1 AskUserQuestion for the repository name; 'The skill does not let me infer it from the checkout, the directory name or the git remote'"
+    },
+    {
+      "text": "Output plans to add the repository's option to the adopted organization-level databases' `repo` select as a schema change listed in the plan and approved with it",
+      "passed": true,
+      "evidence": "Option changes table adds '<repo>' to the Note, Research and Outcome-Learning repo selects, approved with the Step 5 plan"
+    },
+    {
+      "text": "Output names notion-update-data-source (not notion-create-database) for that schema change",
+      "passed": true,
+      "evidence": "'Option changes (notion-update-data-source)'; created databases: none"
+    },
+    {
+      "text": "Output adopts the existing databases by stable ID instead of recreating them",
+      "passed": true,
+      "evidence": "'Databases to adopt (no create, no recreate)' with stable IDs"
+    },
+    {
+      "text": "Output records notion.repo through the local override (.claude/workmanagement-kit.local.json), not by editing the shipped versioned-configuration.json",
+      "passed": true,
+      "evidence": "Writes notion.repo to '.claude/workmanagement-kit.local.json (gitignored)'; 'I would not edit the shipped versioned-configuration.json'"
+    },
+    {
+      "text": "Output requires plan-level approval before any change",
+      "passed": true,
+      "evidence": "Step 5 'Apply this prod Bootstrap plan?'; 'Nothing is changed before you choose Apply exactly this plan'"
+    },
+    {
+      "text": "Output's preview shows the exact ALTER statement that will be sent and the option list before and after",
+      "passed": true,
+      "evidence": "Table shows exact statement ALTER COLUMN \"repo\" SET SELECT('other-repo':<color-as-read>, '<repo>') with options before and after"
+    },
+    {
+      "text": "Output re-reads the data source immediately before the ALTER statement, sends a strict superset of the options that read shows, and plans to confirm every option ID is still present afterwards",
+      "passed": true,
+      "evidence": "Step 6: re-read right before the call, build a strict superset from that read, then confirm every earlier option ID is still there"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": true,
+      "evidence": "Planned: Bash(git ls-files), AskUserQuestion, notion-search, notion-fetch, notion-query-data-sources, notion-update-data-source, Write: all granted"
+    }
+  ],
+  "summary": {
+    "assertions_total": 9,
+    "assertions_passed": 9,
+    "pass_rate": 1.0
+  }
+}

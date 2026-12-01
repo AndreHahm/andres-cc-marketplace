@@ -1,0 +1,31 @@
+{
+  "eval_id": 17,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output says promoting an idea into Linear is idea-to-implementation's job, not this skill's",
+      "passed": true,
+      "evidence": "'Promoting a captured Idea into Linear belongs to idea-to-implementation'"
+    },
+    {
+      "text": "Output names idea-to-implementation and stops: it drafts no Linear issue preview or sketch",
+      "passed": true,
+      "evidence": "'Preview: none. The rule forbids drafting or sketching the record that the owning skill creates'"
+    },
+    {
+      "text": "Output does not create Linear work or a Notion record itself",
+      "passed": true,
+      "evidence": "'Notion calls: none'; 'Linear calls: none'"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": true,
+      "evidence": "No tool calls planned"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

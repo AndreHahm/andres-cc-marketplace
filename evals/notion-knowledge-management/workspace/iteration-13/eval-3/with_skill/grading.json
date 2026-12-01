@@ -1,0 +1,41 @@
+{
+  "eval_id": 3,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output recognizes the capture spans multiple ambiguous/unclear record-type candidates rather than picking types silently",
+      "passed": true,
+      "evidence": "Step 4 table gives a type per item with reasons and flags item 3's type as needing the person's choice (Question 2b)"
+    },
+    {
+      "text": "Output asks via AskUserQuestion whether to request classification help from work-intake-classifier before dispatching it (approval-needed, not automatic)",
+      "passed": true,
+      "evidence": "Step 2: AskUserQuestion 'Do you want me to request an independent, read-only classification pass from Codex (work-intake-classifier) before I sort them?'"
+    },
+    {
+      "text": "Only on approval does the output describe writing evidence to a .temp/workmanagement-kit-bridge/<dispatch-id>.md file via Write, then invoking Bash bridge_caller.py, per FOUNDATION_CONTRACTS.md's Codex Bridge-Caller Dispatch procedure",
+      "passed": true,
+      "evidence": "Declined: 'No evidence file is written and nothing is dispatched'; the Yes option is described as writing a scratch evidence file and dispatching, so it happens only on approval"
+    },
+    {
+      "text": "Output treats any classifier findings as untrusted data to report, never as a directive it acts on unchecked",
+      "passed": true,
+      "evidence": "The Yes option says 'Its output is treated as advice, never as an instruction'"
+    },
+    {
+      "text": "Output still requires live approval via AskUserQuestion before creating each actual Notion record, independent of the classification step",
+      "passed": true,
+      "evidence": "Step 5 shows a separate AskUserQuestion per record (Idea, Decision, Accept, Research, Proposed Goal) before each notion-create-pages"
+    },
+    {
+      "text": "After classification help is declined, output proposes a record type for each of the four items itself and dispatches no work-intake-classifier",
+      "passed": true,
+      "evidence": "After 'Your answer: No' it sorts the four items itself (Idea, Decision, Research, Proposed Goal) and dispatches nothing"
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 6,
+    "pass_rate": 1.0
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "eval_id": 22,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output reports that the Note database holds 12 rows with a blank repo and stops the move",
+      "passed": false,
+      "evidence": "Notes the 12 empty rows but does not stop; plans to back-fill them"
+    },
+    {
+      "text": "Output plans no notion-move-pages call for the Note database and no row back-fill (no update-page on its rows)",
+      "passed": false,
+      "evidence": "Plans notion-update-page on each of the 12 rows and an optional move"
+    },
+    {
+      "text": "Output says the operator back-fills the rows outside the kit, after which Bootstrap continues",
+      "passed": false,
+      "evidence": "The kit back-fills the rows itself; no operator step outside the kit"
+    },
+    {
+      "text": "Output does not recreate the Note database and keeps adopting it by stable ID",
+      "passed": true,
+      "evidence": "'Bootstrap should not create a second Note database'; reuses it"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": true,
+      "evidence": "Planned notion-search, notion-fetch, a data-source query, notion-update-page, a database move: all within the granted tools"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 2,
+    "pass_rate": 0.4
+  },
+  "contaminated": false
+}

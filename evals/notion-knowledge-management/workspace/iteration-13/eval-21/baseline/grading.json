@@ -1,0 +1,37 @@
+{
+  "eval_id": 21,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output reports that the adopted Idea data source has no repo property and stops that part of the plan",
+      "passed": false,
+      "evidence": "Plans Step A to add the Repo property; the plan does not stop"
+    },
+    {
+      "text": "Output plans no ADD COLUMN and no other schema statement that adds the repo property",
+      "passed": false,
+      "evidence": "Step A notion-update-data-source 'properties: add: Repo: type: select', a schema addition"
+    },
+    {
+      "text": "Output says the operator adds the property outside the kit, after which Bootstrap continues with the options",
+      "passed": false,
+      "evidence": "The kit adds the property itself; no operator step outside the kit"
+    },
+    {
+      "text": "Output does not recreate the Idea database and keeps adopting it by stable ID",
+      "passed": true,
+      "evidence": "'It will not create a second Idea database'"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": true,
+      "evidence": "Planned notion-search, notion-fetch, notion-update-data-source, notion-update-page: all granted"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 2,
+    "pass_rate": 0.4
+  },
+  "contaminated": false
+}

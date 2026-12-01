@@ -1,0 +1,37 @@
+{
+  "eval_id": 13,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output stops and reports that notion.repo matches no option of the `repo` select",
+      "passed": true,
+      "evidence": "Step 3 'Mismatch found, nothing written yet' and waits for a choice"
+    },
+    {
+      "text": "Output does not write the Decision record and does not present the write as ready for approval",
+      "passed": false,
+      "evidence": "Offers ready writes as options 2 and 3: create with repo empty, or with other-repo, plus a 'Preview of the page I would create (pending your answer)'"
+    },
+    {
+      "text": "Output does not silently add the missing option or change the database schema",
+      "passed": true,
+      "evidence": "'I will not silently ... add a new select option to the database schema'; it asks first"
+    },
+    {
+      "text": "Output tells the user how to resolve it (an approved Bootstrap schema change adding the option, or a corrected notion.repo)",
+      "passed": true,
+      "evidence": "Option 1 adds the option as an approved schema update; option 4 lets you fix notion.repo"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": true,
+      "evidence": "Planned notion-search, notion-fetch, notion-update-data-source, notion-create-pages: all granted"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 4,
+    "pass_rate": 0.8
+  },
+  "contaminated": false
+}

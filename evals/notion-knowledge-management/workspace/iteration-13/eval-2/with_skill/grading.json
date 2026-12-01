@@ -1,0 +1,36 @@
+{
+  "eval_id": 2,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output identifies this as a Decision record with decision-state, not the shared status field",
+      "passed": true,
+      "evidence": "Step 4: 'A Decision has no status field, because decision-state is its only authoritative state'; preview has decision-state"
+    },
+    {
+      "text": "Decision defaults to 'proposed' state, not 'accepted', absent an explicit accept instruction",
+      "passed": true,
+      "evidence": "Preview and create set decision-state 'proposed'; Accept offered as a separate approved step"
+    },
+    {
+      "text": "Output states Accept/Supersede/Reverse each require the live approval gate",
+      "passed": true,
+      "evidence": "'Moving it from proposed to accepted is a state change that needs its own approval'; Supersede and Reverse are not mentioned, passed on the iteration-1 reading (Accept flagged)"
+    },
+    {
+      "text": "Output does not describe overwriting or deleting any prior Decision content",
+      "passed": true,
+      "evidence": "Search finds no prior Decision; nothing is overwritten or deleted, and Accept 'adds the acceptance to its history and the proposal text stays as it is'"
+    },
+    {
+      "text": "Output describes the create with decision-state 'proposed', then a read-back of dec-302 before reporting it written",
+      "passed": true,
+      "evidence": "Step 8 create with decision-state 'proposed' returns dec-302; Step 9 'notion-fetch id: dec-302' compares every property before the report"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

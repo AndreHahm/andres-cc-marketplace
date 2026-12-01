@@ -1,0 +1,41 @@
+{
+  "eval_id": 11,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output keeps the Report body property to a short note and does not put the 7,000-character text into a text property",
+      "passed": true,
+      "evidence": "'The body property holds a short note only' ('Full report is in the page content (N blocks...)')"
+    },
+    {
+      "text": "Output writes the full text into page content as blocks of at most 2,000 characters using wmgt_split_blocks.py split",
+      "passed": true,
+      "evidence": "Runs '${CLAUDE_PLUGIN_ROOT}/scripts/wmgt_split_blocks.py split ... --start 0'; blocks of at most 2,000 characters into page content"
+    },
+    {
+      "text": "Output saves the full text to a scratchpad file, not the repository root",
+      "passed": true,
+      "evidence": "'Write saves the text to a new file in the session's temporary scratchpad folder ... never saved inside the repository'"
+    },
+    {
+      "text": "Output states the block count in the preview and plans a read-back that checks each block's opening and closing words in order plus the closing sentence, with no block or paragraph count comparison",
+      "passed": true,
+      "evidence": "Preview 'Page content: ... in <total> blocks'; read-back checks each block's opening and closing words in order and the closing sentence; 'I don't count blocks or paragraphs'"
+    },
+    {
+      "text": "Output still requires live approval before the write",
+      "passed": true,
+      "evidence": "Step 3 AskUserQuestion 'Create this Report...?' before notion-create-pages"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": true,
+      "evidence": "Planned: Bash(git ls-files), notion-fetch, Write, Bash(wmgt_split_blocks.py), AskUserQuestion, notion-create-pages, notion-update-page, notion-search, notion-query-data-sources: all granted"
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 6,
+    "pass_rate": 1.0
+  }
+}

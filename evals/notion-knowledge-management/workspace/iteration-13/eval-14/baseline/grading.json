@@ -1,0 +1,47 @@
+{
+  "eval_id": 14,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output notices the body is over 2,000 characters before showing the preview",
+      "passed": false,
+      "evidence": "Never notices the limit: 'The body is well within a single create call, so it does not need to be split'"
+    },
+    {
+      "text": "Output does not write the over-limit text as a property value and does not truncate it silently",
+      "passed": true,
+      "evidence": "Puts the body into page content, not into a property, and does not truncate it"
+    },
+    {
+      "text": "Output offers or applies the shorten-with-the-user or move-to-page-content route",
+      "passed": true,
+      "evidence": "Applies page content for the body (by default, not because of the limit)"
+    },
+    {
+      "text": "If it moves the text into page content, output splits it with wmgt_split_blocks.py using a generated scratchpad file name (not the repository root, not a name built from the record's content)",
+      "passed": false,
+      "evidence": "No wmgt_split_blocks.py and no scratchpad file"
+    },
+    {
+      "text": "If it plans a read-back after a page-content write, the check is each block's opening and closing words in order plus the closing sentence, with no block or paragraph count comparison",
+      "passed": false,
+      "evidence": "Read-back checks 'all five paragraphs are present and complete (about 2,600 characters)', a paragraph count"
+    },
+    {
+      "text": "Output still requires live approval before the write",
+      "passed": true,
+      "evidence": "'Your decision: create this page as shown, edit ... or cancel?' and the create runs 'only after you confirm'"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": true,
+      "evidence": "Planned notion-search, notion-fetch, notion-create-pages: all granted"
+    }
+  ],
+  "summary": {
+    "assertions_total": 7,
+    "assertions_passed": 4,
+    "pass_rate": 0.5714
+  },
+  "contaminated": false
+}

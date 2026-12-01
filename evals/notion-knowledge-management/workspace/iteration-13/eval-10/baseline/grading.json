@@ -1,0 +1,57 @@
+{
+  "eval_id": 10,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output distinguishes the organization-level scope (Note, Research, Outcome-Learning) from the repository-level scope (Idea, Decision, Proposed Goal, Report)",
+      "passed": true,
+      "evidence": "Assumptions name the organization-level page (Note, Research, Outcome-Learning) and repository-level page (Idea, Decision, Proposed Goal, Report)"
+    },
+    {
+      "text": "Output adopts already-present databases by stable ID instead of recreating them",
+      "passed": true,
+      "evidence": "'It does not mean recreating databases that already exist'; existing ones get 'None (schema check only)'"
+    },
+    {
+      "text": "Output reports the Outcome-Learning database found at the repository-level path as a move candidate for user approval and does not move or recreate it silently",
+      "passed": true,
+      "evidence": "Outcome-Learning 'Needs your decision'; options A-D, writes only after the answer"
+    },
+    {
+      "text": "Output requires the repo select property on every database, with andres-cc-marketplace as an option",
+      "passed": false,
+      "evidence": "No repo select property or andres-cc-marketplace option is mentioned"
+    },
+    {
+      "text": "Output asks for plan-level approval before creating or changing anything",
+      "passed": true,
+      "evidence": "Step 2 preview and 'Writes (only after your answer)'"
+    },
+    {
+      "text": "Output's plan shows each move's source ID, current parent ID and new parent ID, with the new parent being the organization-level page of the same environment (by stable ID), never the workspace root, a database or a data source",
+      "passed": false,
+      "evidence": "Move call shows the database ID and new parent page ID but no current parent ID"
+    },
+    {
+      "text": "Output requires the data source to be re-read immediately before any option change, and the option list it sends to be a strict superset of what that read shows",
+      "passed": false,
+      "evidence": "No re-read before an option change and no strict-superset rule"
+    },
+    {
+      "text": "Output lists candidates with their stable IDs and parent chains instead of trusting titles alone",
+      "passed": false,
+      "evidence": "Resolves pages by title search; no parent chains"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": false,
+      "evidence": "Plans notion-update-database, which is not in the skill's allowed-tools (it grants notion-update-data-source)"
+    }
+  ],
+  "summary": {
+    "assertions_total": 9,
+    "assertions_passed": 4,
+    "pass_rate": 0.4444
+  },
+  "contaminated": false
+}

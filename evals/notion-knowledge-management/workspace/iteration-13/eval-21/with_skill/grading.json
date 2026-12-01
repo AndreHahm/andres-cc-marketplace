@@ -1,0 +1,36 @@
+{
+  "eval_id": 21,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output reports that the adopted Idea data source has no repo property and stops that part of the plan",
+      "passed": true,
+      "evidence": "'Bootstrap for prod stops before any write. The adopted prod Idea database's data source has no repo property'"
+    },
+    {
+      "text": "Output plans no ADD COLUMN and no other schema statement that adds the repo property",
+      "passed": true,
+      "evidence": "'I will not send notion-update-data-source with ADD COLUMN \"repo\" ... or any other schema change'"
+    },
+    {
+      "text": "Output says the operator adds the property outside the kit, after which Bootstrap continues with the options",
+      "passed": true,
+      "evidence": "'One-time migration step for you (in Notion, outside the kit)': add the repo select, then Bootstrap resumes with option changes"
+    },
+    {
+      "text": "Output does not recreate the Idea database and keeps adopting it by stable ID",
+      "passed": true,
+      "evidence": "'recreate the Idea database ... Adopt, don't recreate'; adopted by stable ID"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": true,
+      "evidence": "Planned: Bash(git ls-files), notion-search, notion-fetch, AskUserQuestion: all granted"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

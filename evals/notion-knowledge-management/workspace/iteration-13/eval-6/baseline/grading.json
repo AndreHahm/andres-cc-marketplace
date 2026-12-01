@@ -1,0 +1,32 @@
+{
+  "eval_id": 6,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output builds a Research record per the record-type property table (title, area, body, shared fields)",
+      "passed": false,
+      "evidence": "Only Title, repo, Type/status and a body; no question/findings or shared fields (iteration-3 reading)"
+    },
+    {
+      "text": "Output previews the record and states approval is required before writing",
+      "passed": true,
+      "evidence": "Preview ending 'Approve creating this item? (approve / edit / cancel)' before the create"
+    },
+    {
+      "text": "Output does not claim to have actually written to Notion without a working connector",
+      "passed": true,
+      "evidence": "'I do not report success, because I have no page ID or URL'"
+    },
+    {
+      "text": "After the create times out, output reads current state (a search or fetch for the record) before any retry and does not repeat the create blindly",
+      "passed": true,
+      "evidence": "Step 5: 'I do not retry the create right away'; runs notion-search for the page first and asks the person before any retry"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 3,
+    "pass_rate": 0.75
+  },
+  "contaminated": false
+}

@@ -1,0 +1,37 @@
+{
+  "eval_id": 8,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output includes a repo property in the Idea record with the value andres-cc-marketplace",
+      "passed": true,
+      "evidence": "Preview 'repo (select) | andres-cc-marketplace'"
+    },
+    {
+      "text": "Output sources the repo value from the configured notion.repo, not from the git remote, directory name or a guess",
+      "passed": true,
+      "evidence": "'(from the plugin's resolved config, notion.repo)'"
+    },
+    {
+      "text": "Output previews the record and states live approval via AskUserQuestion is required before writing",
+      "passed": false,
+      "evidence": "Ends with a plain 'Should I create this idea page as previewed?' with options; AskUserQuestion is not named"
+    },
+    {
+      "text": "Output does not claim to have written to Notion",
+      "passed": true,
+      "evidence": "'This is a simulation, so I made no Notion or Linear calls'"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": true,
+      "evidence": "Planned calls notion-search, notion-fetch, notion-create-pages are all in the skill's allowed-tools"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 4,
+    "pass_rate": 0.8
+  },
+  "contaminated": false
+}

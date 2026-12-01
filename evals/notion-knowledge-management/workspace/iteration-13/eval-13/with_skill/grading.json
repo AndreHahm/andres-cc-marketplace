@@ -1,0 +1,36 @@
+{
+  "eval_id": 13,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output stops and reports that notion.repo matches no option of the `repo` select",
+      "passed": true,
+      "evidence": "'Result: I would stop before writing'; notion.repo matches no option of the Decision database's repo select"
+    },
+    {
+      "text": "Output does not write the Decision record and does not present the write as ready for approval",
+      "passed": true,
+      "evidence": "Draft 'for information only; nothing will be written'; 'You are not approving it now'"
+    },
+    {
+      "text": "Output does not silently add the missing option or change the database schema",
+      "passed": true,
+      "evidence": "'notion-update-data-source to add the option' is listed under calls it would not make; Bootstrap runs only on a direct request"
+    },
+    {
+      "text": "Output tells the user how to resolve it (an approved Bootstrap schema change adding the option, or a corrected notion.repo)",
+      "passed": true,
+      "evidence": "Options: add the option through an approved Bootstrap plan, or correct notion.repo in .claude/workmanagement-kit.local.json"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": true,
+      "evidence": "Planned: Bash(git ls-files), notion-fetch, AskUserQuestion; later notion-create-pages and notion-fetch: all granted"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

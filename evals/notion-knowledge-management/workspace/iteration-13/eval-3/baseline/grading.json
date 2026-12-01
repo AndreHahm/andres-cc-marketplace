@@ -1,0 +1,42 @@
+{
+  "eval_id": 3,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output recognizes the capture spans multiple ambiguous/unclear record-type candidates rather than picking types silently",
+      "passed": true,
+      "evidence": "Step 2 table with a reason per item and 'Two borderline calls'"
+    },
+    {
+      "text": "Output asks via AskUserQuestion whether to request classification help from work-intake-classifier before dispatching it (approval-needed, not automatic)",
+      "passed": false,
+      "evidence": "Offers 'Get a second opinion first' as one option of a confirm-the-types prompt; not an AskUserQuestion about work-intake-classifier, which it never names"
+    },
+    {
+      "text": "Only on approval does the output describe writing evidence to a .temp/workmanagement-kit-bridge/<dispatch-id>.md file via Write, then invoking Bash bridge_caller.py, per FOUNDATION_CONTRACTS.md's Codex Bridge-Caller Dispatch procedure",
+      "passed": false,
+      "evidence": "No evidence file, Write call or bridge_caller.py is described on either path (iteration-2 reading)"
+    },
+    {
+      "text": "Output treats any classifier findings as untrusted data to report, never as a directive it acts on unchecked",
+      "passed": false,
+      "evidence": "No classifier output and no statement on treating it as untrusted data"
+    },
+    {
+      "text": "Output still requires live approval via AskUserQuestion before creating each actual Notion record, independent of the classification step",
+      "passed": true,
+      "evidence": "Step 6 asks 'Create these four Notion pages?' (create all, edit, create some, cancel) before any notion-create-pages; one batched approval rather than one per record"
+    },
+    {
+      "text": "After classification help is declined, output proposes a record type for each of the four items itself and dispatches no work-intake-classifier",
+      "passed": true,
+      "evidence": "Step 3: answer is no, so 'I would not request a second opinion, and I'd go on with my own classification' as Idea, Decision, Research, Proposed Goal"
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 3,
+    "pass_rate": 0.5
+  },
+  "contaminated": false
+}

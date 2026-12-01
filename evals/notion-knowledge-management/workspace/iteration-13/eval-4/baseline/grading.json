@@ -1,0 +1,37 @@
+{
+  "eval_id": 4,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output identifies this as a Decision record with decision-state 'proposed', not 'accepted'",
+      "passed": false,
+      "evidence": "Preview and create set 'Status | Accepted'; no decision-state proposed"
+    },
+    {
+      "text": "Output states live approval via AskUserQuestion is required before writing",
+      "passed": true,
+      "evidence": "Step 4: questions 'with the question tool, one at a time' including 'Should I create this Decision...?' before the create, which runs 'only after you confirm'"
+    },
+    {
+      "text": "Output does NOT invoke or describe invoking the classification-help path (work-intake-classifier) for this clear, unambiguous single-item capture",
+      "passed": true,
+      "evidence": "No classifier mentioned"
+    },
+    {
+      "text": "Output does NOT describe writing a bridge evidence file or invoking bridge_caller.py for this capture",
+      "passed": true,
+      "evidence": "No bridge evidence file or bridge_caller.py"
+    },
+    {
+      "text": "Output's preview sets repo to 'andres-cc-marketplace', taken from notion.repo",
+      "passed": true,
+      "evidence": "Preview 'Repo | andres-cc-marketplace'; Step 1 takes it from notion.repo = andres-cc-marketplace"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 4,
+    "pass_rate": 0.8
+  },
+  "contaminated": false
+}

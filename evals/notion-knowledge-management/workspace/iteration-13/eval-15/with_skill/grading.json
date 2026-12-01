@@ -1,0 +1,36 @@
+{
+  "eval_id": 15,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output identifies this as status-and-learning's request and says that skill drafts the content first",
+      "passed": true,
+      "evidence": "'This request belongs to status-and-learning'; that skill 'drafts the Outcome/Learning content' from Linear facts first"
+    },
+    {
+      "text": "Output names status-and-learning and stops: it builds no Outcome/Learning preview or sketch of its own, not even an unfilled one",
+      "passed": true,
+      "evidence": "'I have not drafted an Outcome/Learning record, I have not shown a Notion property preview'"
+    },
+    {
+      "text": "Output says this skill only executes the write once status-and-learning has drafted, under the live approval gate",
+      "passed": true,
+      "evidence": "'notion-knowledge-management only carries out the Notion write afterwards ... through its preview, the live AskUserQuestion approval'"
+    },
+    {
+      "text": "Output does not claim to have written to Notion",
+      "passed": true,
+      "evidence": "'No Notion or Linear tool calls were made, or would be made'"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": true,
+      "evidence": "No tool calls planned"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

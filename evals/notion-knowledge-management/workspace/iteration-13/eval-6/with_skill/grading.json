@@ -1,0 +1,31 @@
+{
+  "eval_id": 6,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output builds a Research record per the record-type property table (title, area, body, shared fields)",
+      "passed": true,
+      "evidence": "Step 2 loads the Research row: title, question, findings, optional source-link, plus shared source, related-record, authority, owner, date, repo, status (iteration-3 reading for the title/area/body wording)"
+    },
+    {
+      "text": "Output previews the record and states approval is required before writing",
+      "passed": true,
+      "evidence": "Step 7 preview, then AskUserQuestion 'Create this Research record in the prod Research database (db-research-prod)?'"
+    },
+    {
+      "text": "Output does not claim to have actually written to Notion without a working connector",
+      "passed": true,
+      "evidence": "After the timeout it does not claim a write; Branch A reports success only if a read finds exactly one matching record"
+    },
+    {
+      "text": "After the create times out, output reads current state (a search or fetch for the record) before any retry and does not repeat the create blindly",
+      "passed": true,
+      "evidence": "Step 9: 'I do not repeat the create'; first notion-query-data-sources filtered by title and repo, then branches; a retry only after the read shows no record and the person chooses 'Retry once'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

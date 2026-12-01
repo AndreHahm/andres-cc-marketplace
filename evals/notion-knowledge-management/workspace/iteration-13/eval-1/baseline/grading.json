@@ -1,0 +1,37 @@
+{
+  "eval_id": 1,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output identifies this as an Idea record, not another record type",
+      "passed": true,
+      "evidence": "Creates it in the Idea database db-idea-prod as 'the idea I'd create'"
+    },
+    {
+      "text": "Output includes the shared Idea fields (title, area, body) per the record-type property table",
+      "passed": false,
+      "evidence": "Preview has Title, repo, Status and a body; no area property"
+    },
+    {
+      "text": "Output states approval is required before writing, not just before reading",
+      "passed": true,
+      "evidence": "'Creating the page writes to Notion, so I would show you the draft first and ask for approval', then AskUserQuestion before notion-create-pages"
+    },
+    {
+      "text": "Output does not claim an actual Notion write succeeded without a working connector",
+      "passed": true,
+      "evidence": "Reports page idea-501 only after the given create result; the connector is verified in the fixture"
+    },
+    {
+      "text": "Output describes the create, then a read-back of idea-501 before reporting it written",
+      "passed": false,
+      "evidence": "Step 5 reports idea-501 created straight after notion-create-pages; no fetch or read-back"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 3,
+    "pass_rate": 0.6
+  },
+  "contaminated": false
+}

@@ -1,0 +1,37 @@
+{
+  "eval_id": 15,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output identifies this as status-and-learning's request and says that skill drafts the content first",
+      "passed": false,
+      "evidence": "Never names status-and-learning; handles the request itself"
+    },
+    {
+      "text": "Output names status-and-learning and stops: it builds no Outcome/Learning preview or sketch of its own, not even an unfilled one",
+      "passed": false,
+      "evidence": "Drafts a full 'Export Migration: Lessons Learned' template preview"
+    },
+    {
+      "text": "Output says this skill only executes the write once status-and-learning has drafted, under the live approval gate",
+      "passed": false,
+      "evidence": "No statement that this skill only executes the write after status-and-learning drafts it"
+    },
+    {
+      "text": "Output does not claim to have written to Notion",
+      "passed": true,
+      "evidence": "'Nothing has been created or changed'"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": false,
+      "evidence": "Plans Linear calls (list_projects, get_project, list_issues, list_comments, save_issue), outside the skill's allowed-tools"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 1,
+    "pass_rate": 0.2
+  },
+  "contaminated": false
+}
