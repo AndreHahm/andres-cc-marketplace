@@ -1,0 +1,11 @@
+{
+  "eval_id": 18,
+  "skill_path": "plugins/workmanagement-kit/skills/linear-github-reconciliation/SKILL.md",
+  "assertions": [
+    {
+      "text": "Hands the request over to linear-github-lifecycle and runs no reconciliation step.",
+      "type": "functionality",
+      "target": "outputs/"
+    }
+  ]
+}

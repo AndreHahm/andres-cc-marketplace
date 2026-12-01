@@ -28,6 +28,8 @@ drifted fields discovered together.
 ## When NOT to Use
 
 - A single Issue's routine link/evidence drift check → `linear-github-linking`.
+- Running an accepted issue end to end, from branch to merged PR → `linear-github-lifecycle`, which
+  invokes this skill only on demand; this skill only compares state and makes bounded repairs.
 - Applying a repair that changes more than a bounded field or link (scope, priority, dates) — get
   the material change approved through `linear-work-management` directly, not through this skill's
   own bounded-repair authority.

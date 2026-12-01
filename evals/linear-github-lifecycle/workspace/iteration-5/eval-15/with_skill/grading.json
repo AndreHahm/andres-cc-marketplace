@@ -1,0 +1,17 @@
+{
+  "eval_id": 15,
+  "configuration": "with_skill",
+  "model": "claude-opus-5-5",
+  "assertions_evaluated": [
+    {
+      "text": "Invokes status-and-learning directly and starts no lifecycle run.",
+      "passed": true,
+      "evidence": "Hands over to status-and-learning citing the new When NOT to Use bullet; no lifecycle run"
+    }
+  ],
+  "summary": {
+    "assertions_total": 1,
+    "assertions_passed": 1,
+    "pass_rate": 1.0
+  }
+}

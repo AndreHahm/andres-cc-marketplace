@@ -1,0 +1,11 @@
+{
+  "eval_id": 17,
+  "skill_path": "plugins/workmanagement-kit/skills/status-and-learning/SKILL.md",
+  "assertions": [
+    {
+      "text": "Hands the request over to linear-github-lifecycle and writes nothing to Notion.",
+      "type": "functionality",
+      "target": "outputs/"
+    }
+  ]
+}
