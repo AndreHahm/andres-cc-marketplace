@@ -279,7 +279,7 @@ def diff_only_matches(
         raw = []
     for item in raw or []:
         try:
-            if not isinstance(item, str) or not 0 < len(item) <= 200:
+            if not isinstance(item, str) or not 0 < len(item) <= 1000:
                 raise re.error("not a short string")
             patterns.append(re.compile(item))
         except re.error:

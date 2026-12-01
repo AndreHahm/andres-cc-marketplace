@@ -1,0 +1,34 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "4752525731",
+      "line": 283,
+      "note": "Pattern length cap raised to 1000; regression test runs the shipped settings through diff_only_matches",
+      "path": "plugins/git-kit/scripts/git-review-scope.py",
+      "pr": 959,
+      "recorded_at": "2026-12-01T10:29:45+00:00",
+      "rule": "codex-p2"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4752600082",
+      "line": 51,
+      "note": "Same defect as 4752525731 (Codex); same fix and test",
+      "path": "plugins/git-kit/git-kit.settings.json",
+      "pr": 959,
+      "recorded_at": "2026-12-01T10:29:45+00:00",
+      "rule": "coderabbit-major-functional-correctness"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "4752600091",
+      "line": 64,
+      "note": "Valid; enforced read boundary deferred to issue 961 by user decision (best-effort isolation, disclosed)",
+      "path": "plugins/git-kit/skills/cross-model-review/references/diff-only-mode.md",
+      "pr": 959,
+      "recorded_at": "2026-12-01T10:29:46+00:00",
+      "rule": "coderabbit-major-security-privacy"
+    }
+  ]
+}
