@@ -19,7 +19,12 @@ import uuid
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
-from scripts.utils import check_temp_root, child_env, parse_skill_md
+from scripts.utils import (
+    check_temp_root,
+    child_env,
+    parse_skill_md,
+    remove_empty_session_folder,
+)
 
 
 def _pump_stdout(stream, out_queue: "queue.Queue[bytes]") -> None:
@@ -33,25 +38,6 @@ def _pump_stdout(stream, out_queue: "queue.Queue[bytes]") -> None:
         out_queue.put(chunk)
         if not chunk:
             return
-
-
-def remove_empty_session_folder(project_dir: str) -> None:
-    """Remove the empty folder Claude Code leaves for a child's temporary directory.
-
-    Even with --no-session-persistence, claude -p creates <config dir>/projects/<slug>/
-    with an empty memory/ inside, one per temporary directory. The slug (every character
-    other than a letter, digit or '-' replaced by '-') is observed, not documented, so this
-    is best effort: it only calls rmdir, which removes nothing that holds a file, and a
-    name that does not match is left alone.
-    """
-    config_dir = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
-    for path in {project_dir, os.path.realpath(project_dir)}:
-        folder = config_dir / "projects" / re.sub(r"[^A-Za-z0-9-]", "-", path)
-        for directory in (folder / "memory", folder):
-            try:
-                directory.rmdir()
-            except OSError:
-                pass  # absent, not empty, or not ours to remove
 
 
 def command_file_text(skill_name: str, skill_description: str) -> str:

@@ -15,7 +15,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-from scripts.utils import check_temp_root, child_env, parse_skill_md
+from scripts.utils import (
+    check_temp_root,
+    child_env,
+    parse_skill_md,
+    remove_empty_session_folder,
+)
 
 DESCRIPTION_MIN = 80
 DESCRIPTION_MAX = 1024
@@ -98,16 +103,20 @@ def _call_claude(prompt: str, model: str | None, timeout: int = 300) -> str:
     # and settings (a Stop hook in the caller's repo would replace the model's reply).
     try:
         with tempfile.TemporaryDirectory() as neutral_cwd:
-            result = subprocess.run(
-                cmd,
-                input=prompt,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                env=env,
-                cwd=neutral_cwd,
-                timeout=timeout,
-            )
+            try:
+                result = subprocess.run(
+                    cmd,
+                    input=prompt,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    env=env,
+                    cwd=neutral_cwd,
+                    timeout=timeout,
+                )
+            finally:
+                # subprocess.run has ended the child by now, a timeout included.
+                remove_empty_session_folder(neutral_cwd)
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"claude -p timed out after {timeout}s") from exc
     if result.returncode != 0:

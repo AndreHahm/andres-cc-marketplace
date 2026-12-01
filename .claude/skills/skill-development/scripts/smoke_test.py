@@ -478,13 +478,21 @@ def check_improve_description_call_is_contained():
     improve = _load_script("improve_description")
     with tempfile.TemporaryDirectory() as tmp:
         shim = pathlib.Path(tmp) / "claude"
-        # A marker file, not an env var: the child's environment is filtered.
+        # A marker file, not an env var: the child's environment is filtered. Like claude -p,
+        # the fake leaves an empty per-directory folder under the config directory (allowlisted).
         shim.write_text(
-            '#!/bin/sh\nif [ -e "$(dirname "$0")/slow" ]; then sleep 5; fi\npwd\n', encoding="utf-8"
+            "#!/bin/sh\n"
+            'slug="$(pwd -P | sed "s/[^A-Za-z0-9-]/-/g")"\n'
+            'mkdir -p "$CLAUDE_CONFIG_DIR/projects/$slug/memory"\n'
+            'if [ -e "$(dirname "$0")/slow" ]; then sleep 5; fi\npwd\n',
+            encoding="utf-8",
         )
         shim.chmod(0o755)
         old_path, old_cwd = os.environ["PATH"], os.getcwd()
+        saved_config = os.environ.get("CLAUDE_CONFIG_DIR")
+        config = pathlib.Path(tmp) / "config"
         os.environ["PATH"] = f"{tmp}{os.pathsep}{old_path}"
+        os.environ["CLAUDE_CONFIG_DIR"] = str(config)
         try:
             reply = improve._call_claude("prompt", None, timeout=5).strip()
             (pathlib.Path(tmp) / "slow").touch()
@@ -496,6 +504,17 @@ def check_improve_description_call_is_contained():
                 timed_out = False
         finally:
             os.environ["PATH"] = old_path
+            if saved_config is None:
+                os.environ.pop("CLAUDE_CONFIG_DIR", None)
+            else:
+                os.environ["CLAUDE_CONFIG_DIR"] = saved_config
+        projects = config / "projects"
+        created = projects.exists()
+        leftover = list(projects.iterdir()) if created else []
+    if not created:
+        return False, "the fake claude never created its session folder"
+    if leftover:
+        return False, f"{len(leftover)} empty session folder(s) left by improve_description's child"
     if os.path.realpath(reply) == os.path.realpath(old_cwd):
         return False, "claude -p ran in the caller's cwd instead of a neutral one"
     if not timed_out:
