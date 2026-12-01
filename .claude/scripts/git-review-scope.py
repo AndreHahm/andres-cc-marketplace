@@ -12,7 +12,10 @@ an exported GIT_INDEX_FILE with intent-added untracked files is honored) and wri
   - inspection_limits: the same facts as sentences, ready for the report. Nothing is cut silently;
   - planned_hashes / carried_hashes: fingerprints (content, mode, symlink target) of the files
                       planned for review this round and of those skipped as already reviewed;
-  - candidate_dirs:   top-level folders that still carry diff bytes, for a per-run exclusion pick.
+  - candidate_dirs:   top-level folders that still carry diff bytes, for a per-run exclusion pick;
+  - diff_only / diff_only_matches: whether a changed file is listed in the tracked settings'
+                      `cross_model_review_diff_only_files` or matches a
+                      `cross_model_review_diff_only_patterns` regex, and which (issue #843).
 
 Round two. Pass the previous manifest as --prior-manifest and name each slice whose reviewer
 actually finished with --completed-slice (repeatable). Only files in completed slices, plus files
@@ -95,6 +98,8 @@ _LIST_KEYS = {
 }
 _BUDGET_KEY = "cross_model_review_budget_bytes"
 _SLICE_KEY = "cross_model_review_max_slice_bytes"
+_DIFF_ONLY_FILES_KEY = "cross_model_review_diff_only_files"
+_DIFF_ONLY_PATTERNS_KEY = "cross_model_review_diff_only_patterns"
 # A lockfile is excluded only beside its manifest, and only when that manifest is itself being
 # reviewed this round; a lockfile changed alone is a supply-chain vector and stays in.
 LOCK_MANIFESTS = {
@@ -121,7 +126,7 @@ NEVER_EXCLUDE = tuple(
         r"(^|/)skills/(codex-review-bridge|codex-windows-guardrails)/",
         r"(^|/)git-kit\.(settings|local)\.json\Z",
         r"(^|/)skills/cross-model-review/",
-        r"(^|/)git-review-(scope(-run\.sh|\.py)|copy-index\.sh|write-run-file\.sh|intent-add\.sh|run-dir\.sh|path\.sh|codex-kit\.py|accepted-findings\.py|locate-rva\.py)\Z|(^|/)git_review_common\.py\Z",
+        r"(^|/)git-review-(scope(-run\.sh|\.py)|copy-index\.sh|blind-dir\.sh|write-run-file\.sh|intent-add\.sh|run-dir\.sh|path\.sh|codex-kit\.py|accepted-findings\.py|locate-rva\.py)\Z|(^|/)git_review_common\.py\Z",
         r"(^|/)marketplace-sync\.json\Z",
         r"(^|/)\.gitattributes\Z",
         r"(^|/)\.gitmodules\Z",
@@ -252,6 +257,35 @@ def load_config(tracked_text: str | None, local_text: str | None, local_is_track
     if config["local_entries"]:
         notes.append(f"local config applied: {len(config['local_entries'])} exclusion(s) from it")
     return config
+
+
+def diff_only_matches(
+    tracked_text: str | None, changed: Sequence[str]
+) -> tuple[list[str], list[str]]:
+    """Changed files that put the review in diff-only mode (issue #843), and notes on bad entries.
+
+    Only the tracked settings (read from the base ref) are consulted, never the local file, so the
+    diff under review cannot remove its own trigger. `changed` is every changed file, untracked
+    included and unscoped, so `--scope` cannot hide one either."""
+    notes: list[str] = []
+    tracked = _json_object(tracked_text, "tracked settings", notes)
+    files = set(
+        _clean_entries(tracked.get(_DIFF_ONLY_FILES_KEY), "files", _DIFF_ONLY_FILES_KEY, notes)
+    )
+    patterns: list[re.Pattern[str]] = []
+    raw = tracked.get(_DIFF_ONLY_PATTERNS_KEY)
+    if raw is not None and not isinstance(raw, list):
+        notes.append(f"{_DIFF_ONLY_PATTERNS_KEY}: not a list, ignored")
+        raw = []
+    for item in raw or []:
+        try:
+            if not isinstance(item, str) or not 0 < len(item) <= 200:
+                raise re.error("not a short string")
+            patterns.append(re.compile(item))
+        except re.error:
+            notes.append(f"{_DIFF_ONLY_PATTERNS_KEY}: invalid entry ignored: {item!r}")
+    matches = [p for p in changed if p in files or any(r.search(p) for r in patterns)]
+    return matches, notes
 
 
 def parse_sync(text: str | None) -> dict:
@@ -997,6 +1031,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     if manifest["sensitive_paths"]:
         manifest["inspection_limits"].append(
             f"never sent to Codex, sensitive file name: {_listed(manifest['sensitive_paths'])}"
+        )
+    matches, notes = diff_only_matches(base_text(SETTINGS_PATH), all_changed)
+    manifest["diff_only"] = bool(matches)
+    manifest["diff_only_matches"] = matches
+    manifest["inspection_limits"].extend(notes)
+    if matches:
+        manifest["inspection_limits"].append(
+            "diff-only mode: the reviewers were told to read only the diff text, which is not "
+            f"enforced, because the diff changes {_listed(matches)}"
         )
     try:
         if diff_dir is not None:

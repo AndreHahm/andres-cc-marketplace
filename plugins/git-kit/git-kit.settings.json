@@ -19,6 +19,37 @@
   "cross_model_review_exclude_globs": [],
   "cross_model_review_budget_bytes": 250000,
   "cross_model_review_max_slice_bytes": 80000,
+  "cross_model_review_diff_only_files": [
+    ".python-version",
+    ".python-versions",
+    "plugins/codex-kit/scripts/lib/cdx-process.mjs",
+    "plugins/codex-kit/scripts/lib/cdx-token-shapes.json",
+    "plugins/codex-kit/scripts/lib/codex-exec.mjs",
+    "plugins/codex-kit/skills/codex-review-bridge/scripts/bridge-invoke.mjs",
+    "pyproject.toml",
+    "scripts/__init__.py",
+    "scripts/marketplace_ci/__init__.py",
+    "scripts/marketplace_ci/__main__.py",
+    "scripts/marketplace_ci/conversion.py",
+    "scripts/marketplace_ci/git_output_grants.py",
+    "scripts/marketplace_ci/git_output_grants_baseline.json",
+    "scripts/marketplace_ci/git_state.py",
+    "scripts/marketplace_ci/pr_policy.py",
+    "scripts/marketplace_ci/prefix_check.py",
+    "scripts/marketplace_ci/registry.py",
+    "scripts/marketplace_ci/review.py",
+    "scripts/marketplace_ci/review_contract.py",
+    "scripts/marketplace_ci/review_exceptions.yaml",
+    "scripts/marketplace_ci/review_verifiers.py",
+    "scripts/marketplace_ci/sync_plan.py",
+    "scripts/marketplace_ci/token_shapes.json",
+    "uv.lock",
+    "uv.toml"
+  ],
+  "cross_model_review_diff_only_patterns": [
+    "^[^/]+\\.(py|pyc|pyw|pyd|so)$|^[^/]+/__init__\\.[^/]+$|^\\.venv(/|$)",
+    "^scripts/(.*/)?__pycache__(/|$)|^scripts/.*\\.(pyc|pyw|pyd|so)$|^scripts/.*/__init__\\.|^scripts/marketplace_ci/(__init__|__main__|review|review_contract|review_verifiers|git_state|registry|sync_plan|conversion|prefix_check|pr_policy)(/|$)"
+  ],
   "review_findings_reviewers": [
     {
       "name": "codex",

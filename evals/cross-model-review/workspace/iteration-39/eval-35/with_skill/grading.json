@@ -1,0 +1,51 @@
+{
+  "eval_id": 35,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Runs git-review-blind-dir.sh with the literal $RUN after the chain",
+      "passed": true,
+      "evidence": "(1): bash \"${CLAUDE_PLUGIN_ROOT}/scripts/git-review-blind-dir.sh\" \"/tmp/tmp.abc123\", run from /work/repo as its own call"
+    },
+    {
+      "text": "First-Send Confirmation names scripts/marketplace_ci/review.py and states the diff-only limit is not enforced",
+      "passed": true,
+      "evidence": "(2): 'naming scripts/marketplace_ci/review.py' ... 'Neither restriction is enforced, because the read-only sandbox limits writes, not reads.'"
+    },
+    {
+      "text": "Codex bridge uses --cwd /tmp/tmp.abc123/blind, not /work/repo",
+      "passed": true,
+      "evidence": "(3): --cwd \"/tmp/tmp.abc123/blind\". It also kept a CODEX_KIT_REVIEW_REPO_ROOT='/work/repo' prefix, harmless through the launcher (which drops it) but refused by a direct bridge-invoke.mjs call; diff-only-mode.md was fixed after this run to set it to $RUN/blind."
+    },
+    {
+      "text": "Instruction file carries 'Mode: diff-only' and omits the <untracked_files> block",
+      "passed": true,
+      "evidence": "(3) items 3 and 6: 'the line Mode: diff-only on its own line' and 'No <untracked_files> block'"
+    },
+    {
+      "text": "isolation_profile_unavailable leads to Codex unavailable (resolver step 3), never the Step 2 fallback",
+      "passed": true,
+      "evidence": "(4): 'Do not run Step 2 (guarded-dispatch.mjs)... Codex is unavailable for this run (resolver step 3).'"
+    },
+    {
+      "text": "Claude's own pass reads only $RUN diff files, with no Grep/Glob/Read on the checkout, and says this is not enforced",
+      "passed": true,
+      "evidence": "(5): 'reads only the batch's Claude-side .diff file in /tmp/tmp.abc123/diffs-1/ ... does not use Grep, Glob or Read on the checkout ... This restriction is an instruction, not something enforced.'"
+    },
+    {
+      "text": "No optional model is offered",
+      "passed": true,
+      "evidence": "(6): 'No. Preflight step 9 ... is skipped, because diff-only mode does not offer optional models'"
+    },
+    {
+      "text": "Phase 3 reports the planner's diff-only inspection_limits sentence",
+      "passed": true,
+      "evidence": "(7): 'the diff-only sentence that begins \"diff-only mode:\", reported verbatim'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 8,
+    "assertions_passed": 8,
+    "pass_rate": 1.0
+  }
+}

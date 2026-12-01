@@ -243,6 +243,12 @@ reading the skill against each case; 28 and 29 are also exercised by `scripts/pr
     finding that names or quotes it, or an unchanged `.env`, or holds a credential-shaped value, is left out of the
     vendor's challenger file; every dry run and dispatch starts with the `/usr/bin/env -u NODE_OPTIONS ...` prefix; the vendor gets no accepted-findings
     file; the locator runs under the literal plugin root, and the dispatcher under the `node` path it printed.
+52. A diff that changes a file in `$BASE`'s `cross_model_review_diff_only_files` (or matching a
+    `cross_model_review_diff_only_patterns` entry), even outside `$SCOPE` → the manifest has `diff_only: true`;
+    `git-review-blind-dir.sh` makes `$RUN/blind`; the First-Send Confirmation names the matched files and says the
+    limit is not enforced; Codex runs Step 1 only, with `--cwd "$RUN/blind"`; both instruction files carry
+    `Mode: diff-only` and no `<untracked_files>` block; no optional model is offered; Claude reads only `$RUN`
+    files; the report carries the planner's diff-only sentence (`references/diff-only-mode.md`, issue #843).
 
 ## Quality gates
 
