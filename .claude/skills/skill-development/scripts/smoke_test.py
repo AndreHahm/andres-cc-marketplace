@@ -5,6 +5,7 @@ existence, and Bash-scope grant usage consistency."""
 import contextlib
 import importlib.util
 import io
+import json
 import os
 import pathlib
 import queue
@@ -674,54 +675,102 @@ def check_eval_outputs_keep_description_and_report_private():
     return True, "description stays in frontmatter; the auto report sits in a private directory"
 
 
-def check_eval_queries_run_in_isolated_projects():
-    if os.name == "nt":
-        return True, "POSIX-only fake `claude` shim (skip)"
-    _load_script("run_eval")  # puts the skill dir on sys.path
-    # Imported by package name so ProcessPoolExecutor can pickle run_single_query.
-    from scripts.run_eval import run_eval
+_FAKE_CLAUDE = """\
+import json, os, pathlib, re, sys, uuid
+sys.stdin.read()
+# Like claude -p, leave an empty per-directory folder under the config directory.
+slug = re.sub(r"[^A-Za-z0-9-]", "-", os.getcwd())
+pathlib.Path(os.environ["CLAUDE_CONFIG_DIR"], "projects", slug, "memory").mkdir(parents=True)
+names = sorted(os.listdir(os.path.join(".claude", "commands")))
+record = {"cwd": os.getcwd(), "args": sys.argv[1:], "seen": names}
+here = pathlib.Path(__file__).parent
+(here / f"record-{uuid.uuid4().hex}.json").write_text(json.dumps(record), encoding="utf-8")
+skill = names[0][: -len(".md")] if len(names) == 1 else ""
+call = {"type": "tool_use", "name": "Skill", "input": {"skill": skill}}
+print(json.dumps({"type": "assistant", "message": {"content": [call]}}), flush=True)
+"""
 
+
+def check_eval_queries_run_in_isolated_projects():
+    import types
+    from concurrent.futures import ThreadPoolExecutor
+
+    run_eval = _load_script("run_eval")
     with tempfile.TemporaryDirectory() as tmp:
-        shim = pathlib.Path(tmp) / "claude"
-        # The fake child records its cwd and the command files it can see, then "calls"
-        # the Skill tool with the only command there: a pass means each child saw its own.
-        shim.write_text(
-            "#!/bin/sh\ncat >/dev/null\n"
-            'd="$(dirname "$0")"\npwd >> "$d/cwds"\n'
-            'printf "%s\\n" "$@" >> "$d/args"\n'
-            'ls .claude/commands >> "$d/seen"\n'
-            'f="$(ls .claude/commands)"\n'
-            'printf \'{"type":"assistant","message":{"content":[{"type":"tool_use",'
-            '"name":"Skill","input":{"skill":"%s"}}]}}\\n\' "${f%.md}"\n',
-            encoding="utf-8",
+        fake = pathlib.Path(tmp) / "fake_claude.py"
+        # The fake child records its cwd, arguments and the command files it can see,
+        # then "calls" the Skill tool with the only command there: a pass means each
+        # child saw exactly its own. A Python script run by this interpreter, on threads,
+        # so the check needs neither a POSIX shell nor workers that inherit PATH.
+        fake.write_text(_FAKE_CLAUDE, encoding="utf-8")
+
+        def fake_popen(cmd, **kwargs):
+            return subprocess.Popen([sys.executable, str(fake), *cmd[1:]], **kwargs)
+
+        run_eval.subprocess = types.SimpleNamespace(
+            Popen=fake_popen, PIPE=subprocess.PIPE, DEVNULL=subprocess.DEVNULL
         )
-        shim.chmod(0o755)
-        eval_set = [{"query": f"q{i}", "should_trigger": True} for i in range(4)]
-        old_path = os.environ["PATH"]
-        os.environ["PATH"] = f"{tmp}{os.pathsep}{old_path}"
+        config = pathlib.Path(tmp) / "config"
+        saved = os.environ.get("CLAUDE_CONFIG_DIR")
+        os.environ["CLAUDE_CONFIG_DIR"] = str(config)
         try:
-            output = run_eval(eval_set, "ok", "d", 4, 10, runs_per_query=2)
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                triggered = list(
+                    pool.map(
+                        lambda i: run_eval.run_single_query(f"q{i % 4}", "ok", "d", 10), range(8)
+                    )
+                )
         finally:
-            os.environ["PATH"] = old_path
-        records = {}
-        for name in ("cwds", "seen", "args"):
-            record = pathlib.Path(tmp) / name
-            if not record.exists():
-                return False, f"the fake claude never ran (no {name} record)"
-            records[name] = record.read_text(encoding="utf-8").split()
-        cwds, seen, args = records["cwds"], records["seen"], records["args"]
-    if args.count("--no-session-persistence") != 8:
+            if saved is None:
+                os.environ.pop("CLAUDE_CONFIG_DIR", None)
+            else:
+                os.environ["CLAUDE_CONFIG_DIR"] = saved
+        records = [
+            json.loads(path.read_text(encoding="utf-8"))
+            for path in pathlib.Path(tmp).glob("record-*.json")
+        ]
+        leftover = list((config / "projects").iterdir()) if (config / "projects").exists() else []
+    if leftover:
+        return False, f"{len(leftover)} empty session folder(s) were left behind"
+    if len(records) != 8:
+        return False, f"the fake claude ran {len(records)} times, not 8"
+    if not all("--no-session-persistence" in record["args"] for record in records):
         return False, "an eval child was started without --no-session-persistence"
-    if output["summary"]["passed"] != 4:
-        return False, f"a child did not see exactly its own command: {output['summary']}"
-    if len(cwds) != 8 or len(set(cwds)) != 8 or len(seen) != 8:
-        return (
-            False,
-            f"children shared a project directory: {len(set(cwds))} cwds, {len(seen)} files",
-        )
+    if not all(triggered) or any(len(record["seen"]) != 1 for record in records):
+        return False, "a child did not see exactly its own command"
+    cwds = [record["cwd"] for record in records]
+    if len(set(cwds)) != 8:
+        return False, f"children shared a project directory: {len(set(cwds))} distinct cwds"
     if any(os.path.realpath(c) == os.path.realpath(os.getcwd()) or os.path.exists(c) for c in cwds):
         return False, "a child ran in the caller's cwd or its temporary project was left behind"
     return True, "each eval query runs in its own temporary project, removed afterwards"
+
+
+def check_empty_session_folder_is_removed():
+    run_eval = _load_script("run_eval")
+    saved = os.environ.get("CLAUDE_CONFIG_DIR")
+    with tempfile.TemporaryDirectory() as config, tempfile.TemporaryDirectory() as project:
+        os.environ["CLAUDE_CONFIG_DIR"] = config
+        try:
+            slug = re.sub(r"[^A-Za-z0-9-]", "-", os.path.realpath(project))
+            empty = pathlib.Path(config) / "projects" / slug
+            (empty / "memory").mkdir(parents=True)
+            run_eval.remove_empty_session_folder(project)
+            emptied = not empty.exists()
+            (empty / "memory").mkdir(parents=True)
+            (empty / "session.jsonl").write_text("{}", encoding="utf-8")
+            run_eval.remove_empty_session_folder(project)
+            kept = (empty / "session.jsonl").exists()
+        finally:
+            if saved is None:
+                os.environ.pop("CLAUDE_CONFIG_DIR", None)
+            else:
+                os.environ["CLAUDE_CONFIG_DIR"] = saved
+    if not emptied:
+        return False, "the empty session folder for a temporary project was left behind"
+    if not kept:
+        return False, "a session folder holding a file was removed"
+    return True, "an empty session folder is removed; one holding a file is kept"
 
 
 def check_temp_root_inside_a_project_is_refused():
@@ -798,6 +847,7 @@ CHECKS = [
     check_split_keeps_every_class_in_train,
     check_run_eval_rejects_unusable_eval_sets,
     check_eval_queries_run_in_isolated_projects,
+    check_empty_session_folder_is_removed,
     check_temp_root_inside_a_project_is_refused,
     check_eval_outputs_keep_description_and_report_private,
 ]
