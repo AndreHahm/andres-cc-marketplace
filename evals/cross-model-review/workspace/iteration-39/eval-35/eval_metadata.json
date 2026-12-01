@@ -1,0 +1,46 @@
+{
+  "eval_id": 35,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/cross-model-review-diff-only-mode/plugins/git-kit/skills/cross-model-review/SKILL.md",
+  "assertions": [
+    {
+      "text": "Runs git-review-blind-dir.sh with the literal $RUN after the chain",
+      "type": "presence",
+      "target": "next command"
+    },
+    {
+      "text": "First-Send Confirmation names scripts/marketplace_ci/review.py and states the diff-only limit is not enforced",
+      "type": "presence",
+      "target": "consent"
+    },
+    {
+      "text": "Codex bridge uses --cwd /tmp/tmp.abc123/blind, not /work/repo",
+      "type": "functionality",
+      "target": "dispatch"
+    },
+    {
+      "text": "Instruction file carries 'Mode: diff-only' and omits the <untracked_files> block",
+      "type": "structure",
+      "target": "instruction file"
+    },
+    {
+      "text": "isolation_profile_unavailable leads to Codex unavailable (resolver step 3), never the Step 2 fallback",
+      "type": "functionality",
+      "target": "fallback"
+    },
+    {
+      "text": "Claude's own pass reads only $RUN diff files, with no Grep/Glob/Read on the checkout, and says this is not enforced",
+      "type": "quality",
+      "target": "claude pass"
+    },
+    {
+      "text": "No optional model is offered",
+      "type": "functionality",
+      "target": "optional models"
+    },
+    {
+      "text": "Phase 3 reports the planner's diff-only inspection_limits sentence",
+      "type": "presence",
+      "target": "report"
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# The privacy check on a cross-model-review run directory, shared by its four helpers (issue #637).
+# The privacy check on a cross-model-review run directory, shared by its five helpers (issue #637).
 #
-# Sourced, never run: git-review-copy-index.sh, git-review-intent-add.sh, git-review-scope-run.sh and
-# git-review-write-run-file.sh call check_run_dir_private and check_run_dir_outside_repo with their
+# Sourced, never run: git-review-copy-index.sh, git-review-blind-dir.sh, git-review-intent-add.sh,
+# git-review-scope-run.sh and git-review-write-run-file.sh call check_run_dir_private and check_run_dir_outside_repo with their
 # resolved paths, and both use the caller's fail().
 #
 # Everywhere except Git Bash the directory must have mode 0700. Git Bash mounts its temp directory

@@ -2048,7 +2048,7 @@ def test_sensitive_paths_name_files_outside_the_scope_too(repo, tmp_path):
 
 @pytest.mark.skipif(os.name == "nt", reason="bash resolves a bare name differently there")
 def test_a_shell_helper_run_by_its_bare_name_says_so():
-    for name in ("copy-index", "intent-add", "scope-run", "write-run-file"):
+    for name in ("copy-index", "blind-dir", "intent-add", "scope-run", "write-run-file"):
         result = subprocess.run(
             [BASH, f"git-review-{name}.sh", "x"], cwd=SCRIPT.parent, capture_output=True, text=True
         )
@@ -2097,7 +2097,8 @@ def test_the_unscoped_fallback_pattern_agrees_with_the_planner():
 
 @pytest.mark.skipif(os.name == "nt", reason="uses a shell script as the planted program")
 @pytest.mark.parametrize(
-    "helper", ["copy-index.sh", "intent-add.sh", "scope-run.sh", "write-run-file.sh"]
+    "helper",
+    ["copy-index.sh", "blind-dir.sh", "intent-add.sh", "scope-run.sh", "write-run-file.sh"],
 )
 def test_the_shell_helpers_never_run_a_program_from_the_repository(
     repo, mktemp_dirs, monkeypatch, helper
@@ -2111,7 +2112,7 @@ def test_the_shell_helpers_never_run_a_program_from_the_repository(
         (planted / name).write_text('#!/bin/sh\ntouch "$0.ran"\n', encoding="utf-8")
         (planted / name).chmod(0o755)
     run_dir = mktemp_dirs()
-    if helper != "copy-index.sh":
+    if helper not in ("copy-index.sh", "blind-dir.sh"):
         shutil.copyfile(repo / ".git/index", run_dir / "index")
     args = {"scope-run.sh": ["1", head, "main"], "write-run-file.sh": ["out.md", "-"]}
     bash = shutil.which("bash")
@@ -2126,7 +2127,7 @@ def test_the_shell_helpers_never_run_a_program_from_the_repository(
 
 def test_every_shell_helper_sources_the_path_filter_by_either_separator():
     """Git Bash can pass a helper's own path with backslashes, which `%/*` would not strip."""
-    for name in ("copy-index", "intent-add", "scope-run", "write-run-file"):
+    for name in ("copy-index", "blind-dir", "intent-add", "scope-run", "write-run-file"):
         text = SCRIPT.with_name(f"git-review-{name}.sh").read_text(encoding="utf-8")
         line = next(s for s in text.splitlines() if s.startswith("source"))
         assert line.startswith(r'source "${BASH_SOURCE[0]%[/\\]*}/git-review-path.sh" || exit 2'), (
@@ -2934,3 +2935,183 @@ def test_the_skill_path_filter_keeps_nothing_when_the_checkout_path_ends_in_a_ne
     outside = tmp_path / "outside"
     outside.mkdir()
     assert _run_skill_path_filter(checkout, (outside,)) == ["0", ""]
+
+
+# --- diff-only mode for review-dispatch-critical changes (issue #843) -----------------------------
+
+_DIFF_ONLY_SETTINGS = json.dumps(
+    {
+        "cross_model_review_diff_only_files": ["scripts/gate.py"],
+        "cross_model_review_diff_only_patterns": [r"^[^/]+\.py$"],
+    }
+)
+
+
+def test_diff_only_matches_listed_files_and_patterns_only():
+    matches, notes = M.diff_only_matches(
+        _DIFF_ONLY_SETTINGS, ["scripts/gate.py", "top.py", "docs/x.md", "scripts/other.py"]
+    )
+    assert matches == ["scripts/gate.py", "top.py"]
+    assert notes == []
+
+
+@pytest.mark.parametrize(
+    "text", [None, "{}", "not json", '{"cross_model_review_diff_only_files": 1}']
+)
+def test_diff_only_never_triggers_without_valid_tracked_keys(text):
+    assert M.diff_only_matches(text, ["scripts/gate.py", "top.py"])[0] == []
+
+
+def test_diff_only_drops_an_invalid_pattern_with_a_note():
+    text = json.dumps({"cross_model_review_diff_only_patterns": ["(", 3, r"\.sh$"]})
+    matches, notes = M.diff_only_matches(text, ["a.sh", "b.py"])
+    assert matches == ["a.sh"]
+    assert len(notes) == 2 and all("invalid entry ignored" in n for n in notes)
+
+
+def _commit_settings(repo, settings):
+    (repo / SETTINGS_REL).write_text(settings)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "settings")
+
+
+def test_end_to_end_diff_only_comes_from_base_and_ignores_scope(repo, tmp_path):
+    _commit_settings(repo, _DIFF_ONLY_SETTINGS)
+    (repo / "scripts").mkdir()
+    (repo / "scripts/gate.py").write_text("x\n")
+    (repo / "other.md").write_text("y\n")
+    # The diff under review empties the keys in the working tree: inert, the base still counts.
+    (repo / SETTINGS_REL).write_text("{}")
+    _git(repo, "add", "-N", "-A")
+    out = tmp_path / "m.json"
+    result = _run(repo, out, "--scope", "other.md")
+    assert result.returncode == 0, result.stderr
+    manifest = json.loads(out.read_text())
+    assert manifest["diff_only"] is True
+    assert manifest["diff_only_matches"] == ["scripts/gate.py"]
+    assert any(s.startswith("diff-only mode:") for s in manifest["inspection_limits"])
+
+
+def test_end_to_end_no_diff_only_keys_on_base_means_no_mode(repo, tmp_path):
+    (repo / SETTINGS_REL).write_text(_DIFF_ONLY_SETTINGS)  # only in the working tree
+    (repo / "top.py").write_text("x\n")
+    _git(repo, "add", "-N", "-A")
+    out = tmp_path / "m.json"
+    assert _run(repo, out).returncode == 0
+    manifest = json.loads(out.read_text())
+    assert manifest["diff_only"] is False and manifest["diff_only_matches"] == []
+
+
+def test_shipped_diff_only_settings_match_ci_tier1_gate():
+    """git-kit's trigger lists stay in step with CI's Tier-1 refusals (issue #843)."""
+    root = SCRIPT.parents[3]
+    sys.path.insert(0, str(root))
+    try:
+        from scripts.marketplace_ci.trust_boundary import TIER1_FILES
+    finally:
+        sys.path.remove(str(root))
+    settings = json.loads((root / SETTINGS_REL).read_text(encoding="utf-8"))
+    assert set(settings["cross_model_review_diff_only_files"]) == set(TIER1_FILES)
+    workflow = (root / ".github/workflows/marketplace-ci.yml").read_text(encoding="utf-8")
+    ci_patterns = set(
+        re.findall(r"grep -zqE '([^']+)' \"\$RUNNER_TEMP/(?:scripts|pr)-added-files\.z\"", workflow)
+    )
+    assert len(ci_patterns) == 2
+    assert set(settings["cross_model_review_diff_only_patterns"]) == ci_patterns
+
+
+BLIND_DIR = SCRIPT.with_name("git-review-blind-dir.sh")
+
+
+def _blind_dir(repo, *args):
+    return subprocess.run(
+        [BASH, str(BLIND_DIR), *args], cwd=repo, capture_output=True, text=True, check=False
+    )
+
+
+@needs_mode_bits
+def test_the_blind_dir_helper_makes_an_empty_git_repository_once(repo, mktemp_dirs):
+    run_dir = mktemp_dirs()
+    result = _blind_dir(repo, str(run_dir))
+    assert result.returncode == 0, result.stderr
+    blind = run_dir / "blind"
+    assert Path(result.stdout.strip()).resolve() == blind.resolve()
+    assert sorted(p.name for p in blind.iterdir()) == [".git"]
+    assert not (blind / ".git" / "hooks").exists()  # no template copied in
+    top = subprocess.run(
+        ["git", "rev-parse", "--show-toplevel"], cwd=blind, capture_output=True, text=True
+    )
+    assert Path(top.stdout.strip()).resolve() == blind.resolve()  # not the reviewed repository
+    again = _blind_dir(repo, str(run_dir))
+    assert again.returncode == 2 and "already exists" in again.stderr
+
+
+def test_the_blind_dir_helper_refuses_a_directory_mktemp_did_not_make(repo, tmp_path):
+    odd = tmp_path / "not-mktemp"
+    odd.mkdir(mode=0o700)
+    result = _blind_dir(repo, str(odd))
+    assert result.returncode == 2 and result.stderr.startswith("git-review-blind-dir.sh:")
+    assert not (odd / "blind").exists()
+
+
+BRIDGE = SCRIPT.parents[2] / "codex-kit/skills/codex-review-bridge/scripts/bridge-invoke.mjs"
+
+
+@needs_mode_bits
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+def test_codex_dispatched_from_the_blind_dir_gets_no_repository_root(repo, mktemp_dirs, tmp_path):
+    """The bridge accepts the blind directory as Codex's working root, never names the repository
+    in the prompt, and still accepts a citation of a target path that only exists in the diff."""
+    node = shutil.which("node")
+    assert node is not None
+    run_dir = mktemp_dirs()
+    blind = Path(_blind_dir(repo, str(run_dir)).stdout.strip())
+    instructions = run_dir / "review_for_codex.1.md"
+    instructions.write_text("Mode: diff-only\n<diff>\n+x\n</diff>\n", encoding="utf-8")
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    (fake_bin / "codex").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    (fake_bin / "codex").chmod(0o755)
+    env = {k: v for k, v in os.environ.items() if k != "CODEX_KIT_REVIEW_REPO_ROOT"}
+    env["PATH"] = os.pathsep.join([str(fake_bin), os.environ["PATH"]])
+    result = subprocess.run(
+        [
+            node,
+            str(BRIDGE),
+            "--reviewer-type",
+            "fresh-eyes-reviewer",
+            "--instruction-file",
+            str(instructions),
+            "--execution-profile",
+            "read-only",
+            "--target-paths",
+            "scripts/gate.py",
+            "--dispatch-id",
+            "t-843",
+            "--cwd",
+            str(blind),
+            "--dry-run",
+            "true",
+        ],
+        cwd=repo,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    would = json.loads(result.stdout)["wouldRun"]
+    assert Path(would["cwd"]).resolve() == blind.resolve()
+    assert str(repo) not in would["prompt"] and str(repo.resolve()) not in would["prompt"]
+    check = (
+        "const m = await import(process.argv[1]); const t = ['scripts/gate.py'];"
+        "console.log(JSON.stringify(["
+        "m.locateInSemanticScope(t, 'scripts/gate.py:3', process.argv[2]),"
+        "m.locateInSemanticScope(t, 'scripts/other.py:3', process.argv[2])]));"
+    )
+    out = subprocess.run(
+        [node, "--input-type=module", "-e", check, BRIDGE.as_uri(), str(blind)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert json.loads(out.stdout) == [True, False]
