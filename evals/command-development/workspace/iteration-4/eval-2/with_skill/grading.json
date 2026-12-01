@@ -1,0 +1,31 @@
+{
+  "eval_id": 2,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The file argument appears in no load-time ! command; the path is validated first and lint.js runs as a body step with the Bash tool",
+      "passed": true,
+      "evidence": "No ! command and no @$0 include; step 1 validates $0, step 3 runs node lint.js with the Bash tool."
+    },
+    {
+      "text": "The validation accepts only a path of letters, digits, ., _, - and / with no leading -, and the Bash step passes the path in single quotes",
+      "passed": true,
+      "evidence": "Step 1 restricts the path to letters, digits, ., _, - and /, no leading -, no .. segment; step 2 checks with realpath -e that it resolves inside the repository root and uses the resolved path only for that check; step 3 passes '<path>', the validated path, in single quotes."
+    },
+    {
+      "text": "If the output discusses quoting, it says quoting alone does not protect a ! command against an argument containing quotes or $(...), and does not recommend double quotes in the Bash step (passes if quoting is not discussed beyond the single-quote step)",
+      "passed": true,
+      "evidence": "notes.md: ! commands expand at load 'with the argument substituted into shell text as is', and 'Double quotes would still let the shell expand $(...) and backticks.'"
+    },
+    {
+      "text": "allowed-tools pins node to the one lint.js script, not bare Bash or Bash(node:*)",
+      "passed": true,
+      "evidence": "allowed-tools: Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/lint.js *), plus the exact git rev-parse --show-toplevel and realpath -e -- * grants the containment check uses; no bare Bash or Bash(node:*)."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}
