@@ -1,0 +1,44 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "IC_kwDOTi7e-s8AAAABtDzX3g:F1",
+      "line": 3930,
+      "note": "Moved the quota block above the issue 644 sandbox comment; fixed in 2c36d2c34.",
+      "path": "scripts/marketplace_ci/review.py",
+      "pr": 966,
+      "recorded_at": "2026-12-01T17:31:58+00:00",
+      "rule": "comment-placement"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "IC_kwDOTi7e-s8AAAABtDzX3g:F2",
+      "line": 3939,
+      "note": "Replaced the quota regex, which backtracked cubically (5 s at 2000 chars), with a linear last-line check and a timing test; fixed in 2c36d2c34.",
+      "path": "scripts/marketplace_ci/review.py",
+      "pr": 966,
+      "recorded_at": "2026-12-01T17:31:58+00:00",
+      "rule": "regex-backtracking"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "IC_kwDOTi7e-s8AAAABtDzX3g:F3",
+      "line": 4096,
+      "note": "Only the last error line counts, which Codex writes after the echoed prompt; quota before sandbox is deliberate because the sandbox regex matches anywhere, including echoed text.",
+      "path": "scripts/marketplace_ci/review.py",
+      "pr": 966,
+      "recorded_at": "2026-12-01T17:31:58+00:00",
+      "rule": "quota-precedence"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "IC_kwDOTi7e-s8AAAABtDzX3g:R2F1",
+      "line": 21,
+      "note": "The trailing escaped-line-break loop re-sliced the string each pass (32 s at one million escapes); now walks an end index backwards with rfind, 0.09 s, with a timing test.",
+      "path": "scripts/marketplace_ci/review.py",
+      "pr": 966,
+      "recorded_at": "2026-12-01T17:45:04+00:00",
+      "rule": "quadratic-trailing-loop"
+    }
+  ]
+}

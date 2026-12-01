@@ -3932,16 +3932,25 @@ def _is_bridge_timeout(stderr: str) -> bool:
 # the same phrase. Inside the bridge's JSON stderr a line break is the two characters backslash and
 # "n", and the `detail` string closes the object, so a trailing `"}` is dropped first.
 _QUOTA_EXCEEDED_PREFIX_RE = re.compile(r"ERROR: Quota exceeded\b", re.IGNORECASE)
-_LINE_BREAK_RE = re.compile(r"\n|\\n")
+
+
+def _skip_trailing_space(text: str, end: int) -> int:
+    while end and text[end - 1].isspace():
+        end -= 1
+    return end
 
 
 def _is_quota_exceeded(text: str) -> bool:
-    """Whether Codex's own last error line is the quota error. Linear: no regex backtracking."""
-    tail = text.rstrip().removesuffix('"}').rstrip()
-    while tail.endswith("\\n"):
-        tail = tail[:-2].rstrip()
-    last_line = _LINE_BREAK_RE.split(tail)[-1]
-    return _QUOTA_EXCEEDED_PREFIX_RE.match(last_line) is not None
+    """Whether Codex's own last error line is the quota error. Linear in the text's length: the
+    end index only moves backwards and nothing is copied."""
+    end = _skip_trailing_space(text, len(text))
+    if text.endswith('"}', 0, end):
+        end = _skip_trailing_space(text, end - 2)
+    while text.endswith("\\n", 0, end):
+        end = _skip_trailing_space(text, end - 2)
+    escaped = text.rfind("\\n", 0, end)
+    start = max(text.rfind("\n", 0, end) + 1, escaped + 2 if escaped >= 0 else 0)
+    return _QUOTA_EXCEEDED_PREFIX_RE.match(text, start, end) is not None
 
 
 # Wording a Codex sandbox that could not start a shell leaves in an envelope's `inspection_limits`
