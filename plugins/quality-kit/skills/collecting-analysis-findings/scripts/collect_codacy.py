@@ -321,9 +321,11 @@ def _print_stdout(text: str, tool: str) -> int:
             sys.stdout.close()
         except OSError:
             pass
+        # Windows reports a pipe whose reader is gone as EINVAL (errno 22), not BrokenPipeError.
+        closed_pipe = sys.platform == "win32" and getattr(exc, "errno", None) == 22
         reason = (
             "stdout was closed before the output was read"
-            if isinstance(exc, (BrokenPipeError, ValueError))
+            if closed_pipe or isinstance(exc, (BrokenPipeError, ValueError))
             else f"could not write to stdout: {type(exc).__name__}"
         )
         print(f"{tool}: {reason}", file=sys.stderr)

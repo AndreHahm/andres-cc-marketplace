@@ -1246,6 +1246,11 @@ def check_qlty_sonar_read() -> None:
     SONAR_CONTEXT_TOKEN, SONAR_SECRETS_TOKEN, SONAR_TLS_CLIENT_PASSPHRASE and others, read from its
     bundle 2026-11-30), all named with the SONAR prefix, so the prefix is cleared, not a list.
     """
+    if os.name == "nt":
+        # On Windows the wrapper runs only a `sonar.exe`, which a script stub cannot be, so the
+        # checks would reach a real installed `sonar.exe` on PATH instead (issue #596).
+        print("SKIP: qlty-sonar-read stub checks -- the stub cannot be a sonar.exe on Windows")
+        return
     inherited = {k: v for k, v in os.environ.items() if k.upper().startswith("SONAR")}
     for name in inherited:
         del os.environ[name]

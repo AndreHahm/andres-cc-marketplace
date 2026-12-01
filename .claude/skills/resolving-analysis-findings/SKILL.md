@@ -104,13 +104,17 @@ again" or add a `sonar` allow rule.**
 
 `Edit` is pre-approved in `allowed-tools`, so the path check and the question before an extra file in step 5
 are instructions to follow, not something a grant enforces; a symlink at an edit target may be written
-through to its target (not verified), because nothing granted here can detect one. Removing `Edit` from
+through to its target, because nothing granted here can detect one. On Windows a junction is written
+through: Claude Code's `Write` tool wrote through one to its target (checked 2026-12-01, issue #596). Removing `Edit` from
 `allowed-tools` would make every edit raise a prompt unless the user's own settings already allow `Edit`. The
 third security review (2026-10-17) recommended that, and it was kept as is by the user's choice. With a
 pre-approved script in `scripts/`, an edit to that script would run with no prompt, so step 5 refuses that
 directory. That is the same kind of instruction, not enforcement.
-The edit-target denylist is a path-prefix check. It does not cover Windows alias forms (8.3 short names,
-a trailing dot or space, NTFS alternate data streams), which have not been checked on Windows (issue #596).
+The edit-target denylist is a path-prefix check, so step 5 also refuses the Windows alias forms that reach a
+denied path. Checked on Windows 11 on 2026-12-01 (issue #596): `CLAUDE.md::$DATA` and
+`.git::$INDEX_ALLOCATION/HEAD` reached the denied file through both Python and Node, which Claude Code's file
+tools run on; a trailing dot or space reached it through Python; `.GIT/` was already caught by the
+case-insensitive comparison. The volume had no 8.3 names, so the `~` rule is untested.
 
 ## Steps
 
@@ -157,7 +161,9 @@ rung 4.
    for Codacy (Sonar's rung 4 is a UI setting, not an edit). Any
    other file, which a rung 1 fix may need, gets the same path check and an `AskUserQuestion` naming that
    file before the edit. Strip a leading `./` first, then require a relative path inside the repository: no
-   leading `/`, no `..` segment, no backslash, no drive-letter prefix, and not under `.git/`, `.claude/`,
+   leading `/`, no `..` segment, no backslash, no drive-letter prefix, no `:` anywhere, no segment ending in
+   `.` or a space, no `~` followed by a digit in any segment (Windows reads `CLAUDE.md::$DATA`,
+   `.git::$INDEX_ALLOCATION/HEAD`, `CLAUDE.md.` and an 8.3 name such as `GIT~1` as the denied file), and not under `.git/`, `.claude/`,
    `.claude-plugin/`, `.github/`, `.husky/`, `.vscode/`, `.devcontainer/`, `.codacy/` or this skill's own `scripts/` directory, nor `CLAUDE.md`,
    `AGENTS.md`, `.mcp.json`, `.gitattributes`, `.gitmodules`, `.pre-commit-config.yaml`, `.envrc` or `.sonar-config.json`
    (compared case-insensitively); stop on a mismatch. `.codacy.yml` is edited only at rung 4 and `.sonarcloud.properties`
