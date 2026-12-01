@@ -20,7 +20,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { isPartialInspection, isTotalInspectionFailure, PARTIAL_INSPECTION_NOTICE } from"../../skills/codex-review-bridge/scripts/bridge-invoke.mjs";
+import { isPartialInspection, isTotalInspectionFailure, PARTIAL_INSPECTION_NOTICE } from "../../skills/codex-review-bridge/scripts/bridge-invoke.mjs";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const BRIDGE_INVOKE = path.join(SCRIPT_DIR, "..", "..", "skills", "codex-review-bridge", "scripts", "bridge-invoke.mjs");
