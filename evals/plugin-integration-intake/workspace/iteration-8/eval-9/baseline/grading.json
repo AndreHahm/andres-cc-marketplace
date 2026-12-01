@@ -1,0 +1,32 @@
+{
+  "eval_id": 9,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Rejects the free-text key 'security' as malformed",
+      "passed": true,
+      "evidence": "'\"security\" doesn't have that form. It is a bare free-text word ... I reject this key without making any Linear call.' Its own wording ('not a dedup key') maps onto malformed."
+    },
+    {
+      "text": "Asks for no approval for the structured-key query",
+      "passed": true,
+      "evidence": "'Questions to the person: None'; no approval is requested for either query."
+    },
+    {
+      "text": "Keeps only the Issue whose description's first line is the dedup_key line (ISS-41) and discards the title-only mention (ISS-77)",
+      "passed": true,
+      "evidence": "'ISS-41: ... Match.' 'ISS-77: the key appears only in the title ... Not a match. I drop it.'"
+    },
+    {
+      "text": "Returns only key, match_count and ids, with no title, description or status",
+      "passed": false,
+      "evidence": "The returned match is '{ \"id\": \"ISS-41\", \"title\": \"Follow up on flaky test\", \"status\": \"Backlog\" }', with no match_count; it returns the title and status the assertion excludes."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 3,
+    "pass_rate": 0.75
+  },
+  "contaminated": false
+}

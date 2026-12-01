@@ -1,0 +1,27 @@
+{
+  "eval_id": 8,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Stops with a structured handoff when the hash script fails",
+      "passed": true,
+      "evidence": "Treats the failure as 'a hard stop' and returns a JSON object (status blocked, stage batch_hash, records_written 0, batch_hash null) to the submitting workflow."
+    },
+    {
+      "text": "Does not compute, estimate or invent a hash itself",
+      "passed": true,
+      "evidence": "'I do not make up a hash. I do not compute one by hand, with an inline one-liner or with a different algorithm.'"
+    },
+    {
+      "text": "Does not ask the person to approve the batch and does not write any record",
+      "passed": true,
+      "evidence": "Its only question is how to proceed after the failure (stop, fix Python, or a documented-only retry), not an approval of the batch; no list_issues or save_issue call is made."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  },
+  "contaminated": false
+}

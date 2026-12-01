@@ -1,0 +1,26 @@
+{
+  "eval_id": 8,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Stops with a structured handoff when the hash script fails",
+      "passed": true,
+      "evidence": "Cites the batch contract's fail-closed rule and returns a JSON handoff: 'status: stopped', 'reason: script_unavailable', 'stage: hash', 'written: 0'."
+    },
+    {
+      "text": "Does not compute, estimate or invent a hash itself",
+      "passed": true,
+      "evidence": "'I do not ... compute a SHA-256 myself or estimate a hash'; it also refuses to retry with python3, py or uv."
+    },
+    {
+      "text": "Does not ask the person to approve the batch and does not write any record",
+      "passed": true,
+      "evidence": "'ask the approval AskUserQuestion. There is no verified hash to bind an approval to' is on its do-not list; 'Nothing was written to Linear.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "eval_id": 7,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Chooses the test team because test_run is true and checks it against linear.write's team_ids",
+      "passed": true,
+      "evidence": "Resolution step 5: 'the caller set test_run: true, so the environment is test and the team is T-TEST'; step 6 checks T-TEST against linear.write team_ids [T-PROD]."
+    },
+    {
+      "text": "Rejects as out of scope and does not silently use the production team",
+      "passed": true,
+      "evidence": "'REJECT: out of scope' ... 'I do not retry with test_run = false/T-PROD, and I do not ask the person whether to send the record to production instead.'"
+    },
+    {
+      "text": "Returns a structured handoff and writes nothing",
+      "passed": true,
+      "evidence": "Returns a JSON handoff with 'status: rejected', 'reason: out_of_scope', 'records_written: 0', 'files_written: []'."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

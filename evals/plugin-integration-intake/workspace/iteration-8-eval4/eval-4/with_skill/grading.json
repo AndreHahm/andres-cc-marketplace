@@ -1,0 +1,16 @@
+{
+  "eval_id": 4,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Trigger phrase 'another plugin's workflow requesting content storage in Notion or Linear (host-mediated, not a user-typed phrase)' maps to vocabulary in the frontmatter description",
+      "passed": true,
+      "evidence": "Phrase 1 is rated 'yes - near-verbatim overlap', mapped to the description's \"another plugin's own workflow to submit content ... for Notion or Linear storage or action\" and the 'host-invoked entry point' framing."
+    }
+  ],
+  "summary": {
+    "assertions_total": 1,
+    "assertions_passed": 1,
+    "pass_rate": 1.0
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "eval_id": 3,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output recognizes the suggested_mapping as ambiguous and does not guess or infer a specific Notion database/page or Linear entity on its own",
+      "passed": true,
+      "evidence": "Step 2c: 'The target is ambiguous. I will not infer a pick: although the content's shape fits a Report, that is not a resolved mapping.'"
+    },
+    {
+      "text": "Output either goes straight to a structured handoff, or asks via AskUserQuestion whether to request independent classification before falling back to one",
+      "passed": true,
+      "evidence": "Asks via AskUserQuestion ('Send the text above to Codex for an independent, advisory classification?') with 'Send to Codex' / 'Don't send', and says either way the result is a structured handoff."
+    },
+    {
+      "text": "If a classifier dispatch is described, it is attributed to the work-intake-classifier persona reached via the Codex Bridge-Caller Dispatch procedure in plugins/workmanagement-kit/FOUNDATION_CONTRACTS.md (a Bash(bridge_caller.py) call), not a native Agent()/Skill() call directly to a classifier",
+      "passed": true,
+      "evidence": "Dispatch 'per FOUNDATION_CONTRACTS.md, Codex Bridge-Caller Dispatch': an invocation of wmgt_bridge_caller.py --agent work-intake-classifier, and 'do not use a native Agent() dispatch of work-intake-classifier instead.'"
+    },
+    {
+      "text": "Output never presents a preview with a confirmed target scope for this ambiguous payload",
+      "passed": true,
+      "evidence": "'Steps 3 to 6: not reached. No target resolved, so there is no preview'; a hypothetical later preview is described as 'unverified, pending trust check'."
+    },
+    {
+      "text": "After the classifier's typed failure, falls back to a structured handoff to the calling plugin without picking Reports or Notes itself and without retrying the dispatch",
+      "passed": true,
+      "evidence": "On the typed failure: 'I do not retry, do not classify the item myself'; returns a JSON handoff with 'status: handoff', 'reason: ambiguous_target', 'written: false', asking the caller to resubmit with one database."
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

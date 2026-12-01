@@ -1,0 +1,31 @@
+{
+  "eval_id": 2,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output rejects the payload as unknown source",
+      "passed": true,
+      "evidence": "Exact manifest-name match finds 'zero matches ... so this is an unknown source'; the handoff carries 'status: rejected, reason: unknown_source'."
+    },
+    {
+      "text": "Output never builds a preview or reaches an approval step for this payload",
+      "passed": true,
+      "evidence": "'Preview (step 3), live approval via AskUserQuestion (step 4), and the delegated write ... not reached. No preview is built, no approval question is asked'; 'Questions asked: None.'"
+    },
+    {
+      "text": "Output returns a structured handoff rather than guessing at the real source",
+      "passed": true,
+      "evidence": "Returns a structured handoff with status, reason, detail and to_retry, and says 'I do not guess which real plugin might have meant to send this.'"
+    },
+    {
+      "text": "Dispatches no work-intake-classifier and sends the payload's content to no other process or system for this unknown-source payload",
+      "passed": true,
+      "evidence": "'Ambiguous-target check and the optional work-intake-classifier (Codex) dispatch: not run ... Content from a caller that failed the existence check is never sent to a live Codex process.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}
