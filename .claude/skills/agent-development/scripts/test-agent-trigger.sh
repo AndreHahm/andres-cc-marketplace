@@ -125,10 +125,41 @@ section_match = re.search(
     r"^##\s*When to (?:invoke|Use)\s*$(.*?)(?=^##\s|\Z)", body, re.MULTILINE | re.DOTALL
 )
 if section_match:
+    # One phrase per bullet: a bullet's wrapped continuation lines are joined to it, so a
+    # second source line is never scored as a phrase of its own. Prose outside bullets (an
+    # intro line such as "Invoke this agent when you need to:") is used only when the
+    # section has no bullets, one phrase per paragraph.
+    # A bullet indented deeper than the first one is part of its parent, so the children of a
+    # "Not for" bullet are skipped with it. Numbered items count as bullets.
+    bullets, paragraphs = [], []
+    current = None
+    top_indent = None
     for raw_line in section_match.group(1).splitlines():
-        stripped = raw_line.strip().lstrip("-*").strip()
-        if stripped:
-            print(f"+ {stripped}")
+        stripped = raw_line.strip()
+        if not stripped:
+            current = None
+            continue
+        indent = len(raw_line) - len(raw_line.lstrip())
+        bullet = re.match(r"(?:[-*+]|\d+[.)])\s+(.*)", stripped)
+        if bullet and (top_indent is None or indent <= top_indent or not bullets):
+            top_indent = indent if top_indent is None else top_indent
+            current = [bullet.group(1)]
+            bullets.append(current)
+        elif bullet and bullets:
+            current = bullets[-1]
+            current.append(bullet.group(1))
+        elif current is not None:
+            current.append(stripped)
+        else:
+            current = [stripped]
+            paragraphs.append(current)
+    for item in bullets or paragraphs:
+        phrase = " ".join(item).strip()
+        # "Not for ..." bullets name what the agent excludes; they are not trigger phrases.
+        if re.match(r"\W*not for\b", phrase, re.IGNORECASE):
+            continue
+        if phrase:
+            print(f"+ {phrase}")
 else:
     # Many agents (e.g. the *-reviewer family) have no dedicated body section
     # at all -- their trigger phrases are instead quoted inline in the
@@ -150,7 +181,7 @@ else:
         print(f"+ {phrase.replace(placeholder, chr(39)).strip()}")
 PY
   if [ ! -s "$PHRASES_FILE" ]; then
-    echo "ERROR: Could not infer test phrases from description; provide a phrases file."
+    echo "ERROR: Could not infer test phrases from the agent's '## When to invoke' section or description; provide a phrases file."
     exit 1
   fi
 fi
@@ -178,6 +209,9 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+# Phrases often carry non-ASCII punctuation; a cp1252 stdout (Windows Git Bash) would raise on it.
+sys.stdout.reconfigure(encoding="utf-8")
 
 
 RETRYABLE_PATTERNS = (
@@ -355,22 +389,92 @@ def requires_fallback(text: str) -> bool:
     return any(pattern in lowered for pattern in RETRYABLE_PATTERNS)
 
 
-_CREDENTIAL_ENV_MARKERS = ("KEY", "TOKEN", "SECRET", "PASSWORD", "CREDENTIAL")
+# Variables a nested `claude -p` needs to start and authenticate. Everything else in the
+# caller's environment (cloud keys, tokens for other services) is withheld, because the
+# child loads the agent under test and that text is untrusted. Same list as
+# skill-development's scripts/utils.py; keep the two in step.
+_CHILD_ENV_NAMES = frozenset(
+    {
+        "PATH",
+        "HOME",
+        "USER",
+        "LOGNAME",
+        "SHELL",
+        "LANG",
+        "TERM",
+        "TMPDIR",
+        "TEMP",
+        "TMP",
+        "SYSTEMROOT",
+        "SYSTEMDRIVE",
+        "WINDIR",
+        "USERNAME",
+        "USERPROFILE",
+        "HOMEDRIVE",
+        "HOMEPATH",
+        "APPDATA",
+        "LOCALAPPDATA",
+        "PROGRAMFILES",
+        "PROGRAMDATA",
+        "COMSPEC",
+        "PATHEXT",
+        # Windows: where Claude Code finds Git Bash when it is not in a default location
+        "CLAUDE_CODE_GIT_BASH_PATH",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "NO_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "no_proxy",
+        "SSL_CERT_FILE",
+        "SSL_CERT_DIR",
+        "NODE_EXTRA_CA_CERTS",
+        # Claude Code authentication (see Claude Code's authentication docs)
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_AUTH_TOKEN",
+        "ANTHROPIC_CUSTOM_HEADERS",
+        "ANTHROPIC_PROFILE",
+        "CLAUDE_CODE_OAUTH_TOKEN",
+        # Endpoint
+        "ANTHROPIC_BASE_URL",
+        # Config directory, which holds the login, and model selection
+        "CLAUDE_CONFIG_DIR",
+        "ANTHROPIC_MODEL",
+        "ANTHROPIC_DEFAULT_MODEL",
+        "ANTHROPIC_DEFAULT_FABLE_MODEL",
+        "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+        "ANTHROPIC_DEFAULT_OPUS_MODEL",
+        "ANTHROPIC_DEFAULT_SONNET_MODEL",
+    }
+)
+_CHILD_ENV_PREFIXES = ("LC_", "XDG_")
+# Cloud-provider modes authenticate through provider credentials the allowlist withholds,
+# so _child_env() refuses them instead of starting a child that cannot authenticate.
+_PROVIDER_SWITCHES = (
+    "CLAUDE_CODE_USE_BEDROCK",
+    "CLAUDE_CODE_USE_FOUNDRY",
+    "CLAUDE_CODE_USE_VERTEX",
+)
 
 
 def _child_env() -> dict[str, str]:
-    # The spawned `claude -p` session loads the target agent's own (untrusted)
-    # description as a live agent definition -- it must not also inherit this
-    # process's full environment, since a credential-shaped var here would be
-    # exposed to whatever that untrusted definition causes the child to do.
-    # Denylist rather than a strict allowlist: Claude Code's own auth path
-    # isn't guaranteed to be env-based, so blindly dropping everything but a
-    # guessed-at allowlist risks silently breaking the child's own auth;
-    # dropping only credential-shaped names closes the actual leak.
+    """Return a minimal environment for a nested `claude -p`.
+
+    Only allowlisted variables pass; CLAUDECODE (the nesting guard) is not among them.
+    Raises LLMProviderError when a cloud-provider switch is set, since its credentials are
+    not forwarded; the battery then records that phrase as an error.
+    """
+    active = [name for name in _PROVIDER_SWITCHES if os.environ.get(name)]
+    if active:
+        raise LLMProviderError(
+            f"{', '.join(active)} is set, but the nested claude -p does not receive "
+            "cloud-provider credentials. Unset it to use Anthropic authentication, or add "
+            "the provider's credential variables to _CHILD_ENV_NAMES in this script."
+        )
     return {
         k: v
         for k, v in os.environ.items()
-        if k != "CLAUDECODE" and not any(marker in k.upper() for marker in _CREDENTIAL_ENV_MARKERS)
+        if k in _CHILD_ENV_NAMES or k.startswith(_CHILD_ENV_PREFIXES)
     }
 
 
@@ -425,6 +529,10 @@ def _strip_privileged_frontmatter(text: str) -> str:
 
 def run_claude_native(agent_file: Path, agent_name: str, phrase: str, timeout_seconds: int) -> bool | None:
     if shutil.which("claude") is None:
+        return None
+    # A cloud-provider switch makes _child_env() refuse; returning None lets a user-configured
+    # AGENT_TRIGGER_LLM_COMMAND still classify the phrase (the built-in fallback refuses too).
+    if any(os.environ.get(name) for name in _PROVIDER_SWITCHES):
         return None
 
     temp_dir = Path(tempfile.mkdtemp(prefix="agent-trigger-"))

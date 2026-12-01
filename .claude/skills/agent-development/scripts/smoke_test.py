@@ -387,8 +387,178 @@ def check_trigger_script_max_phrases():
     return True, f"all {len(cases)} --max-phrases cases pass"
 
 
+def _run_validator(agent_text):
+    with tempfile.TemporaryDirectory() as tmp:
+        path = pathlib.Path(tmp) / "fixture-agent.md"
+        path.write_text(agent_text, encoding="utf-8")
+        return subprocess.run(
+            ["bash", str(SKILL_DIR / "scripts" / "validate-agent.sh"), str(path)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+
+
+def check_validator_documented_format():
+    # Issue #570 items 13 and the awk fallback: the description must start "Use this agent
+    # when", the body must have "## When to invoke", and a blank or comment line inside a
+    # block-list tools: field must not end the list.
+    def agent(
+        description, body_section="## When to invoke\n\n- A user asks for a review.\n", tools=None
+    ):
+        tools = tools or "tools: Read, Grep\n"
+        return (
+            f"---\nname: format-agent\ndescription: {description}\n"
+            f"model: inherit\ncolor: blue\n{tools}---\n\n"
+            "You are a test agent. Follow the process steps and report output clearly.\n\n"
+            f"{body_section}"
+        )
+
+    good = "Use this agent when a fixture needs checking. Typical triggers include a smoke test."
+    compliant = _run_validator(agent(good))
+    single_quoted = _run_validator(agent(f"'{good}'"))
+    other_start = _run_validator(agent("Reviews things. Use when a fixture needs checking."))
+    no_section = _run_validator(agent(good, body_section=""))
+    gapped_tools = _run_validator(
+        agent(good, tools="tools:\n\n  # read tools\n  - Read\n\n  - Grep\n")
+    )
+    cases = {
+        "a compliant agent passes with no warnings": compliant.returncode == 0
+        and "All checks passed" in compliant.stdout,
+        "a single-quoted description passes": "All checks passed" in single_quoted.stdout,
+        "another description start warns": "should start with 'Use this agent when"
+        in other_start.stdout,
+        "a missing '## When to invoke' section warns": "no '## When to invoke' section"
+        in no_section.stdout,
+        "blank and comment lines inside a tools: list are skipped": "tools: Read, Grep"
+        in gapped_tools.stdout,
+    }
+    failed = [name for name, ok in cases.items() if not ok]
+    if failed:
+        return False, "failed: " + ", ".join(failed) + f" | compliant: {compliant.stdout[-400:]!r}"
+    return True, f"all {len(cases)} documented-format cases pass"
+
+
+def check_trigger_script_child_env_allowlist():
+    script = SKILL_DIR / "scripts" / "test-agent-trigger.sh"
+    if not script.is_file():
+        return True, "scripts/test-agent-trigger.sh not found (skip)"
+    body = script.read_text(encoding="utf-8").split("<<'PY'\n")[-1].split("\nPY\n", 1)[0]
+    ns = {}
+    exec(body.split("agent_path = Path(sys.argv[1])", 1)[0], ns)
+    set_names = (
+        "ANTHROPIC_API_KEY",
+        "OPENAI_API_KEY",
+        "CLAUDECODE",
+        "LC_ALL",
+        "SOME_SERVICE_SETTING",
+    )
+    switches = tuple(ns["_PROVIDER_SWITCHES"])
+    saved = {name: os.environ.get(name) for name in (*set_names, *switches)}
+    try:
+        for name in set_names:
+            os.environ[name] = "x"
+        # The developer's own environment may have any provider switch set; clear them all.
+        for name in switches:
+            os.environ.pop(name, None)
+        env = ns["_child_env"]()
+        os.environ["CLAUDE_CODE_USE_BEDROCK"] = "1"
+        try:
+            ns["_child_env"]()
+            provider_refused = False
+        except ns["LLMProviderError"]:
+            provider_refused = True
+        # With a switch set, the native run steps aside (no child, no error) so a
+        # user-configured classifier command can still answer.
+        native_skipped = ns["run_claude_native"](pathlib.Path("unused.md"), "a", "p", 5) is None
+    finally:
+        for name, value in saved.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+    cases = {
+        "ANTHROPIC_API_KEY reaches the child": env.get("ANTHROPIC_API_KEY") == "x",
+        "other credentials are withheld": "OPENAI_API_KEY" not in env,
+        "the nesting guard is dropped": "CLAUDECODE" not in env,
+        "LC_ variables pass": env.get("LC_ALL") == "x",
+        "unlisted variables are withheld": "SOME_SERVICE_SETTING" not in env,
+        "a cloud-provider switch is refused": provider_refused,
+        "the native run steps aside under a provider switch": native_skipped,
+    }
+    failed = [name for name, ok in cases.items() if not ok]
+    if failed:
+        return False, "failed: " + ", ".join(failed)
+    return True, f"all {len(cases)} child-environment cases pass"
+
+
+def check_trigger_script_infers_phrases_per_bullet():
+    # Issue #570 item 14: one phrase per bullet (wrapped lines joined), "Not for" bullets and a
+    # prose intro skipped. Offline, with the classifier stubbed as in the --max-phrases check.
+    script = SKILL_DIR / "scripts" / "test-agent-trigger.sh"
+    if not script.is_file():
+        return True, "scripts/test-agent-trigger.sh not found (skip)"
+    agent = (
+        "---\nname: bullet-agent\ndescription: Test agent\n---\n\n## When to invoke\n\n"
+        "Invoke this agent when you need to:\n"
+        "- A wrapped first bullet that continues\n  onto a second source line.\n"
+        "- **Not for a tiny edit.** Do it directly.\n"
+        "- Not for:\n  - excluded child one\n  - excluded child two\n"
+        "* A second real bullet.\n"
+        "1. A numbered bullet — with a dash.\n\n## Process\n\n- not a trigger\n"
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = pathlib.Path(tmp)
+        agent_path = tmp_path / "bullet-agent.md"
+        agent_path.write_text(agent, encoding="utf-8")
+        bin_dir = tmp_path / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "python3").symlink_to(sys.executable)
+        stub = tmp_path / "stub_classifier.py"
+        stub.write_text("print('{\"triggered\": true}')\n", encoding="utf-8")
+        kept = [
+            d
+            for d in os.environ.get("PATH", "").split(os.pathsep)
+            if d and not (pathlib.Path(d) / "claude").exists()
+        ]
+        env = {
+            **os.environ,
+            "PATH": os.pathsep.join([str(bin_dir), *kept]),
+            "AGENT_TRIGGER_LLM_COMMAND": f"{sys.executable} {stub}",
+        }
+        proc = subprocess.run(
+            ["bash", str(script), str(agent_path)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            env=env,
+            check=False,
+        )
+    out = proc.stdout
+    cases = {
+        "three phrases are tested": "Summary: 3/3 passed" in out,
+        "a wrapped bullet is one phrase": (
+            "A wrapped first bullet that continues onto a second source line." in out
+        ),
+        "'Not for' bullets are skipped": "Not for" not in out,
+        "children of a 'Not for' bullet are skipped": "excluded child" not in out,
+        "a numbered item with non-ASCII text is a phrase": "A numbered bullet — with a dash."
+        in out,
+        "the prose intro is skipped": "Invoke this agent" not in out,
+        "lines after the section are ignored": "not a trigger" not in out,
+    }
+    failed = [name for name, ok in cases.items() if not ok]
+    if failed:
+        return False, "failed: " + ", ".join(failed) + f" | output: {out[-400:]!r}"
+    return True, f"all {len(cases)} phrase-inference cases pass"
+
+
 CHECKS = [
     check_validator_accepts_list_form_tools,
+    check_validator_documented_format,
+    check_trigger_script_child_env_allowlist,
+    check_trigger_script_infers_phrases_per_bullet,
     check_frontmatter,
     check_bash_grants,
     check_scripts_exist,

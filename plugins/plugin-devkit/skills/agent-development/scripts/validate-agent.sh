@@ -100,8 +100,8 @@ DESCRIPTION=$(echo "$FRONTMATTER" | awk '
       in_block = 1
       next
     }
-    gsub(/^"/, "", line)
-    gsub(/"$/, "", line)
+    gsub(/^["\047]/, "", line)
+    gsub(/["\047]$/, "", line)
     print line
     exit
   }
@@ -136,11 +136,9 @@ else
     warning_count=$((warning_count+1))
   fi
 
-  # Check for a trigger-condition clause. Official examples use varied phrasing
-  # ("Use when...", "Use proactively...", "Trigger proactively after...") rather
-  # than one fixed sentence, so match any of those instead of a single literal.
-  if ! echo "$DESCRIPTION" | grep -qiE 'use (this agent |proactively|when)|trigger (proactively|when)'; then
-    echo "⚠️  description should include a trigger-condition clause (e.g. 'Use when...', 'Trigger proactively after...')"
+  # agent-development's documented format: the description starts "Use this agent when".
+  if ! echo "$DESCRIPTION" | grep -qiE '^use this agent when([[:space:]]|$)'; then
+    echo "⚠️  description should start with 'Use this agent when...' (agent-development's description format)"
     warning_count=$((warning_count+1))
   fi
 fi
@@ -197,7 +195,8 @@ TOOLS=$(echo "$FRONTMATTER" | grep '^tools:' | sed 's/tools: *//') || true
 
 # YAML block-list form: `tools:` alone on its line, then indented `- Tool` items
 if [ -z "$TOOLS" ]; then
-  TOOLS=$(echo "$FRONTMATTER" | awk '/^tools:[ \t]*$/ {f=1; next} f && /^[ \t]*-[ \t]+/ {sub(/^[ \t]*-[ \t]+/, ""); printf "%s%s", (n++ ? ", " : ""), $0; next} f {exit}') || true
+  # Blank and comment lines between items are skipped; the list ends at the next unindented line.
+  TOOLS=$(echo "$FRONTMATTER" | awk '/^tools:[ \t]*$/ {f=1; next} f && /^[ \t]*(#.*)?$/ {next} f && /^[ \t]*-[ \t]+/ {sub(/^[ \t]*-[ \t]+/, ""); printf "%s%s", (n++ ? ", " : ""), $0; next} f {exit}') || true
 fi
 
 if [ -n "$TOOLS" ]; then
@@ -245,6 +244,12 @@ else
   # Check for second person
   if ! echo "$SYSTEM_PROMPT" | grep -q "You are\|You will\|Your"; then
     echo "⚠️  System prompt should use second person (You are..., You will...)"
+    warning_count=$((warning_count+1))
+  fi
+
+  # agent-development requires a "## When to invoke" section with the trigger scenarios.
+  if ! grep -qiE '^##[[:space:]]*When to invoke[[:space:]]*$' <<<"$SYSTEM_PROMPT"; then
+    echo "⚠️  System prompt has no '## When to invoke' section (agent-development lists it as required)"
     warning_count=$((warning_count+1))
   fi
 
