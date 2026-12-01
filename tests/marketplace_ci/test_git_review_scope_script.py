@@ -3015,6 +3015,20 @@ def test_end_to_end_unverifiable_settings_on_base_stop_the_planner(repo, tmp_pat
     assert not out.exists()
 
 
+def test_end_to_end_invalid_utf8_settings_on_base_stop_the_planner(repo, tmp_path):
+    """A replacement character must not silently disable an entry (PR #959 review)."""
+    (repo / SETTINGS_REL).write_bytes(b'{"cross_model_review_diff_only_files": ["top\xff.py"]}')
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "settings")
+    (repo / "top.py").write_text("x\n")
+    _git(repo, "add", "-N", "-A")
+    out = tmp_path / "m.json"
+    result = _run(repo, out)
+    assert result.returncode == 2
+    assert "not valid UTF-8" in result.stderr
+    assert not out.exists()
+
+
 def test_end_to_end_no_diff_only_keys_on_base_means_no_mode(repo, tmp_path):
     (repo / SETTINGS_REL).write_text(_DIFF_ONLY_SETTINGS)  # only in the working tree
     (repo / "top.py").write_text("x\n")
