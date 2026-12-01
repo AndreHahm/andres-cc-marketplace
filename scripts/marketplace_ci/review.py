@@ -3931,10 +3931,13 @@ def _is_bridge_timeout(stderr: str) -> bool:
 # (issue #644: the Windows "setup refresh" failure, os error 32 on a runtime file, and the older
 # CreateProcess wordings). Free text, so a list that can miss a new wording -- the sandbox probe
 # and the reviewer's own verdict are the other signals; this only widens what counts as empty.
-# Codex's own quota line (issue #962), anchored to the start of a line: the error text also
-# carries the echoed reviewer prompt, so the bare phrase in prose must not match. Inside the
-# bridge's JSON stderr a line break is the two characters backslash and "n".
-_QUOTA_EXCEEDED_RE = re.compile(r"(?:^|\n|\\n)ERROR: Quota exceeded\b", re.IGNORECASE)
+# Codex's own quota line (issue #962). It must be the error's last line, where Codex prints its
+# own error: the text before it is the echoed reviewer prompt, which can hold a line starting with
+# the same phrase. Inside the bridge's JSON stderr a line break is the two characters backslash and
+# "n", and the `detail` string closes the object, so a trailing `"}` is allowed.
+_QUOTA_EXCEEDED_RE = re.compile(
+    r'(?:\A|\n|\\n)ERROR: Quota exceeded\b[^\n\\]*(?:\\n|\s)*(?:"\})?\s*\Z', re.IGNORECASE
+)
 _SANDBOX_FAILURE_RE = re.compile(
     r"helper_unknown_error|setup refresh|os error 32|CreateProcess|process creation failed"
     # A verb alone ("could not start the test suite") is an ordinary review note; it counts only
@@ -4048,10 +4051,10 @@ FAILURE_CATALOGUE: dict[str, FailureExplanation] = {
         "Rerun; a flaky sandbox is the usual reason for many retries.",
     ),
     "quota_exceeded": FailureExplanation(
-        "The OpenAI API key hit its quota",
-        "Codex reported 'Quota exceeded': the key the review runs with reached its plan or "
-        "billing limit. This is not a problem in the change under review.",
-        "Top up the key's plan or billing, or wait for the limit to reset, then rerun.",
+        "Codex hit its usage quota",
+        "Codex reported 'Quota exceeded': the API key or Codex account the review runs with "
+        "reached its plan or billing limit. This is not a problem in the change under review.",
+        "Top up that plan or billing, or wait for the limit to reset, then rerun.",
     ),
     "inconclusive_review": FailureExplanation(
         "A reviewer returned an empty review",

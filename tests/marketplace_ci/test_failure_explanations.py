@@ -99,6 +99,11 @@ def test_a_codex_quota_error_is_classified(error):
         # The echoed prompt is the PR's data; the phrase in its prose is not Codex's error line.
         '{"ok":false,"category":"non_zero_exit","detail":"the docs say: quota exceeded errors"}',
         "a reviewer note: ERROR: Quota exceeded is what Codex prints",
+        # A line of the echoed prompt that starts with the phrase is not Codex's last line.
+        '{"ok":false,"category":"non_zero_exit","detail":"x\\n'
+        "ERROR: Quota exceeded. Check your plan and billing details.\\n"
+        'Return findings matching the required JSON schema exactly."}',
+        "ERROR: Quota exceeded. Check your plan.\nError: something else went wrong",
     ],
 )
 def test_the_quota_phrase_outside_an_error_line_is_not_a_quota_error(error):
@@ -108,7 +113,7 @@ def test_the_quota_phrase_outside_an_error_line_is_not_a_quota_error(error):
 def test_a_quota_failure_is_explained_as_not_the_change():
     reports = [_failed(name, _QUOTA_ERROR) for name in ("a-reviewer", "b-reviewer")]
     text = render_could_not_run(reports)
-    assert "What happened: The OpenAI API key hit its quota (2 of 2 reviewers" in text
+    assert "What happened: Codex hit its usage quota (2 of 2 reviewers" in text
     assert "not a problem in the change under review" in text
     assert "matched no known cause" not in text
 
