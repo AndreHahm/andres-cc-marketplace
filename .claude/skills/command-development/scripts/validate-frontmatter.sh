@@ -14,8 +14,18 @@ COMMAND_FILE="$1"
 # the next "---" line, so example frontmatter inside the body's code blocks is
 # never read. Carriage returns are stripped first, so a file with CRLF line
 # endings still matches the delimiters. awk reads to the end rather than
-# exiting early, so tr never gets SIGPIPE under pipefail.
-FRONTMATTER=$(tr -d '\r' < "$COMMAND_FILE" | awk 'NR == 1 { if ($0 != "---") done = 1; next } done { next } $0 == "---" { done = 1; next } { print }')
+# exiting early, so tr never gets SIGPIPE under pipefail. A block opened on
+# line 1 but never closed makes awk exit 3, so the body is never read as
+# frontmatter.
+FM_STATUS=0
+FRONTMATTER=$(tr -d '\r' < "$COMMAND_FILE" | awk 'NR == 1 { if ($0 != "---") done = 1; else open = 1; next } done { next } $0 == "---" { done = 1; closed = 1; next } { print } END { if (open && !closed) exit 3 }') || FM_STATUS=$?
+
+if [ "$FM_STATUS" -eq 3 ]; then
+  echo "ERROR: Frontmatter not closed (missing second ---)"
+  exit 1
+elif [ "$FM_STATUS" -ne 0 ]; then
+  exit "$FM_STATUS"
+fi
 
 if [ -z "$FRONTMATTER" ]; then
   echo "No frontmatter to validate"
