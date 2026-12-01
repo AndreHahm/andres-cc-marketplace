@@ -282,11 +282,11 @@ third added specifically to exercise the fixed Ambiguous-target/classifier-dispa
       `allowed-tools`. Re-run before this gate is wired to a live connector.
 - [x] `scripts/smoke_test.py` passes (structural check: frontmatter, referenced-file existence, Bash-grant usage, step-header sequencing).
 - [x] `scripts/wmgt_test_batch_hash.py` passes (Windows and WSL, 2026-10-12; Windows, 2026-11-25).
-- [ ] The batch, query, update and classify additions pass `security-reviewer` with no open Critical or Major finding before
+- [x] The batch, query, update and classify additions pass `security-reviewer` with no open Critical or Major finding before
       they ship. Four passes ran during development (2026-10-09): the first three returned Reject on findings fixed
-      afterwards, and the fourth returned Approve with conditions (two Major findings, fixed afterwards). Further
-      re-checks during the 2026-10-11/12 QA run each ended with no open Critical or Major finding after the batch's
-      fixes. The final result is recorded in the PR that ships this change.
+      afterwards, and the fourth returned Approve with conditions (two Major findings, fixed afterwards). Those passes
+      and the 2026-10-11/12 QA re-checks predate `classify`; a full pass covering it (2026-12-01, static read) found no
+      Critical or Major finding, and its three Minor findings are tracked as a follow-up to issue #252.
 
 ## Reference Guide
 
