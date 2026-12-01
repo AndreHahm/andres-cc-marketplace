@@ -120,6 +120,14 @@ def test_the_quota_check_is_linear_on_a_long_trailing_whitespace_run():
     assert time.perf_counter() - started < 1.0
 
 
+def test_the_quota_check_is_linear_on_many_trailing_escaped_line_breaks():
+    """Re-slicing the text once per trailing escaped line break would be quadratic here."""
+    error = "ERROR: Quota exceeded. Check your plan." + "\\n" * 1_000_000
+    started = time.perf_counter()
+    assert classify_failure(error) == "quota_exceeded"
+    assert time.perf_counter() - started < 1.0
+
+
 def test_a_quota_failure_is_explained_as_not_the_change():
     reports = [_failed(name, _QUOTA_ERROR) for name in ("a-reviewer", "b-reviewer")]
     text = render_could_not_run(reports)
