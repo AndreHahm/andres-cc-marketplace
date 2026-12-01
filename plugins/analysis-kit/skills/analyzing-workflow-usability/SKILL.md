@@ -10,7 +10,7 @@ description: >-
   a stated safety tradeoff. Use when checking whether a session's interaction pattern was actually usable,
   auditing repeated confirmations or questions for avoidable friction, or judging whether output was
   readable and actionable.
-allowed-tools: Read Glob Write AskUserQuestion Bash(python */analysis-kit/scripts/anls_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_codex_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
+allowed-tools: Read Glob Write Bash(python */analysis-kit/scripts/anls_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_codex_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
 argument-hint: [start-date | "today" | "this conversation"]
 ---
 

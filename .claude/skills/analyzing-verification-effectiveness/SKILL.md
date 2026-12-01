@@ -9,7 +9,7 @@ description: >-
   commit message as proof a test passed. Use when checking whether a fix or change was actually verified
   adequately, auditing test coverage against risk, or investigating a defect that escaped despite claimed
   testing.
-allowed-tools: Read Glob Write AskUserQuestion Bash(python */analysis-kit/scripts/anls_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_codex_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
+allowed-tools: Read Glob Write Bash(python */analysis-kit/scripts/anls_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_codex_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
 argument-hint: [start-date | "today" | "this conversation"]
 ---
 

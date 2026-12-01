@@ -11,7 +11,7 @@ description: >-
   the same question was asked more than once, or reviewing where subagent
   time and tokens went as part of a sequence-mining pass over this session's
   actions.
-allowed-tools: Read Glob Write AskUserQuestion Bash(python */analysis-kit/scripts/anls_sequence_miner.py:*) Bash(python */analysis-kit/scripts/anls_token_time_aggregator.py:*) Bash(python */analysis-kit/scripts/anls_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_codex_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
+allowed-tools: Read Glob Write Bash(python */analysis-kit/scripts/anls_sequence_miner.py:*) Bash(python */analysis-kit/scripts/anls_token_time_aggregator.py:*) Bash(python */analysis-kit/scripts/anls_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_codex_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
 argument-hint: [start-date | "today" | "this conversation"]
 ---
 

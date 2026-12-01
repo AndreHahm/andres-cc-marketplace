@@ -10,7 +10,7 @@ description: >-
   update Linear Issues (one hash-bound approval), an exact dedup-key query, an Issue update, or
   an approved advisory classification of ambiguous items;
   this is the only path any other plugin in this repository may use for that.
-allowed-tools: Read, Write, Glob, Skill(notion-knowledge-management), Skill(linear-work-management), Bash(${CLAUDE_PLUGIN_ROOT}/scripts/wmgt_bridge_caller.py:*), Bash(${CLAUDE_PLUGIN_ROOT}/scripts/wmgt_batch_hash.py:*), AskUserQuestion
+allowed-tools: Read, Write, Glob, Skill(notion-knowledge-management), Skill(linear-work-management), Bash(${CLAUDE_PLUGIN_ROOT}/scripts/wmgt_bridge_caller.py:*), Bash(${CLAUDE_PLUGIN_ROOT}/scripts/wmgt_batch_hash.py:*)
 ---
 
 # Plugin Integration Intake

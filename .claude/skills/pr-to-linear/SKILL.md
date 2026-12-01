@@ -8,7 +8,7 @@ description: >-
   status to Linear, reflect blocking findings into an issue, or mark a PR ready for review. Never
   copies full PR/check/review transcripts into Linear, and never re-implements finding triage or
   reply/resolve mechanics handling-review-findings already owns.
-allowed-tools: Read, Skill(linear-work-management), Skill(repository-gates), Skill(linear-github-linking), Skill(git-kit:handling-review-findings), Bash(gh pr checks:*), Bash(gh pr view:*), AskUserQuestion
+allowed-tools: Read, Skill(linear-work-management), Skill(repository-gates), Skill(linear-github-linking), Skill(git-kit:handling-review-findings), Bash(gh pr checks:*), Bash(gh pr view:*)
 ---
 
 # PR to Linear

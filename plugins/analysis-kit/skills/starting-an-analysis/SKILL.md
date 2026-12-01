@@ -16,7 +16,7 @@ description: >-
   skill by hand. Not for running several analysis types at once and
   consolidating them, even when phrased as "run a full retrospective" —
   use running-a-full-retrospective for that.
-allowed-tools: Read Glob AskUserQuestion Skill(analyzing-plugin-components) Skill(analyzing-tool-and-framework-use) Skill(analyzing-actor-behavior) Skill(analyzing-governance-and-conflicts) Skill(mining-recurring-patterns) Skill(analyzing-session-outcomes) Skill(analyzing-verification-effectiveness) Skill(analyzing-session-operations) Skill(analyzing-workflow-usability) Skill(analyzing-security-and-privacy) Skill(identifying-feature-opportunities) Skill(comparing-sessions) Skill(comparing-session-to-specification) Skill(generating-analysis-recommendations) Skill(reviewing-analysis-findings)
+allowed-tools: Read Glob Skill(analyzing-plugin-components) Skill(analyzing-tool-and-framework-use) Skill(analyzing-actor-behavior) Skill(analyzing-governance-and-conflicts) Skill(mining-recurring-patterns) Skill(analyzing-session-outcomes) Skill(analyzing-verification-effectiveness) Skill(analyzing-session-operations) Skill(analyzing-workflow-usability) Skill(analyzing-security-and-privacy) Skill(identifying-feature-opportunities) Skill(comparing-sessions) Skill(comparing-session-to-specification) Skill(generating-analysis-recommendations) Skill(reviewing-analysis-findings)
 argument-hint: [optional: what you want to analyze, in your own words]
 ---
 

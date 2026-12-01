@@ -10,7 +10,7 @@ description: >-
   plugin is added/removed/renamed in marketplace.json. Never touches an individual plugin's own
   README/CHANGELOG (see plugin-documentation for that) and never writes to marketplace.json
   itself.
-allowed-tools: Read Write Edit Agent AskUserQuestion
+allowed-tools: Read Write Edit Agent
 ---
 
 # Marketplace Documentation

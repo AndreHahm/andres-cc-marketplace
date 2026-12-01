@@ -15,7 +15,7 @@ description: >-
   repo root) — see marketplace-documentation for that. Does not review
   already-written docs on its own — it only authors, then hands off to
   human-doc-reviewer for the actual QA pass.
-allowed-tools: Read Write Edit Glob Grep Agent AskUserQuestion
+allowed-tools: Read Write Edit Glob Grep Agent
 ---
 
 # Plugin Documentation

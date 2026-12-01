@@ -7,7 +7,7 @@ description: >-
   tracked work, accept a proposed Goal into execution, or create a Linear issue explicitly based on
   a named Notion source. Never runs automatically — Notion never creates Linear work on its own.
   Not the open questions or follow-ups a Report or Decision leaves (open-item-management).
-allowed-tools: Read, Write, Skill(notion-knowledge-management), Skill(linear-work-management), Skill(work-linking), Bash(${CLAUDE_PLUGIN_ROOT}/scripts/wmgt_bridge_caller.py:*), AskUserQuestion
+allowed-tools: Read, Write, Skill(notion-knowledge-management), Skill(linear-work-management), Skill(work-linking), Bash(${CLAUDE_PLUGIN_ROOT}/scripts/wmgt_bridge_caller.py:*)
 ---
 
 # Idea to Implementation

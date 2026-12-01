@@ -11,7 +11,7 @@ description: >-
   retrospective just produced several analysis-kit reports and a sanity
   check across them is wanted, or when asking whether two analysis-kit
   reports actually agree with each other.
-allowed-tools: Read Glob Edit(//tmp/claude-*/*/*/scratchpad/**) AskUserQuestion Bash(python */analysis-kit/scripts/anls_comparator.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
+allowed-tools: Read Glob Edit(//tmp/claude-*/*/*/scratchpad/**) Bash(python */analysis-kit/scripts/anls_comparator.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
 argument-hint: [2+ paths to persisted analysis-kit reports, "latest N", or "scope <scope-slug>"]
 ---
 

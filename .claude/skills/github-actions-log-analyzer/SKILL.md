@@ -5,7 +5,7 @@ description: >-
   --log`), dispatching a subagent per step/skill boundary, to identify wasted effort, mistakes,
   and instruction-compliance gaps. Use when asked to "analyze workflow logs", "review action
   runs", or "why is this CI run wasting time".
-allowed-tools: Bash(gh run list:*) Bash(gh run view:*) Bash(grep -n:*) Bash(python3 */github-actions-log-analyzer/scripts/find_step_boundaries.py:*) Bash(python3 */github-actions-log-analyzer/scripts/smoke_test.py:*) Read Agent AskUserQuestion
+allowed-tools: Bash(gh run list:*) Bash(gh run view:*) Bash(grep -n:*) Bash(python3 */github-actions-log-analyzer/scripts/find_step_boundaries.py:*) Bash(python3 */github-actions-log-analyzer/scripts/smoke_test.py:*) Read Agent
 ---
 
 # Analyze GitHub Action Logs

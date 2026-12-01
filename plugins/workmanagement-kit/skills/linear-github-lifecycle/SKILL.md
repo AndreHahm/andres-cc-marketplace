@@ -7,7 +7,7 @@ description: >-
   Use when asked to run the full Linear-to-GitHub lifecycle for an issue, take an accepted issue
   all the way to merge, or resume an interrupted Wave 2 lifecycle run. For a single stage in
   isolation, use the matching focused skill directly instead of this composing one.
-allowed-tools: Read, Skill(linear-work-management), Skill(linear-github-linking), Skill(work-to-development), Skill(development-to-pr), Skill(pr-to-linear), Skill(merge-to-completion), Skill(status-and-learning), Skill(linear-github-reconciliation), AskUserQuestion
+allowed-tools: Read, Skill(linear-work-management), Skill(linear-github-linking), Skill(work-to-development), Skill(development-to-pr), Skill(pr-to-linear), Skill(merge-to-completion), Skill(status-and-learning), Skill(linear-github-reconciliation)
 ---
 
 # Linear-GitHub Lifecycle

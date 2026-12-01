@@ -4,7 +4,7 @@ description: >-
   choices, with independent double-check verification
 argument-hint: '[--wait|--background] [--target dirty|branch|commit] [--base <ref>] [--commit <ref>] [--model <slug>] [--effort <level>] [--no-preview] [focus ...]'
 disable-model-invocation: true
-allowed-tools: Read, Bash(node */codex-kit/scripts/codex-companion.mjs:*), Bash(git status:*), Bash(git diff:*), Bash(git rev-parse:*), Bash(mkdir:*), Write, AskUserQuestion, BashOutput, KillShell
+allowed-tools: Read, Bash(node */codex-kit/scripts/codex-companion.mjs:*), Bash(git status:*), Bash(git diff:*), Bash(git rev-parse:*), Bash(mkdir:*), Write, BashOutput, KillShell
 ---
 
 > **Invocation:** Run as `/codex-kit:cdx-adversarial-review` in the Claude Code prompt. This command cannot be invoked via `Skill()` — it must be triggered as a slash command.

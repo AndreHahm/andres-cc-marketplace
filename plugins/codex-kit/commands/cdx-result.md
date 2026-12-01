@@ -2,7 +2,7 @@
 description: Show the stored final output for a finished Codex job in this repository
 argument-hint: '[job-id]'
 disable-model-invocation: true
-allowed-tools: Bash(node */codex-kit/scripts/codex-companion.mjs:*), Glob, AskUserQuestion
+allowed-tools: Bash(node */codex-kit/scripts/codex-companion.mjs:*), Glob
 ---
 
 Raw slash-command arguments: `$ARGUMENTS`

@@ -9,7 +9,7 @@ description: >-
   dispatch, nested-call risk). Use when analyzing agent behavior, auditing
   how subagents performed, comparing human-vs-agent contribution, or
   reviewing how work handed off between multiple agents in a session.
-allowed-tools: Read Glob Write AskUserQuestion Bash(python */analysis-kit/scripts/anls_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_codex_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(python */analysis-kit/scripts/anls_validate_report.py:*) Bash(date:*)
+allowed-tools: Read Glob Write Bash(python */analysis-kit/scripts/anls_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_codex_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(python */analysis-kit/scripts/anls_validate_report.py:*) Bash(date:*)
 argument-hint: [start-date | "today" | "this conversation"]
 ---
 

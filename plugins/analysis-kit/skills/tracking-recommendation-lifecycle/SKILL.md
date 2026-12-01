@@ -10,7 +10,7 @@ description: >-
   for one or all tracked recommendations. Use when marking a recommendation accepted/declined, recording
   that a fix landed or was verified, logging a measured real-world effect, or checking a recommendation's
   current lifecycle status.
-allowed-tools: AskUserQuestion Bash(python */analysis-kit/scripts/anls_recommendation_registry.py:*) Bash(date:*)
+allowed-tools: Bash(python */analysis-kit/scripts/anls_recommendation_registry.py:*) Bash(date:*)
 argument-hint: [recommendation-id]
 ---
 

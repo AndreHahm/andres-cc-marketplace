@@ -29,7 +29,7 @@ EXPECTED_BASH = {
     "python3 -I ${CLAUDE_PLUGIN_ROOT}/skills/triaging-dependabot-prs/scripts/"
     "dependabot_pr_action.py --dry-run:*",
 }
-EXPECTED_OTHER = {"Read", "AskUserQuestion", "Skill(merge-pr)", "Skill(finishing-work)"}
+EXPECTED_OTHER = {"Read", "Skill(merge-pr)", "Skill(finishing-work)"}
 
 
 def read(path):

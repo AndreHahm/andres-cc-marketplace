@@ -9,7 +9,7 @@ description: >-
   Never merges the base into the branch. Not for a conflict from `git merge`, `git cherry-pick`, or an
   already-conflicted working tree with no rebase in progress -- use `resolving-merge-conflicts` instead.
 argument-hint: (optional) base branch to rebase onto, then `--pr <number>` for a PR-triggered call — the base defaults to the GitHub default branch if omitted
-allowed-tools: Bash(git branch --show-current), Bash(git fetch origin), Bash(git status), Bash(git rebase --continue), Bash(git rebase --abort), Bash(git add --:*), Bash(git diff), Bash(git show REBASE_HEAD), Bash(${CLAUDE_PLUGIN_ROOT}/scripts/git-rebase-sync-run.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/scripts/git-pr-conflict-preview.sh:*), Bash(git remote get-url origin), Bash(git rev-parse HEAD), Bash(git rev-parse refs/remotes/origin/:*), Read, Edit, AskUserQuestion
+allowed-tools: Bash(git branch --show-current), Bash(git fetch origin), Bash(git status), Bash(git rebase --continue), Bash(git rebase --abort), Bash(git add --:*), Bash(git diff), Bash(git show REBASE_HEAD), Bash(${CLAUDE_PLUGIN_ROOT}/scripts/git-rebase-sync-run.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/scripts/git-pr-conflict-preview.sh:*), Bash(git remote get-url origin), Bash(git rev-parse HEAD), Bash(git rev-parse refs/remotes/origin/:*), Read, Edit
 ---
 
 # git-rebase-sync
