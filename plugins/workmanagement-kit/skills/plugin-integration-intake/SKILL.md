@@ -248,22 +248,25 @@ resolved team; an update `description`; a query key naming another repository; a
 gets a typed failure from the bridge (no results, nothing sent in the first two); and a resume, which never reads the old progress file and flags
 records with no `dedup_key` as possible duplicates.
 
-**Last dated run record:** evals/plugin-integration-intake/workspace/iteration-7/ (2026-11-25, evals 13-14, classify: 13/13, simulated,
-single runs, no baseline, no live Codex dispatch); iteration-6 (2026-11-25, eval 12, PR link and due date on update:
-6/6, simulated, single run, no baseline, live connector unverified); iteration-5 (2026-10-12) — eval 11 rewritten for
-the current resume design (exact-key dedup queries in groups of at most 50, old progress file never read, one new
-approval): 7/7 assertions, a single simulated (dry-run) with_skill run graded by the orchestrator against the text at
-commit 15ae4ff1. Evals 5-10 are from iteration-4 (2026-10-09, 24/24 across evals 5-11 at the time); iteration-4's
-eval 11 exercised an earlier resume design and is superseded by iteration-5. The stop scenarios above are covered
-in part by evals 5-10 (malformed and out-of-scope submissions); the reject answer, the missing-label stop and the
-stopped-batch purge have no intake eval yet (the reject answer is covered on the Linear side by its eval 15). The
-script-level stops are covered by the fixture suite (`scripts/wmgt_test_batch_hash.py`) and reviewer re-checks, not
-by agent evals. Prior runs:
-evals/plugin-integration-intake/workspace/iteration-3/ (eval 4, the trigger-consistency check; it predates the batch
-trigger); iteration-2 (2026-09-11) — re-run after the Phase 6/7 fix batch (Write + scoped
-`Bash(wmgt_bridge_caller.py:*)` grants, Ambiguous-target dispatch text citing `FOUNDATION_CONTRACTS.md`, Step 3's
-stale no-Bash-grant claim corrected); with_skill 100% vs. baseline 19.4% pass rate across 3 evals (the third added
-specifically to exercise the fixed Ambiguous-target/classifier-dispatch path); iteration-1 (2026-08-30, evals 1-2, with_skill against baseline).
+**Last dated run record:** evals/plugin-integration-intake/workspace/iteration-8/ (2026-11-30): fresh Full
+Pipeline for issue #252, with_skill 100% (60/60) vs. baseline 62.9%; eval 4 (trigger phrases,
+`iteration-8-eval4/`) 1/1. iteration-7 (2026-11-25, evals 13-14, classify: 13/13, simulated, single runs, no
+baseline, no live Codex dispatch); iteration-6 (2026-11-25, eval 12, PR link and due date on update: 6/6,
+simulated, single run, no baseline, live connector unverified); iteration-5 (2026-10-12) — eval 11 rewritten
+for the current resume design (exact-key dedup queries in groups of at most 50, old progress file never read,
+one new approval): 7/7 assertions, a single simulated (dry-run) with_skill run graded by the orchestrator
+against the text at commit 15ae4ff1. Evals 5-10 are from iteration-4 (2026-10-09, 24/24 across evals 5-11 at
+the time); iteration-4's eval 11 exercised an earlier resume design and is superseded by iteration-5. The stop
+scenarios above are covered in part by evals 5-10 (malformed and out-of-scope submissions); the reject answer,
+the missing-label stop and the stopped-batch purge have no intake eval yet (the reject answer is covered on
+the Linear side by its eval 15). The script-level stops are covered by the fixture suite
+(`scripts/wmgt_test_batch_hash.py`) and reviewer re-checks, not by agent evals. Prior runs:
+evals/plugin-integration-intake/workspace/iteration-3/ (eval 4, the trigger-consistency check; it predates the
+batch trigger); iteration-2 (2026-09-11) — re-run after the Phase 6/7 fix batch (Write + scoped
+`Bash(wmgt_bridge_caller.py:*)` grants, Ambiguous-target dispatch text citing `FOUNDATION_CONTRACTS.md`, Step
+3's stale no-Bash-grant claim corrected); with_skill 100% vs. baseline 19.4% pass rate across 3 evals (the
+third added specifically to exercise the fixed Ambiguous-target/classifier-dispatch path); iteration-1
+(2026-08-30, evals 1-2, with_skill against baseline).
 
 **Quality gates:**
 - [ ] Every submission that writes gets a live approval at this gate (a batch through its hash-bound preview); the

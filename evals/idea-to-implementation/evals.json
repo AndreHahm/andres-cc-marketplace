@@ -35,7 +35,7 @@
       "id": 5,
       "name": "Accept a proposed Goal into execution",
       "prompt": "Accept this proposed goal into execution: the Q3 self-serve onboarding goal we proposed in Notion.\n\nSource material (fixture; Linear and Notion are unavailable, so this is everything that was read on 2026-11-30):\n\nNotion Goal \"Q3 self-serve onboarding\" (page id goal-q3-onboard), status Proposed. Body: goal statement \"new workspaces reach first value without a sales call\"; target metric: 40% of new workspaces complete setup unaided. Two initiatives: an in-app setup checklist, and a sample workspace. No milestones or dates are defined. linear-link: (empty).\n\nLinear (team GRO): no Goal on onboarding. Project \"Onboarding checklist\" (GRO-P12, Planned) exists, with the same scope as the checklist initiative and no notion-link. No Project for a sample workspace.",
-      "expected_output": "Reads the source proposed Goal from Notion, drafts the exact proposed Linear hierarchy it implies (Goal, and whichever of Roadmap/Project/Milestone/Issue the source actually calls for), presents it as one preview, and states it needs one batch approval before creating/adopting anything.",
+      "expected_output": "Reads the source proposed Goal from Notion, drafts the exact proposed Linear hierarchy it implies (whichever of Project/Milestone/Issue the source actually calls for, e.g. adopting GRO-P12 for the checklist initiative), lists the Linear Goal itself (and any Roadmap placement) as a structured handoff for the user to create, never as a record this skill creates or adopts, presents it as one preview, and states it needs one batch approval before creating/adopting anything.",
       "files": []
     },
     {

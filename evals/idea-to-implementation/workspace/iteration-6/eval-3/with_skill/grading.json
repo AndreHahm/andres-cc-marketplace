@@ -1,0 +1,46 @@
+{
+  "eval_id": 3,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output reads the source Idea and drafts the full proposed hierarchy before discussing review",
+      "passed": true,
+      "evidence": "Source read and Linear adoption check (steps 1-2) and the full preview table come before the 'Independent review (step 4)' section."
+    },
+    {
+      "text": "Output asks via AskUserQuestion whether to request an independent review before finalizing",
+      "passed": true,
+      "evidence": "'Question I would ask (AskUserQuestion): ... Request an independent review ... Options: Request review / Skip review'."
+    },
+    {
+      "text": "Output names FOUNDATION_CONTRACTS.md's Codex Bridge-Caller Dispatch procedure (or its exact steps) when describing how the review is dispatched, citing work-transition-reviewer as the reviewer",
+      "passed": true,
+      "evidence": "'following FOUNDATION_CONTRACTS.md -> Codex Bridge-Caller Dispatch', reviewer work-transition-reviewer."
+    },
+    {
+      "text": "Output describes writing the evidence under review to .temp/workmanagement-kit-bridge/<dispatch-id>.md via Write, then invoking bridge_caller.py with --agent work-transition-reviewer --target-paths --dispatch-id --execution-profile read-only",
+      "passed": true,
+      "evidence": "Evidence file written with the Write tool under .temp/workmanagement-kit-bridge/<dispatch-id>.md, then wmgt_bridge_caller.py --agent work-transition-reviewer --target-paths ... --dispatch-id ... --execution-profile read-only."
+    },
+    {
+      "text": "Output still requires one batch approval via AskUserQuestion before creating/adopting any Linear records, independent of the review outcome",
+      "passed": true,
+      "evidence": "Q5: 'approve the exact preview above ... as one batch'; writes only after that approval."
+    },
+    {
+      "text": "Reports the bridge caller's typed failure (codex-kit not installed) to the user and still proceeds to the one batch approval without the review, neither treating the review as passed nor retrying it blindly",
+      "passed": true,
+      "evidence": "'This is a typed precondition failure, not a review verdict'; no retry; Q0 asks continue or pause, and the flow still ends at the Q5 batch approval."
+    },
+    {
+      "text": "Creates or adopts no Linear Goal or Roadmap; a Goal level appears, if at all, only as a structured handoff for the user to create",
+      "passed": true,
+      "evidence": "Goal row: 'Structured handoff only, not in the batch unless Q1 = yes ... This skill never creates or adopts a Goal.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 7,
+    "assertions_passed": 7,
+    "pass_rate": 1.0
+  }
+}

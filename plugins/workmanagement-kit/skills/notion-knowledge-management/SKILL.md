@@ -41,7 +41,8 @@ write that `status-and-learning` has drafted.
   this"`, `"capture this outcome"`) → `status-and-learning`, which drafts the content from Linear
   facts first and calls this skill only to execute the write.
 - A request to act in Linear, or to promote captured knowledge into Linear (including accepting a
-  proposed Goal into execution) → `linear-work-management` / `idea-to-implementation`.
+  proposed Goal into execution, where the Goal itself becomes a structured handoff since no connector
+  tool writes a Linear Goal) → `linear-work-management` / `idea-to-implementation`.
 - A request submitted by another plugin's own workflow → `plugin-integration-intake`.
 - **When routing, name the owning skill and stop.** Do not draft or sketch a preview of the record that
   skill owns (an Outcome/Learning record, a dated progress Report, a Linear issue); it drafts it.
@@ -250,8 +251,9 @@ might have partially succeeded.
   record fully readable. This skill has no delete operation for any record type and never trashes a
   database or data source; "remove" a Decision means marking it superseded/reversed with a reason.
 - **A proposed Goal is not an accepted Goal.** This skill never creates or touches Linear state,
-  even when a Goal looks obviously accepted — that transition is `idea-to-implementation`'s
-  approval-gated job, never a silent side effect of proposing the Goal here.
+  even when a Goal looks obviously accepted — promotion is `idea-to-implementation`'s
+  approval-gated job (the Goal level itself is a structured handoff), never a silent side effect of
+  proposing the Goal here.
 - **Ambiguous target = stop, don't guess.** If more than one existing database/page could match a
   bootstrap or capture target, this is a structured handoff to the user, never an inferred pick
   by name.
@@ -272,11 +274,9 @@ might have partially succeeded.
   drafts the Outcome/Learning content from Linear facts and calls this skill only to execute the
   write
 
-**Last dated run record:** evals/notion-knowledge-management/workspace/iteration-12/ (2026-11-26) — Quick
-Workflow, simulate-only, with_skill agent only (no baseline, no benchmark.json): 6/6 on eval 24 (the classifier evidence
-file starts with `Mode: target` even when the capture starts with a `Mode:` line). Earlier: iteration 11 10/10 on evals 22 and 23, iteration 10 5/5 on eval 21, iteration 9 28/28 on evals 10, 12, 19, 20, iteration 8 13/13 (read-back), iteration 7 17/17
-after the routing rule, iteration 6 43/46 after two regrades. Each eval is also checked against
-`allowed-tools`. Full history: `references/testing-run-history.md`.
+**Last dated run record:** evals/notion-knowledge-management/workspace/iteration-13/ (2026-12-01): fresh Full
+Pipeline for issue #252, evals 1-6 and 8-24 against one skill text, with_skill 100% (124/124) vs. baseline
+50.4%; eval 7 (trigger phrases, `iteration-13-eval7/`) 4/4. Full history: `references/testing-run-history.md`.
 
 **Quality gates:**
 - [ ] Every write is preceded by a preview and, where required, live approval.

@@ -197,8 +197,8 @@ Items still open from Wave 1:
   before treating a failure as final. `linear-work-management`'s own SKILL.md separately documents
   a **connector-coverage gap**, found while wiring this script: the real Linear connector exposes
   Issue/Project/Milestone as real entities but has no `get_goal`/`save_goal` or
-  `get_roadmap`/`save_roadmap` tool — Goal and Roadmap (two of `linear-entity-fields.md`'s
-  read/write entity types) have no direct read or write path today.
+  `get_roadmap`/`save_roadmap` tool — Goal and Roadmap (`linear-entity-fields.md`'s two
+  handoff-only entity types) have no direct read or write path today.
 - `plugin-integration-intake`'s trust-boundary gate had its first `security-reviewer` pass during
   this plugin's `plugin-lifecycle-downstream` QA run (2026-08-30); the Critical and Major findings
   from that pass are fixed in that skill's own file. The batch, query and update operations had

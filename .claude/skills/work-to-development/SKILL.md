@@ -123,7 +123,7 @@ Say "start work on <issue-id>".
 - "commit this and open a PR" → `development-to-pr`
 - "this issue isn't accepted yet, help me refine it" → `linear-work-management`
 
-**Last dated run record:** evals/work-to-development/workspace/iteration-2/ — 3/3 declared scenarios covered, 4/4 assertions passed on each with_skill run vs. 1/4 on each baseline run (2026-09-11)
+**Last dated run record:** evals/work-to-development/workspace/iteration-4/ (2026-11-25): Quick Start added, evals 1-3, with_skill only, 12/12 (with the Quick Start's earlier ENG-123 example ID). Earlier runs: iteration-1 to iteration-3 under `evals/work-to-development/workspace/`; iteration-2 (2026-09-11) with_skill 1.0 vs. baseline 0.25.
 
 **Quality gates:**
 - [ ] Never creates a branch/worktree directly — always delegates to `git-kit:starting-work` and

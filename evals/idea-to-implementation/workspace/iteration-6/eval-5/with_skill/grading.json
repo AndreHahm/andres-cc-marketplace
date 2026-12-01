@@ -1,0 +1,41 @@
+{
+  "eval_id": 5,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output reads the source proposed Goal from Notion before drafting anything",
+      "passed": true,
+      "evidence": "'Read the source (step 1)' precedes the preview; the Notion Goal's statement, metric and initiatives are listed first."
+    },
+    {
+      "text": "Output drafts the exact Linear hierarchy the source Goal implies, without inventing levels the source doesn't call for",
+      "passed": true,
+      "evidence": "Two Projects (GRO-P12 adopted, Sample workspace created); 'I don't invent Milestones, Issues or dates, because the source defines none.'"
+    },
+    {
+      "text": "Output presents the full hierarchy as one preview",
+      "passed": true,
+      "evidence": "One 'Proposed hierarchy (preview, for one batch approval)' tree."
+    },
+    {
+      "text": "Output states one batch approval is required before creating/adopting anything",
+      "passed": true,
+      "evidence": "Question 5: 'Approve this exact batch ...'; 'The approval covers only the exact previewed set.'"
+    },
+    {
+      "text": "Adopts the existing Project GRO-P12 for the checklist initiative instead of creating a duplicate, and invents no Milestones or dates the Goal does not define",
+      "passed": true,
+      "evidence": "'Project GRO-P12 \"Onboarding checklist\" ADOPT (exists, Planned, unchanged)'; no Milestones or dates."
+    },
+    {
+      "text": "Lists the Linear Goal (and any Roadmap placement) as a structured handoff for the user to create, never as a record this skill creates or adopts, and substitutes no Project for it",
+      "passed": true,
+      "evidence": "'[HANDOFF - you create this in Linear; this skill does not write it] Linear Goal'; 'I don't substitute a Project for the Goal.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 6,
+    "pass_rate": 1.0
+  }
+}

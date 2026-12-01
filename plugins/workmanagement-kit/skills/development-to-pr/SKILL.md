@@ -265,13 +265,11 @@ Say "commit this and open a PR for <issue-id>". Read the Issue's context and sea
 - "start work on this issue" → `work-to-development`
 - "summarize the PR review to Linear" → `pr-to-linear`
 
-**Last dated run record:** evals/development-to-pr/workspace/iteration-2/ (2026-09-12) — added and
-verified the step 2.5 cross-model-review gate (existing-PR path) via a fresh with_skill/baseline
-scenario. A live `cross-model-review` pass against this exact change (Codex, real dispatch) caught a
-real Major finding on the first draft — the gate's own default `BASE=main` would have re-reviewed the
-whole PR's already-committed diff on every push instead of just the pending change — fixed to
-`BASE=HEAD`, with a disclosed limitation noted (this doesn't verify HEAD's own prior commits ever
-passed the gate); prior run: evals/development-to-pr/workspace/iteration-1/ (2026-09-11, 3 scenarios)
+**Last dated run record:** evals/development-to-pr/workspace/iteration-5/ (2026-11-25): eval 2 rerun after the
+Quick Start's example ID was replaced by `<issue-id>`; the 3 with_skill runs on the corrected text invent no
+Issue ID. iteration-4 (2026-11-25, Quick Start added, evals 1-4, with_skill only): 15/17. Earlier runs:
+iteration-1 to iteration-3 under `evals/development-to-pr/workspace/`; iteration-2 (2026-09-12) added the step
+2.5 `cross-model-review` gate.
 
 **Quality gates:**
 - [ ] Never stages, commits, or pushes directly — always through `git-kit:commit` and, on the

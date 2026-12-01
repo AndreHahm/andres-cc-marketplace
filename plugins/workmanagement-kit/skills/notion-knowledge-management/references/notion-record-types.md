@@ -36,7 +36,7 @@ Decision State Machine section — see SKILL.md) that this specific type require
 | `description` | Yes | What the Goal is and why it matters |
 | `related-decision` | No | The Decision (if any) that motivated this Goal |
 | `readiness-notes` | No | Open questions/dependencies before this could be accepted into Linear |
-| `linear-link` | No | Populated by `work-linking` after `idea-to-implementation` promotes this proposed Goal |
+| `linear-link` | No | Populated by `work-linking` once the Linear Goal exists: the user creates it from `idea-to-implementation`'s structured handoff, so it stays empty until then |
 
 ## Note
 

@@ -129,7 +129,7 @@ Say "reconcile Linear and GitHub state for <issue-id>", or "why did <issue-id>'s
 - "check for drift on this one PR's link" → `linear-github-linking`
 - "change the priority on this issue" → `linear-work-management` directly
 
-**Last dated run record:** evals/linear-github-reconciliation/workspace/iteration-1/ (2026-09-11) -- 3 of 3 declared scenarios covered (eval-1 through eval-3), all with_skill runs pass 3/3 assertions.
+**Last dated run record:** evals/linear-github-reconciliation/workspace/iteration-3/ (2026-11-25): Quick Start added, evals 1-3, with_skill only, 9/9 (run on Haiku 5.5, with the Quick Start's earlier ENG-123 example ID). Earlier runs: iteration-1 (2026-09-11, with_skill 100% vs. baseline 55.6%) and iteration-2 under `evals/linear-github-reconciliation/workspace/`.
 
 **Quality gates:**
 - [ ] Every discrepancy is classified as exactly one of the nine defined states — never left

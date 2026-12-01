@@ -2,8 +2,8 @@
 name: idea-to-implementation
 description: >-
   Deliberately promote accepted Notion knowledge (an Idea, an accepted Decision, a proposed Goal)
-  into a linked Linear Goal/Roadmap/Project/Milestone/Issue hierarchy, with one batch approval
-  covering the whole hierarchy. Use when asked to promote an idea to Linear, turn a decision into
+  into a linked Linear Project/Milestone/Issue hierarchy, with one batch approval covering the whole
+  hierarchy (a Goal or Roadmap level is a structured handoff: no connector tool can write one). Use when asked to promote an idea to Linear, turn a decision into
   tracked work, accept a proposed Goal into execution, or create a Linear issue explicitly based on
   a named Notion source. Never runs automatically — Notion never creates Linear work on its own.
   Not the open questions or follow-ups a Report or Decision leaves (open-item-management).
@@ -39,8 +39,8 @@ See Testing & Validation below for the concrete trigger phrases this section sum
 
 ## Why a single batch approval
 
-Promoting an Idea often implies several linked Linear records at once (a Goal, its Roadmap
-placement, a Project, Milestones, Issues). Asking approval per-record would be tedious and would
+Promoting an Idea often implies several linked Linear records at once (a Project, Milestones,
+Issues, and sometimes a Goal or Roadmap placement, which the preview lists as a structured handoff). Asking approval per-record would be tedious and would
 let a partial approval leave the hierarchy in an inconsistent state. Present the **exact** proposed
 hierarchy — every record, every link — as one preview, and get one approval covering the whole
 batch. The approval is valid only for that exact previewed set; a changed payload (a record added
@@ -52,8 +52,10 @@ or removed after preview) needs a fresh approval, not an extension of the old on
    Decision, or proposed Goal being promoted) plus any linked context (open questions,
    dependencies, readiness notes).
 2. Draft the exact proposed Linear hierarchy: which existing records to adopt vs. which new
-   records to create, at every level the source implies (Goal/Roadmap/Project/Milestone/Issue) —
-   never invent structure the source doesn't call for.
+   records to create, at every level the source implies (Project/Milestone/Issue) — never invent
+   structure the source doesn't call for. A Goal or Roadmap level the source implies is listed in the
+   preview as a structured handoff for the user to create in Linear, never created or adopted:
+   `linear-work-management` has no connector tool for either (its "Known connector gap" section).
 3. Present the full draft for approval — concise context and stable links only, never the source
    record's full content mirrored into Linear.
 4. Optional: for a large or ambiguous hierarchy, ask via `AskUserQuestion` whether to request an
@@ -68,7 +70,9 @@ or removed after preview) needs a fresh approval, not an extension of the old on
    record, its creation-write exception for a newly created one).
 6. Read every created/adopted record back through `linear-work-management` before considering the
    promotion complete.
-7. Record the reciprocal link (stable IDs both directions) via `work-linking`.
+7. Record the reciprocal link (stable IDs both directions) via `work-linking`. A Goal or Roadmap
+   listed as a structured handoff gets no link write in this run: link it via `work-linking` once the
+   user has created it in Linear.
 
 ## Confirmation and Safety
 
@@ -115,11 +119,11 @@ or removed after preview) needs a fresh approval, not an extension of the old on
 - "disposition the follow-ups from this decision" → `open-item-management`
 - "create follow-up issues from this Notion decision" → `open-item-management`
 
-**Last dated run record:** evals/idea-to-implementation/workspace/iteration-3/ (2026-09-12) — closed
-the 2 uncovered trigger phrases ("accept this proposed goal into execution",
-"create a Linear issue based on/from this idea"); prior runs:
-evals/idea-to-implementation/workspace/iteration-2/ (2026-09-11),
-evals/idea-to-implementation/workspace/iteration-1/ (2026-08-30)
+**Last dated run record:** evals/idea-to-implementation/workspace/iteration-6/ (2026-12-01): evals 3 and 5
+rerun with_skill after the Goal/Roadmap levels became a structured handoff, 7/7 and 6/6; eval 7 (trigger
+phrases, `iteration-6-eval7/`) 4/4. iteration-5 (2026-11-30, fresh Full Pipeline for issue #252, evals 1-6):
+with_skill 97.2% vs. baseline 56.4%. Earlier runs: iteration-1 to iteration-4 under
+`evals/idea-to-implementation/workspace/`.
 
 **Quality gates:**
 - [ ] The full proposed hierarchy is previewed and approved as one batch, never partially.
