@@ -160,7 +160,11 @@ checked separately from a prefix grant, but does not say whether that holds for 
 `allowed-tools`, so this skill does not depend on it (checked against the documentation 2026-10-17; not
 tested live). The guard is the only control on where the record goes, because a script's own file writes are
 not permission-checked. On Windows there is no
-uid, so the ownership check is skipped and the guard is unverified there (issue #596).
+uid, so the ownership check is skipped; that gap is accepted. The rest of the guard was checked on Windows 11 on
+2026-12-01 (issue #596): a trailing dot or space, an NTFS stream suffix and a different letter case all resolved
+to the same scratchpad, and a junction or symlink out of it was refused. The session scratchpad sits under the
+user's own `%LOCALAPPDATA%\Temp`, but its ACL can also grant write access to sandbox accounts (seen there:
+`CodexSandboxUsers`), so an owner-only ACL check would refuse the real scratchpad.
 
 Works without the external `codacy-skills` plugin and does not call it.
 

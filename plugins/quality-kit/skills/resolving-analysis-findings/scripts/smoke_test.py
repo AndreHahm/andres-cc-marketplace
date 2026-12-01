@@ -250,6 +250,12 @@ def check_rules(body: str) -> None:
         "no `..` segment" in flat and "no leading `/`" in flat and "`.git/`" in flat,
     )
     check(
+        "an edit target refuses the Windows alias forms of a denied path (issue #596)",
+        "no `:` anywhere" in flat
+        and "no segment ending in `.` or a space" in flat
+        and "no `~` followed by a digit" in flat,
+    )
+    check(
         "an edit outside the finding's file is asked about first, and the symlink gap is disclosed",
         "`AskUserQuestion` naming that file" in flat
         and "nothing granted here can detect one" in flat,
