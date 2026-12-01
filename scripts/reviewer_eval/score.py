@@ -110,9 +110,10 @@ def stability(blocking_sets: list[frozenset]) -> dict:
     return {"repeats": len(blocking_sets), "agree": agree, "stable": stable}
 
 
-# The recorded pins, not `model`/`cli_version`: those are the reviewers' own report about
-# themselves, which varies between runs under the same pins (issue #586) and is not evidence.
-_CONTEXT_PROVENANCE = ("base_sha", "configured_model", "pinned_cli_version")
+# The recorded pins and the CLI version read from the binary that ran (issue #818), not
+# `model`/`cli_version`: those are the reviewers' own report about themselves, which varies
+# between runs under the same pins (issue #586) and is not evidence.
+_CONTEXT_PROVENANCE = ("base_sha", "configured_model", "pinned_cli_version", "observed_cli_version")
 
 
 def _review_context(result: dict, provenance: dict) -> dict:
@@ -163,7 +164,7 @@ def _print_stability(paths: list[str], reviewer: str) -> int:
                 raise ValueError(f"head {run_head} differs from {head}, the head of the first run")
             head = run_head
             # Runs that all lack a pin agree on None, but that says nothing about what ran.
-            for pin in ("configured_model", "pinned_cli_version"):
+            for pin in ("configured_model", "pinned_cli_version", "observed_cli_version"):
                 value = provenance.get(pin)
                 if not isinstance(value, str) or not value.strip():
                     raise ValueError(f"no provenance.{pin}, so the run is not under a recorded pin")
