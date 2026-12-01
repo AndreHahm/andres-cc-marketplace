@@ -209,7 +209,7 @@ Say "summarize this PR's review status to <issue-id>", or "mark this PR ready fo
 - "triage the review findings on this PR" / "reply to and resolve this review thread" →
   `git-kit:handling-review-findings`
 
-**Last dated run record:** evals/pr-to-linear/workspace/iteration-1/ (2026-09-11) — 3 eval scenarios, all with_skill 1.0 pass rate vs. baseline 0.0
+**Last dated run record:** evals/pr-to-linear/workspace/iteration-5/ (2026-11-25): every triage run asks first, evals 5, 7 and 9-11, with_skill 5/5 vs. baseline 2/4. Earlier runs: iteration-1 to iteration-4 under `evals/pr-to-linear/workspace/`; iteration-3 (2026-11-25) added the Quick Start.
 
 **Quality gates:**
 - [ ] Never copies a full PR/check/review transcript into Linear — always a concise, deliberate

@@ -7,7 +7,8 @@ can only read (see the Initiative section below). Each row below lists the field
 shared field; only Goal, Project, and Issue carry it (see their own tables below),
 since those are the entity types `idea-to-implementation`'s own promotion mapping actually
 targets (see `../../idea-to-implementation/references/promotion-hierarchy-mapping.md`'s Typical Mappings table — an Idea typically
-promotes to an Issue or a small Project, not a Goal; a proposed Goal promotes to a Goal). Roadmap
+promotes to an Issue or a small Project, not a Goal; a proposed Goal's Goal level is a structured
+handoff today, created by the user in Linear). Roadmap
 and Milestone are never promotion targets in their own right — they're intermediate hierarchy
 placements a promotion may also touch, not something Notion knowledge is promoted *into* — so
 neither carries `notion-link`.
@@ -20,7 +21,7 @@ neither carries `notion-link`.
 | `description` | Yes | What the Goal is and why it matters |
 | `target-date` | No | Expected completion horizon |
 | `related-roadmap` | No | The Roadmap this Goal belongs to, if any |
-| `notion-link` | No | The proposed-Goal record this was accepted from, if promoted via `idea-to-implementation` |
+| `notion-link` | No | The proposed-Goal record this was accepted from, set via `work-linking` once the user has created the Goal from `idea-to-implementation`'s structured handoff |
 
 ## Roadmap
 

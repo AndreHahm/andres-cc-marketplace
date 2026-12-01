@@ -152,7 +152,7 @@ attachment, and never fights configured native automation with a competing write
 - "check for drift between Notion and Linear" → `work-linking`
 - "merge this PR" → `git-kit:merge-pr`, via `merge-to-completion`
 
-**Last dated run record:** evals/linear-github-linking/workspace/iteration-1/ (2026-09-11, evals 1-3, all min_eval_scenarios: 3 satisfied)
+**Last dated run record:** evals/linear-github-linking/workspace/iteration-4/ (2026-11-25): eval 2 rerun after a missed assertion, with_skill 3/3 vs. baseline 2/3. iteration-3 (2026-11-25, Quick Start added, evals 1-3, with_skill only): 8/9. Earlier runs: iteration-1 and iteration-2 under `evals/linear-github-linking/workspace/`.
 
 **Quality gates:**
 - [ ] Drift is always classified as exactly one of the five defined states, never left ambiguous

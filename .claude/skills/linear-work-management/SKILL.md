@@ -98,7 +98,7 @@ queryable entities. Resolving scope and team-configured status (see Entity Model
 actual configured statuses" rule) uses `get_team`/`list_teams` and `get_issue_status`/
 `list_issue_statuses`; the Issue field table's `cycle` and `labels` fields use `list_cycles` and
 `list_issue_labels`/`create_issue_label` respectively. This connector has no equivalent tool for
-Goal or Roadmap (two of the read/write entity types in `references/linear-entity-fields.md`) — there is no
+Goal or Roadmap (the two handoff-only entity types in `references/linear-entity-fields.md`) — there is no
 `get_goal`/`save_goal` or `get_roadmap`/`save_roadmap` on its tool surface today. Until that gap is
 resolved (a Linear API/connector limitation, not something this skill's own design can work around),
 a request to read, create or change a Goal or Roadmap is a structured handoff — state the gap
@@ -239,7 +239,7 @@ updated risks a duplicate or conflicting change.
 
 ## Gotchas
 
-- **A Milestone/Roadmap/Project read never implies write access too.** Read and write are
+- **A Milestone/Project read never implies write access too.** Read and write are
   separate logical operations in the host profile (the Initiative read, `linear.initiatives.read`,
   is a third) — a workflow that only needed to check status
   must not "opportunistically" apply a pending change it happened to notice while reading, even
@@ -279,7 +279,7 @@ updated risks a duplicate or conflicting change.
 - a plugin-originated request, envelope or not (host-mediated, not typed) → `plugin-integration-intake`
 - "repair the drift between this Linear issue and its GitHub PR" → `linear-github-reconciliation`; "fix the Notion link" → `work-linking`
 
-**Last dated run record:** evals/linear-work-management/workspace/iteration-13/ (2026-11-25, eval 16, PR link and due date on update: 6/6, simulated, single run, no baseline, live connector unverified); iteration-12 (2026-10-12, eval 15 rebased on the current rule that any answer other than approve all is a reject that cancels the batch: 4/4, simulated, single run, graded by the orchestrator); iteration-10 (2026-10-09, evals 12-13, 6/6) and iteration-11 (2026-10-09, evals 14-15, 6/7; its eval 15 is superseded) cover the batch-approval exception and slug resolution added by Wave 3a work package 3. The label condition and the stopped-batch rule are not yet covered by an eval. Earlier runs are under evals/linear-work-management/workspace/: iteration-1 (evals 1-3, with_skill against baseline, with timing and a benchmark) and iterations 2-9 (the trigger-phrase check, the Initiative-read gate evals and the final-gate baseline comparison; simulated single runs graded by the orchestrator).
+**Last dated run record:** evals/linear-work-management/workspace/iteration-14/ (2026-12-01): fresh Full Pipeline for issue #252, with_skill 100% (54/54) vs. baseline 70.0%; eval 4 (trigger phrases, `iteration-14-eval4/`) 3/3. iteration-13 (2026-11-25, eval 16, PR link and due date on update: 6/6, simulated, single run, no baseline, live connector unverified); iteration-12 (2026-10-12, eval 15 rebased on the current rule that any answer other than approve all is a reject that cancels the batch: 4/4, simulated, single run, graded by the orchestrator); iteration-10 (2026-10-09, evals 12-13, 6/6) and iteration-11 (2026-10-09, evals 14-15, 6/7; its eval 15 is superseded) cover the batch-approval exception and slug resolution added by Wave 3a work package 3. The label condition and the stopped-batch rule are not yet covered by an eval. Earlier runs are under evals/linear-work-management/workspace/: iteration-1 (evals 1-3, with_skill against baseline, with timing and a benchmark) and iterations 2-9 (the trigger-phrase check, the Initiative-read gate evals and the final-gate baseline comparison; simulated single runs graded by the orchestrator).
 
 **Quality gates:**
 - [ ] Every material change is preceded by a preview and live approval.

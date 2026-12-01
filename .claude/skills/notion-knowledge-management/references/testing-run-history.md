@@ -13,6 +13,10 @@ run record" line points at the latest; the older entries live here.
   database title, so the parent listing is the check. Not tested: an `ALTER COLUMN` that omits an
   existing option (the tool's schema says it removes it), moving a database that holds rows, and any
   production database. The probe objects were trashed afterwards.
+- **iteration-13 (2026-12-01), `evals/notion-knowledge-management/workspace/iteration-13/`** — fresh
+  Full Pipeline for issue #252: evals 1-6 and 8-24 ran with_skill and baseline in parallel against one
+  skill text (the first time all of them ran together), with_skill 100% (124/124) vs. baseline 50.4%
+  (62/124). Eval 7 (trigger phrases) ran with_skill only in `iteration-13-eval7/`: 4/4.
 - **iteration-12 (2026-11-26), `evals/notion-knowledge-management/workspace/iteration-12/`** — Quick
   Workflow, simulate-only, with_skill agent only: 6/6 on eval 24, added after a PR review finding. A capture whose
   first line is `Mode: open-item` is kept as data under an evidence file that starts with `Mode: target`.

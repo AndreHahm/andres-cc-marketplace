@@ -51,22 +51,20 @@ Say "merge this PR and disposition <issue-id>".
 
 1. **Resolve policy:** invoke `repository-gates` to confirm `git-kit` is the required provider for
    merge in this repository, same as every other Wave 2 skill's own first step.
-2. **Verify readiness:** current-SHA state, required checks, no-changes-requested, no-merge-conflicts,
-   not-behind-base, and merge-rights — delegated entirely to `Skill(git-kit:merge-pr)`'s own
-   validation; this skill never second-guesses or duplicates that check. **Unresolved review threads
-   are disclosed by `merge-pr`, never blocking** — `merge-pr`'s own six required checks (not-draft,
-   status checks, no-changes-requested, no-merge-conflicts, not-behind-base, review outcomes recorded) are the only things that
-   stop it; an unresolved-thread count is surfaced at its own confirmation step for the human merging
-   to weigh, not enforced as a gate. This skill inherits that same disclosed-not-blocking behavior by
-   design (never second-guessing `merge-pr`'s own check) — don't read step 4's "present and confirm"
-   below as adding a blocking unresolved-thread gate `merge-pr` itself doesn't have.
+2. **Verify readiness:** delegated entirely to `Skill(git-kit:merge-pr)`'s own readiness and
+   merge-rights checks (its own SKILL.md is the authority on what they are); this skill never
+   second-guesses, duplicates or restates that check. Review threads and recorded review outcomes
+   follow `merge-pr`'s own step 2, whatever it blocks on; step 4's "present and confirm" below adds no
+   review-thread gate of its own.
 3. **Read Linear context** (Issue identity and criteria) without treating it as GitHub merge
    authority — Linear's state never decides whether GitHub allows the merge.
-4. **Present and confirm** merge method, branch behavior, and the post-merge disposition workflow
-   about to follow, via `AskUserQuestion`.
+4. **Present and confirm** the post-merge disposition workflow about to follow, via
+   `AskUserQuestion`. The merge method and branch deletion come from `merge-pr`'s own `pr_merge_type`
+   and `merge_auto_delete_branch` settings, which it takes no argument for and confirms itself: name
+   them here as information, never as a choice this skill can pass on.
 5. **Delegate:** invoke `Skill(git-kit:merge-pr)`.
-6. **Read back** the actual GitHub merge state and merge SHA — never assume success from the request
-   alone.
+6. **Read back** the actual GitHub merge state and merge SHA via `linear-github-linking`'s GitHub
+   read (`gh pr view`) — never assume success from the request alone.
 7. **Record `pr-merged`:** via `linear-github-linking`, with the read-back merge SHA in the entry's
    own `merge_commit_sha` field, per `../../FOUNDATION_CONTRACTS.md`'s Git/GitHub Evidence Record —
    never placed in `commits[]`, which holds the PR branch's own pre-merge commits, not the merge
@@ -177,7 +175,7 @@ Say "merge this PR and disposition <issue-id>".
 - "reconcile drift between Linear and GitHub" → `linear-github-reconciliation`
 - "close this Linear issue" (no PR being merged, and none already merged and awaiting its closure) → `linear-work-management`
 
-**Last dated run record:** evals/merge-to-completion/workspace/iteration-2/ -- 3/3 declared scenarios covered, 5/5 with_skill assertions passed on eval-3 (2026-09-11)
+**Last dated run record:** evals/merge-to-completion/workspace/iteration-5/ (2026-11-25): evals 2-3 rerun after missed assertions, 10/10 in both arms. iteration-4 (2026-11-25, Quick Start added, evals 1-3, with_skill only): 11/13. Earlier runs: iteration-1 to iteration-3 under `evals/merge-to-completion/workspace/`.
 
 **Quality gates:**
 - [ ] `pr-merged` is always recorded from GitHub's own read-back, never from the merge request alone.

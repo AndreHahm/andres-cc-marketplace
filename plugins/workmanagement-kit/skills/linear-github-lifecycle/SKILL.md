@@ -208,7 +208,7 @@ resume point (which phase to re-enter). On resume:
 - "just merge this PR" → `merge-to-completion` directly
 - "update this Linear issue's status" (no lifecycle run) → `linear-work-management`
 
-**Last dated run record:** evals/linear-github-lifecycle/workspace/iteration-1/ (2026-09-11) — 3/3 declared scenarios covered (eval-1 primary composition run, eval-2 "take this accepted issue all the way to merge" trigger, eval-3 "resume this interrupted Wave 2 lifecycle run" trigger), all passing 3/3 assertions with_skill vs. 1/3 baseline.
+**Last dated run record:** evals/linear-github-lifecycle/workspace/iteration-4/ (2026-11-25): routing between the lifecycle and its stage skills, evals 5-14, 10/10 in both arms, so no effect of the routing text is shown. iteration-3 (2026-11-25, Quick Start added, evals 1-3, with_skill only): 9/9. Earlier runs: iteration-1 and iteration-2 under `evals/linear-github-lifecycle/workspace/`.
 
 **Quality gates:**
 - [ ] Never implements a phase's own logic directly — always delegates to the matching focused

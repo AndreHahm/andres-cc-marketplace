@@ -195,11 +195,10 @@ even under pressure to "just track everything."
 - "sync all open items from the reports into Linear" → workledger-kit's `syncing-open-items`
 - "file a GitHub issue for this follow-up" → git-kit's `github-issue-lifecycle`
 
-**Last dated run record:** evals/open-item-management/workspace/iteration-1/ (2026-08-30) —
-`evals.json`'s expected_output was updated 2026-08-31 for the Disposition Record redesign (issue
-`#254`). Connectors are now verified live (see README's Status section); a fresh `skill-tester`
-re-run against the redesigned expected_output is still worth doing, but is no longer blocked on
-Foundational Setup.
+**Last dated run record:** evals/open-item-management/workspace/iteration-4/ (2026-11-30): fresh Full Pipeline
+for issue #252, evals 1-3, with_skill 100% (11/11) vs. baseline 63.9%; eval 4 (trigger phrases,
+`iteration-4-eval4/`) 3/3. Earlier runs: iteration-1 to iteration-3 under
+`evals/open-item-management/workspace/`.
 
 **Quality gates:**
 - [ ] Every item gets one of exactly four dispositions; none is silently dropped or left unclassified.
