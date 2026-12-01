@@ -309,6 +309,26 @@
       "pr": 943,
       "recorded_at": "2026-12-01T08:11:44+00:00",
       "rule": "security"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "codex-delta-142505364112-AA",
+      "line": 15,
+      "note": "Valid but pre-existing on main and out of this PR's scope; filed as issue 958.",
+      "path": "plugins/git-kit/skills/cross-model-review/SKILL.md",
+      "pr": 943,
+      "recorded_at": "2026-12-01T09:18:06+00:00",
+      "rule": "tool-reconciliation"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "codex-delta-142505364112-AB",
+      "line": 58,
+      "note": "Repeat of codex-delta-142458532752-Q (shell FIFO race), tracked in issue 952.",
+      "path": "plugins/git-kit/scripts/git-review-path.sh",
+      "pr": 943,
+      "recorded_at": "2026-12-01T09:18:06+00:00",
+      "rule": "path-filtering/availability"
     }
   ]
 }
