@@ -549,9 +549,11 @@ jobs:
       # non-UTF-8 path or a #!/bin/sh stand-in for git skip here, nearly all with a stated reason
       # (#655); the fix-diff time-limit test runs as a .cmd git (#657). A few cases that cannot occur
       # on Windows are dropped inside tests that still run, so -rs does not list them. These files
-      # start many git and bash processes, slow on Windows, so they run in parallel (#729).
+      # start many git and bash processes, slow on Windows, so they run in parallel (#729). The Codex
+      # launcher's tests include the one that reads the real Windows profile folder (#877).
       - run: >-
           uv run --no-sync --no-build pytest -q -rs -n auto
+          tests/marketplace_ci/test_git_review_codex_kit.py
           tests/marketplace_ci/test_git_review_scope_script.py
           tests/marketplace_ci/test_git_review_ledger_script.py
           tests/marketplace_ci/test_git_review_fix_diff_script.py
