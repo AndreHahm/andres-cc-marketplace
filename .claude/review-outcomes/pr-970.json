@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "disposition": "false_positive",
+      "finding": "ci-codex-5430cdb7b1fac6eab326395dd1aa1546",
+      "line": 123,
+      "note": "Refuted: an issue number in this plugin's own repository is not an external reference under R23; git-kit scripts cite issues as bare issue #N throughout.",
+      "path": "plugins/git-kit/scripts/git-lint-commit-message.sh",
+      "pr": 970,
+      "recorded_at": "2026-12-01T19:00:45+00:00",
+      "rule": "plugin-rulebook:R23"
+    }
+  ]
+}
