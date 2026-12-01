@@ -39,8 +39,11 @@ reviewers), and --agent and --execution-profile may each appear once, unabbrevia
 skill's prefix grant naming one agent cannot be widened by a later repeated or abbreviated flag.
 The root (--repo-root, or the default) must be a repository root (it holds .git), and every
 target must be a regular file under <root>/.temp/workmanagement-kit-bridge/, the only place
-FOUNDATION_CONTRACTS.md writes evidence, so the grant can name no other file as evidence. This
-does not confine what Codex reads: the bridge's read-only sandbox limits writes, not reads.
+FOUNDATION_CONTRACTS.md writes evidence, so the grant can name no other file as evidence; a
+.temp or evidence directory that is a symlink or junction is refused. Not covered: a hard link
+placed in the evidence directory, a file swapped between this check and Codex reading it, and
+any directory holding .git accepted as the root. This does not confine what Codex reads: the
+bridge's read-only sandbox limits writes, not reads.
 """
 
 import argparse
@@ -416,10 +419,21 @@ def dispatch(
         if not target.exists():
             raise FileNotFoundError(f"target path does not exist: {target}")
     # Resolved (symlinks followed), so a link inside the evidence directory that points
-    # elsewhere is refused too.
-    evidence_dir = (root / EVIDENCE_DIR).resolve()
+    # elsewhere is refused too. A linked .temp or evidence directory (symlink or junction)
+    # would move the directory itself, e.g. onto the root, so it must resolve to its own path.
+    literal_dir = root / EVIDENCE_DIR
+    evidence_dir = literal_dir.resolve()
+    if os.path.normcase(str(evidence_dir)) != os.path.normcase(str(literal_dir)):
+        raise ValueError(
+            f"evidence directory {literal_dir} resolves to {evidence_dir}: "
+            "a linked .temp or evidence directory is refused"
+        )
     for target in resolved_targets:
-        if not target.is_file() or evidence_dir not in target.parents:
+        if (
+            not target.is_file()
+            or not target.is_relative_to(root)
+            or evidence_dir not in target.parents
+        ):
             raise ValueError(
                 f"target path {target} must be a file under {evidence_dir}, "
                 "where FOUNDATION_CONTRACTS.md writes the evidence to review"

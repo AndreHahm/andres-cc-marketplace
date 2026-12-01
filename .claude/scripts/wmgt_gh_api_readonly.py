@@ -38,7 +38,15 @@ cannot be pointed at another host or another API area. Only printable ASCII is
 accepted, and a `{...}` placeholder only as a whole `{owner}` or `{repo}` segment
 (gh fills those from the working repository's remote). The child process gets the
 environment without GH_HOST and GH_REPO, the two variables that name a host or
-repository directly; GH_CONFIG_DIR and the token variables still pass through.
+repository directly, and without the enterprise token variables, which only serve
+another host. The wrapper refuses to run when a variable gh finds its config through
+(GH_CONFIG_DIR, XDG_CONFIG_HOME, APPDATA, HOME, USERPROFILE) is relative or lies inside
+the working directory (the repository under review), so gh cannot read a planted
+config or credentials. gh itself is taken from an absolute PATH entry outside the
+working directory, never by bare name: on Windows a bare name also searches the
+working directory. "Inside" is judged by file identity, not spelling, for every
+folder on the path that can be stat'ed. GH_TOKEN and GITHUB_TOKEN still pass through, and a
+working directory that contains gh's install or config location is refused.
 """
 
 from __future__ import annotations
@@ -47,6 +55,7 @@ import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 _ALLOWED_FLAGS = {"--jq", "--paginate"}
 
@@ -61,8 +70,60 @@ _ENDPOINT_RE = re.compile(
 _JQ_ENV_LEAK_RE = re.compile(r"\benv\b|\$ENV\b|\$__loc__\b")
 
 _PLACEHOLDERS = {"{owner}", "{repo}"}
-# Variables that pick gh's host or repository; dropped from the child environment.
-_DROPPED_ENV = {"GH_HOST", "GH_REPO"}
+# Variables that pick gh's host or repository, or only serve another host; dropped from
+# the child environment.
+_DROPPED_ENV = {"GH_HOST", "GH_REPO", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"}
+
+
+# Variables gh finds its config, and so its stored credentials, through: GH_CONFIG_DIR,
+# then XDG_CONFIG_HOME, then on Windows APPDATA, then the home directory.
+_CONFIG_ENV = ("GH_CONFIG_DIR", "XDG_CONFIG_HOME", "APPDATA", "HOME", "USERPROFILE")
+
+
+def _outside_cwd(path: str) -> bool:
+    """Whether path is absolute and neither the working directory nor under it, compared
+    by identity (samefile), not spelling, so a \\\\?\\ prefix, a UNC share or a case variant
+    of the working directory still counts as inside."""
+    if not os.path.isabs(path):
+        return False
+    cwd = Path.cwd()
+    try:
+        resolved = Path(path).resolve()
+    except (OSError, RuntimeError):  # a symlink loop
+        return False
+    for candidate in (resolved, *resolved.parents):
+        try:
+            if candidate.samefile(cwd):
+                return False
+        except (OSError, ValueError):
+            continue
+    return True
+
+
+def _gh() -> str | None:
+    """gh from absolute PATH entries outside the working directory, or None."""
+    name = "gh.exe" if os.name == "nt" else "gh"
+    for entry in os.environ.get("PATH", "").split(os.pathsep):
+        if not entry or not _outside_cwd(entry):
+            continue
+        candidate = Path(entry) / name
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            if _outside_cwd(str(candidate)):
+                return str(candidate)
+    return None
+
+
+def _config_inside_cwd() -> str | None:
+    """The first config variable that is set and relative or inside the working directory."""
+    for key in _CONFIG_ENV:
+        value = os.environ.get(key)
+        if value and not _outside_cwd(value):
+            return key
+    return None
+
+
+def _child_env() -> dict[str, str]:
+    return {k: v for k, v in os.environ.items() if k.upper() not in _DROPPED_ENV}
 
 
 def _endpoint_ok(endpoint: str) -> bool:
@@ -127,9 +188,24 @@ def main(argv: list[str]) -> int:
         else:
             i += 1
 
-    cmd = ["gh", "api", "--method", "GET", endpoint, *rest]
-    env = {k: v for k, v in os.environ.items() if k.upper() not in _DROPPED_ENV}
-    result = subprocess.run(cmd, env=env)
+    config = _config_inside_cwd()
+    if config is not None:
+        print(
+            f"wmgt_gh_api_readonly.py: {config} is relative or lies inside the working "
+            "directory; gh would read its config and credentials from the repository",
+            file=sys.stderr,
+        )
+        return 1
+    gh = _gh()
+    if gh is None:
+        print(
+            "wmgt_gh_api_readonly.py: gh was not found on an absolute PATH entry outside "
+            "the working directory",
+            file=sys.stderr,
+        )
+        return 1
+    cmd = [gh, "api", "--method", "GET", endpoint, *rest]
+    result = subprocess.run(cmd, env=_child_env())
     return result.returncode
 
 
