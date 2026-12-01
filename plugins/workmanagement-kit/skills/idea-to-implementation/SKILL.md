@@ -71,8 +71,9 @@ or removed after preview) needs a fresh approval, not an extension of the old on
 6. Read every created/adopted record back through `linear-work-management` before considering the
    promotion complete.
 7. Record the reciprocal link (stable IDs both directions) via `work-linking`. A Goal or Roadmap
-   listed as a structured handoff gets no link write in this run: link it via `work-linking` once the
-   user has created it in Linear.
+   listed as a structured handoff gets no link write in this run. Its Linear-side link is part of the
+   handoff too, since no tool can write to a Linear Goal or Roadmap; once the user has created it,
+   `work-linking` records only the Notion side, from the Goal ID the user supplies.
 
 ## Confirmation and Safety
 

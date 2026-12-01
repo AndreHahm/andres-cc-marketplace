@@ -21,7 +21,7 @@ neither carries `notion-link`.
 | `description` | Yes | What the Goal is and why it matters |
 | `target-date` | No | Expected completion horizon |
 | `related-roadmap` | No | The Roadmap this Goal belongs to, if any |
-| `notion-link` | No | The proposed-Goal record this was accepted from, set via `work-linking` once the user has created the Goal from `idea-to-implementation`'s structured handoff |
+| `notion-link` | No | The proposed-Goal record this was accepted from. Handoff-only today like the Goal itself: the user sets it in Linear; `work-linking` cannot write it |
 
 ## Roadmap
 
