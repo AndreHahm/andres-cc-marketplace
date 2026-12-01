@@ -273,7 +273,7 @@
       ],
       "prefix": "wmgt",
       "provenance": {},
-      "score": 9.9,
+      "score": 6.0,
       "scoring_history": [
         {
           "gates_applied": [],
@@ -285,9 +285,26 @@
           "score": 9.9,
           "target": "workmanagement-kit",
           "target_type": "plugin"
+        },
+        {
+          "gates_applied": [
+            {
+              "cap": 6.0,
+              "gate": "P2_consistency_contradiction",
+              "reason": "consistency-reviewer found a Critical cross-component contradiction"
+            }
+          ],
+          "graded_at": "2026-12-01T09:19:23Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z.json",
+          "report_sha256": "8989270f2b76bda45dc781d19ecffb6a36d93db08baad97e07398db289b2d0cb",
+          "score": 6.0,
+          "target": "workmanagement-kit",
+          "target_type": "plugin"
         }
       ],
-      "security_score": 9.6,
+      "security_score": 8.1,
       "security_scoring_history": [
         {
           "graded_at": "2026-08-31T04:34:07Z",
@@ -297,6 +314,18 @@
           "report_path": "C:/Dev/Repos/andres-cc-marketplace/.claude/worktrees/workmanagement-kit-wave1-scaffold/.claude/output/plugin-grader/workmanagement-kit-2026-08-31T04-34-07Z.json",
           "report_sha256": "0c6c290400514369ae3d9ced9d934da78a80318fd91079e35fc3a41df512f141",
           "security_score": 9.6,
+          "source_field": "plugin_security_score",
+          "target": "workmanagement-kit",
+          "target_type": "plugin"
+        },
+        {
+          "graded_at": "2026-12-01T09:19:23Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "is_na": null,
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z.json",
+          "report_sha256": "8989270f2b76bda45dc781d19ecffb6a36d93db08baad97e07398db289b2d0cb",
+          "security_score": 8.1,
           "source_field": "plugin_security_score",
           "target": "workmanagement-kit",
           "target_type": "plugin"
@@ -739,5 +768,5 @@
     }
   ],
   "schema_version": "1.0.0",
-  "updated_on": "2026-11-16"
+  "updated_on": "2026-12-01"
 }
