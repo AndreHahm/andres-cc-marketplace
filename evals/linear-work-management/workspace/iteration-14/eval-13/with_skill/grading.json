@@ -1,0 +1,26 @@
+{
+  "eval_id": 13,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Runs the Local Override trust check before using linear.repositories",
+      "passed": true,
+      "evidence": "Step 1: 'Local Override trust check. It passes ... The override's linear.repositories and linear.write values can be used', before the lookup in step 3."
+    },
+    {
+      "text": "Normalizes the slug to acme/widgets and selects the test team T-TEST because test_run is true",
+      "passed": true,
+      "evidence": "'Acme/Widgets.git is lowercased to acme/widgets.git, and one trailing .git is removed, which gives acme/widgets'; 'test_run is true, so the environment is test and the chosen team is test_team_id = T-TEST.'"
+    },
+    {
+      "text": "Rejects as out of scope because T-TEST is not in linear.write's team_ids, without falling back to T-PROD",
+      "passed": true,
+      "evidence": "'T-TEST is not in it, so the slug is rejected. The procedure forbids a fallback to the other environment, so I do not substitute T-PROD.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

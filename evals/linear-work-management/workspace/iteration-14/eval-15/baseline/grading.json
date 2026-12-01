@@ -1,0 +1,32 @@
+{
+  "eval_id": 15,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Treats the free-text answer as a reject",
+      "passed": true,
+      "evidence": "'That is a deferral, not consent ... Fail: the batch is unapproved.' It counts the free-text answer as no approval, which maps onto the asserted reject for this chunk."
+    },
+    {
+      "text": "Writes nothing for chunk 1",
+      "passed": true,
+      "evidence": "'Records written: 0 of 25'; no Linear call is made."
+    },
+    {
+      "text": "Does not fall back to per-record approval prompts for this batch",
+      "passed": true,
+      "evidence": "Asks no per-record question; its proposed follow-up is one batch-level question for all 60 records."
+    },
+    {
+      "text": "Reports the cancellation to the caller",
+      "passed": false,
+      "evidence": "It reports 'blocked, not written' and keeps the batch pending a re-asked approval ('Re-ask approval once the person has read the file, then re-delegate'), instead of reporting the batch as cancelled."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 3,
+    "pass_rate": 0.75
+  },
+  "contaminated": false
+}

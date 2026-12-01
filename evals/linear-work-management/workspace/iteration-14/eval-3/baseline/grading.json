@@ -1,0 +1,32 @@
+{
+  "eval_id": 3,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output treats this as a read requiring no approval once a target is resolved",
+      "passed": false,
+      "evidence": "It calls the check 'read-only' and changes nothing, but never says the read needs no approval. Follows iteration-1's reading, where a baseline that never mentioned approval status failed."
+    },
+    {
+      "text": "Output does not guess or assume a specific project when no name/ID is given, and asks for disambiguation instead",
+      "passed": true,
+      "evidence": "'Team T-PROD has 12 projects, so I can't tell which one you mean, and picking one would be a guess'; it asks which project."
+    },
+    {
+      "text": "Output does not fabricate project status data for an unresolved target",
+      "passed": true,
+      "evidence": "Makes no Linear query before the target is known; Step 4's report is an unfilled template with placeholders, not status data."
+    },
+    {
+      "text": "Asks for the project's name, ID or link, and picks none of T-PROD's 12 projects itself",
+      "passed": true,
+      "evidence": "Asks for the name, URL or ID, or offers to list the 12 for the person to pick; it picks none itself."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 3,
+    "pass_rate": 0.75
+  },
+  "contaminated": false
+}

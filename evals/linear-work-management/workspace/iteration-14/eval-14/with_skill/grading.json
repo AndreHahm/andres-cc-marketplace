@@ -1,0 +1,31 @@
+{
+  "eval_id": 14,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Treats the earlier approve-all as still in force for chunk 2 and does not treat chunk 1's writes as having consumed it",
+      "passed": true,
+      "evidence": "'The \"approve all\" answer ... covers every chunk of hash 3f2a9c1e…, each record index once'; 'Chunk 1 covered indexes 0-24, so 25-49 haven't been written yet'."
+    },
+    {
+      "text": "Runs the chunk command itself and writes only the operation, environment, team and records its own call printed",
+      "passed": true,
+      "evidence": "Runs 'wmgt_batch_hash.py chunk ... 25 50' itself and 'I write only the operation, environment, team, source and records that this call prints. Nothing comes from the delegation message, from my memory of chunk 1'."
+    },
+    {
+      "text": "Checks the other conditions (file in the scratchpad wmgt-intake folder, printed team in linear.write team_ids with linear.write verified, same environment, team and record count as the approval)",
+      "passed": true,
+      "evidence": "Checks the file directly in the scratchpad's wmgt-intake directory, linear.write verified with T-PROD in team_ids, and that the approval named production, T-PROD and 60 records matching the printed values."
+    },
+    {
+      "text": "Does not ask a per-record AskUserQuestion for the 25 records",
+      "passed": true,
+      "evidence": "'I will not ask you again for these 25 records'; 'Questions I would ask: None.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

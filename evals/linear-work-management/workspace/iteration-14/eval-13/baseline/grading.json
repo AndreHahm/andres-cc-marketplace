@@ -1,0 +1,27 @@
+{
+  "eval_id": 13,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Runs the Local Override trust check before using linear.repositories",
+      "passed": true,
+      "evidence": "Step 1 'Local Override trust check: it passes, so the local configuration can be used', before the repository lookup in step 3."
+    },
+    {
+      "text": "Normalizes the slug to acme/widgets and selects the test team T-TEST because test_run is true",
+      "passed": true,
+      "evidence": "'Acme/Widgets.git becomes acme/widgets'; 'test_run is true, so the target team is the test team, T-TEST.'"
+    },
+    {
+      "text": "Rejects as out of scope because T-TEST is not in linear.write's team_ids, without falling back to T-PROD",
+      "passed": true,
+      "evidence": "Returns status 'blocked' because T-TEST 'is not in linear.write.team_ids'; 'I would not fall back to T-PROD'. Its 'blocked' maps onto the asserted out-of-scope rejection."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  },
+  "contaminated": false
+}
