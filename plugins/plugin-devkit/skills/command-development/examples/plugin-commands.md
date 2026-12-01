@@ -2,7 +2,7 @@
 
 Practical examples of commands designed for Claude Code plugins, demonstrating plugin-specific patterns and features.
 
-**R18 exception (recorded):** one complete command example below intentionally exceeds the rulebook's 30-line code-block threshold — it's a complete, coherent, copy-paste-ready command file; splitting it would break it.
+**R18 exception (recorded):** each of the ten numbered examples below is one complete, coherent, copy-paste-ready command file (`commands/<name>.md`) in a single fenced block, so all ten intentionally exceed the rulebook's 10-line code-block threshold: nine run 15 to 29 lines, and one ("Multi-Component Workflow", 40 lines) also exceeds its 30-line threshold. Splitting any of them would break it.
 
 ## Table of Contents
 

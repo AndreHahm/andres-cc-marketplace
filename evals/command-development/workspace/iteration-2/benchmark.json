@@ -1,0 +1,84 @@
+{
+  "skill_name": "command-development",
+  "iteration": 2,
+  "timestamp": "2026-12-01T17:30:15+01:00",
+  "evals": [
+    {
+      "eval_id": 1,
+      "with_skill": {
+        "pass_rate": 0.8,
+        "assertions_passed": 4,
+        "assertions_total": 5,
+        "avg_tokens": 117186,
+        "avg_duration_ms": 31406
+      },
+      "baseline": {
+        "pass_rate": 0.8,
+        "assertions_passed": 4,
+        "assertions_total": 5,
+        "avg_tokens": 129842,
+        "avg_duration_ms": 27324
+      },
+      "delta": {
+        "pass_rate": 0.0,
+        "tokens": -12656,
+        "duration_ms": 4082
+      }
+    },
+    {
+      "eval_id": 2,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 4,
+        "assertions_total": 4,
+        "avg_tokens": 117462,
+        "avg_duration_ms": 28201
+      },
+      "baseline": {
+        "pass_rate": 1.0,
+        "assertions_passed": 4,
+        "assertions_total": 4,
+        "avg_tokens": 132718,
+        "avg_duration_ms": 25117
+      },
+      "delta": {
+        "pass_rate": 0.0,
+        "tokens": -15256,
+        "duration_ms": 3084
+      }
+    },
+    {
+      "eval_id": 3,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 5,
+        "assertions_total": 5,
+        "avg_tokens": 133952,
+        "avg_duration_ms": 41933
+      },
+      "baseline": {
+        "pass_rate": 1.0,
+        "assertions_passed": 5,
+        "assertions_total": 5,
+        "avg_tokens": 126057,
+        "avg_duration_ms": 35722
+      },
+      "delta": {
+        "pass_rate": 0.0,
+        "tokens": 7895,
+        "duration_ms": 6211
+      }
+    }
+  ],
+  "summary": {
+    "with_skill_avg_pass_rate": 0.9333,
+    "baseline_avg_pass_rate": 0.9333,
+    "improvement": 0.0,
+    "avg_tokens_with_skill": 122867,
+    "avg_tokens_baseline": 129539,
+    "token_cost": -6672,
+    "avg_duration_ms_with_skill": 33847,
+    "avg_duration_ms_baseline": 29388,
+    "duration_cost_ms": 4459
+  }
+}
