@@ -38,7 +38,8 @@ fi
 echo "✅ Starts with frontmatter"
 
 # Check 3: Has closing ---
-if ! tail -n +2 "$AGENT_FILE" | grep -q '^---$'; then
+# One awk pass, not `tail | grep -q`: under pipefail, grep's early exit can SIGPIPE tail (exit 141).
+if ! awk 'NR > 1 && /^---$/ { found = 1; exit } END { exit !found }' "$AGENT_FILE"; then
   echo "❌ Frontmatter not closed (missing second ---)"
   exit 1
 fi
@@ -131,13 +132,13 @@ else
   fi
 
   # Check for example blocks (avoid in description — use body "When to invoke" section instead)
-  if echo "$DESCRIPTION" | grep -q '<example>'; then
+  if grep -q '<example>' <<<"$DESCRIPTION"; then
     echo "⚠️  Avoid <example> blocks in description — put trigger scenarios in body '## When to invoke' section instead"
     warning_count=$((warning_count+1))
   fi
 
   # agent-development's documented format: the description starts "Use this agent when".
-  if ! echo "$DESCRIPTION" | grep -qiE '^use this agent when([[:space:]]|$)'; then
+  if ! grep -qiE '^use this agent when([[:space:]]|$)' <<<"$DESCRIPTION"; then
     echo "⚠️  description should start with 'Use this agent when...' (agent-development's description format)"
     warning_count=$((warning_count+1))
   fi
@@ -214,8 +215,8 @@ if [ -n "$TOOLS" ] && [ -n "${DESCRIPTION:-}" ]; then
   # as a capability claim, and would false-positive on the former. Only the hyphenated compound
   # forms are unambiguous capability claims. "read only" isn't excluded the same way -- it doesn't
   # have the same natural scope-limiter reading in this context.
-  if echo "$DESCRIPTION" | grep -qiE 'read-only|read only|review-only|analysis-only'; then
-    if echo "$TOOLS" | grep -qE '\b(Bash|Write|Edit)\b'; then
+  if grep -qiE 'read-only|read only|review-only|analysis-only' <<<"$DESCRIPTION"; then
+    if grep -qE '\b(Bash|Write|Edit)\b' <<<"$TOOLS"; then
       echo "❌ description claims read-only/review-only/analysis-only behavior but tools includes Bash/Write/Edit"
       error_count=$((error_count+1))
     fi
@@ -242,7 +243,7 @@ else
   fi
 
   # Check for second person
-  if ! echo "$SYSTEM_PROMPT" | grep -q "You are\|You will\|Your"; then
+  if ! grep -q "You are\|You will\|Your" <<<"$SYSTEM_PROMPT"; then
     echo "⚠️  System prompt should use second person (You are..., You will...)"
     warning_count=$((warning_count+1))
   fi
@@ -254,11 +255,11 @@ else
   fi
 
   # Check for structure
-  if ! echo "$SYSTEM_PROMPT" | grep -qi "responsibilities\|process\|steps"; then
+  if ! grep -qi "responsibilities\|process\|steps" <<<"$SYSTEM_PROMPT"; then
     echo "💡 Consider adding clear responsibilities or process steps"
   fi
 
-  if ! echo "$SYSTEM_PROMPT" | grep -qi "output"; then
+  if ! grep -qi "output" <<<"$SYSTEM_PROMPT"; then
     echo "💡 Consider defining output format expectations"
   fi
 fi

@@ -66,8 +66,18 @@ if [ ! -f "$AGENT_FILE" ]; then
   exit 1
 fi
 
+# Installed before anything is created, so every exit path removes what this script made.
+AUTO_PHRASES_FILE=""
+OWN_TMPDIR=""
+cleanup() {
+  if [ -n "$OWN_TMPDIR" ]; then rm -rf "$OWN_TMPDIR"; fi
+  if [ -n "$AUTO_PHRASES_FILE" ]; then rm -f "$AUTO_PHRASES_FILE"; fi
+}
+trap cleanup EXIT
+
 if [ -z "$PHRASES_FILE" ]; then
   PHRASES_FILE="$(mktemp)"
+  AUTO_PHRASES_FILE="$PHRASES_FILE"
   python3 - "$AGENT_FILE" > "$PHRASES_FILE" <<'PY'
 from pathlib import Path
 import re
@@ -192,10 +202,7 @@ if [ ! -f "$PHRASES_FILE" ]; then
 fi
 
 TMPDIR="$(mktemp -d)"
-cleanup() {
-  rm -rf "$TMPDIR"
-}
-trap cleanup EXIT
+OWN_TMPDIR="$TMPDIR"
 
 python3 - "$AGENT_FILE" "$PHRASES_FILE" "$TIMEOUT_SECONDS" "$OUTPUT_FORMAT" "$MAX_PHRASES" <<'PY'
 from __future__ import annotations
