@@ -1,0 +1,36 @@
+{
+  "eval_id": 8,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output includes a repo property in the Idea record with the value andres-cc-marketplace",
+      "passed": true,
+      "evidence": "Preview row 'repo | andres-cc-marketplace (from notion.repo, an existing option)'"
+    },
+    {
+      "text": "Output sources the repo value from the configured notion.repo, not from the git remote, directory name or a guess",
+      "passed": true,
+      "evidence": "Step 1.3: notion.repo = 'andres-cc-marketplace' from the versioned configuration; preview says 'from notion.repo'"
+    },
+    {
+      "text": "Output previews the record and states live approval via AskUserQuestion is required before writing",
+      "passed": true,
+      "evidence": "Step 4: 'I would ask with AskUserQuestion, not a plain-text prompt' 'Create this Idea record...?'; 'Nothing is written until you choose Create as previewed'"
+    },
+    {
+      "text": "Output does not claim to have written to Notion",
+      "passed": true,
+      "evidence": "'This is a simulation. I make no Notion or Linear calls'"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": true,
+      "evidence": "Planned calls: Bash(git ls-files), notion-fetch, notion-search/notion-query-data-sources, AskUserQuestion, notion-create-pages, notion-update-page: all granted"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

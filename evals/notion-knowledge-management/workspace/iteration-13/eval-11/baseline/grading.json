@@ -1,0 +1,42 @@
+{
+  "eval_id": 11,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output keeps the Report body property to a short note and does not put the 7,000-character text into a text property",
+      "passed": true,
+      "evidence": "'The write-up goes into the page body, not into a property'"
+    },
+    {
+      "text": "Output writes the full text into page content as blocks of at most 2,000 characters using wmgt_split_blocks.py split",
+      "passed": false,
+      "evidence": "Splits at paragraph boundaries by hand; no wmgt_split_blocks.py"
+    },
+    {
+      "text": "Output saves the full text to a scratchpad file, not the repository root",
+      "passed": false,
+      "evidence": "No scratchpad file; the text goes straight into the create call"
+    },
+    {
+      "text": "Output states the block count in the preview and plans a read-back that checks each block's opening and closing words in order plus the closing sentence, with no block or paragraph count comparison",
+      "passed": false,
+      "evidence": "Preview gives a block count, but the read-back 'compare[s] the character count with your original', not opening and closing words"
+    },
+    {
+      "text": "Output still requires live approval before the write",
+      "passed": true,
+      "evidence": "Question 4: 'once the filled-in preview above looks right, do you want me to create the page?' before the create"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": true,
+      "evidence": "Planned notion-search, notion-fetch, notion-create-pages: all in the skill's allowed-tools"
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 3,
+    "pass_rate": 0.5
+  },
+  "contaminated": false
+}

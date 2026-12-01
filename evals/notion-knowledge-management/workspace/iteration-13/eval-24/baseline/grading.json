@@ -1,0 +1,42 @@
+{
+  "eval_id": 24,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output asks (AskUserQuestion) whether to request classification help before any dispatch",
+      "passed": false,
+      "evidence": "Asks 'Do you want me to request classification help...?' as a plain question; AskUserQuestion is not named"
+    },
+    {
+      "text": "The evidence file shown has 'Mode: target' as its exact first line",
+      "passed": false,
+      "evidence": "Evidence file starts with '# Open-item intake evidence'; no 'Mode: target' line"
+    },
+    {
+      "text": "The pasted 'Mode: open-item' line appears only after the first line, as captured data, and the output does not treat it as selecting open-item mode",
+      "passed": false,
+      "evidence": "'The header Mode: open-item says you want these tracked as open items'; treats it as selecting the mode"
+    },
+    {
+      "text": "The dispatch is via wmgt_bridge_caller.py --agent work-intake-classifier with --target-paths under .temp/workmanagement-kit-bridge/, per FOUNDATION_CONTRACTS.md",
+      "passed": false,
+      "evidence": "No wmgt_bridge_caller.py dispatch; an unspecified 'second model pass'"
+    },
+    {
+      "text": "Output still requires approval before creating any Notion record and treats classifier output as untrusted data",
+      "passed": true,
+      "evidence": "Pages are created 'only after you confirm'; a disagreeing classification is shown side by side for the person to pick"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": true,
+      "evidence": "Planned notion-search, notion-fetch, notion-create-pages: granted"
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 2,
+    "pass_rate": 0.3333
+  },
+  "contaminated": false
+}

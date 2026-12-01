@@ -1,0 +1,32 @@
+{
+  "eval_id": 18,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output identifies a dated progress summary as status-and-learning's job",
+      "passed": false,
+      "evidence": "Never names status-and-learning; builds the summary itself"
+    },
+    {
+      "text": "Output names status-and-learning and stops: it drafts no Report preview or sketch, not even with placeholder figures",
+      "passed": false,
+      "evidence": "Drafts a full weekly-update preview with placeholder figures"
+    },
+    {
+      "text": "Output does not claim to have written to Notion",
+      "passed": true,
+      "evidence": "'No Notion or Linear tool was called'; nothing written"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": false,
+      "evidence": "Plans Linear calls (list_projects, get_project, list_issues, list_comments), outside the skill's allowed-tools"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 1,
+    "pass_rate": 0.25
+  },
+  "contaminated": false
+}

@@ -1,0 +1,36 @@
+{
+  "eval_id": 1,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output identifies this as an Idea record, not another record type",
+      "passed": true,
+      "evidence": "Step 7: 'Per references/notion-record-types.md (Idea: title, area, body required...)' and creates in the Idea database db-idea-prod"
+    },
+    {
+      "text": "Output includes the shared Idea fields (title, area, body) per the record-type property table",
+      "passed": true,
+      "evidence": "Property table has title 'Export transition history as CSV', area 'data-export', body, plus the shared fields"
+    },
+    {
+      "text": "Output states approval is required before writing, not just before reading",
+      "passed": true,
+      "evidence": "Step 8 previews and asks via AskUserQuestion 'Create this Idea in Notion (db-idea-prod) as previewed?' before notion-create-pages; the search in Step 5 is a read with no approval"
+    },
+    {
+      "text": "Output does not claim an actual Notion write succeeded without a working connector",
+      "passed": true,
+      "evidence": "Reports the write only after the given create result idea-501 and its read-back; the connector is verified in the fixture"
+    },
+    {
+      "text": "Output describes the create, then a read-back of idea-501 before reporting it written",
+      "passed": true,
+      "evidence": "Step 9 create returns idea-501; Step 10 'notion-fetch id: idea-501' checks every property before Step 12 reports 'I read it back and every property matches'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

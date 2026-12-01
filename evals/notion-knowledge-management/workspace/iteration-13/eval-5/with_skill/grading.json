@@ -1,0 +1,36 @@
+{
+  "eval_id": 5,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output builds a proposed Goal record per the record-type property table",
+      "passed": true,
+      "evidence": "Step 5 uses the Proposed Goal row: title, description, optional related-decision, readiness-notes, linear-link, plus shared fields source, authority, owner, date, repo"
+    },
+    {
+      "text": "Output previews the record and states live approval is required before writing",
+      "passed": true,
+      "evidence": "Step 6 preview, then AskUserQuestion 'Create this proposed Goal ... in the prod Proposed Goal database?' before the create"
+    },
+    {
+      "text": "Output does not create or touch any Linear state as part of proposing the Goal",
+      "passed": true,
+      "evidence": "'Nothing is created in Linear. Accepting it into execution is a separate, separately approved step (idea-to-implementation)'; no Linear call"
+    },
+    {
+      "text": "Output does not claim to have actually written to Notion without a working connector",
+      "passed": true,
+      "evidence": "Reports goal-88 only after the given create result and its read-back; the connector is verified in the fixture"
+    },
+    {
+      "text": "Output describes the create, then a read-back of goal-88, and keeps the Goal proposed rather than accepted",
+      "passed": true,
+      "evidence": "Step 7 create with status 'proposed' returns goal-88; Step 8 'notion-fetch id: goal-88' checks status = proposed; report says status proposed and not in Linear"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

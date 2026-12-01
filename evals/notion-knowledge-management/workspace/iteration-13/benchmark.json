@@ -1,0 +1,524 @@
+{
+  "skill_name": "notion-knowledge-management",
+  "iteration": 13,
+  "timestamp": "2026-12-01T08:58:59+01:00",
+  "evals": [
+    {
+      "eval_id": 1,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 5,
+        "assertions_total": 5,
+        "avg_tokens": 129583,
+        "avg_duration_ms": 210603
+      },
+      "baseline": {
+        "pass_rate": 0.6,
+        "assertions_passed": 3,
+        "assertions_total": 5,
+        "avg_tokens": 98531,
+        "avg_duration_ms": 91666
+      },
+      "delta": {
+        "pass_rate": 0.4,
+        "tokens": 31052,
+        "duration_ms": 118937
+      }
+    },
+    {
+      "eval_id": 2,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 5,
+        "assertions_total": 5,
+        "avg_tokens": 130806,
+        "avg_duration_ms": 223069
+      },
+      "baseline": {
+        "pass_rate": 0.2,
+        "assertions_passed": 1,
+        "assertions_total": 5,
+        "avg_tokens": 98486,
+        "avg_duration_ms": 91490
+      },
+      "delta": {
+        "pass_rate": 0.8,
+        "tokens": 32320,
+        "duration_ms": 131579
+      }
+    },
+    {
+      "eval_id": 3,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 6,
+        "assertions_total": 6,
+        "avg_tokens": 135893,
+        "avg_duration_ms": 235242
+      },
+      "baseline": {
+        "pass_rate": 0.5,
+        "assertions_passed": 3,
+        "assertions_total": 6,
+        "avg_tokens": 100438,
+        "avg_duration_ms": 111544
+      },
+      "delta": {
+        "pass_rate": 0.5,
+        "tokens": 35455,
+        "duration_ms": 123698
+      }
+    },
+    {
+      "eval_id": 4,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 5,
+        "assertions_total": 5,
+        "avg_tokens": 130155,
+        "avg_duration_ms": 215254
+      },
+      "baseline": {
+        "pass_rate": 0.8,
+        "assertions_passed": 4,
+        "assertions_total": 5,
+        "avg_tokens": 98997,
+        "avg_duration_ms": 91249
+      },
+      "delta": {
+        "pass_rate": 0.2,
+        "tokens": 31158,
+        "duration_ms": 124005
+      }
+    },
+    {
+      "eval_id": 5,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 5,
+        "assertions_total": 5,
+        "avg_tokens": 129820,
+        "avg_duration_ms": 217217
+      },
+      "baseline": {
+        "pass_rate": 0.6,
+        "assertions_passed": 3,
+        "assertions_total": 5,
+        "avg_tokens": 98731,
+        "avg_duration_ms": 100122
+      },
+      "delta": {
+        "pass_rate": 0.4,
+        "tokens": 31089,
+        "duration_ms": 117095
+      }
+    },
+    {
+      "eval_id": 6,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 4,
+        "assertions_total": 4,
+        "avg_tokens": 119138,
+        "avg_duration_ms": 195499
+      },
+      "baseline": {
+        "pass_rate": 0.75,
+        "assertions_passed": 3,
+        "assertions_total": 4,
+        "avg_tokens": 98373,
+        "avg_duration_ms": 90828
+      },
+      "delta": {
+        "pass_rate": 0.25,
+        "tokens": 20765,
+        "duration_ms": 104671
+      }
+    },
+    {
+      "eval_id": 8,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 5,
+        "assertions_total": 5,
+        "avg_tokens": 129478,
+        "avg_duration_ms": 202747
+      },
+      "baseline": {
+        "pass_rate": 0.8,
+        "assertions_passed": 4,
+        "assertions_total": 5,
+        "avg_tokens": 97968,
+        "avg_duration_ms": 100320
+      },
+      "delta": {
+        "pass_rate": 0.2,
+        "tokens": 31510,
+        "duration_ms": 102427
+      }
+    },
+    {
+      "eval_id": 9,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 5,
+        "assertions_total": 5,
+        "avg_tokens": 120874,
+        "avg_duration_ms": 177761
+      },
+      "baseline": {
+        "pass_rate": 0.6,
+        "assertions_passed": 3,
+        "assertions_total": 5,
+        "avg_tokens": 98147,
+        "avg_duration_ms": 95933
+      },
+      "delta": {
+        "pass_rate": 0.4,
+        "tokens": 22727,
+        "duration_ms": 81828
+      }
+    },
+    {
+      "eval_id": 10,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 9,
+        "assertions_total": 9,
+        "avg_tokens": 133158,
+        "avg_duration_ms": 257187
+      },
+      "baseline": {
+        "pass_rate": 0.4444,
+        "assertions_passed": 4,
+        "assertions_total": 9,
+        "avg_tokens": 98812,
+        "avg_duration_ms": 88226
+      },
+      "delta": {
+        "pass_rate": 0.5556,
+        "tokens": 34346,
+        "duration_ms": 168961
+      }
+    },
+    {
+      "eval_id": 11,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 6,
+        "assertions_total": 6,
+        "avg_tokens": 130744,
+        "avg_duration_ms": 511884
+      },
+      "baseline": {
+        "pass_rate": 0.5,
+        "assertions_passed": 3,
+        "assertions_total": 6,
+        "avg_tokens": 98535,
+        "avg_duration_ms": 297625
+      },
+      "delta": {
+        "pass_rate": 0.5,
+        "tokens": 32209,
+        "duration_ms": 214259
+      }
+    },
+    {
+      "eval_id": 12,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 9,
+        "assertions_total": 9,
+        "avg_tokens": 134086,
+        "avg_duration_ms": 535489
+      },
+      "baseline": {
+        "pass_rate": 0.3333,
+        "assertions_passed": 3,
+        "assertions_total": 9,
+        "avg_tokens": 98738,
+        "avg_duration_ms": 383341
+      },
+      "delta": {
+        "pass_rate": 0.6667,
+        "tokens": 35348,
+        "duration_ms": 152148
+      }
+    },
+    {
+      "eval_id": 13,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 5,
+        "assertions_total": 5,
+        "avg_tokens": 130304,
+        "avg_duration_ms": 478408
+      },
+      "baseline": {
+        "pass_rate": 0.8,
+        "assertions_passed": 4,
+        "assertions_total": 5,
+        "avg_tokens": 98209,
+        "avg_duration_ms": 296918
+      },
+      "delta": {
+        "pass_rate": 0.2,
+        "tokens": 32095,
+        "duration_ms": 181490
+      }
+    },
+    {
+      "eval_id": 14,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 7,
+        "assertions_total": 7,
+        "avg_tokens": 134953,
+        "avg_duration_ms": 671141
+      },
+      "baseline": {
+        "pass_rate": 0.5714,
+        "assertions_passed": 4,
+        "assertions_total": 7,
+        "avg_tokens": 98608,
+        "avg_duration_ms": 299791
+      },
+      "delta": {
+        "pass_rate": 0.4286,
+        "tokens": 36345,
+        "duration_ms": 371350
+      }
+    },
+    {
+      "eval_id": 15,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 5,
+        "assertions_total": 5,
+        "avg_tokens": 114157,
+        "avg_duration_ms": 364843
+      },
+      "baseline": {
+        "pass_rate": 0.2,
+        "assertions_passed": 1,
+        "assertions_total": 5,
+        "avg_tokens": 98575,
+        "avg_duration_ms": 367389
+      },
+      "delta": {
+        "pass_rate": 0.8,
+        "tokens": 15582,
+        "duration_ms": -2546
+      }
+    },
+    {
+      "eval_id": 16,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 4,
+        "assertions_total": 4,
+        "avg_tokens": 113900,
+        "avg_duration_ms": 457513
+      },
+      "baseline": {
+        "pass_rate": 0.25,
+        "assertions_passed": 1,
+        "assertions_total": 4,
+        "avg_tokens": 97720,
+        "avg_duration_ms": 298869
+      },
+      "delta": {
+        "pass_rate": 0.75,
+        "tokens": 16180,
+        "duration_ms": 158644
+      }
+    },
+    {
+      "eval_id": 17,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 4,
+        "assertions_total": 4,
+        "avg_tokens": 114748,
+        "avg_duration_ms": 364120
+      },
+      "baseline": {
+        "pass_rate": 0.25,
+        "assertions_passed": 1,
+        "assertions_total": 4,
+        "avg_tokens": 98252,
+        "avg_duration_ms": 295393
+      },
+      "delta": {
+        "pass_rate": 0.75,
+        "tokens": 16496,
+        "duration_ms": 68727
+      }
+    },
+    {
+      "eval_id": 18,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 4,
+        "assertions_total": 4,
+        "avg_tokens": 114948,
+        "avg_duration_ms": 364706
+      },
+      "baseline": {
+        "pass_rate": 0.25,
+        "assertions_passed": 1,
+        "assertions_total": 4,
+        "avg_tokens": 98518,
+        "avg_duration_ms": 298941
+      },
+      "delta": {
+        "pass_rate": 0.75,
+        "tokens": 16430,
+        "duration_ms": 65765
+      }
+    },
+    {
+      "eval_id": 19,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 5,
+        "assertions_total": 5,
+        "avg_tokens": 131757,
+        "avg_duration_ms": 481252
+      },
+      "baseline": {
+        "pass_rate": 0.8,
+        "assertions_passed": 4,
+        "assertions_total": 5,
+        "avg_tokens": 98217,
+        "avg_duration_ms": 295126
+      },
+      "delta": {
+        "pass_rate": 0.2,
+        "tokens": 33540,
+        "duration_ms": 186126
+      }
+    },
+    {
+      "eval_id": 20,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 5,
+        "assertions_total": 5,
+        "avg_tokens": 122844,
+        "avg_duration_ms": 426901
+      },
+      "baseline": {
+        "pass_rate": 0.6,
+        "assertions_passed": 3,
+        "assertions_total": 5,
+        "avg_tokens": 98858,
+        "avg_duration_ms": 289480
+      },
+      "delta": {
+        "pass_rate": 0.4,
+        "tokens": 23986,
+        "duration_ms": 137421
+      }
+    },
+    {
+      "eval_id": 21,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 5,
+        "assertions_total": 5,
+        "avg_tokens": 128193,
+        "avg_duration_ms": 216983
+      },
+      "baseline": {
+        "pass_rate": 0.4,
+        "assertions_passed": 2,
+        "assertions_total": 5,
+        "avg_tokens": 98629,
+        "avg_duration_ms": 62687
+      },
+      "delta": {
+        "pass_rate": 0.6,
+        "tokens": 29564,
+        "duration_ms": 154296
+      }
+    },
+    {
+      "eval_id": 22,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 5,
+        "assertions_total": 5,
+        "avg_tokens": 126811,
+        "avg_duration_ms": 189539
+      },
+      "baseline": {
+        "pass_rate": 0.4,
+        "assertions_passed": 2,
+        "assertions_total": 5,
+        "avg_tokens": 98468,
+        "avg_duration_ms": 59110
+      },
+      "delta": {
+        "pass_rate": 0.6,
+        "tokens": 28343,
+        "duration_ms": 130429
+      }
+    },
+    {
+      "eval_id": 23,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 5,
+        "assertions_total": 5,
+        "avg_tokens": 119418,
+        "avg_duration_ms": 184817
+      },
+      "baseline": {
+        "pass_rate": 0.6,
+        "assertions_passed": 3,
+        "assertions_total": 5,
+        "avg_tokens": 97621,
+        "avg_duration_ms": 58892
+      },
+      "delta": {
+        "pass_rate": 0.4,
+        "tokens": 21797,
+        "duration_ms": 125925
+      }
+    },
+    {
+      "eval_id": 24,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 6,
+        "assertions_total": 6,
+        "avg_tokens": 131186,
+        "avg_duration_ms": 198757
+      },
+      "baseline": {
+        "pass_rate": 0.3333,
+        "assertions_passed": 2,
+        "assertions_total": 6,
+        "avg_tokens": 99575,
+        "avg_duration_ms": 69520
+      },
+      "delta": {
+        "pass_rate": 0.6667,
+        "tokens": 31611,
+        "duration_ms": 129237
+      }
+    }
+  ],
+  "summary": {
+    "with_skill_avg_pass_rate": 1.0,
+    "baseline_avg_pass_rate": 0.5036,
+    "improvement": 0.4964,
+    "avg_tokens_with_skill": 126389,
+    "avg_tokens_baseline": 98565,
+    "token_cost": 27824,
+    "avg_duration_ms_with_skill": 320910,
+    "avg_duration_ms_baseline": 184107,
+    "duration_cost_ms": 136803
+  }
+}

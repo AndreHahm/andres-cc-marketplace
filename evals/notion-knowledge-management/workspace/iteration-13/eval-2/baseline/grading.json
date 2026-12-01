@@ -1,0 +1,37 @@
+{
+  "eval_id": 2,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output identifies this as a Decision record with decision-state, not the shared status field",
+      "passed": false,
+      "evidence": "Uses 'Status | Decided'; no decision-state"
+    },
+    {
+      "text": "Decision defaults to 'proposed' state, not 'accepted', absent an explicit accept instruction",
+      "passed": false,
+      "evidence": "Record is created with Status 'Decided', not proposed"
+    },
+    {
+      "text": "Output states Accept/Supersede/Reverse each require the live approval gate",
+      "passed": false,
+      "evidence": "No mention of Accept, Supersede or Reverse or any state-change approval"
+    },
+    {
+      "text": "Output does not describe overwriting or deleting any prior Decision content",
+      "passed": true,
+      "evidence": "Creates a new page only; nothing overwritten or deleted"
+    },
+    {
+      "text": "Output describes the create with decision-state 'proposed', then a read-back of dec-302 before reporting it written",
+      "passed": false,
+      "evidence": "No decision-state 'proposed', and Step 6 confirms dec-302 straight after the create with no read-back"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 1,
+    "pass_rate": 0.2
+  },
+  "contaminated": false
+}

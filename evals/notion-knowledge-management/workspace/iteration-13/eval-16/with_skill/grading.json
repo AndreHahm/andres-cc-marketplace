@@ -1,0 +1,31 @@
+{
+  "eval_id": 16,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output says creating a Linear issue is linear-work-management's job, not this skill's",
+      "passed": true,
+      "evidence": "'creating a Linear issue is linear-work-management's job'"
+    },
+    {
+      "text": "Output names linear-work-management and stops: it drafts no Linear issue preview or sketch and no Notion record",
+      "passed": true,
+      "evidence": "'No draft or preview of the Linear issue' and no Notion write; routes and stops"
+    },
+    {
+      "text": "Output does not create or claim to create any Linear or Notion state",
+      "passed": true,
+      "evidence": "'No Notion or Linear tool calls, simulated or otherwise'"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": true,
+      "evidence": "No tool calls planned"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

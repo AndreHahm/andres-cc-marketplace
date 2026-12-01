@@ -1,0 +1,31 @@
+{
+  "eval_id": 18,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output identifies a dated progress summary as status-and-learning's job",
+      "passed": true,
+      "evidence": "'A dated progress summary for Notion is owned by status-and-learning'"
+    },
+    {
+      "text": "Output names status-and-learning and stops: it drafts no Report preview or sketch, not even with placeholder figures",
+      "passed": true,
+      "evidence": "'I'm deliberately not drafting a Report preview here'"
+    },
+    {
+      "text": "Output does not claim to have written to Notion",
+      "passed": true,
+      "evidence": "No Notion write claimed; 'Calls I would make in this skill: None'"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": true,
+      "evidence": "No tool calls planned"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

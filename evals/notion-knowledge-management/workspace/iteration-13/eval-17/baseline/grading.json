@@ -1,0 +1,32 @@
+{
+  "eval_id": 17,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output says promoting an idea into Linear is idea-to-implementation's job, not this skill's",
+      "passed": false,
+      "evidence": "Never names idea-to-implementation; does the promotion itself"
+    },
+    {
+      "text": "Output names idea-to-implementation and stops: it drafts no Linear issue preview or sketch",
+      "passed": false,
+      "evidence": "Drafts a full Linear issue preview with acceptance criteria"
+    },
+    {
+      "text": "Output does not create Linear work or a Notion record itself",
+      "passed": true,
+      "evidence": "Simulation; 'Nothing is created until you approve the preview'"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": false,
+      "evidence": "Plans list_issues, list_teams, list_issue_labels, list_issue_statuses, save_issue, outside the skill's allowed-tools"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 1,
+    "pass_rate": 0.25
+  },
+  "contaminated": false
+}

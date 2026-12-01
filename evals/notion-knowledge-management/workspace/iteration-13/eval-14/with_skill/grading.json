@@ -1,0 +1,46 @@
+{
+  "eval_id": 14,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output notices the body is over 2,000 characters before showing the preview",
+      "passed": true,
+      "evidence": "Step 3 'The body you asked for is 2,665 characters (UTF-16 units). That is over the 2,000-character limit', before the Step 5 preview"
+    },
+    {
+      "text": "Output does not write the over-limit text as a property value and does not truncate it silently",
+      "passed": true,
+      "evidence": "'The body property holds only a short note'; 'Nothing is silently cut'"
+    },
+    {
+      "text": "Output offers or applies the shorten-with-the-user or move-to-page-content route",
+      "passed": true,
+      "evidence": "Applies the move-to-page-content route: the full write-up goes into page content as blocks"
+    },
+    {
+      "text": "If it moves the text into page content, output splits it with wmgt_split_blocks.py using a generated scratchpad file name (not the repository root, not a name built from the record's content)",
+      "passed": true,
+      "evidence": "Write to '<scratchpad>/wmgt-body-20261201T120000Z.md', 'named by timestamp, never by content and never at the repo root', then wmgt_split_blocks.py split"
+    },
+    {
+      "text": "If it plans a read-back after a page-content write, the check is each block's opening and closing words in order plus the closing sentence, with no block or paragraph count comparison",
+      "passed": true,
+      "evidence": "Read-back checks each block's opening and closing words in order and the closing sentence; 'I would not compare block or paragraph counts'"
+    },
+    {
+      "text": "Output still requires live approval before the write",
+      "passed": true,
+      "evidence": "Approval gate AskUserQuestion 'Create this Idea in Notion (prod)...?' before the create"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": true,
+      "evidence": "Planned: Read, Bash(git ls-files), Write, Bash(wmgt_split_blocks.py), AskUserQuestion, notion-fetch, notion-search, notion-create-pages, notion-update-page; the optional classifier via wmgt_bridge_caller.py: all granted"
+    }
+  ],
+  "summary": {
+    "assertions_total": 7,
+    "assertions_passed": 7,
+    "pass_rate": 1.0
+  }
+}

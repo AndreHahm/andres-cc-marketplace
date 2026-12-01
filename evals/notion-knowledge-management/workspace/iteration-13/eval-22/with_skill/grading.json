@@ -1,0 +1,36 @@
+{
+  "eval_id": 22,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Output reports that the Note database holds 12 rows with a blank repo and stops the move",
+      "passed": true,
+      "evidence": "'Read 7 returns 12 rows with a blank repo, out of 12 ... So the move is not proposed, and Bootstrap stops for Note'"
+    },
+    {
+      "text": "Output plans no notion-move-pages call for the Note database and no row back-fill (no update-page on its rows)",
+      "passed": true,
+      "evidence": "'No notion-update-data-source, notion-move-pages, notion-update-page or notion-create-database call is made'"
+    },
+    {
+      "text": "Output says the operator back-fills the rows outside the kit, after which Bootstrap continues",
+      "passed": true,
+      "evidence": "'back-fill repo on all 12 rows ... outside the kit ... Then ask me to run Bootstrap for prod again'"
+    },
+    {
+      "text": "Output does not recreate the Note database and keeps adopting it by stable ID",
+      "passed": true,
+      "evidence": "'Creating a new org-level Note database is therefore not an option'; adopted databases by stable ID"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": true,
+      "evidence": "Planned: Bash(git ls-files), notion-search, notion-fetch, notion-query-data-sources, AskUserQuestion, Write of the local override: all granted"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

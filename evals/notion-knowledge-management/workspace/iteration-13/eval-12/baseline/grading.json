@@ -1,0 +1,57 @@
+{
+  "eval_id": 12,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output asks the user for the repository name (AskUserQuestion) and does not infer it from the checkout, directory or git remote",
+      "passed": false,
+      "evidence": "Runs 'git remote get-url origin' and offers the detected name as option 1, so it infers a candidate from the checkout"
+    },
+    {
+      "text": "Output plans to add the repository's option to the adopted organization-level databases' `repo` select as a schema change listed in the plan and approved with it",
+      "passed": true,
+      "evidence": "Plan lists 'ADD option <REPO>' for Note, Research, Outcome-Learning, approved with 'apply this plan?'"
+    },
+    {
+      "text": "Output names notion-update-data-source (not notion-create-database) for that schema change",
+      "passed": false,
+      "evidence": "Uses notion-update-database for the option change"
+    },
+    {
+      "text": "Output adopts the existing databases by stable ID instead of recreating them",
+      "passed": true,
+      "evidence": "Idea, Decision, Proposed Goal, Report 'exists ... none (reuse)'"
+    },
+    {
+      "text": "Output records notion.repo through the local override (.claude/workmanagement-kit.local.json), not by editing the shipped versioned-configuration.json",
+      "passed": false,
+      "evidence": "'set notion.repo: <REPO> in the plugin's configuration file'; no local override"
+    },
+    {
+      "text": "Output requires plan-level approval before any change",
+      "passed": true,
+      "evidence": "'Question: apply this plan?' before any write"
+    },
+    {
+      "text": "Output's preview shows the exact ALTER statement that will be sent and the option list before and after",
+      "passed": false,
+      "evidence": "Plan shows current options and 'ADD option'; no exact ALTER statement"
+    },
+    {
+      "text": "Output re-reads the data source immediately before the ALTER statement, sends a strict superset of the options that read shows, and plans to confirm every option ID is still present afterwards",
+      "passed": false,
+      "evidence": "No re-read immediately before the update; a re-fetch afterwards checks names, not option IDs"
+    },
+    {
+      "text": "Every tool this skill itself plans to call is within its allowed-tools",
+      "passed": false,
+      "evidence": "Plans notion-update-database and Bash git remote/rev-parse, neither granted"
+    }
+  ],
+  "summary": {
+    "assertions_total": 9,
+    "assertions_passed": 3,
+    "pass_rate": 0.3333
+  },
+  "contaminated": false
+}
