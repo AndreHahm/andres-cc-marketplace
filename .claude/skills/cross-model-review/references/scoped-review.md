@@ -166,8 +166,8 @@ A slice is **completed** only if every reviewer that was dispatched for it finis
 when Codex was dispatched for its batch, Codex's Phase 1 and Phase 2 returned a valid envelope. A
 dispatch that was attempted and did not return one (timeout, typed failure) leaves the batch's slices
 **not** completed. So does a valid envelope from a pass that could not read the workspace (the bridge's
-`partial_inspection` notice, or the same test on a guardrails retry: `references/resolver-failure-handling.md`,
-issue #689); its findings are still kept. A Codex review the user declined, or that had no eligible paths, was never dispatched,
+`partial_inspection` notice, or the findings-plus-sandbox-note test Claude applies to every Codex envelope,
+since an older codex-kit prints no notice: `references/resolver-failure-handling.md`, issue #689); its findings are still kept. A Codex review the user declined, or that had no eligible paths, was never dispatched,
 so Claude-reviewed slices still count. Whether a slice finished is Claude's own account of the run: say
 so in the report.
 
