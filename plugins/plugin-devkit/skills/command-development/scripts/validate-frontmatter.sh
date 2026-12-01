@@ -10,7 +10,12 @@ fi
 
 COMMAND_FILE="$1"
 
-FRONTMATTER=$(sed -n '/^---$/,/^---$/p' "$COMMAND_FILE" | sed '1d;$d')
+# Read only the frontmatter block: line 1 must be "---", and the block ends at
+# the next "---" line, so example frontmatter inside the body's code blocks is
+# never read. Carriage returns are stripped first, so a file with CRLF line
+# endings still matches the delimiters. awk reads to the end rather than
+# exiting early, so tr never gets SIGPIPE under pipefail.
+FRONTMATTER=$(tr -d '\r' < "$COMMAND_FILE" | awk 'NR == 1 { if ($0 != "---") done = 1; next } done { next } $0 == "---" { done = 1; next } { print }')
 
 if [ -z "$FRONTMATTER" ]; then
   echo "No frontmatter to validate"
@@ -37,12 +42,14 @@ if echo "$FRONTMATTER" | grep -q "^description:"; then
   # scalar's indented lines are joined with single spaces, and surrounding
   # quotes on a single-line value are dropped. A block-scalar header may carry a
   # chomping or indentation indicator (">+", "|2-"), trailing spaces or a
-  # comment; blank lines inside the block are skipped, not treated as its end.
+  # comment; blank lines inside the block are skipped, not treated as its end. An
+  # empty value followed by indented lines (a multi-line plain scalar) is read
+  # the same way.
   DESC=$(echo "$FRONTMATTER" | awk '
     /^description:/ {
       line = $0
       sub(/^description:[ \t]*/, "", line)
-      if (line ~ /^[>|][-+0-9]*[ \t]*(#.*)?$/) {
+      if (line == "" || line ~ /^[>|][-+0-9]*[ \t]*(#.*)?$/) {
         in_block = 1
         next
       }
@@ -61,7 +68,11 @@ if echo "$FRONTMATTER" | grep -q "^description:"; then
     }
     END { if (in_block) print out }
   ')
-  LENGTH=${#DESC}
+  # Count characters, not bytes, whatever the locale: drop UTF-8 continuation
+  # bytes (0x80-0xBF) and count what is left. ${#DESC} would count bytes under
+  # LANG=C, so an em dash would count as 3.
+  LENGTH=$(printf '%s' "$DESC" | LC_ALL=C tr -d '\200-\277' | wc -c)
+  LENGTH=$((LENGTH + 0))
   if [ "$LENGTH" -gt 60 ]; then
     echo "WARNING: Description length $LENGTH (recommend < 60 chars, shown truncated in /help beyond that)"
   else

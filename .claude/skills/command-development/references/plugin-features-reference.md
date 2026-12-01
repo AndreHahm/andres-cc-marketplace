@@ -126,11 +126,13 @@ Review the linting output and suggest fixes.
 ```markdown
 ---
 description: Deploy using plugin configuration
+argument-hint: [dev|staging|prod]
 allowed-tools: Read Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/deploy.sh:*)
 ---
 
 Configuration: @${CLAUDE_PLUGIN_ROOT}/config/deploy-config.json
 
+Accept $0 only if it is exactly dev, staging or prod; otherwise stop.
 Deploy application using the configuration above for $0 environment.
 ```
 
@@ -251,6 +253,7 @@ argument-hint: [component-name]
 
 Template: @${CLAUDE_PLUGIN_ROOT}/templates/component-docs.md
 
+Accept $0 only if it uses letters, digits and hyphens; otherwise stop.
 Generate documentation for $0 component following the template structure.
 Include component purpose and usage, API reference, examples and testing guidelines.
 ```
