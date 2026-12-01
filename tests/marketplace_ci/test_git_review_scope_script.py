@@ -3020,6 +3020,18 @@ def test_shipped_diff_only_settings_match_ci_tier1_gate():
     assert set(settings["cross_model_review_diff_only_patterns"]) == ci_patterns
 
 
+@pytest.mark.parametrize(
+    "path", ["scripts/marketplace_ci/review/__init__.py", "top.py", "scripts/x/__pycache__/a.pyc"]
+)
+def test_shipped_diff_only_settings_pass_validation_and_match(path):
+    """Every shipped entry survives diff_only_matches' validation (PR #959 review)."""
+    root = SCRIPT.parents[3]
+    text = (root / SETTINGS_REL).read_text(encoding="utf-8")
+    matches, notes = M.diff_only_matches(text, [path, "docs/x.md"])
+    assert notes == []
+    assert matches == [path]
+
+
 BLIND_DIR = SCRIPT.with_name("git-review-blind-dir.sh")
 
 
