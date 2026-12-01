@@ -15,7 +15,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from scripts.utils import child_env, parse_skill_md
+from scripts.utils import check_temp_root, child_env, parse_skill_md
 
 DESCRIPTION_MIN = 80
 DESCRIPTION_MAX = 1024
@@ -72,13 +72,26 @@ def _call_claude(prompt: str, model: str | None, timeout: int = 300) -> str:
     # the task is text in, text out.
     # `--strict-mcp-config` (with no --mcp-config) keeps MCP servers out as well, since
     # `--tools` names built-in tools only.
-    cmd = ["claude", "-p", "--output-format", "text", "--tools", "", "--strict-mcp-config"]
+    # `--no-session-persistence`: each call runs in a new directory, so a saved session
+    # would leave a transcript (quoting the SKILL.md and failed queries) per call under
+    # ~/.claude/projects/.
+    cmd = [
+        "claude",
+        "-p",
+        "--output-format",
+        "text",
+        "--tools",
+        "",
+        "--strict-mcp-config",
+        "--no-session-persistence",
+    ]
     if model:
         cmd.extend(["--model", model])
 
     # child_env() drops CLAUDECODE (allowing claude -p nested inside a Claude Code
     # session) and withholds credentials the child does not need. Same as run_eval.py.
     env = child_env()
+    check_temp_root()
 
     # utf-8 explicitly: the prompt embeds the SKILL.md body and the locale default can be
     # narrower. A throwaway cwd keeps the child from inheriting the caller's project hooks

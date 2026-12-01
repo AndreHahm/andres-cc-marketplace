@@ -216,7 +216,7 @@ Structure the description as **What + When**: What lists 5–8 specific capabili
 
 Generate 20 trigger eval queries (mix of should-trigger and should-not-trigger). Effective queries are specific: include file paths, personal context, backstory — not generic requests. Save as JSON `[{"query": "...", "should_trigger": true/false}]`. Then review with the user: read `${CLAUDE_SKILL_DIR}/assets/eval_review.html`, substitute `__EVAL_DATA_PLACEHOLDER__`, `__SKILL_NAME_PLACEHOLDER__`, and `__SKILL_DESCRIPTION_PLACEHOLDER__`, write to a temp file, and open it. The user edits queries and exports `eval_set.json`.
 
-The optimization loop runs up to `--max-iterations` model calls over the full eval set. Ask via `AskUserQuestion` before starting it, stating the iteration cap and the eval-set size. Run it from the project root, since the loop writes its temporary command file under that project's `.claude/commands/`:
+The optimization loop runs up to `--max-iterations` model calls over the full eval set. Ask via `AskUserQuestion` before starting it, stating the iteration cap and the eval-set size. Each query runs in its own system temporary directory, so this project's `.claude/` hooks, settings and skills and its CLAUDE.md are not loaded; user-level settings, enabled plugins, managed policy and any CLAUDE.md above the temporary directory still are. The scripts refuse to run when the temporary directory lies inside a project (set `TMPDIR` elsewhere):
 
 ```bash
 python ${CLAUDE_SKILL_DIR}/scripts/run_loop.py \
@@ -227,7 +227,7 @@ python ${CLAUDE_SKILL_DIR}/scripts/run_loop.py \
   --verbose
 ```
 
-Apply `best_description` from JSON output to the frontmatter.
+Apply `best_description` from JSON output to the frontmatter. The JSON output, the HTML report and every file under `--results-dir` (`results.json`, `logs/`) quote eval queries verbatim, so redact personal or confidential details from them before sharing.
 
 For troubleshooting (doesn't trigger, triggers too often, instructions not followed, large context, frontmatter errors), read `${CLAUDE_SKILL_DIR}/references/troubleshooting-guide.md`.
 
