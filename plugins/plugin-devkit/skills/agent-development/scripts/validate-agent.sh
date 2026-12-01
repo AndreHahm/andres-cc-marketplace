@@ -95,11 +95,13 @@ fi
 # 80 characters, so nearly every compliant agent uses it. A block-scalar header
 # may carry a chomping or indentation indicator (">+", "|2-"), trailing spaces
 # or a comment; blank lines inside the block are skipped, not treated as its end.
+# An empty value followed by indented lines (a multi-line plain scalar) is read
+# the same way.
 DESCRIPTION=$(echo "$FRONTMATTER" | awk '
   /^description:/ {
     line = $0
     sub(/^description:[ \t]*/, "", line)
-    if (line ~ /^[>|][-+0-9]*[ \t]*(#.*)?$/) {
+    if (line == "" || line ~ /^[>|][-+0-9]*[ \t]*(#.*)?$/) {
       in_block = 1
       next
     }
