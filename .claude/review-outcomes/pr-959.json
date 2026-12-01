@@ -29,6 +29,16 @@
       "pr": 959,
       "recorded_at": "2026-12-01T10:29:46+00:00",
       "rule": "coderabbit-major-security-privacy"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "ci-fd2226c39bbbf4dc8842237288ebc2d3",
+      "line": 1035,
+      "note": "Planner now exits 2 when base settings exist but cannot be read, parsed or validated, or the base ref is unresolved; absent settings still mean no mode",
+      "path": "plugins/git-kit/scripts/git-review-scope.py",
+      "pr": 959,
+      "recorded_at": "2026-12-01T11:10:13+00:00",
+      "rule": "scope-integrity"
     }
   ]
 }

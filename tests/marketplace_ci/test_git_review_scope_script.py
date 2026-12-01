@@ -926,11 +926,13 @@ def test_pathspec_magic_in_scope_is_refused_and_a_plain_scope_is_disclosed(repo,
     assert any("scope limited" in n for n in json.loads(out.read_text())["inspection_limits"])
 
 
-def test_unresolvable_base_ref_falls_back_to_defaults_and_says_so(repo, tmp_path):
+def test_unresolvable_base_ref_stops_the_planner(repo, tmp_path):
+    """Base settings that cannot be checked stop the planner (PR #959 review: fail closed)."""
     out = tmp_path / "m.json"
-    assert _run(repo, out, "--base-ref", "no-such-ref").returncode == 0
-    limits = "\n".join(json.loads(out.read_text())["inspection_limits"])
-    assert "built-in defaults" in limits and "mirror collapsing disabled" in limits
+    result = _run(repo, out, "--base-ref", "no-such-ref")
+    assert result.returncode == 2
+    assert "diff-only mode: cannot read" in result.stderr
+    assert not out.exists()
 
 
 def test_glob_does_not_match_a_path_with_a_trailing_newline():
@@ -2990,6 +2992,27 @@ def test_end_to_end_diff_only_comes_from_base_and_ignores_scope(repo, tmp_path):
     assert manifest["diff_only"] is True
     assert manifest["diff_only_matches"] == ["scripts/gate.py"]
     assert any(s.startswith("diff-only mode:") for s in manifest["inspection_limits"])
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        "not json",
+        "[]",
+        json.dumps({"cross_model_review_diff_only_files": 1}),
+        json.dumps({"cross_model_review_diff_only_patterns": ["("]}),
+    ],
+)
+def test_end_to_end_unverifiable_settings_on_base_stop_the_planner(repo, tmp_path, settings):
+    """Fail closed (PR #959 review): bad settings on the base never leave the mode silently off."""
+    _commit_settings(repo, settings)
+    (repo / "top.py").write_text("x\n")
+    _git(repo, "add", "-N", "-A")
+    out = tmp_path / "m.json"
+    result = _run(repo, out)
+    assert result.returncode == 2
+    assert "diff-only mode" in result.stderr
+    assert not out.exists()
 
 
 def test_end_to_end_no_diff_only_keys_on_base_means_no_mode(repo, tmp_path):

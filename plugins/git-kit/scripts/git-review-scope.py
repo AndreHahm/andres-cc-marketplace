@@ -681,6 +681,14 @@ def _git_show_bytes(repo: Path, sha: str, path: str) -> bytes | None:
     return result.stdout if result.returncode == 0 else None
 
 
+def _absent_on_base(repo: Path, sha: str, path: str) -> bool:
+    """True only when git confirms `path` does not exist at `sha`; a failed check is not absence."""
+    if not _SHA_RE.match(sha):
+        return False
+    result = _git(repo, "ls-tree", "--name-only", sha, "--", path)
+    return result.returncode == 0 and not result.stdout.strip()
+
+
 def _has_symlink(repo: Path, parts: Sequence[str]) -> bool:
     current = repo
     for part in parts:
@@ -1032,10 +1040,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         manifest["inspection_limits"].append(
             f"never sent to Codex, sensitive file name: {_listed(manifest['sensitive_paths'])}"
         )
-    matches, notes = diff_only_matches(base_text(SETTINGS_PATH), all_changed)
+    # Fail closed (PR #959 review): settings that exist on the base but cannot be read, parsed or
+    # validated stop the planner instead of silently leaving diff-only mode off.
+    settings_text = base_text(SETTINGS_PATH)
+    if settings_text is None and not _absent_on_base(repo, base_sha, SETTINGS_PATH):
+        return _fail(f"diff-only mode: cannot read {SETTINGS_PATH} on the base ref")
+    matches, notes = diff_only_matches(settings_text, all_changed)
+    if notes:
+        return _fail("diff-only mode: invalid settings on the base ref: " + "; ".join(notes))
     manifest["diff_only"] = bool(matches)
     manifest["diff_only_matches"] = matches
-    manifest["inspection_limits"].extend(notes)
     if matches:
         manifest["inspection_limits"].append(
             "diff-only mode: the reviewers were told to read only the diff text, which is not "
