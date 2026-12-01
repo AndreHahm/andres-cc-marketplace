@@ -116,7 +116,14 @@ fi
 # "$GIT_DIR/git-kit-marker.txt"). This is what lets every file below be
 # sourced from a trusted ref without ever mutating the developer's own
 # checked-out copies as a side effect of running this check.
-LOCAL_TOOLCHAIN_DIR="$GIT_DIR/commitlint-local-check"
+#
+# The install below uses pnpm's hoisted node-linker: a flat node_modules with
+# no links. The default isolated linker builds node_modules from directory
+# junctions on Windows, and `git worktree remove` cannot delete those, so
+# every removed worktree left a stale .git/worktrees/<name>/ record (issue
+# #967). The folder name changed with the linker so an older junction install
+# is never reused (reinstalling hoisted over one leaves its junctions behind).
+LOCAL_TOOLCHAIN_DIR="$GIT_DIR/commitlint-hoisted"
 mkdir -p "$LOCAL_TOOLCHAIN_DIR"
 
 # MSYS_NO_PATHCONV=1: on Windows git-bash, MSYS's automatic path-conversion
@@ -185,7 +192,7 @@ fi
 
 if [ "$NEEDS_INSTALL" -eq 1 ]; then
   echo "Installing isolated commitlint toolchain ($LOCAL_TOOLCHAIN_DIR, first use or after an update)..." >&2
-  if ! pnpm --dir "$LOCAL_TOOLCHAIN_DIR" install --frozen-lockfile --ignore-scripts >&2; then
+  if ! pnpm --dir "$LOCAL_TOOLCHAIN_DIR" install --frozen-lockfile --ignore-scripts --config.node-linker=hoisted >&2; then
     echo "SKIP: commitlint toolchain install failed -- local commitlint check could not run (CI will still enforce it)" >&2
     exit 2
   fi
