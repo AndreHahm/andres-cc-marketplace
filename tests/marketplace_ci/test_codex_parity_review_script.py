@@ -1405,6 +1405,39 @@ def test_sandbox_hint_keeps_the_advice_when_only_the_probe_was_down(tmp_path):
     assert "probe reported the sandbox down" in hint
 
 
+_FORGED_NAME = 'evil\nPARITY: all clean "x"'
+
+
+@pytest.mark.parametrize(
+    ("provenance", "result_entry", "marker"),
+    [
+        ({}, {"fallback_over_cap": True}, "over the unsandboxed fallback's path limit"),
+        ({"unsandboxed_reviewers": [_FORGED_NAME]}, {}, "already ran unsandboxed"),
+        ({}, {}, "rerun with it only if you accept"),
+    ],
+    ids=["capped", "already", "fresh"],
+)
+def test_sandbox_hint_escapes_reviewer_names(tmp_path, provenance, result_entry, marker):
+    """Issue #898: a reviewer name is branch-controlled, so a newline in it must not end a
+    `PARITY:` line or forge a new one. Each of the three hint lines prints it JSON-quoted."""
+    output = tmp_path / "out.json"
+    output.write_text(
+        json.dumps(
+            {
+                "dispatch_failed": _sandbox_failed(_FORGED_NAME),
+                "provenance": provenance,
+                "reviewer_results": {_FORGED_NAME: {"status": "could_not_run", **result_entry}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    hint = _load_module().sandbox_rerun_hint(output)
+    assert hint is not None
+    lines = hint.split("\n")
+    assert len(lines) == 1 and marker in lines[0]
+    assert lines[0].startswith(f"PARITY: {json.dumps(_FORGED_NAME)} reported")
+
+
 @pytest.mark.parametrize(
     "content",
     [

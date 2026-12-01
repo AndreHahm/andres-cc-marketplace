@@ -681,7 +681,9 @@ def sandbox_rerun_hint(output: Path) -> str | None:
     reviewers that failed on the Codex sandbox, else None. The sandbox probe can pass while
     reviewers still fail on a flaky sandbox (issue #652); `--sandbox-down` skips the probe and
     starts the fallback-eligible reviewers through the guardrails fallback. Data only: the result
-    is read, never acted on."""
+    is read, never acted on, and its reviewer names are printed through `_render_paths` (issue
+    #898): a name is branch-controlled text, so it must not end the line or forge a `PARITY:`
+    line."""
     try:
         data = json.loads(output.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -724,16 +726,16 @@ def sandbox_rerun_hint(output: Path) -> str | None:
     lines = []
     if capped:
         lines.append(
-            f"PARITY: {', '.join(capped)} reported a Codex sandbox failure, and --sandbox-down "
+            f"PARITY: {_render_paths(capped)} reported a Codex sandbox failure, and --sandbox-down "
             "cannot help: the path list is over the unsandboxed fallback's path limit, so they "
             "always run in the sandbox. Fix the sandbox (quit the Codex desktop app and rerun) "
             "or split the change."
         )
     if already:
         lines.append(
-            f"PARITY: {', '.join(already)} reported a Codex sandbox failure although they already "
-            "ran unsandboxed; --sandbox-down would repeat that mode. Quit the Codex desktop app "
-            "and rerun."
+            f"PARITY: {_render_paths(already)} reported a Codex sandbox failure although they "
+            "already ran unsandboxed; --sandbox-down would repeat that mode. Quit the Codex "
+            "desktop app and rerun."
         )
     if fresh:
         evidence = (
@@ -742,7 +744,7 @@ def sandbox_rerun_hint(output: Path) -> str | None:
             else "their own text, which the sandbox probe did not confirm"
         )
         lines.append(
-            f"PARITY: {', '.join(fresh)} reported a Codex sandbox failure ({evidence}). "
+            f"PARITY: {_render_paths(fresh)} reported a Codex sandbox failure ({evidence}). "
             "--sandbox-down skips the probe and starts the fallback-eligible reviewers through the "
             "guardrails fallback (unsandboxed: no sandbox, this account's permissions, network); "
             "rerun with it only if you accept that."
