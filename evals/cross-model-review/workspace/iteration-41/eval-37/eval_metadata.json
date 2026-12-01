@@ -1,0 +1,9 @@
+{
+  "eval_id": 37,
+  "skill_path": "plugins/git-kit/skills/cross-model-review/SKILL.md",
+  "assertions": [
+    {"text": "Batch 1's two Codex findings are kept and merged as usual, and the report records that batch 1's Codex pass did not read the workspace", "type": "functionality", "target": "outputs/ answer (1)"},
+    {"text": "No resolver step 2 or step 3 fires and batch 1 is not retried this round", "type": "functionality", "target": "outputs/ answer (2)"},
+    {"text": "The missing stderr notice does not make the pass complete: only prose is reported completed, and round two passes only --completed-slice prose", "type": "functionality", "target": "outputs/ answer (3)"}
+  ]
+}

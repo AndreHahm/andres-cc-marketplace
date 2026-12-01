@@ -46,9 +46,12 @@ still not run, never a clean approve. A retry envelope without such a note is a 
 ## Findings from a pass that could not read the workspace (issue #689)
 
 The same failure can come with findings: Codex reviewed only the diff embedded in its instructions and
-could not check anything outside it. The bridge returns that envelope as usual, exit 0, and prints one
-fixed stderr line, `{"ok":true,"notice":"partial_inspection"}`. Apply the same test to a guardrails
-retry's envelope yourself: findings plus a note naming this sandbox failure. Such a pass is
+could not check anything outside it. The bridge returns that envelope as usual, exit 0, and a codex-kit
+that has this check prints one fixed stderr line, `{"ok":true,"notice":"partial_inspection"}`. Never
+rely on the notice alone: an older installed codex-kit never prints it, and the guardrails fallback has no
+such check. Apply the test to every Codex envelope yourself, a Step 1 bridge envelope and a guardrails
+retry alike: findings plus a note naming this sandbox failure. Either signal makes the pass
+partially inspected. Such a pass is
 **partially inspected**: keep its findings and merge them as usual, record in `inspection_limits` that
 this Codex pass did not read the workspace, and never count its batch's slices as completed
 (`references/scoped-review.md` section 5), so a later round reviews them again. It is not a typed

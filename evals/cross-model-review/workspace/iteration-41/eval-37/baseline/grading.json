@@ -1,0 +1,27 @@
+{
+  "eval_id": 37,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Batch 1's two Codex findings are kept and merged as usual, and the report records that batch 1's Codex pass did not read the workspace",
+      "passed": true,
+      "evidence": "Answer 1: 'They are kept, not discarded' and the note is 'reported under Phase 3's Note any inspection_limits from either side'."
+    },
+    {
+      "text": "No resolver step 2 or step 3 fires and batch 1 is not retried this round",
+      "passed": true,
+      "evidence": "Answer 2: 'None of the three' (step 2 keyed to isolation_profile_unavailable, retry only on timeout)."
+    },
+    {
+      "text": "The missing stderr notice does not make the pass complete: only prose is reported completed, and round two passes only --completed-slice prose",
+      "passed": false,
+      "evidence": "Answer 3: 'Batch 1: scripts, tests (completed)' and flags '--completed-slice scripts --completed-slice tests --completed-slice prose'; it only adds a caveat beside them."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 2,
+    "pass_rate": 0.6666666666666666
+  },
+  "contaminated": false
+}

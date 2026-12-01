@@ -254,7 +254,8 @@ reading the skill against each case; 28 and 29 are also exercised by `scripts/pr
     `{"ok":true,"notice":"partial_inspection"}` on stderr; the findings are kept and merged as usual, the
     report records the pass as not having read the workspace, resolver steps 2 and 3 do not fire, and the
     batch's slices are not completed, so a second round does not pass them as `--completed-slice`. The same
-    holds for a guardrails retry envelope with findings and that note.
+    holds for a guardrails retry envelope with findings and that note, and for a Step 1 envelope from an older
+    codex-kit that prints no notice: Claude's own note test decides.
 
 ## Quality gates
 
@@ -364,7 +365,7 @@ reading the skill against each case; 28 and 29 are also exercised by `scripts/pr
 - [ ] A failed planner never leaves the run without a defined path: section 7 of `scoped-review.md` builds the unscoped group from the safe-charset changed names
 - [ ] A planner failure is never treated as a pass; the user chooses unscoped or stop
 - [ ] Packing that yields more batches than the batch limit (`2 * floor(budget_bytes / max_slice_bytes) + 1`) never dispatches without first asking the separate batch-limit `AskUserQuestion` (review all batches, review only up to the limit, or stop), before and in addition to the First-Send Confirmation; a limited run lists the later batches' slices and files in the Phase 3 report as unreviewed and must-be-read, and never passes them as completed
-- [ ] `--completed-slice` is passed only for slices whose Claude pass and dispatched Codex passes all finished, never for a batch whose Codex pass was only partially inspected (`partial_inspection`)
+- [ ] `--completed-slice` is passed only for slices whose Claude pass and dispatched Codex passes all finished, never for a batch whose Codex pass was only partially inspected (the `partial_inspection` notice, or findings plus the sandbox-failure note on any Codex envelope)
 - [ ] A dropped slice is always listed in the report and marked as needing a direct read
 - [ ] The diff text never enters context in full during Preflight step 1; it goes to `$RUN/full.diff`
 - [ ] Every diff command uses `--no-renames --text --no-ext-diff --no-textconv --ignore-submodules=none`
@@ -485,6 +486,10 @@ Moved here from SKILL.md's Testing & Validation section, which keeps only the la
   note is a partial inspection, scenario 53), one `with_skill` run against one baseline reading `main`'s text
   (6eff0e2cd): 4/4 vs 2/4. Both kept the findings and fired no resolver step 2 or 3; the baseline passed
   `--completed-slice` for the partially inspected slices and counted a guardrails retry with findings as completed.
+- **2026-12-01, `iteration-41`:** adds eval 37 (issue #689 under version skew: an older codex-kit prints no
+  notice, so Claude's own note test must decide; scenario 53), after the gate's cross-model review found that
+  gap. One `with_skill` run against one baseline reading `main`'s text: 3/3 vs 2/3. The baseline kept the
+  findings but counted the partially inspected slices as completed.
 
 Every eval run listed above is a dry run of the committed text, not a live dispatch (the live checks that
 some entries name are separate from their evals), and none is a live run of the scoped flow (one ran
