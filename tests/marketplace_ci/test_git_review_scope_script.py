@@ -2470,7 +2470,7 @@ def test_the_skill_path_filter_keeps_nothing_below_a_git_entry_git_would_not_acc
         if kind == "folder":
             common.mkdir()
         elif kind == "fifo":
-            os.mkfifo(common)
+            os.mkfifo(common)  # ty: ignore[missing-attribute]  # POSIX-only; ty on Windows lacks it
         else:
             common.symlink_to(tmp_path / "nowhere")
         (plain_repo / f"file-commondir-{kind}").mkdir()
@@ -2852,6 +2852,24 @@ def test_the_skill_path_filter_repeats_its_decision_for_a_repeated_entry(
         plain_repo, (outside, in_repo, outside, in_repo), prelude, shell=shell
     )
     assert out == ["1", f"{_bash_path(outside)}:{_bash_path(outside)}"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="links and a '*' file name are POSIX-only here")
+@needs_symlinks
+@pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
+def test_the_skill_path_filter_never_reuses_a_decision_for_a_glob_spelled_entry(
+    plain_repo, tmp_path, shell, prelude
+):
+    """Issue #965 (parity review): a remembered decision is found by exact text. An entry spelled
+    `<tmp>/[o]` or `<tmp>/*` would match the kept `<tmp>/o` as a pattern; both lead into the
+    checkout, so they must be decided on their own and dropped."""
+    outside = tmp_path / "o"
+    outside.mkdir()
+    bracket, star = tmp_path / "[o]", tmp_path / "*"
+    for link in (bracket, star):
+        link.symlink_to(plain_repo, target_is_directory=True)
+    out = _run_skill_path_filter(plain_repo, (outside, bracket, star), prelude, shell=shell)
+    assert out == ["1", str(outside)]
 
 
 @pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
