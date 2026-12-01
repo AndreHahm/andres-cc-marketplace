@@ -68,6 +68,9 @@ _PROVIDER_SWITCHES = (
     "CLAUDE_CODE_USE_FOUNDRY",
     "CLAUDE_CODE_USE_VERTEX",
 )
+# Claude Code documents these as off values for on/off variables (any casing) and treats an
+# empty value as unset for provider selection.
+_SWITCH_OFF_VALUES = frozenset({"", "0", "false", "no", "off"})
 
 
 def child_env() -> dict[str, str]:
@@ -78,15 +81,18 @@ def child_env() -> dict[str, str]:
     variables (for example cloud-provider keys or workload identity federation) must add
     them here deliberately.
 
-    Raises RuntimeError when a cloud-provider switch is set, since its credentials are not
+    Raises RuntimeError when a cloud-provider switch is on, since its credentials are not
     forwarded.
     """
-    active = [name for name in _PROVIDER_SWITCHES if os.environ.get(name)]
+    active = [
+        name
+        for name in _PROVIDER_SWITCHES
+        if os.environ.get(name, "").lower() not in _SWITCH_OFF_VALUES
+    ]
     if active:
         raise RuntimeError(
-            f"{', '.join(active)} is set, but the nested claude -p does not receive "
-            "cloud-provider credentials. Unset it to use Anthropic authentication, or add "
-            "the provider's credential variables to _CHILD_ENV_NAMES in scripts/utils.py."
+            f"{', '.join(active)} is on, but the nested claude -p does not receive "
+            "cloud-provider credentials. Unset it to use Anthropic authentication."
         )
     return {
         k: v
