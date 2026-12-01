@@ -1,0 +1,54 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "claude-delta-smoke_test-1252",
+      "line": 1252,
+      "note": "Fixed in fbb1aacc: the Windows skip is recorded and named in the summary.",
+      "path": "plugins/quality-kit/skills/collecting-analysis-findings/scripts/smoke_test.py",
+      "pr": 956,
+      "recorded_at": "2026-12-01T09:27:09+00:00",
+      "rule": "general"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "claude-delta-smoke_test-1255",
+      "line": 1255,
+      "note": "Repeat of claude-delta-smoke_test-1252, already fixed in fbb1aacc; the skip is no longer silent.",
+      "path": "plugins/quality-kit/skills/collecting-analysis-findings/scripts/smoke_test.py",
+      "pr": 956,
+      "recorded_at": "2026-12-01T09:27:11+00:00",
+      "rule": "general"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "claude-delta-smoke_test-1752",
+      "line": 1752,
+      "note": "Fixed in 70414748: summary says only the checks that ran passed when a group is skipped.",
+      "path": "plugins/quality-kit/skills/collecting-analysis-findings/scripts/smoke_test.py",
+      "pr": 956,
+      "recorded_at": "2026-12-01T09:27:10+00:00",
+      "rule": "general"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "codex-59466d5be5ec85adddcf2133770c5b47",
+      "line": 108,
+      "note": "Pre-existing: Edit stays pre-approved by maintainer choice (2026-10-17); no granted tool detects links. Waived in PR body, maintainer-confirmed.",
+      "path": "plugins/quality-kit/skills/resolving-analysis-findings/SKILL.md",
+      "pr": 956,
+      "recorded_at": "2026-12-01T09:27:08+00:00",
+      "rule": "permission-risk"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "codex-ee34eb218c7b08d6b19030b5a5ed2649",
+      "line": 166,
+      "note": "Residual: no Windows ownership check by maintainer choice; an owner-only ACL check would refuse the real scratchpad. Documented in Boundaries.",
+      "path": "plugins/quality-kit/skills/collecting-analysis-findings/SKILL.md",
+      "pr": 956,
+      "recorded_at": "2026-12-01T09:27:09+00:00",
+      "rule": "security"
+    }
+  ]
+}
