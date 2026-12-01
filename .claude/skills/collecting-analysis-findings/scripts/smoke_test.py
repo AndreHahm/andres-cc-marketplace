@@ -34,6 +34,7 @@ FIXTURES.parent.chmod(0o700)
 SONAR = FIXTURES / "sonar"
 
 failures: list[str] = []
+skipped: list[str] = []  # named in the final summary, so a skip never reads as a plain pass
 
 
 def check(name: str, ok: bool, detail: str = "") -> None:
@@ -1250,6 +1251,7 @@ def check_qlty_sonar_read() -> None:
         # On Windows the wrapper runs only a `sonar.exe`, which a script stub cannot be, so the
         # checks would reach a real installed `sonar.exe` on PATH instead (issue #596).
         print("SKIP: qlty-sonar-read stub checks -- the stub cannot be a sonar.exe on Windows")
+        skipped.append("qlty-sonar-read stub checks (Windows)")
         return
     inherited = {k: v for k, v in os.environ.items() if k.upper().startswith("SONAR")}
     for name in inherited:
@@ -1748,6 +1750,8 @@ def main() -> int:
     guarded("stream edge checks", lambda: check_stream_edges(load_sonar()))
     guarded("skill checks", check_skills)
     print(f"\n{len(failures)} failure(s)" if failures else "\nall checks passed")
+    if skipped:
+        print(f"{len(skipped)} group(s) skipped, not passed: {'; '.join(skipped)}")
     return 1 if failures else 0
 
 
