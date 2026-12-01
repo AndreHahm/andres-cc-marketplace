@@ -79,7 +79,8 @@ run by this chain, so changing one does not set the flag (#710). The tag is `1` 
 - `PLAN_FAILED=1` (the planner exits 2: bad input, a git failure, or an `--output` or `--diff-dir` that
   already exists) means scope could not be planned. Never treat it as a pass. Ask via `AskUserQuestion`:
   review the whole diff unscoped (section 7), or stop. Record "review scope planner unavailable" in
-  `inspection_limits` if unscoped is chosen.
+  `inspection_limits` if unscoped is chosen. Offer the unscoped choice only when `$BASE`'s tracked
+  settings set no diff-only key; otherwise stop (`references/diff-only-mode.md`, "Planner failure").
 - Read `$RUN/manifest-1.json` with `Read`. Fields used: `files` (`path`, `bytes`, `slice`,
   `codex_eligible`), `sensitive_paths`, `slices` (`name`, `files`, `bytes`), `dropped_slices`, `excluded`,
   `inspection_limits`, `candidate_dirs`, `max_slice_bytes`.

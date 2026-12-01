@@ -22,6 +22,16 @@ often than CI refuses; that only costs a stricter review. A test keeps both list
 (`tests/marketplace_ci/test_git_review_scope_script.py`). CI's symlink refusals under `scripts/` and at
 the top level have no settings entry: a symlink change alone does not trigger the mode.
 
+## Planner failure
+
+The mode is known only from the manifest, so with `PLAN_FAILED=1` it is unknown. Before offering the
+unscoped fallback, read `$BASE`'s tracked settings with
+`git show "$BASE:plugins/git-kit/git-kit.settings.json"` (ungranted, so it prompts). If they set
+`cross_model_review_diff_only_files` or `cross_model_review_diff_only_patterns` to a non-empty list, or
+the read fails for any reason other than git reporting that the path does not exist on `$BASE`, do not
+offer the unscoped review: stop, and report that the diff-only check could not run. Offer it only when
+the file does not exist on `$BASE` or sets neither key.
+
 ## What changes
 
 - **Preflight.** After the chain returns, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-blind-dir.sh" "$RUN"`
