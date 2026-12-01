@@ -94,11 +94,10 @@ and also on a record it cannot decode. The shell lifts a caller's `GLOBIGNORE` f
 opens `HEAD`, `.git`, `commondir` and each record without blocking and checks the open file is regular, so one swapped
 for a FIFO after its type check is refused, not waited on (PR #943 round 8). The shell has no portable non-blocking
 open (`<>` creates a missing file and fails on a read-only one), so there a file swapped for a FIFO between the check
-and the read still makes the read block; that needs write access to the git directory and is not guarded. On those fallbacks Python adds the drive root
-to the roots it found, and `inside` reads a drive root among the roots as every path on every drive: for these
-fallbacks that matches the shell, which keeps no entry, while for a real checkout or worktree at a Windows drive root
-it is stricter than the shell, which drops only that drive's entries (the refusal hint then names a broken `.git` or
-record that is not there). On POSIX, where git writes no drive-letter record, a record spelled `C:\x\wt\.git` or
+and the read still makes the read block; that needs write access to the git directory and is not guarded (issue #952). On those fallbacks Python adds `EVERY_PATH`, a
+root no file can be, to the roots it found, and `inside` reads it as every path on every drive, which matches the
+shell keeping no entry. A real checkout or worktree at a drive root is compared by identity like any other root, so
+on Windows only paths on its own drive count, as in the shell (round 9; before, any drive root counted as every drive). On POSIX, where git writes no drive-letter record, a record spelled `C:\x\wt\.git` or
 `C:/x/wt/.git` keeps no entry in the shell (there is no `/usr/bin/cygpath` to convert it; round 8), and Python
 refuses `C:\x\wt\.git` as a single file name. A
 `worktrees/*/gitdir` record that is missing, a plain folder or a FIFO, and a `worktrees/` entry that is a file, are
@@ -107,8 +106,14 @@ a target that cannot be inspected) keeps no entry in both. Python also rejects a
 does, and both reject a `commondir` that exists but is not a regular file (a folder, a FIFO, a dangling link), which
 git dies on, rather than skip it as absent (round 8). On Windows Git Bash, a record git writes as `C:/...` did not
 match the `/c/...` spelling with `-ef` in CI, so the shell converts a drive-letter record with `/usr/bin/cygpath -u`,
-and keeps no entry when that program is missing or the conversion fails (round 8, issue #945); the conversion is checked
-only by the informational Windows job, not locally. The Python helpers compare `C:/` natively with `samefile`. A folder whose `.git` or `commondir` content holds a control character counts as inside, and a record
+and keeps no entry when that program is missing or the conversion fails (round 8, issue #945). The converted record
+still did not match in CI (round 9; the likely cause, unverified, is Git Bash mounting `/tmp` on the Windows temporary
+folder, so `cygpath` and the PATH entry spell it differently), so the shell then resolves the folder with `cd -P` and
+`pwd -P`, the form the walk already compares for the resolved PATH entry. Since `-ef` compares device and inode,
+that may not help either, so a drive-letter record whose worktree folder still exists without its `.git` keeps no
+entry (round 9; a record whose folder is gone protects nothing and is still compared; `git worktree prune` clears a
+stale one). All three steps are checked only by the informational Windows job, which also prints how Git Bash spells
+the record and whether `-ef` matches it (issue #945). The Python helpers compare `C:/` natively with `samefile`. A folder whose `.git` or `commondir` content holds a control character counts as inside, and a record
 that holds one, or is empty, unreadable, over 8192 characters or not naming a `.git`, keeps no entry; the empty-PATH
 message names both
 and points at `git worktree prune`. A `gitdir:`, `commondir` or

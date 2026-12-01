@@ -39,6 +39,10 @@ def has_sensitive_name(text: str) -> bool:
 
 
 _HEX40_RE = re.compile(rb"[0-9a-fA-F]{40}")
+# A root no file can be (a NUL is never in a file name): `inside` reads it as every path, on
+# every drive. `checkout_root` returns it for its fail-closed fallbacks, so a real checkout at
+# a drive root is compared by identity like any other root (PR #943 round 9, R).
+EVERY_PATH = Path("\0every path")
 # Longest `.git`, `commondir` or worktree record read; a longer one is rejected, like the shell's.
 _METADATA_LIMIT = 8192
 
@@ -132,12 +136,10 @@ def broken_git_entry(folder: Path) -> bool:
 
 def broken_hint(path: Path, roots: Sequence[Path]) -> str:
     """A note for a refusal that a `.git` git would not accept, or a worktree record that cannot
-    be compared, may have caused, not the checkout: one above `path`, or `checkout_root`'s fallback
-    to the file system root. A checkout at a drive root gets the same note, which then names a
-    cause that is not there; telling the two apart would need another signal from
-    `checkout_root`."""
+    be compared, may have caused, not the checkout: one above `path`, or `checkout_root`'s
+    fail-closed fallback (`EVERY_PATH`)."""
     try:
-        fallback = any(root == Path(root.anchor) for root in roots)
+        fallback = EVERY_PATH in roots
         if fallback or any(broken_git_entry(a) for a in (path, *path.parents)):
             return (
                 "; a .git git would not accept, above it or the working directory, or a worktree"
@@ -155,11 +157,11 @@ def inside(path: Path, roots: Sequence[Path]) -> bool:
     """Whether `path` or a directory above it is one of `roots`, by identity, not by spelling, or a
     worktree whose common git directory is one of them. A directory above it with a `.git` git
     would not accept (per `common_git_dir`, close to git's check but not identical) counts as
-    inside too, failing closed like `git-review-path.sh`. When a root is a drive's own root, every
-    path counts as inside, on every drive. For `checkout_root`'s fail-closed fallbacks that is what
-    the shell filter does (it keeps no entry); for a real checkout or worktree at a Windows drive
-    root it is stricter than the shell, which then drops only that drive's entries."""
-    if any(root == Path(root.anchor) for root in roots):
+    inside too, failing closed like `git-review-path.sh`. When `EVERY_PATH`, `checkout_root`'s
+    fail-closed fallback, is among the roots, every path counts as inside, on every drive, as the
+    shell filter then keeps no entry. A real checkout at a drive root is compared like any other
+    root, so on Windows only paths on its own drive count, as in the shell."""
+    if EVERY_PATH in roots:
         return True
     for ancestor in (path, *path.parents):
         if broken_git_entry(ancestor):
@@ -180,16 +182,14 @@ def checkout_root(start: Path) -> list[Path]:
     main checkout and other worktrees, all found without running git.
 
     When that nearest `.git` is one git would not accept, the real checkout may lie above it, so
-    `start`'s root (`/`, or its drive such as `C:\\` on Windows) is returned instead and every
-    path under it counts as inside. A linked-worktree record that is empty, unreadable, over
-    `_METADATA_LIMIT` bytes, cannot be decoded or inspected, holds a control character, does not
-    name a `.git` or is a link not leading to a regular file, and a `worktrees/` that cannot be
-    listed or lists nothing, add that root to the roots found; `inside` reads a drive root as every
-    path, on every drive."""
+    `EVERY_PATH` is returned instead and every path counts as inside. A linked-worktree record
+    that is empty, unreadable, over `_METADATA_LIMIT` bytes, cannot be decoded or inspected, holds
+    a control character, does not name a `.git` or is a link not leading to a regular file, and a
+    `worktrees/` that cannot be listed or lists nothing, add `EVERY_PATH` to the roots found."""
     start = start.resolve()
     roots = [d for d in (start, *start.parents) if os.path.lexists(d / ".git")][:1] or [start]
     if broken_git_entry(roots[0]):
-        return [Path(start.anchor)]
+        return [EVERY_PATH]
     common_dir = common_git_dir(roots[0])
     if common_dir is None:
         return roots
@@ -242,10 +242,9 @@ def checkout_root(start: Path) -> list[Path]:
             continue
         roots.append(named.parent)
     if uncomparable:
-        # A worktree that cannot be compared fails closed, like the shell filter: the root of
-        # `start`'s drive, which `inside` reads as "every path, on every drive", plus every
-        # root found.
-        return [Path(start.anchor), *roots]
+        # A worktree that cannot be compared fails closed, like the shell filter: `EVERY_PATH`,
+        # which `inside` reads as "every path, on every drive", plus every root found.
+        return [EVERY_PATH, *roots]
     return roots
 
 

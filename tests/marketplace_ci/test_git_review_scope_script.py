@@ -12,6 +12,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import warnings
 from pathlib import Path
 
 import pytest
@@ -2551,7 +2552,8 @@ def test_the_skill_path_filter_drops_a_registered_worktree_whose_git_file_is_gon
     kept = _bash_path(outside)  # Git Bash prints `/c/...`, not `C:\...`
     assert _run_skill_path_filter(solo, (outside,), prelude, shell=shell) == ["0", kept]
     # git records `C:/...` on Windows; the filter converts it with Git Bash's /usr/bin/cygpath
-    # before comparing it with `/c/...` (PR #943 round 8, N; issue #945).
+    # before comparing it with `/c/...` (PR #943 round 8, N; issue #945). A drive-letter record
+    # whose worktree folder exists without its `.git` keeps no entry there (round 9, M1).
     absolute = tmp_path / "wt-absolute"
     _git(plain_repo, "worktree", "add", "-q", str(absolute))
     (absolute / ".git").unlink()
@@ -2570,6 +2572,32 @@ def test_the_skill_path_filter_drops_a_registered_worktree_whose_git_file_is_gon
     records = {
         p.parent.name: p.read_bytes() for p in (plain_repo / ".git" / "worktrees").glob("*/gitdir")
     }
+    if os.name == "nt":
+        # How Git Bash spells the absolute worktree (converted, resolved, the entry resolved) and
+        # whether `-ef` matches them: shown as a warning on every Windows run, since the stale
+        # record now fails closed and no longer shows whether `-ef` would match (issue #945).
+        probe = subprocess.run(
+            [
+                shell,
+                "-c",
+                'Y=$(/usr/bin/cygpath -u "$1"); printf "cygpath=%s\\n" "$Y";'
+                ' R=$(cd -P -- "$Y" && pwd -P); printf "resolved=%s\\n" "$R";'
+                ' E=$(cd -P -- "$(/usr/bin/cygpath -u "$2")/.." && pwd -P);'
+                ' printf "entry=%s\\n" "$E";'
+                ' [ "$Y" -ef "$E" ] && echo ef-converted=yes || echo ef-converted=no;'
+                ' [ "$R" -ef "$E" ] && echo ef-resolved=yes || echo ef-resolved=no',
+                "_",
+                absolute.as_posix(),
+                (absolute / "bin").as_posix(),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        records["probe"] = (probe.stdout + probe.stderr).encode()
+        warnings.warn(f"issue #945 probe: {records['probe']!r}", stacklevel=1)
+        assert out == ["1", ""], records
+        return
     assert out == ["1", kept], records
 
 
