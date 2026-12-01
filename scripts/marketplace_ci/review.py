@@ -3927,17 +3927,27 @@ def _is_bridge_timeout(stderr: str) -> bool:
     return isinstance(parsed, dict) and parsed.get("category") == "timeout"
 
 
+# Codex's own quota line (issue #962). It must be the error's last line, where Codex prints its
+# own error: the text before it is the echoed reviewer prompt, which can hold a line starting with
+# the same phrase. Inside the bridge's JSON stderr a line break is the two characters backslash and
+# "n", and the `detail` string closes the object, so a trailing `"}` is dropped first.
+_QUOTA_EXCEEDED_PREFIX_RE = re.compile(r"ERROR: Quota exceeded\b", re.IGNORECASE)
+_LINE_BREAK_RE = re.compile(r"\n|\\n")
+
+
+def _is_quota_exceeded(text: str) -> bool:
+    """Whether Codex's own last error line is the quota error. Linear: no regex backtracking."""
+    tail = text.rstrip().removesuffix('"}').rstrip()
+    while tail.endswith("\\n"):
+        tail = tail[:-2].rstrip()
+    last_line = _LINE_BREAK_RE.split(tail)[-1]
+    return _QUOTA_EXCEEDED_PREFIX_RE.match(last_line) is not None
+
+
 # Wording a Codex sandbox that could not start a shell leaves in an envelope's `inspection_limits`
 # (issue #644: the Windows "setup refresh" failure, os error 32 on a runtime file, and the older
 # CreateProcess wordings). Free text, so a list that can miss a new wording -- the sandbox probe
 # and the reviewer's own verdict are the other signals; this only widens what counts as empty.
-# Codex's own quota line (issue #962). It must be the error's last line, where Codex prints its
-# own error: the text before it is the echoed reviewer prompt, which can hold a line starting with
-# the same phrase. Inside the bridge's JSON stderr a line break is the two characters backslash and
-# "n", and the `detail` string closes the object, so a trailing `"}` is allowed.
-_QUOTA_EXCEEDED_RE = re.compile(
-    r'(?:\A|\n|\\n)ERROR: Quota exceeded\b[^\n\\]*(?:\\n|\s)*(?:"\})?\s*\Z', re.IGNORECASE
-)
 _SANDBOX_FAILURE_RE = re.compile(
     r"helper_unknown_error|setup refresh|os error 32|CreateProcess|process creation failed"
     # A verb alone ("could not start the test suite") is an ordinary review note; it counts only
@@ -4093,7 +4103,7 @@ def classify_failure(error: str | None) -> str:
         return "codex_not_found"
     if "bridge process killed" in low or re.search(r"category\W+timeout", low):
         return "bridge_timeout"
-    if _QUOTA_EXCEEDED_RE.search(text):
+    if _is_quota_exceeded(text):
         return "quota_exceeded"
     if _SANDBOX_FAILURE_RE.search(text) or "isolation_profile_unavailable" in low:
         return "sandbox_setup_refresh_failed"

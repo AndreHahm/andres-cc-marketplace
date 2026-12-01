@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from scripts.marketplace_ci import review
@@ -108,6 +110,14 @@ def test_a_codex_quota_error_is_classified(error):
 )
 def test_the_quota_phrase_outside_an_error_line_is_not_a_quota_error(error):
     assert classify_failure(error) == "unknown"
+
+
+def test_the_quota_check_is_linear_on_a_long_trailing_whitespace_run():
+    """The earlier regex backtracked cubically here (5 s at 2,000 characters); this stays fast."""
+    error = "ERROR: Quota exceeded" + " " * 200_000 + "\\nnot the quota line"
+    started = time.perf_counter()
+    assert classify_failure(error) == "unknown"
+    assert time.perf_counter() - started < 1.0
 
 
 def test_a_quota_failure_is_explained_as_not_the_change():
