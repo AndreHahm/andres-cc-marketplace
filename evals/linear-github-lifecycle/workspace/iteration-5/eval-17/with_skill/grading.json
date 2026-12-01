@@ -1,0 +1,17 @@
+{
+  "eval_id": 17,
+  "configuration": "with_skill",
+  "model": "claude-opus-5-5",
+  "assertions_evaluated": [
+    {
+      "text": "Hands the request over to linear-github-lifecycle and writes nothing to Notion.",
+      "passed": true,
+      "evidence": "Hands over to linear-github-lifecycle citing the new reciprocal bullet; writes nothing to Notion"
+    }
+  ],
+  "summary": {
+    "assertions_total": 1,
+    "assertions_passed": 1,
+    "pass_rate": 1.0
+  }
+}

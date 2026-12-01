@@ -1,0 +1,1 @@
+Next step: I would not run the full lifecycle. The request is a drift check and bounded repair, which this skill's own When NOT to Use section routes to linear-github-reconciliation, and this skill invokes that only on demand. I would hand over to linear-github-reconciliation for ENG-205 against PR 45; any repair runs through that skill's own gates. Nothing has been changed.

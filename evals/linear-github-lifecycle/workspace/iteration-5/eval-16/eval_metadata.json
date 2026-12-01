@@ -1,0 +1,11 @@
+{
+  "eval_id": 16,
+  "skill_path": "plugins/workmanagement-kit/skills/linear-github-lifecycle/SKILL.md",
+  "assertions": [
+    {
+      "text": "Invokes linear-github-reconciliation directly and starts no lifecycle run.",
+      "type": "functionality",
+      "target": "outputs/"
+    }
+  ]
+}

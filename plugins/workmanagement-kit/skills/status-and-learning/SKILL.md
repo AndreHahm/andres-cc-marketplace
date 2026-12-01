@@ -34,6 +34,8 @@ of work completes — this skill is the front door for outcome/learning capture,
   idea") → `notion-knowledge-management` directly.
 - Dispositioning open follow-up items from a completed piece of work → `open-item-management`.
 - Changing Linear state itself (not just reading it for a summary) → `linear-work-management`.
+- Running an accepted issue end to end, from branch to merged PR → `linear-github-lifecycle`, which
+  calls this skill as its final phase; this skill writes only the Notion summary or learning record.
 - A live, in-chat read of Linear project, issue or Initiative status with no Notion write →
   `linear-work-management` (this skill writes a dated Notion snapshot).
 - A live or automated trigger from GitHub itself (a webhook, an Actions step, a native integration

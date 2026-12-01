@@ -1,0 +1,1 @@
+Next step: I would not invoke status-and-learning for this request. Its When NOT to Use section routes end-to-end work from branch to merged PR to linear-github-lifecycle, and describes status-and-learning as that lifecycle's final phase, writing only the Notion summary or learning record. I would hand the ENG-205 request to linear-github-lifecycle.

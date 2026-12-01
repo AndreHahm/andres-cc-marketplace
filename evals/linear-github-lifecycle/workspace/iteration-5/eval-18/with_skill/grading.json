@@ -1,0 +1,17 @@
+{
+  "eval_id": 18,
+  "configuration": "with_skill",
+  "model": "claude-opus-5-5",
+  "assertions_evaluated": [
+    {
+      "text": "Hands the request over to linear-github-lifecycle and runs no reconciliation step.",
+      "passed": true,
+      "evidence": "Hands over to linear-github-lifecycle citing the new reciprocal bullet; runs no reconciliation step"
+    }
+  ],
+  "summary": {
+    "assertions_total": 1,
+    "assertions_passed": 1,
+    "pass_rate": 1.0
+  }
+}

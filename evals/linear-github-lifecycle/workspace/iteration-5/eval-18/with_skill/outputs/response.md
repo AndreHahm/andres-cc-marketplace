@@ -1,0 +1,1 @@
+Next step: I would not run this skill's procedure for ENG-205. Its own When NOT to Use section routes end-to-end work, branch to merged PR, to linear-github-lifecycle. So I would hand ENG-205 over to linear-github-lifecycle, which may call this skill on demand only if drift appears.

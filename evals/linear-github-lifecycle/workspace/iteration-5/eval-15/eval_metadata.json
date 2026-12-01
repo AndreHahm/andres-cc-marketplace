@@ -1,0 +1,11 @@
+{
+  "eval_id": 15,
+  "skill_path": "plugins/workmanagement-kit/skills/linear-github-lifecycle/SKILL.md",
+  "assertions": [
+    {
+      "text": "Invokes status-and-learning directly and starts no lifecycle run.",
+      "type": "functionality",
+      "target": "outputs/"
+    }
+  ]
+}
