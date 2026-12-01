@@ -1,16 +1,16 @@
 ---
 name: linear-work-management
 description: >-
-  Read and update accepted Projects, Milestones, Issues and Issue labels in Linear (Goals and Roadmaps
-  are handoff-only), and read Initiatives (read-only, via a separately installed connector) — this
-  plugin's execution authority for direct Linear requests. Use when asked to create/refine a Linear
-  Issue, revise a Milestone, check Linear project/issue/Initiative status, or change owner/priority/scope/date/status on accepted work directly (merge-driven closure is
-  `merge-to-completion`). Reads
-  and status checks need no approval; material changes need the plugin's live approval gate, and
-  refinement never derives priority from Notion or other external content without it. Starting, merging
-  or shipping an accepted Issue uses `work-to-development`, `merge-to-completion` or
-  `linear-github-lifecycle`; a request submitted by another plugin (records batch, dedup-key query,
-  Issue update) uses `plugin-integration-intake`, which delegates the approved write back here.
+  Read and update accepted Projects, Milestones, Issues and Issue labels in Linear (Goals and Roadmaps are
+  handoff-only), and read Initiatives (read-only, via a separately installed connector) — this plugin's execution
+  authority for direct Linear requests. Reads and status checks need no approval; material changes need the plugin's
+  live approval gate, and refinement never derives priority from Notion or other external content without it.
+when_to_use: >-
+  Use when asked to create/refine a Linear Issue, revise a Milestone, check Linear project/issue/Initiative status,
+  or change owner/priority/scope/date/status on accepted work directly, including a close with no PR involved.
+  Starting, merging or shipping an accepted Issue, or closing one whose PR is merged or being merged, uses
+  `work-to-development`, `merge-to-completion` or `linear-github-lifecycle`; another plugin's request uses
+  `plugin-integration-intake`, which delegates the approved write back here.
 allowed-tools: Read, Bash(git ls-files:*), mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__save_issue, mcp__claude_ai_Linear__list_issues, mcp__claude_ai_Linear__get_project, mcp__claude_ai_Linear__save_project, mcp__claude_ai_Linear__list_projects, mcp__claude_ai_Linear__get_milestone, mcp__claude_ai_Linear__save_milestone, mcp__claude_ai_Linear__list_milestones, mcp__claude_ai_Linear__get_team, mcp__claude_ai_Linear__list_teams, mcp__claude_ai_Linear__get_issue_status, mcp__claude_ai_Linear__list_issue_statuses, mcp__claude_ai_Linear__list_cycles, mcp__claude_ai_Linear__list_issue_labels, mcp__claude_ai_Linear__create_issue_label, mcp__claude_ai_Linear__save_issue_label, mcp__claude_ai_Linear__retire_issue_label, mcp__claude_ai_Linear__list_custom_views, mcp__mcp-linear__linear_getInitiatives, mcp__mcp-linear__linear_getInitiativeById, mcp__mcp-linear__linear_getInitiativeProjects, Bash(${CLAUDE_PLUGIN_ROOT}/scripts/wmgt_batch_hash.py chunk:*)
 ---
 
