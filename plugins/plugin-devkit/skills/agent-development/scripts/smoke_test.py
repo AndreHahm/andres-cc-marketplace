@@ -522,10 +522,14 @@ def check_trigger_script_infers_phrases_per_bullet():
             for d in os.environ.get("PATH", "").split(os.pathsep)
             if d and not (pathlib.Path(d) / "claude").exists()
         ]
+        # The script's temp files land in their own directory, which must be empty afterward.
+        scratch = tmp_path / "scratch"
+        scratch.mkdir()
         env = {
             **os.environ,
             "PATH": os.pathsep.join([str(bin_dir), *kept]),
             "AGENT_TRIGGER_LLM_COMMAND": f"{sys.executable} {stub}",
+            "TMPDIR": str(scratch),
         }
         proc = subprocess.run(
             ["bash", str(script), str(agent_path)],
@@ -535,6 +539,7 @@ def check_trigger_script_infers_phrases_per_bullet():
             env=env,
             check=False,
         )
+        leftovers = sorted(p.name for p in scratch.iterdir())
     out = proc.stdout
     cases = {
         "three phrases are tested": "Summary: 3/3 passed" in out,
@@ -547,6 +552,7 @@ def check_trigger_script_infers_phrases_per_bullet():
         in out,
         "the prose intro is skipped": "Invoke this agent" not in out,
         "lines after the section are ignored": "not a trigger" not in out,
+        "no temporary files are left behind": leftovers == [],
     }
     failed = [name for name, ok in cases.items() if not ok]
     if failed:
