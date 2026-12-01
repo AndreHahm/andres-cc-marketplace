@@ -238,7 +238,11 @@ def check_bash_grants():
         return True, "frontmatter never closed (skip -- check_frontmatter already reports this)"
     header_end = close + 5
     frontmatter = fm_text[:header_end]
-    fm_line_match = re.search(r"^allowed-tools:\s*(.+)$", frontmatter, re.MULTILINE)
+    # The whole value, continuation lines included, so a YAML block list or folded
+    # scalar is parsed in full rather than only its first line.
+    fm_line_match = re.search(
+        r"^allowed-tools:[ \t]*(.*(?:\n[ \t]+.*)*)", frontmatter, re.MULTILINE
+    )
     if not fm_line_match:
         return True, "no allowed-tools line found (skip)"
     granted_cmds = re.findall(r"Bash\(([\w.*/${} -]+?)(?::|\))", fm_line_match.group(1))
