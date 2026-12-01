@@ -2470,7 +2470,9 @@ def test_the_skill_path_filter_keeps_nothing_below_a_git_entry_git_would_not_acc
         if kind == "folder":
             common.mkdir()
         elif kind == "fifo":
-            os.mkfifo(common)  # ty: ignore[missing-attribute]  # POSIX-only; ty on Windows lacks it
+            # The test skips on Windows; ty checks os.mkfifo against the platform it runs on.
+            if sys.platform != "win32":
+                os.mkfifo(common)
         else:
             common.symlink_to(tmp_path / "nowhere")
         (plain_repo / f"file-commondir-{kind}").mkdir()
