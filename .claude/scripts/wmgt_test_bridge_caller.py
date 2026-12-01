@@ -128,6 +128,13 @@ def write_bridge(kit, stub_text):
     return kit
 
 
+def restore_evidence(root):
+    """(Re)write the evidence file under root, as a skill does before each dispatch."""
+    target = Path(root) / EVIDENCE
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("evidence content", encoding="utf-8")
+
+
 def copy_plugin(dest):
     """This plugin's script and agents at dest; returns the script's path."""
     (dest / "scripts").mkdir(parents=True)
@@ -160,9 +167,14 @@ def locator_cases(base, failures):
     """Issue #279: where the bridge that gets executed may come from."""
     total = 0
 
-    def check(name, script, cwd, verdict=None, detail="", extra=(), home=None, env=None):
+    def check(
+        name, script, cwd, verdict=None, detail="", extra=(), home=None, env=None, missing=False
+    ):
         nonlocal total
         total += 1
+        if not missing:
+            # A dispatch that reached the bridge deletes its evidence; write it fresh.
+            restore_evidence(cwd)
         argv = ["--agent", "work-intake-classifier", "--target-paths", EVIDENCE]
         argv += ["--dispatch-id", "loc", "--execution-profile", "read-only", *extra]
         code, out, err = run(argv, cwd=cwd, script=script, home=home, extra_env=env)
@@ -212,6 +224,7 @@ def locator_cases(base, failures):
     home = make_home(base / "echo", write_bridge(base / "echo" / "kit", echo))
     for where in (project, project / "sub"):
         total += 1
+        restore_evidence(project)
         argv = ["--agent", "work-intake-classifier", "--target-paths", EVIDENCE]
         argv += ["--dispatch-id", "echo", "--execution-profile", "read-only"]
         _, out, err = run(argv, cwd=where, script=script, home=home)
@@ -228,7 +241,7 @@ def locator_cases(base, failures):
     project, script = installed("missing")
     (project / EVIDENCE).unlink()
     home = make_home(base / "missing", write_bridge(base / "missing" / "kit", stub("installed")))
-    check("a missing target", script, project, detail="does not exist", home=home)
+    check("a missing target", script, project, detail="does not exist", home=home, missing=True)
 
     project, script = installed("alone")
     check("no codex-kit installed", script, project, detail="codex-kit is not installed")
@@ -716,6 +729,32 @@ def main():
             failures.append(
                 "[relative target from unrelated cwd] instruction dir not cleaned up after success"
             )
+        if (root / EVIDENCE).exists():
+            failures.append(
+                "[relative target from unrelated cwd] evidence not deleted after dispatch"
+            )
+
+        # 7b. The evidence survives a dry run and a refusal before the bridge runs (a node on
+        # PATH inside the repository), so the caller can retry.
+        root = make_fake_repo(tmp_path / "case7b", bridge_stub=STUB_BRIDGE_SUCCESS)
+        base_args = ["--agent", "work-transition-reviewer", "--target-paths", EVIDENCE]
+        base_args += ["--dispatch-id", "t7b", "--execution-profile", "read-only"]
+        base_args += ["--repo-root", str(root)]
+        planted = root / "bin"
+        planted.mkdir()
+        (planted / ("node.exe" if os.name == "nt" else "node")).write_text("", encoding="utf-8")
+        (planted / ("node.exe" if os.name == "nt" else "node")).chmod(0o755)
+        kept_cases = [
+            ("dry run", [*base_args, "--dry-run"], None, '"verdict": "pass"'),
+            ("refusal before the bridge", base_args, {"PATH": str(planted)}, "node on PATH"),
+        ]
+        for label, argv, env, needle in kept_cases:
+            tmp_env = make_tmp_env(tmp_path, "case7b-" + label.replace(" ", "-"))
+            code, out, err = run(argv, tmp_env=tmp_env, extra_env=env)
+            if needle not in out:
+                failures.append(f"[{label}] unexpected result: code={code} out={out!r}")
+            if not (root / EVIDENCE).exists():
+                failures.append(f"[{label}] evidence deleted although the bridge did not run")
 
         # 8. Regression (Devin/Codex round 1, Finding E): a typed failure the
         # bridge writes to stderr (not stdout) is parsed and its real
@@ -845,6 +884,7 @@ def main():
             + len(refusals)
             - 1
             + len(link_cases)
+            + len(kept_cases)
             + len(pinned_cases)
             + locator_cases(Path(tmp).resolve(), failures)
         )

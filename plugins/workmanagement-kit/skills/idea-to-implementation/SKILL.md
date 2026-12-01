@@ -59,7 +59,8 @@ or removed after preview) needs a fresh approval, not an extension of the old on
 3. Present the full draft for approval — concise context and stable links only, never the source
    record's full content mirrored into Linear.
 4. Optional: for a large or ambiguous hierarchy, ask via `AskUserQuestion` whether to request an
-   independent review before finalizing. On yes, dispatch `work-transition-reviewer` (read-only)
+   independent review before finalizing, saying that the proposed hierarchy, including the
+   Notion-derived text in it, goes to the external Codex. On yes, dispatch `work-transition-reviewer` (read-only)
    against the proposed hierarchy per `../../FOUNDATION_CONTRACTS.md`'s Codex Bridge-Caller
    Dispatch procedure; the promotion proceeds without it when declined, or when the dispatch
    returns a typed failure.

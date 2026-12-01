@@ -58,9 +58,11 @@ so beyond the named targets the defence is the bridge's prompt-level content tru
    evidence file anywhere else means the dispatch looks for it at the wrong location and degrades to
    its unavailable-review fallback, even though the evidence was written successfully. `.temp/` is
    gitignored in this repository (an installing project must ignore it itself) — this file is never committed; it exists only as `--target-paths` input for
-   the one dispatch that reads it
-   and does not need to be independently deleted afterward (no citing skill holds a file-deletion
-   grant for this purpose).
+   the one dispatch that reads it. `wmgt_bridge_caller.py` deletes it once the bridge has run,
+   whatever the result, so no citing skill needs a deletion grant; a dry run, or a refusal before the
+   bridge runs, keeps it so the dispatch can be retried. The file holds Linear, Notion or intake text
+   that is sent to the external Codex, so each citing skill's own `AskUserQuestion` gate for the dispatch
+   says so before the user answers.
 2. **Choose `<dispatch-id>`** matching `^[A-Za-z0-9._-]{1,64}$` (`wmgt_bridge_caller.py`'s own
    validation) — `<calling-skill-name>-<short-unique-suffix>`, e.g. the Linear issue ID the
    transition concerns, or a timestamp if none applies.
