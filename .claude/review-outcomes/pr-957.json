@@ -1,0 +1,31 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "4751391428",
+      "line": 155,
+      "note": "Shallower bullet now lowers the indent baseline; smoke fixture covers it. Fixed in 037236d5d.",
+      "path": "plugins/plugin-devkit/skills/agent-development/scripts/test-agent-trigger.sh",
+      "pr": 957,
+      "recorded_at": "2026-12-01T09:09:24+00:00"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4751391454",
+      "line": 474,
+      "note": "Off values (empty, 0, false, no, off) no longer refused, in both scripts; user overrode the earlier defer to PR 8. Fixed in 037236d5d.",
+      "path": "plugins/plugin-devkit/skills/agent-development/scripts/test-agent-trigger.sh",
+      "pr": 957,
+      "recorded_at": "2026-12-01T09:09:24+00:00"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4751391475",
+      "line": 479,
+      "note": "Refusal message now points to unsetting the switch or AGENT_TRIGGER_LLM_COMMAND. Fixed in 037236d5d.",
+      "path": "plugins/plugin-devkit/skills/agent-development/scripts/test-agent-trigger.sh",
+      "pr": 957,
+      "recorded_at": "2026-12-01T09:09:24+00:00"
+    }
+  ]
+}
