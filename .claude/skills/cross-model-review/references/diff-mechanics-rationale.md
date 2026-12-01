@@ -97,31 +97,30 @@ open (`<>` creates a missing file and fails on a read-only one), so there a file
 and the read still makes the read block; that needs write access to the git directory and is not guarded (issue #952). On those fallbacks Python adds `EVERY_PATH`, a
 root no file can be, to the roots it found, and `inside` reads it as every path on every drive, which matches the
 shell keeping no entry. A real checkout or worktree at a drive root is compared by identity like any other root, so
-on Windows only paths on its own drive count, as in the shell (round 9; before, any drive root counted as every drive). On POSIX, where git writes no drive-letter record, a record spelled `C:\x\wt\.git` or
-`C:/x/wt/.git` keeps no entry in the shell (there is no `/usr/bin/cygpath` to convert it; round 8), and Python
-refuses `C:\x\wt\.git` as a single file name. A
+on Windows only paths on its own drive count, as in the shell (round 9; before, any drive root counted as every drive). On POSIX (no `/usr/bin/cygpath`), a drive-letter-looking record is
+relative to its record folder, as git and Python read it (round 11): `C:/x/wt/.git` names a worktree there, and
+`C:\x\wt\.git` names no `.git` and keeps no entry, as Python refuses it. A
 `worktrees/*/gitdir` record that is missing, a plain folder or a FIFO, and a `worktrees/` entry that is a file, are
 skipped in both, as git skips them; a record that is a link not leading to a regular file (to nothing, a loop, a folder,
 a target that cannot be inspected) keeps no entry in both. Python also rejects an empty `commondir`, as the shell
 does, and both reject a `commondir` that exists but is not a regular file (a folder, a FIFO, a dangling link), which
 git dies on, rather than skip it as absent (round 8). On Windows Git Bash, a record git writes as `C:/...` did not
 match the `/c/...` spelling with `-ef` in CI, so the shell converts a drive-letter record with `/usr/bin/cygpath -u`,
-and keeps no entry when that program is missing or the conversion fails (round 8, issue #945). The converted record
-still did not match in CI (round 9; the likely cause, unverified, is Git Bash mounting `/tmp` on the Windows temporary
-folder, so `cygpath` and the PATH entry spell it differently), so the shell then resolves the folder with `cd -P` and
-`pwd -P`, the form the walk already compares for the resolved PATH entry. Since `-ef` compares device and inode,
-that may not help either, so a drive-letter record whose worktree folder still exists without its `.git` keeps no
-entry (round 9; a record whose folder is gone protects nothing and is still compared; `git worktree prune` clears a
-stale one). All three steps are checked only by the informational Windows job, which also prints how Git Bash spells
-the record and whether `-ef` matches it (issue #945). In round 10 that probe showed `cygpath` and `-ef` both work, yet
-the stale record's entry was still kept, so the drive-letter branch is apparently never reached for git's record; the
-job now prints an xtrace of `_rv_wt`, and issue #955 tracks checking every Windows change on a Windows machine. The Python helpers compare `C:/` natively with `samefile`. A folder whose `.git` or `commondir` content holds a control character counts as inside, and a record
+and keeps no entry when that program is missing or the conversion fails (round 8, issue #945). The shell
+then resolves the folder with `cd -P` and `pwd -P`, the form the walk compares for the resolved PATH entry, and a
+drive-letter record whose worktree folder still exists without its `.git` keeps no entry (round 9; a record whose
+folder is gone protects nothing and is still compared; `git worktree prune` clears a stale one). Probes on the Windows
+job showed `cygpath` and `-ef` work there (round 10) and an xtrace found the real cause (round 11): passed to Git Bash
+through `-c`, the filter's bracket `[/\\]` arrived as `[/\]`, which never closes, so `C:/...` never matched as a drive
+path. The filter now spells a backslash as a quoted single one (`'\'`) and holds no double backslash, which a test
+checks. These steps are checked only by the informational Windows job; issue #955 tracks checking every Windows change
+on a Windows machine. The Python helpers compare `C:/` natively with `samefile`. A folder whose `.git` or `commondir` content holds a control character counts as inside, and a record
 that holds one, or is empty, unreadable, over 8192 characters or not naming a `.git`, keeps no entry; the empty-PATH
 message names both
 and points at `git worktree prune`. A `gitdir:`, `commondir` or
-worktree-record value counts as a Windows drive path only as a letter, a colon and a slash, so `x:1/...` stays relative on POSIX. On POSIX
-a value such as `C:/x` is still taken as absolute, so it is looked up relative to the working directory, where git
-would join it to the `.git` file's or record's folder; a `gitdir:` or `commondir` value must still pass the `HEAD`,
+worktree-record value counts as a Windows drive path only as a letter, a colon and a slash or backslash, and only
+where `/usr/bin/cygpath` exists (Git Bash); elsewhere it is joined to the `.git` file's or record's folder as git
+joins it, so `x:1/...` and `C:/x` stay relative on POSIX (round 11, `_rv_abs`); a `gitdir:` or `commondir` value must still pass the `HEAD`,
 `objects/` and `refs/` checks, and a record can only add a folder that counts as inside. A checkout at `/`, another worktree of this repository at `/`, or a git directory at `/` keeps no entry, since every folder is inside it: stripping the last name from `/usr` leaves an empty string, not `/`, so the walk up from an entry tests `/` and its `.git` as a separate last step. No join adds a `//`,
 which Git Bash reads as a network (UNC) path: a folder that can be `/` drops its trailing slash first (`${G%/}/.git`),
 and a test checks this with strace where strace runs. A `//` spelled in a PATH entry, a `gitdir:` or `commondir` line,

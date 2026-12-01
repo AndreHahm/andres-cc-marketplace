@@ -63,6 +63,20 @@ def check_plugin_root_paths():
     return True, "every concrete ${CLAUDE_PLUGIN_ROOT} path resolves against the plugin root"
 
 
+_FENCE = r"^[ \t]*```[^\n]*\n(.*?)^[ \t]*```"
+
+
+def _code_text(body):
+    """The body's code: fenced blocks (indented ones inside a list too) and inline code spans,
+    with the Boundaries section left out, since it only describes the grants. Prose alone,
+    such as Boundaries naming `date +%s`, can then no longer stand in for a call (PR #943
+    round 11, m3). An inline span elsewhere in prose still counts."""
+    body = re.sub(r"^## Boundaries\n.*?(?=^## |\Z)", "", body, flags=re.MULTILINE | re.DOTALL)
+    fenced = re.findall(_FENCE, body, re.MULTILINE | re.DOTALL)
+    rest = re.sub(_FENCE, "", body, flags=re.MULTILINE | re.DOTALL)
+    return "\n".join(fenced + re.findall(r"`([^`\n]+)`", rest))
+
+
 def check_bash_grants():
     fm_text = SKILL_MD.read_text(encoding="utf-8")
     header_end = fm_text.find("\n---\n", 4) + 5
@@ -76,7 +90,7 @@ def check_bash_grants():
     # would truncate the match to nothing.
     granted = re.findall(r"Bash\(([^:)]+?)(?::|\))", fm_line_match.group(1))
 
-    body = fm_text[header_end:]
+    body = _code_text(fm_text[header_end:])
     unused = []
     for cmd in granted:
         # For a script-path grant, the leading verb ("node") is too generic to prove
@@ -89,13 +103,15 @@ def check_bash_grants():
         # A quoted script path ("${CLAUDE_PLUGIN_ROOT}/scripts/x.py") leaves the closing
         # quote on the basename, and \b can never match after it.
         needle = needle.strip("\"'")
-        if not re.search(r"\b" + re.escape(needle) + r"\b", body):
+        # No word character on either side, rather than \b: a needle ending in a symbol
+        # ("readlink --") has no \b before the space that follows it.
+        if not re.search(r"(?<!\w)" + re.escape(needle) + r"(?!\w)", body):
             unused.append(cmd)
     if unused:
-        return False, "Bash grant(s) never invoked anywhere in the body: " + ", ".join(
+        return False, "Bash grant(s) never invoked in the body's code: " + ", ".join(
             sorted(set(unused))
         )
-    return True, "every granted Bash command is invoked somewhere in the body"
+    return True, "every granted Bash command is invoked in the body's code"
 
 
 def _check_section_step_sequence(section_header):

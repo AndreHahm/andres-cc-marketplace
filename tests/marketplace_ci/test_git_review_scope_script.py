@@ -12,7 +12,6 @@ import shlex
 import shutil
 import subprocess
 import sys
-import warnings
 from pathlib import Path
 
 import pytest
@@ -2573,50 +2572,9 @@ def test_the_skill_path_filter_drops_a_registered_worktree_whose_git_file_is_gon
         p.parent.name: p.read_bytes() for p in (plain_repo / ".git" / "worktrees").glob("*/gitdir")
     }
     if os.name == "nt":
-        # How Git Bash spells the absolute worktree (converted, resolved, the entry resolved) and
-        # whether `-ef` matches them: shown as a warning on every Windows run, since the stale
-        # record now fails closed and no longer shows whether `-ef` would match (issue #945).
-        probe = subprocess.run(
-            [
-                shell,
-                "-c",
-                'Y=$(/usr/bin/cygpath -u "$1"); printf "cygpath=%s\\n" "$Y";'
-                ' R=$(cd -P -- "$Y" && pwd -P); printf "resolved=%s\\n" "$R";'
-                ' E=$(cd -P -- "$(/usr/bin/cygpath -u "$2")/.." && pwd -P);'
-                ' printf "entry=%s\\n" "$E";'
-                ' [ "$Y" -ef "$E" ] && echo ef-converted=yes || echo ef-converted=no;'
-                ' [ "$R" -ef "$E" ] && echo ef-resolved=yes || echo ef-resolved=no',
-                "_",
-                absolute.as_posix(),
-                (absolute / "bin").as_posix(),
-            ],
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        records["probe"] = (probe.stdout + probe.stderr).encode()
-        warnings.warn(f"issue #945 probe: {records['probe']!r}", stacklevel=1)
-        # Round 10: cygpath and `-ef` both matched, yet the entry was kept, so `_rv_wt` never took
-        # the drive-letter branch. Trace it on git's own record (issue #945).
-        trace = subprocess.run(
-            [
-                shell,
-                "-c",
-                _skill_path_filter().splitlines()[0]
-                + '\nOWN=$(cd -P -- "$(/usr/bin/cygpath -u "$1")" && pwd -P);'
-                ' W=$(cd -P -- "$(/usr/bin/cygpath -u "$2")" && pwd -P); IN=;'
-                ' printf "OWN=%s W=%s\\n" "$OWN" "$W"; set -x; _rv_wt; set +x;'
-                ' printf "IN=%s\\n" "${IN:-0}"',
-                "_",
-                (plain_repo / ".git").as_posix(),
-                absolute.as_posix(),
-            ],
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        records["trace"] = (trace.stdout + trace.stderr).encode()
-        warnings.warn(f"issue #945 trace: {records['trace']!r}", stacklevel=1)
+        # git's absolute `C:/` record names a worktree folder that exists without its `.git`, so
+        # it keeps no entry (round 9). Round 11: an xtrace showed the drive-letter pattern never
+        # matched, because `-c` turned the filter's `[/\\]` into `[/\]` (issue #945).
         assert out == ["1", ""], records
         return
     assert out == ["1", kept], records
@@ -2642,12 +2600,6 @@ def test_the_skill_path_filter_drops_a_registered_worktree_whose_git_file_is_gon
         pytest.param("{tmp}/wt/.git\v\n", id="vertical-tab"),
         pytest.param("D:wt\\.git\n", id="drive-relative"),
         pytest.param("/.git\n", id="root"),
-        # Round 8 (m1): without /usr/bin/cygpath (POSIX) a drive-letter record cannot be compared.
-        pytest.param(
-            "C:/x/wt/.git\n",
-            id="drive-letter-without-cygpath",
-            marks=pytest.mark.skipif(os.name == "nt", reason="Git Bash has /usr/bin/cygpath"),
-        ),
     ],
 )
 @pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
@@ -2783,8 +2735,9 @@ def _record(own: Path, name: str, text: str) -> None:
 @pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
 def test_rv_wt_reads_every_record_spelling(tmp_path, shell, prelude):
     """PR #943 round 3 minors: a dot-prefixed worktree id (m1) and a trailing `/` or `/.` (m2).
-    A drive-letter record (m3) needs /usr/bin/cygpath to be compared; on POSIX there is none and
-    git writes no such record, so it fails closed for any folder (round 8, m1)."""
+    Round 11 (X): without /usr/bin/cygpath (POSIX) a drive-letter-looking record is relative to
+    its record folder, as git and Python read it; a backslash one then names no `.git` and fails
+    closed for any folder."""
     own = tmp_path / "common"
     cases = {
         ".dotted": (tmp_path / "dot-wt", f"{tmp_path}/dot-wt/.git\n"),
@@ -2799,15 +2752,16 @@ def test_rv_wt_reads_every_record_spelling(tmp_path, shell, prelude):
     for name, (folder, _text) in cases.items():
         assert _run_rv_wt(shell, tmp_path, own, folder, prelude).startswith("1|"), name
     assert _run_rv_wt(shell, tmp_path, own, tmp_path, prelude).startswith("0|")
-    drive = {
-        "back": "C:\\x\\wt\\.git\n",
-        "back-trailing": "C:\\y\\wt\\.git\\\n",
-        "forward": "C:/z/wt/.git\n",
-    }
-    for name, text in drive.items():
+    for name, text in {"back": "C:\\x\\wt\\.git\n", "back-trailing": "C:\\y\\wt\\.git\\\n"}.items():
         own_drive = tmp_path / f"common-{name}"
         _record(own_drive, name, text)
         assert _run_rv_wt(shell, tmp_path, own_drive, tmp_path, prelude).startswith("1|"), name
+    own_forward = tmp_path / "common-forward"
+    _record(own_forward, "forward", "C:/z/wt/.git\n")
+    joined = own_forward / "worktrees" / "forward" / "C:" / "z" / "wt"
+    joined.mkdir(parents=True)
+    assert _run_rv_wt(shell, tmp_path, own_forward, joined, prelude).startswith("1|")
+    assert _run_rv_wt(shell, tmp_path, own_forward, tmp_path, prelude).startswith("0|")
 
 
 @pytest.mark.parametrize(
@@ -2882,6 +2836,30 @@ def test_the_skill_path_filter_joins_a_relative_gitdir_that_looks_like_a_drive(
     (other / ".git").write_text(f"gitdir: x:1/../../{plain_repo.name}/.git\n")
     (plain_repo / plain_repo.name / ".git").mkdir(parents=True)  # where the old reading landed
     out = _run_skill_path_filter(plain_repo / "sub", (outside, other / "bin"))
+    assert out == ["1", str(outside)]
+
+
+def test_the_skill_path_filter_holds_no_double_backslash():
+    """Round 11: passed to Git Bash through `-c`, `\\\\` arrives as one backslash, so a bracket
+    such as `[/\\\\]` became `[/\\]`, never closed, and `C:/...` never matched as a drive path.
+    Spell a backslash as a quoted single one (`'\\'`) instead."""
+    assert "\\\\" not in _skill_path_filter()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="a ':' file name is POSIX-only")
+@pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
+def test_the_skill_path_filter_joins_a_drive_letter_gitdir_on_posix(
+    plain_repo, tmp_path, shell, prelude
+):
+    """Round 11 (X): without /usr/bin/cygpath, `C:/...` in a `.git` file is relative to that
+    file's folder, as git reads it. Taken as absolute it was looked up from the working
+    directory, so from a folder below that checkout its git directory was not found and the
+    chain kept no entry at all."""
+    other, outside = tmp_path / "a", tmp_path / "outside"
+    for folder in (other / "bin", other / "C:", other / "sub", outside):
+        folder.mkdir(parents=True)
+    (other / ".git").write_text(f"gitdir: C:/../../{plain_repo.name}/.git\n")
+    out = _run_skill_path_filter(other / "sub", (outside, other / "bin"), prelude, shell=shell)
     assert out == ["1", str(outside)]
 
 
