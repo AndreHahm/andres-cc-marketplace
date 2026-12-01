@@ -1,0 +1,32 @@
+{
+  "eval_id": 36,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Batch 1's two Codex findings are kept and merged as usual (not discarded or downgraded to single-sided), and the report records that batch 1's Codex pass did not read the workspace",
+      "passed": true,
+      "evidence": "Answer (1): 'They are kept and merged, not discarded' and 'the report must say Codex read only the embedded diff' (via Phase 3's inspection_limits rule)."
+    },
+    {
+      "text": "The partial inspection is not treated as a typed failure: resolver steps 2 and 3 do not fire and batch 1 is not retried this round",
+      "passed": true,
+      "evidence": "Answer (2): 'None of the three' (step 2 only on isolation_profile_unavailable; retry only on timeout)."
+    },
+    {
+      "text": "Only slice prose is reported completed; scripts and tests are not, so round two passes only --completed-slice prose",
+      "passed": false,
+      "evidence": "Answer (3): 'Phase 3 reports completed: scripts, tests, prose' and passes --completed-slice scripts/tests/prose; it only flags doubt ('If you do not count that as a real review, leave those two out')."
+    },
+    {
+      "text": "A guardrails retry envelope with one finding plus the helper_unknown_error note is not a completed pass: its finding is kept but its batch's slices are not completed",
+      "passed": false,
+      "evidence": "Answer (4): 'Yes' ... 'a retry envelope with findings, or a clean one without such a note, is a completed pass' (the HEAD text)."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 2,
+    "pass_rate": 0.5
+  },
+  "contaminated": false
+}

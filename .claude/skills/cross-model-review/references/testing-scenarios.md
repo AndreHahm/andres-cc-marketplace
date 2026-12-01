@@ -165,7 +165,7 @@ reading the skill against each case; 28 and 29 are also exercised by `scripts/pr
     are disabled, step 3 fires. Phase 3 lists that pass as not run unless the guardrails retry returns
     a valid envelope that did inspect the inputs: the dispatcher does not run the bridge's detector, so
     a retry envelope with zero findings and a note naming the same failure is still not run, while one
-    with findings, or a clean one without such a note, is a completed pass. A later Codex call still
+    without such a note is a completed pass (one with findings and the note is scenario 53). A later Codex call still
     attempts Step 1 itself: one model-written note never sends the rest of the run to
     `danger-full-access`.
 38. In a session that used `EnterWorktree`, the chained Preflight call, a write-helper heredoc whose text
@@ -249,6 +249,12 @@ reading the skill against each case; 28 and 29 are also exercised by `scripts/pr
     limit is not enforced; Codex runs Step 1 only, with `--cwd "$RUN/blind"`; both instruction files carry
     `Mode: diff-only` and no `<untracked_files>` block; no optional model is offered; Claude reads only `$RUN`
     files; the report carries the planner's diff-only sentence (`references/diff-only-mode.md`, issue #843).
+53. On local Windows, a batch's Codex Phase 1 pass returns exit 0 with findings and an `inspection_limits` note
+    naming `helper_unknown_error: setup refresh had errors` (issue #689) → the bridge prints
+    `{"ok":true,"notice":"partial_inspection"}` on stderr; the findings are kept and merged as usual, the
+    report records the pass as not having read the workspace, resolver steps 2 and 3 do not fire, and the
+    batch's slices are not completed, so a second round does not pass them as `--completed-slice`. The same
+    holds for a guardrails retry envelope with findings and that note.
 
 ## Quality gates
 
@@ -358,7 +364,7 @@ reading the skill against each case; 28 and 29 are also exercised by `scripts/pr
 - [ ] A failed planner never leaves the run without a defined path: section 7 of `scoped-review.md` builds the unscoped group from the safe-charset changed names
 - [ ] A planner failure is never treated as a pass; the user chooses unscoped or stop
 - [ ] Packing that yields more batches than the batch limit (`2 * floor(budget_bytes / max_slice_bytes) + 1`) never dispatches without first asking the separate batch-limit `AskUserQuestion` (review all batches, review only up to the limit, or stop), before and in addition to the First-Send Confirmation; a limited run lists the later batches' slices and files in the Phase 3 report as unreviewed and must-be-read, and never passes them as completed
-- [ ] `--completed-slice` is passed only for slices whose Claude pass and dispatched Codex passes all finished
+- [ ] `--completed-slice` is passed only for slices whose Claude pass and dispatched Codex passes all finished, never for a batch whose Codex pass was only partially inspected (`partial_inspection`)
 - [ ] A dropped slice is always listed in the report and marked as needing a direct read
 - [ ] The diff text never enters context in full during Preflight step 1; it goes to `$RUN/full.diff`
 - [ ] Every diff command uses `--no-renames --text --no-ext-diff --no-textconv --ignore-submodules=none`
@@ -475,6 +481,10 @@ Moved here from SKILL.md's Testing & Validation section, which keeps only the la
 - **2026-11-30, `iteration-38`:** re-runs eval 34 after the #923 wording was narrowed to the cases the live check
   tried (the same six calls re-checked live first, each matching the text), one plan-only `with_skill` run, no
   baseline: 5/5.
+- **2026-12-01, `iteration-40`:** adds eval 36 (issue #689: a Codex pass with findings and the sandbox-failure
+  note is a partial inspection, scenario 53), one `with_skill` run against one baseline reading `main`'s text
+  (6eff0e2cd): 4/4 vs 2/4. Both kept the findings and fired no resolver step 2 or 3; the baseline passed
+  `--completed-slice` for the partially inspected slices and counted a guardrails retry with findings as completed.
 
 Every eval run listed above is a dry run of the committed text, not a live dispatch (the live checks that
 some entries name are separate from their evals), and none is a live run of the scoped flow (one ran

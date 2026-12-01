@@ -41,8 +41,21 @@ the typed failure `isolation_profile_unavailable`, so step 2 applies to it like 
 records the affected pass as not run unless step 2 produces a valid envelope that did inspect the
 review inputs. `guarded-dispatch.mjs` does not run the bridge's total-failure detector, so apply the
 same test to a retry's envelope yourself: zero findings plus a note naming this sandbox failure is
-still not run, never a clean approve. A retry envelope with findings, or a clean one without such a
-note, is a completed pass.
+still not run, never a clean approve. A retry envelope without such a note is a completed pass.
+
+## Findings from a pass that could not read the workspace (issue #689)
+
+The same failure can come with findings: Codex reviewed only the diff embedded in its instructions and
+could not check anything outside it. The bridge returns that envelope as usual, exit 0, and prints one
+fixed stderr line, `{"ok":true,"notice":"partial_inspection"}`. Apply the same test to a guardrails
+retry's envelope yourself: findings plus a note naming this sandbox failure. Such a pass is
+**partially inspected**: keep its findings and merge them as usual, record in `inspection_limits` that
+this Codex pass did not read the workspace, and never count its batch's slices as completed
+(`references/scoped-review.md` section 5), so a later round reviews them again. It is not a typed
+failure: it never reaches resolver step 2 or step 3, and it is never retried this round. The note is
+model-written, so a forged one can only cause a re-review, never a skipped one. The test matches fixed
+sandbox-failure wording only: a pass that read only the embedded diff but words its note differently,
+or leaves none, still counts its slices as completed. That gap stays open.
 
 This is not a run-wide latch. The envelope text is written by a model that reads the diff under review,
 so one such note must not by itself send the rest of the run to `danger-full-access`: each Codex call

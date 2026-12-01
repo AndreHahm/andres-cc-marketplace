@@ -165,7 +165,9 @@ batches that already finished are kept, never discarded.
 A slice is **completed** only if every reviewer that was dispatched for it finished: Claude's pass, and,
 when Codex was dispatched for its batch, Codex's Phase 1 and Phase 2 returned a valid envelope. A
 dispatch that was attempted and did not return one (timeout, typed failure) leaves the batch's slices
-**not** completed. A Codex review the user declined, or that had no eligible paths, was never dispatched,
+**not** completed. So does a valid envelope from a pass that could not read the workspace (the bridge's
+`partial_inspection` notice, or the same test on a guardrails retry: `references/resolver-failure-handling.md`,
+issue #689); its findings are still kept. A Codex review the user declined, or that had no eligible paths, was never dispatched,
 so Claude-reviewed slices still count. Whether a slice finished is Claude's own account of the run: say
 so in the report.
 
@@ -179,7 +181,7 @@ those:
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-scope-run.sh" "$RUN" 1 "$MERGE_BASE" "$BASE" ${SCOPE:+--scope "$SCOPE"} --prior-manifest "<earlier manifest path>" --completed-slice <name> --completed-slice <name2> || PLAN_FAILED=1
 ```
 
-Never list a slice that timed out or failed. The planner then skips files unchanged since a round that
+Never list a slice that timed out, failed or was only partially inspected. The planner then skips files unchanged since a round that
 really reviewed them and reviews everything else again, including files a run pick hid before. It
 refuses a prior manifest that sits inside the repository, is a symlink, or is not owned by the current
 user, and falls back to the full scope with a note. With no `--completed-slice` everything is reviewed

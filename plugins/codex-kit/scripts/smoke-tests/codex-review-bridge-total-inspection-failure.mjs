@@ -15,10 +15,12 @@
 //
 // Run from plugins/codex-kit/: node scripts/smoke-tests/codex-review-bridge-total-inspection-failure.mjs
 
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { isTotalInspectionFailure } from "../../skills/codex-review-bridge/scripts/bridge-invoke.mjs";
+import { isPartialInspection, isTotalInspectionFailure, PARTIAL_INSPECTION_NOTICE } from"../../skills/codex-review-bridge/scripts/bridge-invoke.mjs";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const BRIDGE_INVOKE = path.join(SCRIPT_DIR, "..", "..", "skills", "codex-review-bridge", "scripts", "bridge-invoke.mjs");
@@ -293,6 +295,118 @@ console.log("\n=== Security review fix (M1): semanticallyValidate runs BEFORE is
     !(tamperedSemanticIndex !== -1 && tamperedTotalIndex !== -1 && tamperedSemanticIndex < tamperedTotalIndex),
     `pre-fix order: semanticIndex=${tamperedSemanticIndex} totalIndex=${tamperedTotalIndex}`
   );
+}
+
+console.log("\n=== Issue #689: findings + a sandbox-failure note is a partial inspection, not a failure ===");
+{
+  const note = "helper_unknown_error: setup refresh had errors; no workspace file could be read";
+  const withFindings = { findings: [{ id: "F1" }], inspection_limits: [note] };
+  check("findings + sandbox-failure note is a partial inspection", isPartialInspection(withFindings));
+  check("the same envelope is still not a total failure (findings are kept)", !isTotalInspectionFailure(withFindings));
+  check(
+    "zero findings + the same note is a total failure, not a partial inspection",
+    !isPartialInspection({ findings: [], inspection_limits: [note] })
+  );
+  check(
+    "findings + an ordinary partial-read note is not a partial inspection",
+    !isPartialInspection({ findings: [{ id: "F1" }], inspection_limits: ["could not read the requested file X (binary)"] })
+  );
+  check(
+    "findings + a lone os error 32 note (one locked file) is not a partial inspection",
+    !isPartialInspection({ findings: [{ id: "F1" }], inspection_limits: ["could not open a.log (os error 32)"] })
+  );
+  check("findings with no inspection_limits is not a partial inspection", !isPartialInspection({ findings: [{ id: "F1" }] }));
+  check("null envelope returns false, does not throw", isPartialInspection(null) === false);
+  check(
+    "the notice is the fixed success-shaped object",
+    JSON.stringify(PARTIAL_INSPECTION_NOTICE) === '{"ok":true,"notice":"partial_inspection"}'
+  );
+
+  const source = fs.readFileSync(BRIDGE_INVOKE, "utf8");
+  const semanticCallIndex = source.indexOf("const semanticResult = semanticallyValidate(");
+  const partialCallIndex = source.indexOf("if (isPartialInspection(result.data)) {");
+  const stdoutIndex = source.indexOf("console.log(JSON.stringify(result.data, null, 2));");
+  check(
+    "main() checks for a partial inspection after semanticallyValidate and before printing the envelope",
+    semanticCallIndex !== -1 && partialCallIndex > semanticCallIndex && stdoutIndex > partialCallIndex,
+    `semantic=${semanticCallIndex} partial=${partialCallIndex} stdout=${stdoutIndex}`
+  );
+}
+
+console.log("\n=== Issue #689 end to end: the bridge CLI against a stubbed codex ===");
+{
+  // A throwaway `codex` on PATH (a .cmd shim on Windows, a sh script elsewhere) that runs a Node
+  // stub: it writes the envelope named by STUB_ENVELOPE to --output-last-message and exits 0.
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "codex-review-bridge-partial-smoke-"));
+  try {
+    const repo = path.join(tmpDir, "repo");
+    const bin = path.join(tmpDir, "bin");
+    fs.mkdirSync(repo);
+    fs.mkdirSync(bin);
+    fs.writeFileSync(path.join(repo, "a.txt"), "x\n");
+    const stub = path.join(tmpDir, "codex-stub.mjs");
+    fs.writeFileSync(
+      stub,
+      [
+        'import fs from "node:fs";',
+        "const args = process.argv.slice(2);",
+        'const out = args[args.indexOf("--output-last-message") + 1];',
+        "process.stdin.resume();",
+        'process.stdin.on("end", () => { fs.copyFileSync(process.env.STUB_ENVELOPE, out); process.exit(0); });'
+      ].join("\n")
+    );
+    if (process.platform === "win32") {
+      fs.writeFileSync(path.join(bin, "codex.cmd"), `@"${process.execPath}" "${stub}" %*\r\n`);
+    } else {
+      fs.writeFileSync(path.join(bin, "codex"), `#!/bin/sh\nexec "${process.execPath}" "${stub}" "$@"\n`, { mode: 0o755 });
+    }
+    const instructionFile = path.join(tmpDir, "reviewer.md");
+    fs.writeFileSync(instructionFile, "Review the target.");
+
+    const envelopeWith = (findings, limits) => ({
+      contract_version: "1",
+      dispatch: { id: "smoke-689", reviewer: "r", backend: "codex", target_paths: ["a.txt"] },
+      provenance: { provider: "openai", model: "stub", cli_version: "0", execution_profile: "read-only" },
+      findings,
+      verdict: "request_changes",
+      inspection_limits: limits
+    });
+    const finding = {
+      id: "F1", severity: "minor", axis: "correctness", location: "a.txt:1", evidence: "x",
+      finding: "f", fix: "g", confidence: "high", components: null
+    };
+    const sandboxNote = "helper_unknown_error: setup refresh had errors; no workspace file could be read";
+    const runBridge = (envelope) => {
+      const envelopeFile = path.join(tmpDir, "envelope.json");
+      fs.writeFileSync(envelopeFile, JSON.stringify(envelope));
+      return spawnSync(
+        process.execPath,
+        [BRIDGE_INVOKE, "--reviewer-type", "r", "--instruction-file", instructionFile, "--target-paths", "a.txt",
+          "--execution-profile", "read-only", "--dispatch-id", "smoke-689", "--cwd", repo],
+        { encoding: "utf8", cwd: repo, env: { ...process.env, STUB_ENVELOPE: envelopeFile, CODEX_KIT_REVIEW_REPO_ROOT: repo, PATH: `${bin}${path.delimiter}${process.env.PATH}` } }
+      );
+    };
+    const notice = JSON.stringify(PARTIAL_INSPECTION_NOTICE);
+
+    const partial = runBridge(envelopeWith([finding], [sandboxNote]));
+    let partialOut = null;
+    try { partialOut = JSON.parse(partial.stdout); } catch { /* reported below */ }
+    check("partial pass: exit 0", partial.status === 0, `status=${partial.status} stderr=${partial.stderr.slice(0, 300)}`);
+    check("partial pass: stdout is the envelope with its finding kept", partialOut?.findings?.length === 1 && partialOut.findings[0].id === "F1");
+    check("partial pass: stderr is exactly the fixed notice", partial.stderr.trim() === notice, JSON.stringify(partial.stderr));
+
+    const clean = runBridge(envelopeWith([finding], []));
+    check("findings without the note: exit 0 and no notice", clean.status === 0 && clean.stderr.trim() === "", JSON.stringify(clean.stderr));
+
+    const total = runBridge(envelopeWith([], [sandboxNote]));
+    check(
+      "zero findings with the note: still the typed failure, no notice",
+      total.status === 1 && total.stderr.includes("isolation_profile_unavailable") && !total.stderr.includes("partial_inspection"),
+      JSON.stringify(total.stderr.slice(0, 300))
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 }
 
 console.log(`\n=== Results: ${pass} passed, ${fail} failed ===`);

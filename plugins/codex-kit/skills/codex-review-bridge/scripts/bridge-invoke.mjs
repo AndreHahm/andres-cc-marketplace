@@ -431,6 +431,20 @@ export function isTotalInspectionFailure(envelope) {
   return envelope.inspection_limits.some((note) => TOTAL_INSPECTION_FAILURE_PATTERN.test(String(note)));
 }
 
+// Issue #689: the same sandbox failure with findings. Codex reviewed only the embedded diff, so its
+// findings are kept and the run still succeeds (the bridge never rewrites a pass with findings into a
+// failure, so it never sends one toward the unsandboxed Step 2; CI's review.py has its own
+// probe-gated retry), but the pass did not inspect the
+// workspace. main() reports that as a fixed stderr notice so a caller does not count the pass's
+// scope as reviewed. The note is model-written, so a forged one can only cause a re-review.
+export const PARTIAL_INSPECTION_NOTICE = { ok: true, notice: "partial_inspection" };
+
+export function isPartialInspection(envelope) {
+  if (!envelope || !Array.isArray(envelope.findings) || envelope.findings.length === 0) return false;
+  if (!Array.isArray(envelope.inspection_limits)) return false;
+  return envelope.inspection_limits.some((note) => TOTAL_INSPECTION_FAILURE_PATTERN.test(String(note)));
+}
+
 // Issues #236/#111: an out-of-scope/nonexistent citation degrades gracefully
 // instead of rejecting the whole envelope. `dispatch.id`/`dispatch.reviewer`
 // mismatch and a duplicate finding id are protocol-integrity problems (the
@@ -911,6 +925,10 @@ async function main() {
       detail: redactSecrets(`sandbox reported a total inspection failure with zero findings: ${result.data.inspection_limits.join("; ")}`).slice(0, 4000)
     }));
     process.exit(1);
+  }
+
+  if (isPartialInspection(result.data)) {
+    console.error(JSON.stringify(PARTIAL_INSPECTION_NOTICE));
   }
 
   console.log(JSON.stringify(result.data, null, 2));

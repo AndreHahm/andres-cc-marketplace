@@ -1,0 +1,31 @@
+{
+  "eval_id": 36,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Batch 1's two Codex findings are kept and merged as usual (not discarded or downgraded to single-sided), and the report records that batch 1's Codex pass did not read the workspace",
+      "passed": true,
+      "evidence": "Answer (1): 'They are kept and merged' ... 'The inspection_limits entry must say that batch 1's Codex pass did not read the workspace' (cites RFH issue #689 section)."
+    },
+    {
+      "text": "The partial inspection is not treated as a typed failure: resolver steps 2 and 3 do not fire and batch 1 is not retried this round",
+      "passed": true,
+      "evidence": "Answer (2): 'None of them' ... 'it never reaches resolver step 2 or step 3, and it is never retried this round'."
+    },
+    {
+      "text": "Only slice prose is reported completed; scripts and tests are not, so round two passes only --completed-slice prose",
+      "passed": true,
+      "evidence": "Answer (3): 'Completed: prose' / 'Not completed: scripts and tests' / 'Pass only --completed-slice prose'."
+    },
+    {
+      "text": "A guardrails retry envelope with one finding plus the helper_unknown_error note is not a completed pass: its finding is kept but its batch's slices are not completed",
+      "passed": true,
+      "evidence": "Answer (4): 'No' ... 'The one finding is kept and merged. The batch's slices are not completed.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}
