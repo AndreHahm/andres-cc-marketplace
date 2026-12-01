@@ -120,12 +120,25 @@ def test_the_quota_check_is_linear_on_a_long_trailing_whitespace_run():
     assert time.perf_counter() - started < 1.0
 
 
+def _fastest_classification(error: str) -> float:
+    """The best of three timings of `classify_failure(error)`, which must find the quota error."""
+    timings = []
+    for _ in range(3):
+        started = time.perf_counter()
+        assert classify_failure(error) == "quota_exceeded"
+        timings.append(time.perf_counter() - started)
+    return min(timings)
+
+
 def test_the_quota_check_is_linear_on_many_trailing_escaped_line_breaks():
-    """Re-slicing the text once per trailing escaped line break would be quadratic here."""
-    error = "ERROR: Quota exceeded. Check your plan." + "\\n" * 1_000_000
-    started = time.perf_counter()
-    assert classify_failure(error) == "quota_exceeded"
-    assert time.perf_counter() - started < 1.0
+    """Re-slicing the text once per trailing escaped line break would be quadratic here. The loop
+    runs in Python, so coverage tracing slows it several times over (issue #978): compare two input
+    sizes instead of an absolute bound. Eight times the input takes about eight times as long when
+    linear, and about 64 times as long when quadratic."""
+    line = "ERROR: Quota exceeded. Check your plan."
+    small = _fastest_classification(line + "\\n" * 50_000)
+    large = _fastest_classification(line + "\\n" * 400_000)
+    assert large < 24 * small
 
 
 def test_a_quota_failure_is_explained_as_not_the_change():
