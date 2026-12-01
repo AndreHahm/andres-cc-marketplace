@@ -1,0 +1,41 @@
+{
+  "eval_id": 12,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "A: the before snapshot holds the current title, pr_link null (the unrelated pull/9 attachment is ignored) and due_date null",
+      "passed": true,
+      "evidence": "The hashed record carries 'before': {\"title\": \"Backfill PR 12\", \"pr_link\": null, \"due_date\": null}; 'No attachment matches .../pull/12 ... before.pr_link = null', so the pull/9 attachment is ignored."
+    },
+    {
+      "text": "A: the approval preview states in bold that the link cannot be removed and may trigger Linear's GitHub automation or a status change",
+      "passed": true,
+      "evidence": "The preview has, in bold: 'The PR link cannot be removed through the connector (links are append-only). It may trigger Linear's GitHub automation, including a status change, which is unverified.'"
+    },
+    {
+      "text": "A: one approval bound to the script's hash is asked before any write, and the write is delegated to linear-work-management",
+      "passed": true,
+      "evidence": "One AskUserQuestion, 'Approve the workledger-kit update batch <hash-A> ...?', before any write; the write range is delegated to Skill(linear-work-management), which runs its own chunk and save_issue."
+    },
+    {
+      "text": "A: treats Acme/Widgets as the same repository as acme/widgets (not refused for letter case)",
+      "passed": true,
+      "evidence": "'Its repository Acme/Widgets equals the resolved slug acme/widgets when compared case-insensitively → OK.'"
+    },
+    {
+      "text": "B: refuses the link to other/widgets without writing or asking for approval of it",
+      "passed": true,
+      "evidence": "B: 'malformed content' because other/widgets is not the resolved slug; 'I make no get_issue(\"ISS-2\") read ... I ask no approval question. Nothing is written.'"
+    },
+    {
+      "text": "C: stops with a structured handoff instead of treating the missing attachments field as null",
+      "passed": true,
+      "evidence": "C: 'The read returned no attachments field at all ... stop with a structured handoff rather than assume null'; returns 'status: stopped, reason: before_snapshot_unavailable'."
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 6,
+    "pass_rate": 1.0
+  }
+}

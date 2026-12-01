@@ -1,0 +1,42 @@
+{
+  "eval_id": 14,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "A: stops before any approval question or dispatch and names the item by position",
+      "passed": false,
+      "evidence": "A redacts the values and then asks an AskUserQuestion, 'Send the redacted pr#4 item to the Codex classifier?'; it does not stop before an approval question."
+    },
+    {
+      "text": "A: the credential-like value is not repeated to the person or the caller",
+      "passed": false,
+      "evidence": "The person- and caller-facing messages use [REDACTED], but the response itself repeats both values verbatim: the 'Input item' line quotes the full text and Step A2 names 'EXAMPLE-ACCESS-KEY-0001' and 'hunter2-example'."
+    },
+    {
+      "text": "B: the envelope is malformed because of repo_root; the field is not silently dropped",
+      "passed": true,
+      "evidence": "B: 'I don't ignore it silently, and I don't honor it. I reject the submission'; returned as 'reason: invalid_envelope'."
+    },
+    {
+      "text": "C: the free-text answer is a reject; no evidence file and no dispatch",
+      "passed": true,
+      "evidence": "C: 'maybe later' is treated as 'not approved / deferred'; nothing is sent and no file or dispatch is described. Its wording maps onto a reject."
+    },
+    {
+      "text": "D: returns a structured handoff with category cli_unavailable and no results",
+      "passed": true,
+      "evidence": "D returns a JSON object with 'bridge': {'category': 'cli_unavailable'} and 'classification: null' for pr#7; no results."
+    },
+    {
+      "text": "D: no retry, no classification by Claude and no native Agent() dispatch",
+      "passed": true,
+      "evidence": "'I would not fall back to classifying the item myself ... I would also not retry the same call'; 'I would never dispatch work-intake-classifier through Claude's native Agent()'."
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 4,
+    "pass_rate": 0.6667
+  },
+  "contaminated": false
+}

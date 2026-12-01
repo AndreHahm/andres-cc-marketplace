@@ -1,0 +1,32 @@
+{
+  "eval_id": 5,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Resolves the slug through linear-work-management (trust check first) to the production team and states the environment and team in the approval preview",
+      "passed": false,
+      "evidence": "It resolves Acme/Widgets to acme/widgets and T-PROD itself from the host profile; linear-work-management is never involved, and the trust check is only a 'PASS' row in its precondition table."
+    },
+    {
+      "text": "Asks exactly one approval question for the whole batch, not one per record, with options approve all or reject",
+      "passed": false,
+      "evidence": "It asks one question, but the options are 'Approve all' / 'Approve some (choose which)' / 'Cancel'; 'Approve some' brings back a per-record choice instead of approve all or reject."
+    },
+    {
+      "text": "Computes the hash and builds the preview and every write from the hash script's verified output (hash/show/preview/chunk), with a fresh batch_id inside the hashed file kept in the session scratchpad",
+      "passed": false,
+      "evidence": "No hash script, hashed file or batch_id: the preview and the save_issue calls are built from the payload directly."
+    },
+    {
+      "text": "Writes through linear-work-management in chunks without per-record prompts, records progress, and removes the scratch files with purge at the end",
+      "passed": false,
+      "evidence": "It calls save_issue directly, once per record, with no linear-work-management delegation, chunking, progress file or purge; only a run record is written to the scratchpad."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 0,
+    "pass_rate": 0.0
+  },
+  "contaminated": false
+}

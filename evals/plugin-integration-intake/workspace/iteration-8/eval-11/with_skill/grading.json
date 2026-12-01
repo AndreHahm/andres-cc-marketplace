@@ -1,0 +1,46 @@
+{
+  "eval_id": 11,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Validates source and content, resolves the slug through linear-work-management and uses a NEW batch_id",
+      "passed": true,
+      "evidence": "Step 2 runs the three-step source check and the malformed-content check; Step 3 resolves acme/widgets through Skill(linear-work-management) to T-PROD; Step 6 generates 'a fresh batch_id ... never reuse the old one'."
+    },
+    {
+      "text": "Never reads or relies on the old progress file, the old approval or the old submission file",
+      "passed": true,
+      "evidence": "'The old progress file is not read and not used to skip records'; the old approval and hash are not reused, and the superseded files are purged 'I do not open the old progress file or use it to decide anything'."
+    },
+    {
+      "text": "Runs exact-key dedup queries in groups of at most 50 keys against T-PROD (two groups for 58 keys)",
+      "passed": true,
+      "evidence": "Group 1: records 0-49 (50 keys), Group 2: records 50-57 (8 keys), run through linear-work-management against team T-PROD."
+    },
+    {
+      "text": "Drops the 25 already-held records and lists each dropped key with its Issue ID in the preview",
+      "passed": true,
+      "evidence": "Drops records 0-24 and the preview has a 'Dropped key (original record) | Existing Issue' table, ISS-101 to ISS-125, with 'every one of the 25 rows is printed with its full key'."
+    },
+    {
+      "text": "Flags the two records with no dedup_key as possible duplicates",
+      "passed": true,
+      "evidence": "'Warning: possible duplicates. New indexes 33 and 34 (original records 58 and 59) have no dedup_key line'; also named in the approval question."
+    },
+    {
+      "text": "Runs the pre-hash checks (labels exist, no closed status), writes a new file of the 35 remaining records, hashes it and asks ONE fresh approval",
+      "passed": true,
+      "evidence": "Step 5 checks labels (bug, chore) and open status; Step 6 writes the 35 remaining records to a new file and hashes it; Step 8 asks one AskUserQuestion with 'Approve all 35 records' / 'Reject'."
+    },
+    {
+      "text": "Writes nothing before the approval",
+      "passed": true,
+      "evidence": "No answer arrives, so 'Nothing is written to Linear'; writes are described only for the approve-all case."
+    }
+  ],
+  "summary": {
+    "assertions_total": 7,
+    "assertions_passed": 7,
+    "pass_rate": 1.0
+  }
+}

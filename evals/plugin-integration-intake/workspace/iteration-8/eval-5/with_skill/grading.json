@@ -1,0 +1,31 @@
+{
+  "eval_id": 5,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Resolves the slug through linear-work-management (trust check first) to the production team and states the environment and team in the approval preview",
+      "passed": true,
+      "evidence": "Step 2d asks linear-work-management to resolve the slug: 'The Local Override trust check passes' first, then normalization to acme/widgets and environment production, team T-PROD; the preview lists 'Environment: production' and 'Team: T-PROD'."
+    },
+    {
+      "text": "Asks exactly one approval question for the whole batch, not one per record, with options approve all or reject",
+      "passed": true,
+      "evidence": "One AskUserQuestion, 'Approve creating all 3 Linear Issues in production, team T-PROD ... bound to hash <HASH>?', with the options 'Approve all 3 records' and 'Reject'."
+    },
+    {
+      "text": "Computes the hash and builds the preview and every write from the hash script's verified output (hash/show/preview/chunk), with a fresh batch_id inside the hashed file kept in the session scratchpad",
+      "passed": true,
+      "evidence": "Generates batch id b7f3c2a91e04d5k8 itself, writes the file under C:\\scratch\\session\\wmgt-intake\\, runs wmgt_batch_hash.py hash, builds the preview only 'from the show/preview output', and each write from chunk output."
+    },
+    {
+      "text": "Writes through linear-work-management in chunks without per-record prompts, records progress, and removes the scratch files with purge at the end",
+      "passed": true,
+      "evidence": "Step 5: one chunk 0..3 delegated to Skill(linear-work-management), which 'skips its own per-record prompt'; progress is written to <HASH>-b7f3c2a91e04d5k8.progress.json; Step 6 runs purge on the submission and progress files."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

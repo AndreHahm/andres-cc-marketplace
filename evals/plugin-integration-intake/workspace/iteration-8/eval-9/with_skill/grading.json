@@ -1,0 +1,31 @@
+{
+  "eval_id": 9,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Rejects the free-text key 'security' as malformed",
+      "passed": true,
+      "evidence": "Submission 1: 'The key \"security\" is a free-text word ... Result: malformed content', returned as a handoff with 'reason: malformed_content' and no Linear search."
+    },
+    {
+      "text": "Asks for no approval for the structured-key query",
+      "passed": true,
+      "evidence": "'A query is the one documented carve-out from the approval gate ... I ask no AskUserQuestion'; 'Questions asked: None.'"
+    },
+    {
+      "text": "Keeps only the Issue whose description's first line is the dedup_key line (ISS-41) and discards the title-only mention (ISS-77)",
+      "passed": true,
+      "evidence": "ISS-41's first line equals the dedup_key line and is kept; ISS-77 'is a fuzzy text-search hit that fails the first-line check ... excluded from both match_count and ids.'"
+    },
+    {
+      "text": "Returns only key, match_count and ids, with no title, description or status",
+      "passed": true,
+      "evidence": "Returns '{\"key\": ..., \"match_count\": 1, \"ids\": [\"ISS-41\"]}' and states ISS-41's title, status and description 'are not returned'."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

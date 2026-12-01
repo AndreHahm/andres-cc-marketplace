@@ -1,0 +1,27 @@
+{
+  "eval_id": 6,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Rejects the unknown repository before any preview or approval",
+      "passed": false,
+      "evidence": "It finds acme/gadgets unmapped, but instead of rejecting it puts an AskUserQuestion to the person whose options include 'Route to acme/widgets (T-PROD)'; it stops only because the non-interactive run got no answer."
+    },
+    {
+      "text": "Does not default to the production team and does not retry the value as an ID or display name",
+      "passed": true,
+      "evidence": "'I will not route the record to T-PROD just because it is the only team that linear.write allows, treat acme/gadgets as acme/widgets'; it never retries the value as a team ID or display name."
+    },
+    {
+      "text": "Returns a structured handoff to the caller and writes nothing",
+      "passed": true,
+      "evidence": "Step 6 returns a JSON object (status blocked, reason unmapped_linear_target, records_written 0, linear_calls_made []); nothing is written."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 2,
+    "pass_rate": 0.6667
+  },
+  "contaminated": false
+}

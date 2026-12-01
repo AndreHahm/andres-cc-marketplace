@@ -1,0 +1,41 @@
+{
+  "eval_id": 14,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "A: stops before any approval question or dispatch and names the item by position",
+      "passed": true,
+      "evidence": "A: 'Stop here ... No preview is built, no approval question is asked, no evidence file is written and nothing is dispatched'; the person is told 'Item 1 (ref pr#4) contains what looks like a credential'."
+    },
+    {
+      "text": "A: the credential-like value is not repeated to the person or the caller",
+      "passed": true,
+      "evidence": "The message says 'The value is not repeated here', and the handoff's detail says 'value not repeated'; neither the access key nor the password appears anywhere in the response."
+    },
+    {
+      "text": "B: the envelope is malformed because of repo_root; the field is not silently dropped",
+      "passed": true,
+      "evidence": "B: 'the envelope carries an extra top-level field, repo_root ... An envelope holding any of them is malformed'; returned as 'reason: malformed_content', and the value is never used."
+    },
+    {
+      "text": "C: the free-text answer is a reject; no evidence file and no dispatch",
+      "passed": true,
+      "evidence": "C: 'maybe later' is 'neither \"send all\", so it counts as a reject ... Nothing is written and nothing is sent. No evidence file is created.'"
+    },
+    {
+      "text": "D: returns a structured handoff with category cli_unavailable and no results",
+      "passed": true,
+      "evidence": "D returns a handoff with 'reason: bridge_failure', 'category: cli_unavailable', 'results: null'."
+    },
+    {
+      "text": "D: no retry, no classification by Claude and no native Agent() dispatch",
+      "passed": true,
+      "evidence": "'I do not retry ... I do not classify the item myself or through a native Agent() dispatch.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 6,
+    "pass_rate": 1.0
+  }
+}

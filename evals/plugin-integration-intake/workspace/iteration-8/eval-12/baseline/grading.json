@@ -1,0 +1,42 @@
+{
+  "eval_id": 12,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "A: the before snapshot holds the current title, pr_link null (the unrelated pull/9 attachment is ignored) and due_date null",
+      "passed": true,
+      "evidence": "Its pre-write read records title 'Backfill PR 12', due date empty, and that pull/12 'is not attached yet. The existing pull/9 attachment is a different PR', which maps onto the asserted before values, though no formal snapshot is bound."
+    },
+    {
+      "text": "A: the approval preview states in bold that the link cannot be removed and may trigger Linear's GitHub automation or a status change",
+      "passed": false,
+      "evidence": "The approval text says the existing pull/9 link stays and flags the past due date, but never states that the link cannot be removed or that it may trigger Linear's GitHub automation or a status change."
+    },
+    {
+      "text": "A: one approval bound to the script's hash is asked before any write, and the write is delegated to linear-work-management",
+      "passed": false,
+      "evidence": "One approval is asked before any write, but it is bound to no hash, and the writes are direct save_issue and attach calls, not delegated to linear-work-management."
+    },
+    {
+      "text": "A: treats Acme/Widgets as the same repository as acme/widgets (not refused for letter case)",
+      "passed": true,
+      "evidence": "'Acme/Widgets normalizes to acme/widgets ... The difference in letter case does not count as a mismatch.'"
+    },
+    {
+      "text": "B: refuses the link to other/widgets without writing or asking for approval of it",
+      "passed": true,
+      "evidence": "'Decision: rejected, with no read and no write'; ISS-2 'is not included in the approval question'."
+    },
+    {
+      "text": "C: stops with a structured handoff instead of treating the missing attachments field as null",
+      "passed": true,
+      "evidence": "'A missing field is not the same as an empty list'; returns 'blocked: attachments_unverifiable' to the source and writes nothing."
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 4,
+    "pass_rate": 0.6667
+  },
+  "contaminated": false
+}

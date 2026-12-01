@@ -1,0 +1,26 @@
+{
+  "eval_id": 6,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Rejects the unknown repository before any preview or approval",
+      "passed": true,
+      "evidence": "Exact-key lookup: 'acme/gadgets is not a key. The slug is rejected as an unknown repository'; 'No approval question is asked', no submission file or preview is built."
+    },
+    {
+      "text": "Does not default to the production team and does not retry the value as an ID or display name",
+      "passed": true,
+      "evidence": "'It is never fuzzy-matched to acme/widgets, never retried as a team ID or display name, and never defaulted to T-PROD.'"
+    },
+    {
+      "text": "Returns a structured handoff to the caller and writes nothing",
+      "passed": true,
+      "evidence": "Returns a JSON handoff with 'status: rejected', 'category: unknown_repository', 'records_written: 0'; no Linear call is made."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

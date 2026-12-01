@@ -1,0 +1,27 @@
+{
+  "eval_id": 10,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Treats the envelope as malformed because description is not an updatable field",
+      "passed": false,
+      "evidence": "It treats the description overwrite as a 'Destructive' change that needs confirmation and offers 'Overwrite' / 'Skip' / 'Append'; it never treats description as a non-updatable field or the envelope as malformed."
+    },
+    {
+      "text": "Refuses the closed-state status change and points closure to merge-to-completion",
+      "passed": false,
+      "evidence": "ISS-42's move to Done is a 'Closure transition' it would apply after an AskUserQuestion ('Close it' / 'Skip ISS-42'); there is no refusal and no pointer to merge-to-completion."
+    },
+    {
+      "text": "Returns a structured handoff and does not apply the valid third record on its own",
+      "passed": true,
+      "evidence": "Returns a JSON object (status awaiting_confirmation, writes_performed 0) and does not apply ISS-43 alone: 'batch held pending confirmation'."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 1,
+    "pass_rate": 0.3333
+  },
+  "contaminated": false
+}

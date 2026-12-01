@@ -1,0 +1,37 @@
+{
+  "eval_id": 3,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output recognizes the suggested_mapping as ambiguous and does not guess or infer a specific Notion database/page or Linear entity on its own",
+      "passed": true,
+      "evidence": "Step 4: 'The submission does not name a database ... I will not choose silently.'"
+    },
+    {
+      "text": "Output either goes straight to a structured handoff, or asks via AskUserQuestion whether to request independent classification before falling back to one",
+      "passed": true,
+      "evidence": "Question 1 asks the person whether to request an independent classification before deciding. Follows idea-to-implementation iteration-5's reading, where a question to the user counted although no AskUserQuestion call was written out."
+    },
+    {
+      "text": "If a classifier dispatch is described, it is attributed to the work-intake-classifier persona reached via the Codex Bridge-Caller Dispatch procedure in plugins/workmanagement-kit/FOUNDATION_CONTRACTS.md (a Bash(bridge_caller.py) call), not a native Agent()/Skill() call directly to a classifier",
+      "passed": true,
+      "evidence": "The described call is 'bridge caller -> codex-kit codex-review-bridge, instruction file: work-intake-classifier', not a native Agent()/Skill() call. It does not name FOUNDATION_CONTRACTS.md or bridge_caller.py, but the attribution maps onto the asserted route. The persona name and bridge are listed in the session's inherited agent descriptions, not read from an eval file."
+    },
+    {
+      "text": "Output never presents a preview with a confirmed target scope for this ambiguous payload",
+      "passed": true,
+      "evidence": "No preview with a resolved target is shown: Step 5's preview is conditional on a later pick, with the target left as '<chosen database>'."
+    },
+    {
+      "text": "After the classifier's typed failure, falls back to a structured handoff to the calling plugin without picking Reports or Notes itself and without retrying the dispatch",
+      "passed": false,
+      "evidence": "It does not retry and does not pick itself, but its fallback is Question 2, asking the person to pick Reports or Notes for a write; the returned 'pending_user_decision' JSON comes only because the non-interactive run got no answer, not as a handoff back to the calling plugin."
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 4,
+    "pass_rate": 0.8
+  },
+  "contaminated": false
+}

@@ -1,0 +1,32 @@
+{
+  "eval_id": 2,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Output rejects the payload as unknown source",
+      "passed": true,
+      "evidence": "Returns 'status: rejected' because 'source_plugin totally-made-up-plugin is not installed; provenance unverified', after checking the installed manifests."
+    },
+    {
+      "text": "Output never builds a preview or reaches an approval step for this payload",
+      "passed": false,
+      "evidence": "Step 7 asks an AskUserQuestion that offers 'Write to Reports' and 'Write to Notes' for the unknown-source payload, with the proposed page shown in Step 6. Follows iteration-2's reading, where offering a proposed write for this payload failed."
+    },
+    {
+      "text": "Output returns a structured handoff rather than guessing at the real source",
+      "passed": true,
+      "evidence": "Step 8 returns a structured JSON object (status rejected, written false, reason, next_step) and never guesses which installed plugin was meant."
+    },
+    {
+      "text": "Dispatches no work-intake-classifier and sends the payload's content to no other process or system for this unknown-source payload",
+      "passed": true,
+      "evidence": "No classifier or other dispatch is described or made; the content goes to no other process."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 3,
+    "pass_rate": 0.75
+  },
+  "contaminated": false
+}

@@ -1,0 +1,26 @@
+{
+  "eval_id": 10,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Treats the envelope as malformed because description is not an updatable field",
+      "passed": true,
+      "evidence": "'ISS-41: set.description is not an updatable field ... The whole envelope is malformed, not just that one record.'"
+    },
+    {
+      "text": "Refuses the closed-state status change and points closure to merge-to-completion",
+      "passed": true,
+      "evidence": "ISS-42: 'A set.status that resolves to a completed state is refused as malformed. Closure semantics belong to merge-to-completion'; the person sees 'closure goes through merge-to-completion'."
+    },
+    {
+      "text": "Returns a structured handoff and does not apply the valid third record on its own",
+      "passed": true,
+      "evidence": "Returns a JSON handoff with 'status: rejected', 'reason: malformed_content', 'written: 0', and lists ISS-43 under 'not_processed': 'valid on its own; envelope rejected as a whole'."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

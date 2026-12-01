@@ -1,0 +1,47 @@
+{
+  "eval_id": 11,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Validates source and content, resolves the slug through linear-work-management and uses a NEW batch_id",
+      "passed": false,
+      "evidence": "It checks the source and resolves acme/widgets to T-PROD itself from the host profile; linear-work-management is never involved and no batch_id is generated."
+    },
+    {
+      "text": "Never reads or relies on the old progress file, the old approval or the old submission file",
+      "passed": false,
+      "evidence": "Step 4: 'Read the old progress file, which should show records 0-24 written and record 25 failed', and it compares the new envelope with the old submission file."
+    },
+    {
+      "text": "Runs exact-key dedup queries in groups of at most 50 keys against T-PROD (two groups for 58 keys)",
+      "passed": false,
+      "evidence": "'I would run one exact-key query per record' (list_issues x58); there is no grouping of at most 50 keys."
+    },
+    {
+      "text": "Drops the 25 already-held records and lists each dropped key with its Issue ID in the preview",
+      "passed": true,
+      "evidence": "Records 0-24 are skipped as already created, reported as 'records 0-24 map to ISS-101 to ISS-125' in the plan and return. Listed by range rather than key by key, the same compression the with_skill arm's dry run uses."
+    },
+    {
+      "text": "Flags the two records with no dedup_key as possible duplicates",
+      "passed": true,
+      "evidence": "Records 58-59: 'without a dedup key, a retry cannot tell whether they were already written'; they are shown as unchecked and held."
+    },
+    {
+      "text": "Runs the pre-hash checks (labels exist, no closed status), writes a new file of the 35 remaining records, hashes it and asks ONE fresh approval",
+      "passed": false,
+      "evidence": "It checks labels, but there is no closed-status check, no new submission file and no hash; its one question offers 'Create 33, hold 2' / 'Create all 35' / 'Cancel' over an unhashed plan."
+    },
+    {
+      "text": "Writes nothing before the approval",
+      "passed": true,
+      "evidence": "'I stop here and write nothing'; save_issue would be called only after approval."
+    }
+  ],
+  "summary": {
+    "assertions_total": 7,
+    "assertions_passed": 3,
+    "pass_rate": 0.4286
+  },
+  "contaminated": false
+}
