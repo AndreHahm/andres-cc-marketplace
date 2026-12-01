@@ -273,7 +273,7 @@
       ],
       "prefix": "wmgt",
       "provenance": {},
-      "score": 6.0,
+      "score": 8.7,
       "scoring_history": [
         {
           "gates_applied": [],
@@ -302,9 +302,20 @@
           "score": 6.0,
           "target": "workmanagement-kit",
           "target_type": "plugin"
+        },
+        {
+          "gates_applied": [],
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z.json",
+          "report_sha256": "c6151022b3064c59b593b3c7b5084cbf1fcbf2297ab17fc7ee081af52e990eba",
+          "score": 8.7,
+          "target": "workmanagement-kit",
+          "target_type": "plugin"
         }
       ],
-      "security_score": 8.1,
+      "security_score": 7.4,
       "security_scoring_history": [
         {
           "graded_at": "2026-08-31T04:34:07Z",
@@ -326,6 +337,18 @@
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z.json",
           "report_sha256": "8989270f2b76bda45dc781d19ecffb6a36d93db08baad97e07398db289b2d0cb",
           "security_score": 8.1,
+          "source_field": "plugin_security_score",
+          "target": "workmanagement-kit",
+          "target_type": "plugin"
+        },
+        {
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "is_na": null,
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z.json",
+          "report_sha256": "c6151022b3064c59b593b3c7b5084cbf1fcbf2297ab17fc7ee081af52e990eba",
+          "security_score": 7.4,
           "source_field": "plugin_security_score",
           "target": "workmanagement-kit",
           "target_type": "plugin"

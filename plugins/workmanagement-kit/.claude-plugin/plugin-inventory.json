@@ -23,7 +23,7 @@
       ],
       "path": "skills/idea-to-implementation",
       "provenance": {},
-      "score": 8.2,
+      "score": 9.4,
       "scoring_history": [
         {
           "gates_applied": [],
@@ -46,9 +46,20 @@
           "score": 8.2,
           "target": "idea-to-implementation",
           "target_type": "skill"
+        },
+        {
+          "gates_applied": [],
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/idea-to-implementation.skill.json",
+          "report_sha256": "c8cebe0690ea657cb91f0801e4862bdc919acb749bcd594b4cc32125e6bb3861",
+          "score": 9.4,
+          "target": "idea-to-implementation",
+          "target_type": "skill"
         }
       ],
-      "security_score": 9.0,
+      "security_score": 8.5,
       "security_scoring_history": [
         {
           "graded_at": "2026-08-31T04:34:07Z",
@@ -70,6 +81,18 @@
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/idea-to-implementation.skill.json",
           "report_sha256": "6b37da470edb5e1c2b90f7e37ff2e77bc5bd1359d01e2726d320b6df1647c1b3",
           "security_score": 9.0,
+          "source_field": "dimensions.safety_risk_handling.score",
+          "target": "idea-to-implementation",
+          "target_type": "skill"
+        },
+        {
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "is_na": false,
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/idea-to-implementation.skill.json",
+          "report_sha256": "c8cebe0690ea657cb91f0801e4862bdc919acb749bcd594b4cc32125e6bb3861",
+          "security_score": 8.5,
           "source_field": "dimensions.safety_risk_handling.score",
           "target": "idea-to-implementation",
           "target_type": "skill"
@@ -112,7 +135,7 @@
       ],
       "path": "skills/linear-work-management",
       "provenance": {},
-      "score": 9.0,
+      "score": 7.3,
       "scoring_history": [
         {
           "gates_applied": [],
@@ -135,9 +158,20 @@
           "score": 9.0,
           "target": "linear-work-management",
           "target_type": "skill"
+        },
+        {
+          "gates_applied": [],
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/linear-work-management.skill.json",
+          "report_sha256": "8d4f45e030db8ec3cd233f69743c627ceb315a992d61408bb014c6030d4c3d66",
+          "score": 7.3,
+          "target": "linear-work-management",
+          "target_type": "skill"
         }
       ],
-      "security_score": 9.0,
+      "security_score": 5.5,
       "security_scoring_history": [
         {
           "graded_at": "2026-08-31T04:34:07Z",
@@ -159,6 +193,18 @@
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/linear-work-management.skill.json",
           "report_sha256": "675127d1bf5cb77276fa9dfcea1d1f4af55d6dbbf84e22bedd2ad4a53f9408ff",
           "security_score": 9.0,
+          "source_field": "dimensions.safety_risk_handling.score",
+          "target": "linear-work-management",
+          "target_type": "skill"
+        },
+        {
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "is_na": false,
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/linear-work-management.skill.json",
+          "report_sha256": "8d4f45e030db8ec3cd233f69743c627ceb315a992d61408bb014c6030d4c3d66",
+          "security_score": 5.5,
           "source_field": "dimensions.safety_risk_handling.score",
           "target": "linear-work-management",
           "target_type": "skill"
@@ -201,7 +247,7 @@
       ],
       "path": "skills/notion-knowledge-management",
       "provenance": {},
-      "score": 8.3,
+      "score": 9.2,
       "scoring_history": [
         {
           "gates_applied": [],
@@ -222,6 +268,17 @@
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/notion-knowledge-management.skill.json",
           "report_sha256": "f3c0f98fc85f3e10e931575ccaa695c45baccbe5692c145a6116b7604a553dfb",
           "score": 8.3,
+          "target": "notion-knowledge-management",
+          "target_type": "skill"
+        },
+        {
+          "gates_applied": [],
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/notion-knowledge-management.skill.json",
+          "report_sha256": "41479934b6ecb661843300f910f37479fc6787c3a8928eeb1b2980dfefffbef9",
+          "score": 9.2,
           "target": "notion-knowledge-management",
           "target_type": "skill"
         }
@@ -247,6 +304,18 @@
           "is_na": false,
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/notion-knowledge-management.skill.json",
           "report_sha256": "f3c0f98fc85f3e10e931575ccaa695c45baccbe5692c145a6116b7604a553dfb",
+          "security_score": 5.5,
+          "source_field": "dimensions.safety_risk_handling.score",
+          "target": "notion-knowledge-management",
+          "target_type": "skill"
+        },
+        {
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "is_na": false,
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/notion-knowledge-management.skill.json",
+          "report_sha256": "41479934b6ecb661843300f910f37479fc6787c3a8928eeb1b2980dfefffbef9",
           "security_score": 5.5,
           "source_field": "dimensions.safety_risk_handling.score",
           "target": "notion-knowledge-management",
@@ -290,7 +359,7 @@
       ],
       "path": "skills/open-item-management",
       "provenance": {},
-      "score": 9.0,
+      "score": 8.7,
       "scoring_history": [
         {
           "gates_applied": [],
@@ -313,9 +382,20 @@
           "score": 9.0,
           "target": "open-item-management",
           "target_type": "skill"
+        },
+        {
+          "gates_applied": [],
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/open-item-management.skill.json",
+          "report_sha256": "448c02ef138ae6466926c8b0d7452912c5f910e05051ec60487d31e2c9f41ed9",
+          "score": 8.7,
+          "target": "open-item-management",
+          "target_type": "skill"
         }
       ],
-      "security_score": 9.5,
+      "security_score": 10.0,
       "security_scoring_history": [
         {
           "graded_at": "2026-08-31T04:34:07Z",
@@ -337,6 +417,18 @@
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/open-item-management.skill.json",
           "report_sha256": "45e31f3c15b7ed369dcfec5a70cf237841ff004794fce21a8aa7f02db65ae0ee",
           "security_score": 9.5,
+          "source_field": "dimensions.safety_risk_handling.score",
+          "target": "open-item-management",
+          "target_type": "skill"
+        },
+        {
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "is_na": false,
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/open-item-management.skill.json",
+          "report_sha256": "448c02ef138ae6466926c8b0d7452912c5f910e05051ec60487d31e2c9f41ed9",
+          "security_score": 10.0,
           "source_field": "dimensions.safety_risk_handling.score",
           "target": "open-item-management",
           "target_type": "skill"
@@ -379,7 +471,7 @@
       ],
       "path": "skills/plugin-integration-intake",
       "provenance": {},
-      "score": 8.0,
+      "score": 8.5,
       "scoring_history": [
         {
           "gates_applied": [],
@@ -400,6 +492,17 @@
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/plugin-integration-intake.skill.json",
           "report_sha256": "360375cb6ac52d6a0b951f5a5aac34e5354768670e780f8d2e7043d3333579c6",
           "score": 8.0,
+          "target": "plugin-integration-intake",
+          "target_type": "skill"
+        },
+        {
+          "gates_applied": [],
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/plugin-integration-intake.skill.json",
+          "report_sha256": "9279a69fdf6a66c90d36f7c1c5a326ed599574ff7d9e749c3c8a8ac2ef78304a",
+          "score": 8.5,
           "target": "plugin-integration-intake",
           "target_type": "skill"
         }
@@ -425,6 +528,18 @@
           "is_na": false,
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/plugin-integration-intake.skill.json",
           "report_sha256": "360375cb6ac52d6a0b951f5a5aac34e5354768670e780f8d2e7043d3333579c6",
+          "security_score": 5.5,
+          "source_field": "dimensions.safety_risk_handling.score",
+          "target": "plugin-integration-intake",
+          "target_type": "skill"
+        },
+        {
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "is_na": false,
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/plugin-integration-intake.skill.json",
+          "report_sha256": "9279a69fdf6a66c90d36f7c1c5a326ed599574ff7d9e749c3c8a8ac2ef78304a",
           "security_score": 5.5,
           "source_field": "dimensions.safety_risk_handling.score",
           "target": "plugin-integration-intake",
@@ -491,9 +606,20 @@
           "score": 8.1,
           "target": "status-and-learning",
           "target_type": "skill"
+        },
+        {
+          "gates_applied": [],
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/status-and-learning.skill.json",
+          "report_sha256": "f3b5aa2aed7d04e80dd58e1ec5297acb01b8ec894fd3ad705fdda9a25f61b0aa",
+          "score": 8.1,
+          "target": "status-and-learning",
+          "target_type": "skill"
         }
       ],
-      "security_score": 9.0,
+      "security_score": 10.0,
       "security_scoring_history": [
         {
           "graded_at": "2026-08-31T04:34:07Z",
@@ -515,6 +641,18 @@
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/status-and-learning.skill.json",
           "report_sha256": "939a38a679cb6ca700dfab56212c555820fda6c8732f181ac448204254a68fb2",
           "security_score": 9.0,
+          "source_field": "dimensions.safety_risk_handling.score",
+          "target": "status-and-learning",
+          "target_type": "skill"
+        },
+        {
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "is_na": false,
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/status-and-learning.skill.json",
+          "report_sha256": "f3b5aa2aed7d04e80dd58e1ec5297acb01b8ec894fd3ad705fdda9a25f61b0aa",
+          "security_score": 10.0,
           "source_field": "dimensions.safety_risk_handling.score",
           "target": "status-and-learning",
           "target_type": "skill"
@@ -557,7 +695,7 @@
       ],
       "path": "skills/work-linking",
       "provenance": {},
-      "score": 8.4,
+      "score": 8.9,
       "scoring_history": [
         {
           "gates_applied": [],
@@ -580,9 +718,20 @@
           "score": 8.4,
           "target": "work-linking",
           "target_type": "skill"
+        },
+        {
+          "gates_applied": [],
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/work-linking.skill.json",
+          "report_sha256": "6cee80a407bb83c34ba893656cabb74b683b24061d737cbb941d84212543bf3e",
+          "score": 8.9,
+          "target": "work-linking",
+          "target_type": "skill"
         }
       ],
-      "security_score": 5.5,
+      "security_score": 10.0,
       "security_scoring_history": [
         {
           "graded_at": "2026-08-31T04:34:07Z",
@@ -604,6 +753,18 @@
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/work-linking.skill.json",
           "report_sha256": "32d8ba3415ad90cee3411a84ea7447e7bda842cf1e3c746aa1341229683af344",
           "security_score": 5.5,
+          "source_field": "dimensions.safety_risk_handling.score",
+          "target": "work-linking",
+          "target_type": "skill"
+        },
+        {
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "is_na": false,
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/work-linking.skill.json",
+          "report_sha256": "6cee80a407bb83c34ba893656cabb74b683b24061d737cbb941d84212543bf3e",
+          "security_score": 10.0,
           "source_field": "dimensions.safety_risk_handling.score",
           "target": "work-linking",
           "target_type": "skill"
@@ -646,7 +807,7 @@
       ],
       "path": "agents/work-intake-classifier.md",
       "provenance": {},
-      "score": 9.7,
+      "score": 9.6,
       "scoring_history": [
         {
           "gates_applied": [],
@@ -669,9 +830,20 @@
           "score": 9.7,
           "target": "work-intake-classifier",
           "target_type": "agent"
+        },
+        {
+          "gates_applied": [],
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/work-intake-classifier.agent.json",
+          "report_sha256": "efc9fd0392ee0cd792dffa9031bd63931dba8363d2fb46b3c8fa59efe3642813",
+          "score": 9.6,
+          "target": "work-intake-classifier",
+          "target_type": "agent"
         }
       ],
-      "security_score": 8.5,
+      "security_score": 10.0,
       "security_scoring_history": [
         {
           "graded_at": "2026-08-31T04:34:07Z",
@@ -693,6 +865,18 @@
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/work-intake-classifier.agent.json",
           "report_sha256": "e5fd7a9cac75b30f6125ac37d2edb4ca3a70fa8474c3341714bbcf949bb7383c",
           "security_score": 8.5,
+          "source_field": "dimensions.safety_risk_handling.score",
+          "target": "work-intake-classifier",
+          "target_type": "agent"
+        },
+        {
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "is_na": false,
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/work-intake-classifier.agent.json",
+          "report_sha256": "efc9fd0392ee0cd792dffa9031bd63931dba8363d2fb46b3c8fa59efe3642813",
+          "security_score": 10.0,
           "source_field": "dimensions.safety_risk_handling.score",
           "target": "work-intake-classifier",
           "target_type": "agent"
@@ -735,7 +919,7 @@
       ],
       "path": "agents/work-transition-reviewer.md",
       "provenance": {},
-      "score": 9.0,
+      "score": 9.4,
       "scoring_history": [
         {
           "gates_applied": [],
@@ -758,9 +942,20 @@
           "score": 9.0,
           "target": "work-transition-reviewer",
           "target_type": "agent"
+        },
+        {
+          "gates_applied": [],
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/work-transition-reviewer.agent.json",
+          "report_sha256": "337635a5d3394ace67f7c1e96b07f12c9239fb6129c577540a4939ac29a7bd15",
+          "score": 9.4,
+          "target": "work-transition-reviewer",
+          "target_type": "agent"
         }
       ],
-      "security_score": 9.5,
+      "security_score": 10.0,
       "security_scoring_history": [
         {
           "graded_at": "2026-08-31T04:34:07Z",
@@ -782,6 +977,18 @@
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/work-transition-reviewer.agent.json",
           "report_sha256": "efe964281aa8c46f0f740cfbcfc39474caf9952c5f9fa35e910fdebb865f9e28",
           "security_score": 9.5,
+          "source_field": "dimensions.safety_risk_handling.score",
+          "target": "work-transition-reviewer",
+          "target_type": "agent"
+        },
+        {
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "is_na": false,
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/work-transition-reviewer.agent.json",
+          "report_sha256": "337635a5d3394ace67f7c1e96b07f12c9239fb6129c577540a4939ac29a7bd15",
+          "security_score": 10.0,
           "source_field": "dimensions.safety_risk_handling.score",
           "target": "work-transition-reviewer",
           "target_type": "agent"
@@ -836,9 +1043,20 @@
           "score": 8.2,
           "target": "development-to-pr",
           "target_type": "skill"
+        },
+        {
+          "gates_applied": [],
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/development-to-pr.skill.json",
+          "report_sha256": "5d0487e8fd6aefd7c14be816144d6647f58b7cb0d6aa061b1c54760dd6aacb74",
+          "score": 8.2,
+          "target": "development-to-pr",
+          "target_type": "skill"
         }
       ],
-      "security_score": 9.5,
+      "security_score": 5.5,
       "security_scoring_history": [
         {
           "graded_at": "2026-12-01T09:19:23Z",
@@ -848,6 +1066,18 @@
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/development-to-pr.skill.json",
           "report_sha256": "9826b63d30b1c82298317cd73edd6a2c0e672f406222c69d28e7d4f9b3a2d2cd",
           "security_score": 9.5,
+          "source_field": "dimensions.safety_risk_handling.score",
+          "target": "development-to-pr",
+          "target_type": "skill"
+        },
+        {
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "is_na": false,
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/development-to-pr.skill.json",
+          "report_sha256": "5d0487e8fd6aefd7c14be816144d6647f58b7cb0d6aa061b1c54760dd6aacb74",
+          "security_score": 5.5,
           "source_field": "dimensions.safety_risk_handling.score",
           "target": "development-to-pr",
           "target_type": "skill"
@@ -890,7 +1120,7 @@
       ],
       "path": "skills/linear-github-lifecycle",
       "provenance": {},
-      "score": 8.0,
+      "score": 8.7,
       "scoring_history": [
         {
           "gates_applied": [],
@@ -902,9 +1132,20 @@
           "score": 8.0,
           "target": "linear-github-lifecycle",
           "target_type": "skill"
+        },
+        {
+          "gates_applied": [],
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/linear-github-lifecycle.skill.json",
+          "report_sha256": "e56e485b0affe77de64d38fae7ac3e7fd86281ca64d6168346b8958eba3d3f39",
+          "score": 8.7,
+          "target": "linear-github-lifecycle",
+          "target_type": "skill"
         }
       ],
-      "security_score": 9.0,
+      "security_score": 9.5,
       "security_scoring_history": [
         {
           "graded_at": "2026-12-01T09:19:23Z",
@@ -914,6 +1155,18 @@
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/linear-github-lifecycle.skill.json",
           "report_sha256": "272db5a97ac409b913b0481256bf07eceafbc574d2fc38d144ceb6525e834e64",
           "security_score": 9.0,
+          "source_field": "dimensions.safety_risk_handling.score",
+          "target": "linear-github-lifecycle",
+          "target_type": "skill"
+        },
+        {
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "is_na": false,
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/linear-github-lifecycle.skill.json",
+          "report_sha256": "e56e485b0affe77de64d38fae7ac3e7fd86281ca64d6168346b8958eba3d3f39",
+          "security_score": 9.5,
           "source_field": "dimensions.safety_risk_handling.score",
           "target": "linear-github-lifecycle",
           "target_type": "skill"
@@ -956,7 +1209,7 @@
       ],
       "path": "skills/linear-github-linking",
       "provenance": {},
-      "score": 8.9,
+      "score": 8.5,
       "scoring_history": [
         {
           "gates_applied": [],
@@ -968,9 +1221,20 @@
           "score": 8.9,
           "target": "linear-github-linking",
           "target_type": "skill"
+        },
+        {
+          "gates_applied": [],
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/linear-github-linking.skill.json",
+          "report_sha256": "52b04599d3a59f73513782e3e28b75df95260dfae98c0ef5cb98c68b23a027d6",
+          "score": 8.5,
+          "target": "linear-github-linking",
+          "target_type": "skill"
         }
       ],
-      "security_score": 9.0,
+      "security_score": 5.5,
       "security_scoring_history": [
         {
           "graded_at": "2026-12-01T09:19:23Z",
@@ -980,6 +1244,18 @@
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/linear-github-linking.skill.json",
           "report_sha256": "51c516cd08c5ba13079601c63b1a370f7ab87bcba8cb7c762026aa19aa28f926",
           "security_score": 9.0,
+          "source_field": "dimensions.safety_risk_handling.score",
+          "target": "linear-github-linking",
+          "target_type": "skill"
+        },
+        {
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "is_na": false,
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/linear-github-linking.skill.json",
+          "report_sha256": "52b04599d3a59f73513782e3e28b75df95260dfae98c0ef5cb98c68b23a027d6",
+          "security_score": 5.5,
           "source_field": "dimensions.safety_risk_handling.score",
           "target": "linear-github-linking",
           "target_type": "skill"
@@ -1022,7 +1298,7 @@
       ],
       "path": "skills/linear-github-reconciliation",
       "provenance": {},
-      "score": 8.9,
+      "score": 9.2,
       "scoring_history": [
         {
           "gates_applied": [],
@@ -1034,9 +1310,20 @@
           "score": 8.9,
           "target": "linear-github-reconciliation",
           "target_type": "skill"
+        },
+        {
+          "gates_applied": [],
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/linear-github-reconciliation.skill.json",
+          "report_sha256": "b1f3115ca4295b703d20f4322b856d3608d0b765ea7168d7bb80ed80a43da081",
+          "score": 9.2,
+          "target": "linear-github-reconciliation",
+          "target_type": "skill"
         }
       ],
-      "security_score": 9.5,
+      "security_score": 5.5,
       "security_scoring_history": [
         {
           "graded_at": "2026-12-01T09:19:23Z",
@@ -1046,6 +1333,18 @@
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/linear-github-reconciliation.skill.json",
           "report_sha256": "bd21d921992b68444e30d7309a13b244275d79fbe1bfad1d1fe28a2c494a2430",
           "security_score": 9.5,
+          "source_field": "dimensions.safety_risk_handling.score",
+          "target": "linear-github-reconciliation",
+          "target_type": "skill"
+        },
+        {
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "is_na": false,
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/linear-github-reconciliation.skill.json",
+          "report_sha256": "b1f3115ca4295b703d20f4322b856d3608d0b765ea7168d7bb80ed80a43da081",
+          "security_score": 5.5,
           "source_field": "dimensions.safety_risk_handling.score",
           "target": "linear-github-reconciliation",
           "target_type": "skill"
@@ -1088,7 +1387,7 @@
       ],
       "path": "skills/merge-to-completion",
       "provenance": {},
-      "score": 8.8,
+      "score": 8.9,
       "scoring_history": [
         {
           "gates_applied": [],
@@ -1100,9 +1399,20 @@
           "score": 8.8,
           "target": "merge-to-completion",
           "target_type": "skill"
+        },
+        {
+          "gates_applied": [],
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/merge-to-completion.skill.json",
+          "report_sha256": "79509a884f22b00dacd08261fc189f15ea975456cefad92e5437ba61813aa157",
+          "score": 8.9,
+          "target": "merge-to-completion",
+          "target_type": "skill"
         }
       ],
-      "security_score": 9.0,
+      "security_score": 5.5,
       "security_scoring_history": [
         {
           "graded_at": "2026-12-01T09:19:23Z",
@@ -1112,6 +1422,18 @@
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/merge-to-completion.skill.json",
           "report_sha256": "3cde8674581333d90d7fed68af9fe667f88930dd69d9b3b0fb59905eb8399bb7",
           "security_score": 9.0,
+          "source_field": "dimensions.safety_risk_handling.score",
+          "target": "merge-to-completion",
+          "target_type": "skill"
+        },
+        {
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "is_na": false,
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/merge-to-completion.skill.json",
+          "report_sha256": "79509a884f22b00dacd08261fc189f15ea975456cefad92e5437ba61813aa157",
+          "security_score": 5.5,
           "source_field": "dimensions.safety_risk_handling.score",
           "target": "merge-to-completion",
           "target_type": "skill"
@@ -1154,7 +1476,7 @@
       ],
       "path": "skills/pr-to-linear",
       "provenance": {},
-      "score": 9.0,
+      "score": 8.1,
       "scoring_history": [
         {
           "gates_applied": [],
@@ -1164,6 +1486,17 @@
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/pr-to-linear.skill.json",
           "report_sha256": "00a448a4787efd7daee72064bc1270bc4d3dbc75e08d528e5a75be21f8cadae6",
           "score": 9.0,
+          "target": "pr-to-linear",
+          "target_type": "skill"
+        },
+        {
+          "gates_applied": [],
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/pr-to-linear.skill.json",
+          "report_sha256": "91141c4b2dc5651b85691ce5e74c0e3d093b5e6cd340a9642bd965f950a9906a",
+          "score": 8.1,
           "target": "pr-to-linear",
           "target_type": "skill"
         }
@@ -1177,6 +1510,18 @@
           "is_na": false,
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/pr-to-linear.skill.json",
           "report_sha256": "00a448a4787efd7daee72064bc1270bc4d3dbc75e08d528e5a75be21f8cadae6",
+          "security_score": 9.0,
+          "source_field": "dimensions.safety_risk_handling.score",
+          "target": "pr-to-linear",
+          "target_type": "skill"
+        },
+        {
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "is_na": false,
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/pr-to-linear.skill.json",
+          "report_sha256": "91141c4b2dc5651b85691ce5e74c0e3d093b5e6cd340a9642bd965f950a9906a",
           "security_score": 9.0,
           "source_field": "dimensions.safety_risk_handling.score",
           "target": "pr-to-linear",
@@ -1220,7 +1565,7 @@
       ],
       "path": "skills/repository-gates",
       "provenance": {},
-      "score": 8.6,
+      "score": 8.5,
       "scoring_history": [
         {
           "gates_applied": [],
@@ -1230,6 +1575,17 @@
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/repository-gates.skill.json",
           "report_sha256": "c3258a23d4d98d7ffafc013d3cb8398f93b7eb7d5d7cadd3423c07a78027ef15",
           "score": 8.6,
+          "target": "repository-gates",
+          "target_type": "skill"
+        },
+        {
+          "gates_applied": [],
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/repository-gates.skill.json",
+          "report_sha256": "a2040c8eeb3f8a11179f3df8b6c0be516c0dfb19594b238e3d48ceccbc302fec",
+          "score": 8.5,
           "target": "repository-gates",
           "target_type": "skill"
         }
@@ -1243,6 +1599,18 @@
           "is_na": false,
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/repository-gates.skill.json",
           "report_sha256": "c3258a23d4d98d7ffafc013d3cb8398f93b7eb7d5d7cadd3423c07a78027ef15",
+          "security_score": 5.5,
+          "source_field": "dimensions.safety_risk_handling.score",
+          "target": "repository-gates",
+          "target_type": "skill"
+        },
+        {
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "is_na": false,
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/repository-gates.skill.json",
+          "report_sha256": "a2040c8eeb3f8a11179f3df8b6c0be516c0dfb19594b238e3d48ceccbc302fec",
           "security_score": 5.5,
           "source_field": "dimensions.safety_risk_handling.score",
           "target": "repository-gates",
@@ -1286,7 +1654,7 @@
       ],
       "path": "skills/work-to-development",
       "provenance": {},
-      "score": 8.6,
+      "score": 9.1,
       "scoring_history": [
         {
           "gates_applied": [],
@@ -1296,6 +1664,17 @@
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/work-to-development.skill.json",
           "report_sha256": "e4aeb4574e4531d9cc3f4ee0d8487262439d24a68824daa99fa5e2ce7a606780",
           "score": 8.6,
+          "target": "work-to-development",
+          "target_type": "skill"
+        },
+        {
+          "gates_applied": [],
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/work-to-development.skill.json",
+          "report_sha256": "bffabcead45072fbace66c2117c99fae4754a40819b0ae563aaf370844406818",
+          "score": 9.1,
           "target": "work-to-development",
           "target_type": "skill"
         }
@@ -1309,6 +1688,18 @@
           "is_na": false,
           "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T09-19-23Z-components/work-to-development.skill.json",
           "report_sha256": "e4aeb4574e4531d9cc3f4ee0d8487262439d24a68824daa99fa5e2ce7a606780",
+          "security_score": 5.5,
+          "source_field": "dimensions.safety_risk_handling.score",
+          "target": "work-to-development",
+          "target_type": "skill"
+        },
+        {
+          "graded_at": "2026-12-01T11:18:34Z",
+          "grader_schema_version": "1.1.0",
+          "imported_on": "2026-12-01",
+          "is_na": false,
+          "report_path": ".claude/output/plugin-grader/workmanagement-kit-2026-12-01T11-18-34Z-components/work-to-development.skill.json",
+          "report_sha256": "bffabcead45072fbace66c2117c99fae4754a40819b0ae563aaf370844406818",
           "security_score": 5.5,
           "source_field": "dimensions.safety_risk_handling.score",
           "target": "work-to-development",
