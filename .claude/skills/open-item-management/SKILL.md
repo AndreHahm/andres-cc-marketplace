@@ -174,8 +174,8 @@ even under pressure to "just track everything."
   question, not yet a confirmed lookup pattern.** Whether the real Linear connector supports
   querying by a custom field's value directly, versus needing this skill to search Issues under the
   relevant team/project and filter by `open-item-source` from the read-back results, is still
-  unresolved — connectors are verified live (see README's Status section), but this specific
-  query-shape question hasn't yet been checked against the real connector's actual capabilities.
+  unresolved — and the README's Status section records that the real Linear connector cannot yet
+  write custom fields such as `open-item-source` at all, so neither shape has been checked against it.
   Resolve this concretely on the next live re-run, rather than assuming either shape now. Until
   it's resolved, step 2 degrades to a structured handoff on an unresolved lookup (see step 2 and
   Confirmation and Safety) rather than an unconditional "never create a duplicate" guarantee this
