@@ -71,6 +71,48 @@ def test_a_probe_failure_that_quotes_the_raw_sandbox_wording_is_still_a_probe_fa
     assert classify_failure(error) == "sandbox_probe_failed"
 
 
+# The bridge's stderr from Marketplace CI run 46628050342 (issue #962), with the echoed reviewer
+# prompt shortened: Codex's quota lines end the JSON-escaped `detail`.
+_QUOTA_ERROR = (
+    '{"ok":false,"category":"non_zero_exit","detail":" unchanged files as components.\\n'
+    "Return findings matching the required JSON schema exactly.\\n"
+    "ERROR: Quota exceeded. Check your plan and billing details.\\n"
+    'ERROR: Quota exceeded. Check your plan and billing details."}'
+)
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        _QUOTA_ERROR,
+        "ERROR: Quota exceeded. Check your plan and billing details.",
+        "codex exited 1\nERROR: Quota exceeded. Check your plan and billing details.",
+    ],
+)
+def test_a_codex_quota_error_is_classified(error):
+    assert classify_failure(error) == "quota_exceeded"
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        # The echoed prompt is the PR's data; the phrase in its prose is not Codex's error line.
+        '{"ok":false,"category":"non_zero_exit","detail":"the docs say: quota exceeded errors"}',
+        "a reviewer note: ERROR: Quota exceeded is what Codex prints",
+    ],
+)
+def test_the_quota_phrase_outside_an_error_line_is_not_a_quota_error(error):
+    assert classify_failure(error) == "unknown"
+
+
+def test_a_quota_failure_is_explained_as_not_the_change():
+    reports = [_failed(name, _QUOTA_ERROR) for name in ("a-reviewer", "b-reviewer")]
+    text = render_could_not_run(reports)
+    assert "What happened: The OpenAI API key hit its quota (2 of 2 reviewers" in text
+    assert "not a problem in the change under review" in text
+    assert "matched no known cause" not in text
+
+
 def test_every_code_classify_failure_returns_is_catalogued():
     for text in ("setup refresh", "probe failed", "x", "bridge process killed", "node not found"):
         assert classify_failure(text) in FAILURE_CATALOGUE
