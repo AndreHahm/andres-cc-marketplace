@@ -464,6 +464,14 @@ def check_trigger_script_child_env_allowlist():
         for name in switches:
             os.environ.pop(name, None)
         env = ns["_child_env"]()
+        # Values Claude Code reads as off are not refused.
+        off_refused = []
+        for value in ("0", "false", "OFF", ""):
+            os.environ["CLAUDE_CODE_USE_BEDROCK"] = value
+            try:
+                ns["_child_env"]()
+            except ns["LLMProviderError"]:
+                off_refused.append(value)
         os.environ["CLAUDE_CODE_USE_BEDROCK"] = "1"
         try:
             ns["_child_env"]()
@@ -497,6 +505,7 @@ def check_trigger_script_child_env_allowlist():
         "LC_ variables pass": env.get("LC_ALL") == "x",
         "unlisted variables are withheld": "SOME_SERVICE_SETTING" not in env,
         "a cloud-provider switch is refused": provider_refused,
+        "a switch set to an off value is not refused": off_refused == [],
         "the native run steps aside under a provider switch": native_skipped,
     }
     failed = [name for name, ok in cases.items() if not ok]
@@ -514,7 +523,9 @@ def check_trigger_script_infers_phrases_per_bullet():
     agent = (
         "---\nname: bullet-agent\ndescription: Test agent\n---\n\n## When to invoke\n\n"
         "Invoke this agent when you need to:\n"
-        "- A wrapped first bullet that continues\n  onto a second source line.\n"
+        # The first bullet is indented deeper than the later ones, so the children of the
+        # "Not for" bullet below sit at the first bullet's indent and must still be skipped.
+        "  - A wrapped first bullet that continues\n  onto a second source line.\n"
         "- **Not for a tiny edit.** Do it directly.\n"
         "- Not for:\n  - excluded child one\n  - excluded child two\n"
         "* A second real bullet.\n"

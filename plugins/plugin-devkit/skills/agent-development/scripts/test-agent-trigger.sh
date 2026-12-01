@@ -152,7 +152,8 @@ if section_match:
         indent = len(raw_line) - len(raw_line.lstrip())
         bullet = re.match(r"(?:[-*+]|\d+[.)])\s+(.*)", stripped)
         if bullet and (top_indent is None or indent <= top_indent or not bullets):
-            top_indent = indent if top_indent is None else top_indent
+            # A shallower bullet lowers the baseline, so its own children stay attached to it.
+            top_indent = indent if top_indent is None else min(top_indent, indent)
             current = [bullet.group(1)]
             bullets.append(current)
         elif bullet and bullets:
@@ -462,21 +463,32 @@ _PROVIDER_SWITCHES = (
     "CLAUDE_CODE_USE_FOUNDRY",
     "CLAUDE_CODE_USE_VERTEX",
 )
+# Claude Code documents these as off values for on/off variables (any casing) and treats an
+# empty value as unset for provider selection.
+_SWITCH_OFF_VALUES = frozenset({"", "0", "false", "no", "off"})
+
+
+def _active_provider_switches() -> list[str]:
+    return [
+        name
+        for name in _PROVIDER_SWITCHES
+        if os.environ.get(name, "").lower() not in _SWITCH_OFF_VALUES
+    ]
 
 
 def _child_env() -> dict[str, str]:
     """Return a minimal environment for a nested `claude -p`.
 
     Only allowlisted variables pass; CLAUDECODE (the nesting guard) is not among them.
-    Raises LLMProviderError when a cloud-provider switch is set, since its credentials are
+    Raises LLMProviderError when a cloud-provider switch is on, since its credentials are
     not forwarded; the battery then records that phrase as an error.
     """
-    active = [name for name in _PROVIDER_SWITCHES if os.environ.get(name)]
+    active = _active_provider_switches()
     if active:
         raise LLMProviderError(
-            f"{', '.join(active)} is set, but the nested claude -p does not receive "
-            "cloud-provider credentials. Unset it to use Anthropic authentication, or add "
-            "the provider's credential variables to _CHILD_ENV_NAMES in this script."
+            f"{', '.join(active)} is on, but the nested claude -p does not receive "
+            "cloud-provider credentials. Unset it to use Anthropic authentication, or set "
+            "AGENT_TRIGGER_LLM_COMMAND to a classifier command that can use the provider."
         )
     return {
         k: v
@@ -539,7 +551,7 @@ def run_claude_native(agent_file: Path, agent_name: str, phrase: str, timeout_se
         return None
     # A cloud-provider switch makes _child_env() refuse; returning None lets a user-configured
     # AGENT_TRIGGER_LLM_COMMAND still classify the phrase (the built-in fallback refuses too).
-    if any(os.environ.get(name) for name in _PROVIDER_SWITCHES):
+    if _active_provider_switches():
         return None
 
     temp_dir = Path(tempfile.mkdtemp(prefix="agent-trigger-"))

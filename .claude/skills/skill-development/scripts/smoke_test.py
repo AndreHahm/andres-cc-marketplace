@@ -571,8 +571,16 @@ def check_nested_claude_gets_no_secrets_and_few_tools():
     if "Everything inside <scores_summary>" not in improve_source:
         return False, "improve_description.py has no data-only boundary for <scores_summary>"
     saved_switch = os.environ.get("CLAUDE_CODE_USE_BEDROCK")
-    os.environ["CLAUDE_CODE_USE_BEDROCK"] = "1"
+    os.environ["CLAUDE_CODE_USE_BEDROCK"] = "0"
     try:
+        # A value Claude Code reads as off is not refused (another switch set in the
+        # developer's own environment may still be, so only this one's name is checked).
+        try:
+            child_env()
+            off_refused = False
+        except RuntimeError as exc:
+            off_refused = "CLAUDE_CODE_USE_BEDROCK" in str(exc)
+        os.environ["CLAUDE_CODE_USE_BEDROCK"] = "1"
         try:
             child_env()
             refused = False
@@ -592,6 +600,8 @@ def check_nested_claude_gets_no_secrets_and_few_tools():
             os.environ["CLAUDE_CODE_USE_BEDROCK"] = saved_switch
     if not refused or not run_refused:
         return False, "a cloud-provider switch starts a child that cannot authenticate"
+    if off_refused:
+        return False, "CLAUDE_CODE_USE_BEDROCK=0 is refused as if the switch were on"
     return True, "nested claude -p gets no unrelated credentials and only the tools it needs"
 
 
