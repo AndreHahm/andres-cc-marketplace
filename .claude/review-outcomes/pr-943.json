@@ -279,6 +279,36 @@
       "pr": 943,
       "recorded_at": "2026-12-01T07:40:18+00:00",
       "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142484791502-X",
+      "line": 102,
+      "note": "A drive-letter gitdir, commondir or record value counts as absolute only where /usr/bin/cygpath exists (Git Bash); elsewhere it is joined to its folder as git and Python join it. Fixed in the round-11 commit.",
+      "path": "plugins/git-kit/skills/cross-model-review/SKILL.md",
+      "pr": 943,
+      "recorded_at": "2026-12-01T08:11:43+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142484791502-Y",
+      "line": 15,
+      "note": "The readlink grant is narrowed to its one form, /usr/bin/readlink --. Fixed in the round-11 commit.",
+      "path": "plugins/git-kit/skills/cross-model-review/SKILL.md",
+      "pr": 943,
+      "recorded_at": "2026-12-01T08:11:44+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142484791502-Z",
+      "line": 15,
+      "note": "The date grant is narrowed to the exact date +%s, its one form, so date --set is no longer pre-approved. Fixed in the round-11 commit.",
+      "path": "plugins/git-kit/skills/cross-model-review/SKILL.md",
+      "pr": 943,
+      "recorded_at": "2026-12-01T08:11:44+00:00",
+      "rule": "security"
     }
   ]
 }
