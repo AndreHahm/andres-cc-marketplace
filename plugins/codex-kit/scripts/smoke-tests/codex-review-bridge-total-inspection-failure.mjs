@@ -316,6 +316,16 @@ console.log("\n=== Issue #689: findings + a sandbox-failure note is a partial in
     !isPartialInspection({ findings: [{ id: "F1" }], inspection_limits: ["could not open a.log (os error 32)"] })
   );
   check("findings with no inspection_limits is not a partial inspection", !isPartialInspection({ findings: [{ id: "F1" }] }));
+  check(
+    "findings + only semanticallyValidate's own static drop notes is not a partial inspection",
+    !isPartialInspection({
+      findings: [{ id: "F1" }],
+      inspection_limits: [
+        "a finding was dropped: location cites an out-of-scope or nonexistent path",
+        "a finding's components[] entry was dropped: out-of-scope or nonexistent citation"
+      ]
+    })
+  );
   check("null envelope returns false, does not throw", isPartialInspection(null) === false);
   check(
     "the notice is the fixed success-shaped object",
