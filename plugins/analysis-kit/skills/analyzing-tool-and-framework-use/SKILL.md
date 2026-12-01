@@ -11,7 +11,7 @@ description: >-
   development framework a project relies on, checking whether a framework's
   companion tool stayed within its subordinate role, or building tool/framework
   optimization suggestions.
-allowed-tools: Read Glob Grep Write AskUserQuestion Bash(python */analysis-kit/scripts/anls_framework_fingerprint.py:*) Bash(python */analysis-kit/scripts/anls_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_codex_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
+allowed-tools: Read Glob Grep Write Bash(python */analysis-kit/scripts/anls_framework_fingerprint.py:*) Bash(python */analysis-kit/scripts/anls_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_codex_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
 argument-hint: [start-date | "today" | "this conversation"]
 ---
 

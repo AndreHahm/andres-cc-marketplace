@@ -8,7 +8,7 @@ description: >-
   evaluates each shared and spec-only section for actual compliance. Use
   when checking whether a session followed its own project's spec or
   constitution, or auditing session decisions against a stated architecture.
-allowed-tools: Read Glob Write AskUserQuestion Bash(python */analysis-kit/scripts/anls_comparator.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
+allowed-tools: Read Glob Write Bash(python */analysis-kit/scripts/anls_comparator.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
 argument-hint: [path to the specification/architecture/constitution document]
 ---
 

@@ -6,7 +6,7 @@ description: >-
   workflow. Use when a single, already-identified mistake recurs across agent sessions and
   needs one new guardrail rule, when the user identifies a specific behavioral gap, or when
   standardizing code conventions or adding path-scoped constraints for specific file types.
-allowed-tools: Read Write Edit Glob Grep Skill AskUserQuestion Bash(python:*)
+allowed-tools: Read Write Edit Glob Grep Skill Bash(python:*)
 ---
 
 # Create Rule

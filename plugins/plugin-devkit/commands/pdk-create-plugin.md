@@ -14,7 +14,6 @@ allowed-tools:
     "Bash(*/validate-hook-schema.sh:*)",
     "Bash(*/test-hook.sh:*)",
     "TodoWrite",
-    "AskUserQuestion",
     "Skill",
     "Task",
   ]

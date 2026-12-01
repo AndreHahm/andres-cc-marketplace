@@ -13,7 +13,7 @@ description: >-
   reports for scores and accepted plugin-planning output for planned
   components — it never grades, plans, or scores anything itself.
 argument-hint: "[plugin path] [mode: build|check|plan|apply|import-grading|set-prefix|set-domain-prefix|repair-history]"
-allowed-tools: Read AskUserQuestion Write Bash(python ${CLAUDE_PLUGIN_ROOT}/skills/plugin-inventory/scripts/plugin-inventory.py:*) Bash(python ${CLAUDE_PLUGIN_ROOT}/skills/plugin-inventory/scripts/smoke_test.py:*)
+allowed-tools: Read Write Bash(python ${CLAUDE_PLUGIN_ROOT}/skills/plugin-inventory/scripts/plugin-inventory.py:*) Bash(python ${CLAUDE_PLUGIN_ROOT}/skills/plugin-inventory/scripts/smoke_test.py:*)
 ---
 
 # Plugin Inventory

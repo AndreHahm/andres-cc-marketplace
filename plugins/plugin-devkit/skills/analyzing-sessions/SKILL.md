@@ -16,7 +16,7 @@ when_to_use: >-
   a session or date range. Not for auditing skill files (skill-stocktake), benchmarking a skill
   (skill-tester) or a one-skill quality review (skill-reviewer).
 argument-hint: "[start-date | \"today\" | \"this conversation\"]"
-allowed-tools: Read Glob Grep Write Edit Agent AskUserQuestion Bash(git log:*) Bash(git show:*) Bash(date:*)
+allowed-tools: Read Glob Grep Write Edit Agent Bash(git log:*) Bash(git show:*) Bash(date:*)
 ---
 
 # Session Analysis

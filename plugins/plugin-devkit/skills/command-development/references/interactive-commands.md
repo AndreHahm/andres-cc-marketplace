@@ -74,7 +74,7 @@ For these cases, use the **AskUserQuestion tool** within command execution rathe
 ```markdown
 ---
 description: Interactive setup command
-allowed-tools: AskUserQuestion, Write
+allowed-tools: Write
 ---
 
 # Interactive Plugin Setup
@@ -153,7 +153,7 @@ Confirm configuration created and guide user on next steps.
 ```markdown
 ---
 description: Multi-stage interactive workflow
-allowed-tools: AskUserQuestion, Read, Write
+allowed-tools: Read, Write
 ---
 
 # Multi-Stage Deployment Setup
@@ -275,7 +275,6 @@ Mutually exclusive choices should not use multiSelect.
 ```markdown
 ---
 description: Command with confirmation
-allowed-tools: AskUserQuestion
 ---
 
 # Destructive Operation
@@ -304,7 +303,7 @@ If user selects "No":
 ```markdown
 ---
 description: Multi-question configuration
-allowed-tools: AskUserQuestion, Write
+allowed-tools: Write
 ---
 
 # Project Configuration Setup
@@ -343,7 +342,7 @@ Process all answers together to generate cohesive configuration.
 ```markdown
 ---
 description: Conditional interactive workflow
-allowed-tools: AskUserQuestion, Read, Write
+allowed-tools: Read, Write
 ---
 
 # Adaptive Configuration
@@ -385,7 +384,7 @@ Generate configuration appropriate for selected complexity level.
 ```markdown
 ---
 description: Collect multiple items iteratively
-allowed-tools: AskUserQuestion, Write
+allowed-tools: Write
 ---
 
 # Collect Team Members
@@ -431,7 +430,6 @@ After collecting all N members, create team configuration file with all members 
 ```markdown
 ---
 description: Select dependencies with multi-select
-allowed-tools: AskUserQuestion
 ---
 
 # Configure Project Dependencies
@@ -547,7 +545,6 @@ Reason: Can only use one database engine
 ```markdown
 ---
 description: Interactive with validation
-allowed-tools: AskUserQuestion
 ---
 
 # Setup with Validation
@@ -583,7 +580,7 @@ If validation fails:
 ```markdown
 ---
 description: Incremental configuration builder
-allowed-tools: AskUserQuestion, Write, Read
+allowed-tools: Write, Read
 ---
 
 # Incremental Setup
@@ -628,7 +625,7 @@ Options:
 ```markdown
 ---
 description: Context-aware questions
-allowed-tools: AskUserQuestion, Read, Bash(detect-language.sh:*), Bash(detect-frameworks.sh:*), Bash(check-tools.sh:*)
+allowed-tools: Read, Bash(detect-language.sh:*), Bash(detect-frameworks.sh:*), Bash(check-tools.sh:*)
 ---
 
 # Context-Aware Setup
@@ -802,7 +799,7 @@ Options:
 ```markdown
 ---
 argument-hint: [project-name]
-allowed-tools: AskUserQuestion, Write
+allowed-tools: Write
 ---
 
 Setup for project: $0

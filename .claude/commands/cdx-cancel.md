@@ -2,7 +2,7 @@
 description: Cancel an active background Codex job in this repository
 argument-hint: '[job-id]'
 disable-model-invocation: true
-allowed-tools: Bash(node */codex-kit/scripts/codex-companion.mjs:*), AskUserQuestion
+allowed-tools: Bash(node */codex-kit/scripts/codex-companion.mjs:*)
 ---
 
 Raw slash-command arguments: `$ARGUMENTS`

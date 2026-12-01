@@ -12,7 +12,7 @@ description: >-
   skill (skill-development, agent-development, command-development, hook-development,
   rule-development) for that.
 argument-hint: "[path to Concept Card or Conception Brief, or a direct description]"
-allowed-tools: Read Glob AskUserQuestion Write Bash(date:*) Skill(plugin-lifecycle-upstream)
+allowed-tools: Read Glob Write Bash(date:*) Skill(plugin-lifecycle-upstream)
 ---
 
 # Plugin Planning

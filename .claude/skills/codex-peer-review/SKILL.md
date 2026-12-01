@@ -19,7 +19,7 @@ when_to_use: >-
   Use manually/on-request only — e.g. "get a second opinion from codex before
   we commit to this", "codex peer review this design".
 argument-hint: "[--base <ref>] [question or design summary]"
-allowed-tools: ["Bash(node */codex-kit/scripts/codex-companion.mjs:*)", "AskUserQuestion", "Agent", "WebSearch"]
+allowed-tools: ["Bash(node */codex-kit/scripts/codex-companion.mjs:*)", "Agent", "WebSearch"]
 ---
 
 # Peer validation of Claude's own output

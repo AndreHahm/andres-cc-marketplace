@@ -13,7 +13,7 @@ description: >-
   typeless "run a retrospective" or "analyze this session" request routes to
   `starting-an-analysis` instead. Standalone fork of `plugin-devkit`'s `analyzing-sessions`,
   no cross-plugin dependency — canonical for standalone use.
-allowed-tools: Read Glob Grep Write Edit AskUserQuestion Bash(python */analysis-kit/scripts/anls_component_inventory.py:*) Bash(python */analysis-kit/scripts/anls_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_codex_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(python */analysis-kit/scripts/anls_validate_report.py:*) Bash(git log:*) Bash(git show:*) Bash(date:*)
+allowed-tools: Read Glob Grep Write Edit Bash(python */analysis-kit/scripts/anls_component_inventory.py:*) Bash(python */analysis-kit/scripts/anls_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_codex_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(python */analysis-kit/scripts/anls_validate_report.py:*) Bash(git log:*) Bash(git show:*) Bash(date:*)
 argument-hint: [start-date | "today" | "this conversation"]
 ---
 

@@ -11,7 +11,7 @@ description: >-
   not mining-review-learnings' job of producing candidates in the first place, and not
   github-issue-lifecycle's own dedup/draft/file/verify mechanics, which this skill delegates to rather
   than re-implementing.
-allowed-tools: Read Grep Glob Edit(//tmp/claude-*/*/*/scratchpad/**) AskUserQuestion Skill(git-kit:github-issue-lifecycle) Bash(date:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(python */analysis-kit/scripts/anls_redact_secrets.py:*)
+allowed-tools: Read Grep Glob Edit(//tmp/claude-*/*/*/scratchpad/**) Skill(git-kit:github-issue-lifecycle) Bash(date:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(python */analysis-kit/scripts/anls_redact_secrets.py:*)
 argument-hint: [mining-review-learnings report path | a finding to propose directly]
 ---
 

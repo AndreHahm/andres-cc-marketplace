@@ -8,7 +8,7 @@ description: >-
   in depth. Maps safety-boundary bypasses to Critical and material defense gaps to Major using the shared
   severity vocabulary. Use when checking a session for security/privacy risk, building a threat model for
   what a session actually touched, or auditing whether a trust boundary was actually respected.
-allowed-tools: Read Glob Write AskUserQuestion Bash(python */analysis-kit/scripts/anls_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_codex_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
+allowed-tools: Read Glob Write Bash(python */analysis-kit/scripts/anls_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_codex_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
 argument-hint: [start-date | "today" | "this conversation"]
 ---
 

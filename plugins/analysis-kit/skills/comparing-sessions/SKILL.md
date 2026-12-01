@@ -17,7 +17,7 @@ when_to_use: >-
   Use when comparing this session to a prior one, checking whether a prior
   session's suggestions were acted on, or tracking a trend across multiple
   sessions.
-allowed-tools: Read Glob Write AskUserQuestion Bash(python */analysis-kit/scripts/anls_comparator.py:*) Bash(python */analysis-kit/scripts/anls_recommendation_registry.py list:*) Bash(python */analysis-kit/scripts/anls_recommendation_registry.py show:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
+allowed-tools: Read Glob Write Bash(python */analysis-kit/scripts/anls_comparator.py:*) Bash(python */analysis-kit/scripts/anls_recommendation_registry.py list:*) Bash(python */analysis-kit/scripts/anls_recommendation_registry.py show:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
 argument-hint: [path to a prior report, or "latest" to use the most recent one found; optionally also a recommendation registry path for realized-impact comparison]
 ---
 

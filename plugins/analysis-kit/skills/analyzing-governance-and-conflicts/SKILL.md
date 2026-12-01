@@ -13,7 +13,7 @@ description: >-
   conventions, finding contradictions between agents/rules/specs, tracking
   which mistakes keep recurring across sessions, or assessing whether a
   session's changes introduced duplication, coupling, or maintenance risk.
-allowed-tools: Read Glob Grep Write AskUserQuestion Bash(python */analysis-kit/scripts/anls_component_inventory.py:*) Bash(python */analysis-kit/scripts/anls_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_codex_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
+allowed-tools: Read Glob Grep Write Bash(python */analysis-kit/scripts/anls_component_inventory.py:*) Bash(python */analysis-kit/scripts/anls_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_codex_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
 argument-hint: [start-date | "today" | "this conversation"]
 ---
 

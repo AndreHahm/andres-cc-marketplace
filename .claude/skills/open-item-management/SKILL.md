@@ -9,7 +9,7 @@ description: >-
   after a Linear Issue completes — not to capture the outcome/learning itself (see
   status-and-learning for that). Not every open question becomes a Linear Issue. Follow-ups go
   to Linear only, never as GitHub issues (that is github-issue-lifecycle).
-allowed-tools: Read, Skill(notion-knowledge-management), Skill(linear-work-management), AskUserQuestion
+allowed-tools: Read, Skill(notion-knowledge-management), Skill(linear-work-management)
 ---
 
 # Open Item Management

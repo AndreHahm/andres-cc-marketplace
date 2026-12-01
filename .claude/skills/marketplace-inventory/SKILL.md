@@ -16,7 +16,7 @@ description: >-
   `plugin-inventory`'s job instead, and this skill never edits that file
   directly; it only invokes `plugin-inventory` after explicit approval.
 argument-hint: "[mode: build|check|plan|apply|import-grading|repair-plugins|repair-history]"
-allowed-tools: Read AskUserQuestion Write Skill(plugin-inventory) Bash(python ${CLAUDE_PLUGIN_ROOT}/skills/marketplace-inventory/scripts/marketplace-inventory.py:*)
+allowed-tools: Read Write Skill(plugin-inventory) Bash(python ${CLAUDE_PLUGIN_ROOT}/skills/marketplace-inventory/scripts/marketplace-inventory.py:*)
 ---
 
 # Marketplace Inventory

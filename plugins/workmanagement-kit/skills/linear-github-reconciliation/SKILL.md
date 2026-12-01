@@ -8,7 +8,7 @@ description: >-
   across the whole lifecycle (not just one link), or investigate an unexplained status change.
   Stops consequential workflows when informational-only native automation settings appear to have
   drifted, rather than fighting them with a competing write.
-allowed-tools: Read, Skill(linear-work-management), Skill(linear-github-linking), Skill(repository-gates), Bash(${CLAUDE_PLUGIN_ROOT}/scripts/wmgt_gh_api_readonly.py:*), Bash(gh pr view:*), AskUserQuestion
+allowed-tools: Read, Skill(linear-work-management), Skill(linear-github-linking), Skill(repository-gates), Bash(${CLAUDE_PLUGIN_ROOT}/scripts/wmgt_gh_api_readonly.py:*), Bash(gh pr view:*)
 ---
 
 # Linear-GitHub Reconciliation

@@ -8,7 +8,7 @@ description: >-
   never presented as a broader one. Use when checking how reliably a session ran, why a failure recurred,
   whether retries actually recovered, or where latency/token cost actually went and whether parallelism
   was used effectively.
-allowed-tools: Read Glob Write AskUserQuestion Bash(python */analysis-kit/scripts/anls_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_codex_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_failure_aggregator.py:*) Bash(python */analysis-kit/scripts/anls_critical_path_analyzer.py:*) Bash(python */analysis-kit/scripts/anls_token_time_aggregator.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
+allowed-tools: Read Glob Write Bash(python */analysis-kit/scripts/anls_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_codex_session_parser.py:*) Bash(python */analysis-kit/scripts/anls_failure_aggregator.py:*) Bash(python */analysis-kit/scripts/anls_critical_path_analyzer.py:*) Bash(python */analysis-kit/scripts/anls_token_time_aggregator.py:*) Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
 argument-hint: [start-date | "today" | "this conversation"]
 ---
 

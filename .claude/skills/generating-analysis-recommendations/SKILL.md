@@ -9,7 +9,7 @@ description: >-
   dependency on any other plugin. Use when turning a finding or suggestion
   into a concrete action plan, asking "what should I do about this," or
   prioritizing a list of findings before acting on them.
-allowed-tools: Read Glob Write AskUserQuestion Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
+allowed-tools: Read Glob Write Bash(python */analysis-kit/scripts/anls_persist_report.py:*) Bash(date:*)
 argument-hint: [path to a persisted analysis-kit report, or paste findings directly]
 ---
 

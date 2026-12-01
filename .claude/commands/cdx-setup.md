@@ -4,7 +4,7 @@ description: >-
   toggle the stop-time review gate
 argument-hint: '[--enable-review-gate|--disable-review-gate] [--persist-model <slug>] [--persist-effort <level>]'
 disable-model-invocation: true
-allowed-tools: Bash(node */codex-kit/scripts/codex-companion.mjs:*), Bash(npm install -g @openai/codex), AskUserQuestion
+allowed-tools: Bash(node */codex-kit/scripts/codex-companion.mjs:*), Bash(npm install -g @openai/codex)
 ---
 
 > **Invocation:** Run as `/codex-kit:cdx-setup` in the Claude Code prompt. This command cannot be invoked via `Skill()` — it must be triggered as a slash command.

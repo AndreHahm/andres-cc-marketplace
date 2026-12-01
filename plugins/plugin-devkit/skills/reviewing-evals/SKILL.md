@@ -13,7 +13,7 @@ description: >-
   target skill's own scripts/smoke_test.* under a resolved-path trust boundary
   as part of Check 1 — this is real code execution, not read-only analysis.
 argument-hint: "[skill-path | skill-path,skill-path,...]"
-allowed-tools: Read Glob Grep Bash(python:*) Bash(node:*) Bash(git diff:*) AskUserQuestion Skill(plugin-auditor)
+allowed-tools: Read Glob Grep Bash(python:*) Bash(node:*) Bash(git diff:*) Skill(plugin-auditor)
 ---
 
 # Eval Review Self-Audit

@@ -13,7 +13,7 @@ description: >-
   qualifying before ideation or planning/Fix runs. Not a replacement for plugin-ideation's
   interview or plugin-planning's component inventory — this is the qualifier that precedes both.
 argument-hint: "[rough idea, problem statement, or session-evidence source]"
-allowed-tools: Read Glob Grep AskUserQuestion Write Bash(date:*) Skill
+allowed-tools: Read Glob Grep Write Bash(date:*) Skill
 ---
 
 # Plugin Conception

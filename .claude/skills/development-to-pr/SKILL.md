@@ -7,7 +7,7 @@ description: >-
   permitted Linear reference, then confirming the gate's real outcome once it can actually be
   observed. Use when asked to commit and open a PR linked to a Linear issue, or publish a draft PR
   for an issue. Never stages, commits, or pushes directly.
-allowed-tools: Read, Skill(linear-work-management), Skill(repository-gates), Skill(linear-github-linking), Skill(git-kit:commit), Skill(git-kit:create-pr), Skill(git-kit:cross-model-review), Bash(gh pr view:*), Bash(git remote get-url origin:*), Bash(git remote get-url --push --all origin:*), Bash(git branch --show-current:*), AskUserQuestion
+allowed-tools: Read, Skill(linear-work-management), Skill(repository-gates), Skill(linear-github-linking), Skill(git-kit:commit), Skill(git-kit:create-pr), Skill(git-kit:cross-model-review), Bash(gh pr view:*), Bash(git remote get-url origin:*), Bash(git remote get-url --push --all origin:*), Bash(git branch --show-current:*)
 ---
 
 # Development to PR

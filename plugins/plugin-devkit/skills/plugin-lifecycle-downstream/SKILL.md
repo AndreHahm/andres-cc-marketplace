@@ -12,7 +12,7 @@ description: >-
   wanted. For a single score with no orchestration, invoke `plugin-grader` directly instead
   of this pipeline.
 argument-hint: "[path to plugin directory]"
-allowed-tools: Read Glob Skill Agent Write AskUserQuestion Bash(git log -1:*) Bash(git show --stat:*) Bash(git status:*) Bash(git branch:*) Bash(gh pr view:*) Bash(${CLAUDE_PLUGIN_ROOT}/skills/agent-development/scripts/test-agent-trigger.sh:*) Bash(${CLAUDE_PLUGIN_ROOT}/skills/hook-development/scripts/test-hook.sh:*) TaskCreate TaskUpdate
+allowed-tools: Read Glob Skill Agent Write Bash(git log -1:*) Bash(git show --stat:*) Bash(git status:*) Bash(git branch:*) Bash(gh pr view:*) Bash(${CLAUDE_PLUGIN_ROOT}/skills/agent-development/scripts/test-agent-trigger.sh:*) Bash(${CLAUDE_PLUGIN_ROOT}/skills/hook-development/scripts/test-hook.sh:*) TaskCreate TaskUpdate
 ---
 
 # Plugin Lifecycle: Downstream

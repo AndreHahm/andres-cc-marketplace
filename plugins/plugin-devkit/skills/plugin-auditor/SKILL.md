@@ -9,7 +9,7 @@ description: >-
   raw evidence instead of a computed score. For a computed score use plugin-grader; for just
   naming/formatting/tool-scoping rule compliance, without the full fan-out, use plugin-rulebook.
 argument-hint: "[target]"
-allowed-tools: Read Glob Agent Write AskUserQuestion Bash(date:*) Bash(node plugins/codex-kit/skills/codex-review-bridge/scripts/bridge-invoke.mjs:*) Bash(git ls-files:*) Bash(git diff:*) Bash(git merge-base:*) Bash(python plugins/plugin-devkit/skills/reviewing-evals/scripts/check_evals.py:*)
+allowed-tools: Read Glob Agent Write Bash(date:*) Bash(node plugins/codex-kit/skills/codex-review-bridge/scripts/bridge-invoke.mjs:*) Bash(git ls-files:*) Bash(git diff:*) Bash(git merge-base:*) Bash(python plugins/plugin-devkit/skills/reviewing-evals/scripts/check_evals.py:*)
 ---
 
 # Plugin Auditor

@@ -7,7 +7,7 @@ description: >-
   between Linear and GitHub, or repair a broken/stale Git/GitHub link. Supports multiple commits
   and PRs per Issue. Repairs only the bounded evidence entry — never chooses by newest timestamp,
   and never creates a reverse-write loop against GitHub's own native automation.
-allowed-tools: Read, Skill(linear-work-management), Bash(gh pr view:*), Bash(${CLAUDE_PLUGIN_ROOT}/scripts/wmgt_gh_api_readonly.py:*), AskUserQuestion
+allowed-tools: Read, Skill(linear-work-management), Bash(gh pr view:*), Bash(${CLAUDE_PLUGIN_ROOT}/scripts/wmgt_gh_api_readonly.py:*)
 ---
 
 # Linear-GitHub Linking

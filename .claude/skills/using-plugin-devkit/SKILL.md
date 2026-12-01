@@ -12,7 +12,7 @@ description: >-
   requests that already name a specific skill or pipeline, or a single already-known fix —
   those skip this front door and go straight to the named skill.
 argument-hint: "[optional: what you want to do with plugin-devkit, in your own words]"
-allowed-tools: AskUserQuestion Skill(plugin-lifecycle-upstream) Skill(plugin-lifecycle-downstream) Skill(plugin-lifecycle-maintenance)
+allowed-tools: Skill(plugin-lifecycle-upstream) Skill(plugin-lifecycle-downstream) Skill(plugin-lifecycle-maintenance)
 ---
 
 # Using plugin-devkit
