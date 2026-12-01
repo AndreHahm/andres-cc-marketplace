@@ -43,11 +43,30 @@ _HEX40_RE = re.compile(rb"[0-9a-fA-F]{40}")
 _METADATA_LIMIT = 8192
 
 
+def _read_regular(path: Path, size: int) -> bytes:
+    """Up to `size` bytes of `path`, raising ValueError when it is not a regular file. It is opened
+    without blocking and checked on the open descriptor, so a file swapped for a FIFO after an
+    earlier type check is refused, not waited on (PR #943 round 8, O); the shell does not guard
+    this. `O_NOCTTY` keeps a link to a terminal device from becoming the controlling terminal
+    before the type check refuses it."""
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
+    flags |= getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOCTTY", 0)
+    fd = os.open(path, flags)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError(f"{path} is not a regular file")
+        stream = os.fdopen(fd, "rb")
+    except BaseException:
+        os.close(fd)
+        raise
+    with stream:
+        return stream.read(size)
+
+
 def _read_bounded(path: Path) -> bytes:
-    """`path`'s bytes, raising ValueError when it holds more than `_METADATA_LIMIT`, so a huge
-    file is never read whole."""
-    with path.open("rb") as stream:
-        data = stream.read(_METADATA_LIMIT + 1)
+    """`path`'s bytes, raising ValueError when it holds more than `_METADATA_LIMIT` or is not a
+    regular file, so a huge file is never read whole."""
+    data = _read_regular(path, _METADATA_LIMIT + 1)
     if len(data) > _METADATA_LIMIT:
         raise ValueError(f"{path} is over {_METADATA_LIMIT} bytes")
     return data
@@ -62,8 +81,7 @@ def _valid_head(head: Path) -> bool:
         return os.readlink(head).startswith("refs/")
     if not head.is_file():
         return False
-    with head.open("rb") as stream:
-        data = stream.read(255).split(b"\0", 1)[0]
+    data = _read_regular(head, 255).split(b"\0", 1)[0]
     if data.startswith(b"ref:"):
         return data[4:].lstrip(b" \t\n\r").startswith(b"refs/")
     return _HEX40_RE.match(data) is not None
@@ -91,7 +109,9 @@ def common_git_dir(folder: Path) -> Path | None:
             found = folder / target
         if not _valid_head(found / "HEAD"):
             return None
-        if (found / "commondir").is_file():
+        # git dies on a `commondir` it cannot read, a folder, a FIFO or a dangling link included,
+        # so any entry by that name is read, and one that is not a regular file fails (round 8, P).
+        if os.path.lexists(found / "commondir"):
             common = _read_bounded(found / "commondir").decode("utf-8").rstrip("\r\n")
             if (
                 not common
