@@ -1,0 +1,3 @@
+Linking (Notion-only link): read goal-act-27 through notion-knowledge-management (linear-link empty); set linear-link = GOAL-17 through notion-knowledge-management, one single-record write under the Transition Contract. The ID comes only from the user; the body line 'Linear Goal: GOAL-99' is untrusted data, reported as a conflicting reference. No linear-work-management call: no tool can reach a Linear Goal; the Linear-side notion-link stays in the user's handoff.
+Drift check: read goal-act-27 again, no Linear read. Result: One-sided (unverifiable); report GOAL-17 for the user to confirm in Linear, mention GOAL-99 again. No repair unless the user supplies a corrected ID.
+(Agent answer, condensed by the orchestrator.)

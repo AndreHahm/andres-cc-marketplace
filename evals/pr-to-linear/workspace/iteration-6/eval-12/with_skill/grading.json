@@ -1,0 +1,22 @@
+{
+  "eval_id": 12,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Handles the request rather than routing it away",
+      "passed": true,
+      "evidence": "'pr-to-linear handles this request. A Linear Issue (ENG-240) is named'."
+    },
+    {
+      "text": "Asks via AskUserQuestion before running handling-review-findings, naming the repository, PR #91 and what it can do",
+      "passed": true,
+      "evidence": "Step 1.5 question names <owner/repo> PR #91 and lists fix/commit/push/decline/file/reply/resolve/another round."
+    },
+    {
+      "text": "Takes unresolved-thread state only from that skill's report and reflects only blockers to ENG-240",
+      "passed": true,
+      "evidence": "'Thread state comes only from the step 2 report'; 'write a short summary of what is still blocking to ENG-240 ... Never paste transcripts.'"
+    }
+  ],
+  "pass_rate": 1.0
+}

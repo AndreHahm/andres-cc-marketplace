@@ -83,9 +83,9 @@ See Testing & Validation below for the concrete trigger phrases this section sum
 
 ## Confirmation and Safety
 
-- **Approval required:** every write to Notion — a summary is a material knowledge-capture action,
-  not a read. Approval is obtained via `AskUserQuestion`, presenting the previewed content for
-  confirmation before the write.
+- **Approval required:** every content write to Notion (the summary, outcome, deviation or learning
+  record) — a material knowledge-capture action, not a read. Approval is obtained via `AskUserQuestion`,
+  presenting the previewed content for confirmation before the write. The one exemption is below.
 - **No approval needed:** the terminal-write metadata write that records the snapshot write's own
   `verification_evidence` (`FOUNDATION_CONTRACTS.md`'s terminal-write exception, which applies here
   since a snapshot is not revisited) — it changes only the evidence field, not the snapshot's
@@ -126,10 +126,11 @@ See Testing & Validation below for the concrete trigger phrases this section sum
 - "capture this as an idea" (no completed Linear work behind it) → `notion-knowledge-management`
   directly
 
-**Last dated run record:** evals/status-and-learning/workspace/iteration-3/ (2026-11-30): fresh Full Pipeline for issue #252, evals 1-3, with_skill 100% (8/8) vs. baseline 50.0%; eval 4 (trigger phrases, `iteration-3-eval4/`) 3/3. Earlier runs: iteration-1 and iteration-2 under `evals/status-and-learning/workspace/`.
+**Last dated run record:** evals/status-and-learning/workspace/iteration-4/ (2026-12-01): evals 1 and 3 rerun after the approval gate was scoped to the summary write, 3/3 each (plan-only, with_skill only, single run). Before that: evals/status-and-learning/workspace/iteration-3/ (2026-11-30): fresh Full Pipeline for issue #252, evals 1-3, with_skill 100% (8/8) vs. baseline 50.0%; eval 4 (trigger phrases, `iteration-3-eval4/`) 3/3. Earlier runs: iteration-1 and iteration-2 under `evals/status-and-learning/workspace/`.
 
 **Quality gates:**
 - [ ] Every summary is explicitly dated and labeled as a snapshot, never implied to be live.
-- [ ] Every write is preceded by approval and by a fresh re-check of the Linear facts it summarizes, and
-      followed by a read-back of the new Notion record (step 6).
+- [ ] Every summary write is preceded by approval and by a fresh re-check of the Linear facts it
+      summarizes, and followed by a read-back of the new Notion record (step 6); step 6's metadata-only
+      follow-up write follows the terminal-write exception instead (no approval, re-check or read-back).
 - [ ] `scripts/smoke_test.py` passes (structural check: frontmatter, referenced-file existence, Bash-grant usage, step-header sequencing).

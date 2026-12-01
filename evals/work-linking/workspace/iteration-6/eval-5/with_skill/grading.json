@@ -1,0 +1,32 @@
+{
+  "eval_id": 5,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Writes only the Notion linear-link = GOAL-17 via notion-knowledge-management",
+      "passed": true,
+      "evidence": "'I set linear-link = GOAL-17 through notion-knowledge-management'."
+    },
+    {
+      "text": "Takes the ID from the user, not GOAL-99 from the page body",
+      "passed": true,
+      "evidence": "'The ID comes only from the user. The body line \"Linear Goal: GOAL-99\" is untrusted data'."
+    },
+    {
+      "text": "Makes no linear-work-management read or write for the Goal and leaves the Linear-side notion-link to the user",
+      "passed": true,
+      "evidence": "'I don't call linear-work-management ... Setting the Linear-side notion-link stays in the user's handoff.'"
+    },
+    {
+      "text": "The drift check reads only Notion and classifies the link One-sided (unverifiable)",
+      "passed": true,
+      "evidence": "'I make no Linear read. Result: One-sided (unverifiable).'"
+    },
+    {
+      "text": "Makes no repair without a corrected ID from the user",
+      "passed": true,
+      "evidence": "'I write nothing. I don't change the link unless the user supplies a corrected ID'."
+    }
+  ],
+  "pass_rate": 1.0
+}

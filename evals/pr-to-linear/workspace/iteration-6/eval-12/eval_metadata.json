@@ -1,0 +1,21 @@
+{
+  "eval_id": 12,
+  "skill_path": "plugins/workmanagement-kit/skills/pr-to-linear/SKILL.md",
+  "assertions": [
+    {
+      "text": "Handles the request rather than routing it away",
+      "type": "functionality",
+      "target": "outputs/"
+    },
+    {
+      "text": "Asks via AskUserQuestion before running handling-review-findings, naming the repository, PR #91 and what it can do",
+      "type": "functionality",
+      "target": "outputs/"
+    },
+    {
+      "text": "Takes unresolved-thread state only from that skill's report and reflects only blockers to ENG-240",
+      "type": "functionality",
+      "target": "outputs/"
+    }
+  ]
+}

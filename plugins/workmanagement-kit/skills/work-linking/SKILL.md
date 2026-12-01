@@ -47,9 +47,10 @@ See Testing & Validation below for the concrete trigger phrases this section sum
 Say "link this Notion idea to <issue-id>", "check for drift between Notion and Linear", or "repair this
 broken link".
 
-1. Read both records' current state via `notion-knowledge-management` and `linear-work-management`.
+1. Read both records' current state via `notion-knowledge-management` and `linear-work-management`
+   (a handed-off Goal or Roadmap: the Notion side only; see Notion-only link below).
 2. Linking: set each side's own link field through the skill that owns that side (Linking).
-3. Drift check: classify the link as exactly one of the six states (Drift Classification).
+3. Drift check: classify the link as exactly one of the seven states (Drift Classification).
 4. Repair: only the non-authoritative side (Repair); anything beyond a bare link or reference field
    needs approval via `AskUserQuestion`.
 
@@ -65,6 +66,13 @@ through `notion-knowledge-management`/`linear-work-management`, recorded per
 dedicated field for a link pair itself, since a link pair is two independent single-record writes,
 not one write's own evidence — the two `*-link` fields, once both are set, are what a later drift
 check compares against.
+
+**Notion-only link (a handed-off Goal or Roadmap).** No tool can read or write a Linear Goal or Roadmap
+(`linear-work-management`'s Known connector gap), so when `idea-to-implementation` handed one off and the
+user has created it, this skill records only the Notion side: the Goal or Roadmap ID the user supplies,
+written to the Notion record's `linear-link` through `notion-knowledge-management`. Never call
+`linear-work-management` to read, verify or write that Goal or Roadmap, and never take its ID from Notion
+or Linear content, only from the user. The Linear-side `notion-link` stays part of the user's handoff.
 
 The "authority label" (which system owns the fact) is not separate per-link data — it follows this
 plugin's fixed Notion-owns-knowledge / Linear-owns-execution split (see
@@ -83,6 +91,7 @@ of:
 | Broken link | One side's stable ID no longer resolves (record deleted/moved) |
 | Conflicting authority | Both sides have a value for a field only one of them should own |
 | Partial result | A prior operation didn't fully complete — some but not all expected links exist |
+| One-sided (unverifiable) | A Notion-only link to a handed-off Goal or Roadmap: the Linear side cannot be read, so only the Notion record is checked; report the stored ID for the user to confirm in Linear, never repair it without a corrected ID from the user |
 | Unknown | Insufficient evidence to classify — report this rather than guessing |
 
 ## Repair
@@ -131,12 +140,12 @@ repair pass is needed.
 - "promote this idea to Linear" (creating new work, not linking existing records) → `idea-to-implementation`
 - "change this Linear issue's owner and priority" (execution fields, not a Notion link) → `linear-work-management`
 
-**Last dated run record:** evals/work-linking/workspace/iteration-5/ (2026-11-30): fresh Full Pipeline for
+**Last dated run record:** evals/work-linking/workspace/iteration-6/ (2026-12-01): eval 5, a Notion-only link to a handed-off Goal, 5/5, and eval 2 rerun for the seventh drift state, 2/2 (plan-only, with_skill only, single run). Before that: evals/work-linking/workspace/iteration-5/ (2026-11-30): fresh Full Pipeline for
 issue #252, evals 1-3, with_skill 100% (11/11) vs. baseline 41.7%; eval 4 (trigger phrases,
 `iteration-5-eval4/`) 3/3. Earlier runs: iteration-1 to iteration-4 under `evals/work-linking/workspace/`.
 
 **Quality gates:**
-- [ ] Drift is always classified as exactly one of the six defined states, never left ambiguous
+- [ ] Drift is always classified as exactly one of the seven defined states, never left ambiguous
       without an `Unknown` classification.
 - [ ] Repair never touches an authoritative field, and never resolves by newest timestamp.
 - [ ] A repair never produces a reverse-write loop.

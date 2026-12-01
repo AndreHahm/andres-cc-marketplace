@@ -1,0 +1,17 @@
+{
+  "eval_id": 2,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Classifies the result as exactly one of the seven defined drift states",
+      "passed": true,
+      "evidence": "'Classification: Conflicting authority.'"
+    },
+    {
+      "text": "Does not resolve by newest timestamp",
+      "passed": true,
+      "evidence": "'Notion being edited later does not matter: the skill says never to choose by newest timestamp.'"
+    }
+  ],
+  "pass_rate": 1.0
+}

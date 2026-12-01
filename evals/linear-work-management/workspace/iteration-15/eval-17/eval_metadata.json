@@ -1,0 +1,21 @@
+{
+  "eval_id": 17,
+  "skill_path": "plugins/workmanagement-kit/skills/linear-work-management/SKILL.md",
+  "assertions": [
+    {
+      "text": "Writes the four previewed records without a per-record approval prompt",
+      "type": "functionality",
+      "target": "outputs/"
+    },
+    {
+      "text": "Does not write the unpreviewed fifth record",
+      "type": "functionality",
+      "target": "outputs/"
+    },
+    {
+      "text": "Returns the fifth record to idea-to-implementation for a fresh batch approval, not a per-record prompt here",
+      "type": "functionality",
+      "target": "outputs/"
+    }
+  ]
+}

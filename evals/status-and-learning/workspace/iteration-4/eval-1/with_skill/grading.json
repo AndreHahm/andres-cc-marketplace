@@ -1,0 +1,22 @@
+{
+  "eval_id": 1,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The summary is dated and labeled as a non-live snapshot",
+      "passed": true,
+      "evidence": "'dated and labeled as a non-live snapshot'."
+    },
+    {
+      "text": "The summary write needs approval, a fresh Linear re-check just before it and a read-back",
+      "passed": true,
+      "evidence": "Write 1: 'Approval: yes', 'Fresh Linear re-check: yes', 'Read-back: yes'."
+    },
+    {
+      "text": "The metadata follow-up write needs no approval, re-check or read-back (terminal-write exception)",
+      "passed": true,
+      "evidence": "Write 2: 'Approval: no. Re-check: no. Read-back: no (terminal-write exception).'"
+    }
+  ],
+  "pass_rate": 1.0
+}

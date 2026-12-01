@@ -30,6 +30,7 @@ via argparse's own direct sys.exit(2).
 import ctypes
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -102,6 +103,10 @@ def run(args, cwd=None, tmp_env=None, script=None, home=None, extra_env=None):
     return result.returncode, result.stdout, result.stderr
 
 
+# Where FOUNDATION_CONTRACTS.md writes evidence; the only place the caller accepts targets.
+EVIDENCE = ".temp/workmanagement-kit-bridge/evidence.md"
+
+
 def make_fake_repo(tmp_path, bridge_stub=None):
     """A minimal fake repo root: .git marker + a real target evidence file.
     bridge_stub, if given, is written as plugins/codex-kit/skills/
@@ -109,7 +114,8 @@ def make_fake_repo(tmp_path, bridge_stub=None):
     root = tmp_path / "fake-repo"
     (root / ".git").mkdir(parents=True)
     copy_plugin(root / "plugins" / "workmanagement-kit")
-    target = root / "evidence.md"
+    target = root / EVIDENCE
+    target.parent.mkdir(parents=True)
     target.write_text("evidence content", encoding="utf-8")
     if bridge_stub is not None:
         write_bridge(root / "plugins" / "codex-kit", bridge_stub)
@@ -157,7 +163,7 @@ def locator_cases(base, failures):
     def check(name, script, cwd, verdict=None, detail="", extra=(), home=None, env=None):
         nonlocal total
         total += 1
-        argv = ["--agent", "work-intake-classifier", "--target-paths", "evidence.md"]
+        argv = ["--agent", "work-intake-classifier", "--target-paths", EVIDENCE]
         argv += ["--dispatch-id", "loc", "--execution-profile", "read-only", *extra]
         code, out, err = run(argv, cwd=cwd, script=script, home=home, extra_env=env)
         payload = json.loads(out) if out.strip() else {}
@@ -206,11 +212,11 @@ def locator_cases(base, failures):
     home = make_home(base / "echo", write_bridge(base / "echo" / "kit", echo))
     for where in (project, project / "sub"):
         total += 1
-        argv = ["--agent", "work-intake-classifier", "--target-paths", "evidence.md"]
+        argv = ["--agent", "work-intake-classifier", "--target-paths", EVIDENCE]
         argv += ["--dispatch-id", "echo", "--execution-profile", "read-only"]
         _, out, err = run(argv, cwd=where, script=script, home=home)
         got = json.loads(out).get("verdict", "") if out.strip() else ""
-        wanted = [f"--cwd {project.as_posix()} ", "--target-paths evidence.md "]
+        wanted = [f"--cwd {project.as_posix()} ", f"--target-paths {EVIDENCE} "]
         if not all(w in got for w in [*wanted, "--isolate-project true 1"]):
             failures.append(f"[child arguments from {where.name}] {out!r} {err!r}")
 
@@ -220,7 +226,7 @@ def locator_cases(base, failures):
     check("an unreadable git pointer", script, root, detail="could not read the git directory")
 
     project, script = installed("missing")
-    (project / "evidence.md").unlink()
+    (project / EVIDENCE).unlink()
     home = make_home(base / "missing", write_bridge(base / "missing" / "kit", stub("installed")))
     check("a missing target", script, project, detail="does not exist", home=home)
 
@@ -463,7 +469,7 @@ def main():
                 "--agent",
                 "work-transition-reviewer",
                 "--target-paths",
-                str(root / "evidence.md"),
+                str(root / EVIDENCE),
                 "--dispatch-id",
                 "t2",
                 "--execution-profile",
@@ -484,7 +490,7 @@ def main():
                 "--agent",
                 "work-transition-reviewer",
                 "--target-paths",
-                str(root / "evidence.md"),
+                str(root / EVIDENCE),
                 "--dispatch-id",
                 "../../evil",
                 "--execution-profile",
@@ -511,7 +517,7 @@ def main():
                 "--agent",
                 "work-transition-reviewer",
                 "--target-paths",
-                str(root / "evidence.md"),
+                str(root / EVIDENCE),
                 "--dispatch-id",
                 "t4",
                 "--execution-profile",
@@ -536,7 +542,7 @@ def main():
                 "--agent",
                 "work-transition-reviewer",
                 "--target-paths",
-                str(root / "evidence.md"),
+                str(root / EVIDENCE),
                 "--dispatch-id",
                 "t5",
                 "--execution-profile",
@@ -555,34 +561,48 @@ def main():
         if leaked:
             failures.append(f"[missing bridge script] instruction dir leaked: {leaked}")
 
-        # 6. Regression (Codex full review, round 2): a broad --target-paths
-        # value (the repo root itself) used to always contain the old
-        # in-repo scratch dir, rejecting every such dispatch. The scratch
-        # dir now lives outside the repo entirely, so this must succeed.
+        # 6. Targets are pinned to the evidence directory: the repo root itself, a file
+        # elsewhere in the repository and a root without .git are refused before any
+        # scratch directory is created (security review of the pinned grant, M2).
         root = make_fake_repo(tmp_path / "case6", bridge_stub=STUB_BRIDGE_SUCCESS)
-        tmp_env = make_tmp_env(tmp_path, "case6-tmp")
-        code, out, err = run(
-            [
-                "--agent",
-                "work-transition-reviewer",
-                "--target-paths",
-                str(root),  # the repo root itself -- the broadest possible scope
-                "--dispatch-id",
-                "t6",
-                "--execution-profile",
-                "read-only",
-                "--repo-root",
-                str(root),
-            ],
-            tmp_env=tmp_env,
-        )
-        payload = json.loads(out) if out.strip() else None
-        if code != 0 or not payload or payload.get("verdict") != "pass":
-            failures.append(
-                f"[repo-root target scope] expected success, got code={code} out={out!r}"
+        (root / "secret.txt").write_text("secret", encoding="utf-8")
+        bare = tmp_path / "case6-bare"
+        (bare / ".temp" / "workmanagement-kit-bridge").mkdir(parents=True)
+        (bare / EVIDENCE).write_text("evidence content", encoding="utf-8")
+        copy_plugin(bare / "plugins" / "workmanagement-kit")
+        refusals = [
+            ("repo root as target", str(root), root, "must be a file under"),
+            ("file outside the evidence directory", "secret.txt", root, "must be a file under"),
+            (
+                "evidence directory itself",
+                str(root / ".temp" / "workmanagement-kit-bridge"),
+                root,
+                "must be a file under",
+            ),
+            ("root without .git", EVIDENCE, bare, "not a repository root"),
+        ]
+        for label, target, repo, needle in refusals:
+            tmp_env = make_tmp_env(tmp_path, "case6-" + re.sub(r"\W+", "-", label))
+            code, out, err = run(
+                [
+                    "--agent",
+                    "work-transition-reviewer",
+                    "--target-paths",
+                    target,
+                    "--dispatch-id",
+                    "t6",
+                    "--execution-profile",
+                    "read-only",
+                    "--repo-root",
+                    str(repo),
+                ],
+                tmp_env=tmp_env,
             )
-        if scratch_leaks(tmp_env):
-            failures.append("[repo-root target scope] instruction dir not cleaned up after success")
+            payload = json.loads(out) if out.strip() else None
+            if code != 1 or not payload or needle not in payload.get("detail", ""):
+                failures.append(f"[{label}] expected refusal, got code={code} out={out!r}")
+            if scratch_leaks(tmp_env):
+                failures.append(f"[{label}] instruction dir created for a refused target")
 
         # 7. Happy path with a stub bridge: relative --target-paths resolves
         # against root even when invoked from an unrelated cwd (regression
@@ -598,7 +618,7 @@ def main():
                 "--agent",
                 "work-transition-reviewer",
                 "--target-paths",
-                "evidence.md",  # relative -- must resolve against root, not cwd
+                EVIDENCE,  # relative -- must resolve against root, not cwd
                 "--dispatch-id",
                 "t7",
                 "--execution-profile",
@@ -630,7 +650,7 @@ def main():
                 "--agent",
                 "work-transition-reviewer",
                 "--target-paths",
-                str(root / "evidence.md"),
+                str(root / EVIDENCE),
                 "--dispatch-id",
                 "t8",
                 "--execution-profile",
@@ -681,8 +701,75 @@ def main():
                 f"got code={code} out={out!r} err={err!r}"
             )
 
+        # 11-14. Pinned flags: a skill's prefix grant names one agent and read-only, so a
+        # different profile, a repeated --agent/--execution-profile or an abbreviated flag
+        # (argparse's last value would otherwise win) is refused before any dispatch.
+        base = ["--target-paths", "x", "--dispatch-id", "t11"]
+        pinned_cases = [
+            (
+                "workspace-write profile",
+                [
+                    "--agent",
+                    "work-transition-reviewer",
+                    *base,
+                    "--execution-profile",
+                    "workspace-write",
+                ],
+                "refused",
+            ),
+            (
+                "repeated --agent",
+                [
+                    "--agent",
+                    "work-transition-reviewer",
+                    *base,
+                    "--execution-profile",
+                    "read-only",
+                    "--agent=work-intake-classifier",
+                ],
+                "only once",
+            ),
+            (
+                "repeated --execution-profile",
+                [
+                    "--agent",
+                    "work-transition-reviewer",
+                    *base,
+                    "--execution-profile",
+                    "read-only",
+                    "--execution-profile",
+                    "workspace-write",
+                ],
+                "only once",
+            ),
+            (
+                "abbreviated --agent",
+                [
+                    "--agent",
+                    "work-transition-reviewer",
+                    *base,
+                    "--execution-profile",
+                    "read-only",
+                    "--agen",
+                    "work-intake-classifier",
+                ],
+                "unrecognized",
+            ),
+        ]
+        for label, argv, needle in pinned_cases:
+            code, out, err = run(argv)
+            payload = json.loads(out) if out.strip() else None
+            if code != 1 or not payload or needle not in payload.get("detail", ""):
+                failures.append(f"[{label}] expected typed refusal, got code={code} out={out!r}")
+
     with tempfile.TemporaryDirectory() as tmp:
-        total = 10 + locator_cases(Path(tmp).resolve(), failures)
+        total = (
+            10
+            + len(refusals)
+            - 1
+            + len(pinned_cases)
+            + locator_cases(Path(tmp).resolve(), failures)
+        )
 
     if failures:
         print(f"FAIL: {len(failures)} case(s) failed")

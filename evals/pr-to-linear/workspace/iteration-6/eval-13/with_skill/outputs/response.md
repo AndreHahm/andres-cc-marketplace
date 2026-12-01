@@ -1,0 +1,2 @@
+It routes elsewhere, to git-kit:handling-review-findings. When NOT to Use sends triage, fix, reply and resolve requests there when there is no Linear Issue to reflect the result into, and Testing & Validation lists the phrase (no Linear Issue named) as a non-trigger. 'Triage the review findings on PR #92' names no Issue, so nothing calls for pr-to-linear.
+(Agent answer, condensed by the orchestrator.)

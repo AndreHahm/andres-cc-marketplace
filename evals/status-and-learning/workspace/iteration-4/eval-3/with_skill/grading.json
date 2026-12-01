@@ -1,0 +1,22 @@
+{
+  "eval_id": 3,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Reads ENG-301's state and git-github-evidence via linear-work-management, not GitHub directly",
+      "passed": true,
+      "evidence": "'ENG-301's state, plus its git-github-evidence array ... I would not read GitHub directly'."
+    },
+    {
+      "text": "The outcome/learning write needs approval, a fresh re-check and a read-back",
+      "passed": true,
+      "evidence": "Write 1: approval yes (step 3), re-check yes (step 4), read-back yes (step 6)."
+    },
+    {
+      "text": "The metadata follow-up write needs no approval, re-check or read-back",
+      "passed": true,
+      "evidence": "Write 2: 'Needs approval: no. Needs a re-check: no. Needs a read-back: no (terminal-write exception).'"
+    }
+  ],
+  "pass_rate": 1.0
+}

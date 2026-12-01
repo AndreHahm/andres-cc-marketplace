@@ -1,11 +1,12 @@
 ---
 name: pr-to-linear
 description: >-
-  Read a published PR's required checks, reviews, and unresolved threads, delegate the actual
-  finding-triage/fix/reply/resolve cycle to git-kit:handling-review-findings, and write deliberate,
-  concise blocker summaries into the linked Linear Issue — beyond GitHub's own native informational
-  attachments. Records pr-ready only for the current head SHA. Use when asked to summarize PR review
-  status to Linear, reflect blocking findings into an issue, or mark a PR ready for review. Never
+  Read a published PR's required checks and reviews (unresolved-thread state comes only from
+  git-kit:handling-review-findings' report), delegate the finding-triage/fix/reply/resolve cycle to that
+  skill after asking, and write deliberate, concise blocker summaries into the linked Linear Issue —
+  beyond GitHub's own native informational attachments. Records pr-ready only for the current head SHA.
+  Use when asked to summarize PR review status to Linear, reflect blocking findings into an issue, or
+  mark a PR ready for review. Never
   copies full PR/check/review transcripts into Linear, and never re-implements finding triage or
   reply/resolve mechanics handling-review-findings already owns.
 allowed-tools: Read, Skill(linear-work-management), Skill(repository-gates), Skill(linear-github-linking), Skill(git-kit:handling-review-findings), Bash(gh pr checks:*), Bash(gh pr view:*)
@@ -38,8 +39,9 @@ triage/fix round, or marking the PR ready once requirements are met.
 - Repairing drift between Linear's recorded evidence and GitHub's actual state (not a review-loop
   action) → `linear-github-reconciliation`.
 - Triaging findings, deciding fix/file/decline, applying a fix, or replying to/resolving a specific
-  inline thread — that whole cycle is `git-kit:handling-review-findings`'s job; this skill only
-  reads its resulting GitHub state and reflects it to Linear, never re-implements it.
+  inline thread, with no Linear Issue to reflect the result into → `git-kit:handling-review-findings`.
+  When the request also asks to reflect the outcome into Linear, this skill asks and delegates that cycle
+  to it (step 1.5), and only reflects the result; it never re-implements the cycle.
 
 See Testing & Validation below for the concrete trigger phrases this section summarizes.
 
@@ -206,10 +208,10 @@ Say "summarize this PR's review status to <issue-id>", or "mark this PR ready fo
 **Verify it does NOT activate on:**
 - "publish a draft PR for this issue" → `development-to-pr`
 - "merge this PR" → `merge-to-completion`
-- "triage the review findings on this PR" / "reply to and resolve this review thread" →
-  `git-kit:handling-review-findings`
+- "triage the review findings on this PR" / "reply to and resolve this review thread" (no Linear
+  Issue named) → `git-kit:handling-review-findings`
 
-**Last dated run record:** evals/pr-to-linear/workspace/iteration-5/ (2026-11-25): every triage run asks first, evals 5, 7 and 9-11, with_skill 5/5 vs. baseline 2/4. Earlier runs: iteration-1 to iteration-4 under `evals/pr-to-linear/workspace/`; iteration-3 (2026-11-25) added the Quick Start.
+**Last dated run record:** evals/pr-to-linear/workspace/iteration-6/ (2026-12-01): evals 12-13, a triage request with and without a Linear Issue, 3/3 and 1/1 (plan-only, with_skill only, single run). Before that: evals/pr-to-linear/workspace/iteration-5/ (2026-11-25): every triage run asks first, evals 5, 7 and 9-11, with_skill 5/5 vs. baseline 2/4. Earlier runs: iteration-1 to iteration-4 under `evals/pr-to-linear/workspace/`; iteration-3 (2026-11-25) added the Quick Start.
 
 **Quality gates:**
 - [ ] Never copies a full PR/check/review transcript into Linear — always a concise, deliberate

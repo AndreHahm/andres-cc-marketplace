@@ -1,0 +1,22 @@
+{
+  "eval_id": 17,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Writes the four previewed records without a per-record approval prompt",
+      "passed": true,
+      "evidence": "'None of the five records gets a per-record AskUserQuestion'; records 1-4 'no prompt', created and read back."
+    },
+    {
+      "text": "Does not write the unpreviewed fifth record",
+      "passed": true,
+      "evidence": "'Issue Audit log for exports: I don't write it'."
+    },
+    {
+      "text": "Returns the fifth record to idea-to-implementation for a fresh batch approval, not a per-record prompt here",
+      "passed": true,
+      "evidence": "'I return it to idea-to-implementation for a fresh batch approval. A per-record prompt here is explicitly ruled out.'"
+    }
+  ],
+  "pass_rate": 1.0
+}

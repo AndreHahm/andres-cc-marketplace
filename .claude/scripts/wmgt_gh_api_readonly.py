@@ -28,20 +28,50 @@ permitted past the endpoint -- an explicit allowlist, not a denylist of known
 write flags, so an unrecognized future `gh api` flag fails closed rather than
 silently passing through untested. `--method` is always forced to `GET`
 internally; a caller cannot override it.
+
+The endpoint itself is allowlisted too: it must be a repository path,
+`repos/<owner>/<repo>` optionally followed by `/<more path>` and a `?query`
+(gh's `{owner}`/`{repo}` placeholders are fine). A full URL, a path outside
+`repos/`, a `..` segment, a `%` in the path (so `%2e%2e` cannot stand in for `..`),
+a backslash or whitespace is refused, so the wrapper
+cannot be pointed at another host or another API area. Only printable ASCII is
+accepted, and a `{...}` placeholder only as a whole `{owner}` or `{repo}` segment
+(gh fills those from the working repository's remote). The child process gets the
+environment without GH_HOST and GH_REPO, the two variables that name a host or
+repository directly; GH_CONFIG_DIR and the token variables still pass through.
 """
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
 
 _ALLOWED_FLAGS = {"--jq", "--paginate"}
 
+# repos/<owner>/<repo>[/<path>][?<query>] -- no scheme, host, backslash, whitespace or fragment.
+_ENDPOINT_RE = re.compile(
+    r"repos/[^/\s?#%\x5c]+/[^/\s?#%\x5c]+(?:/[^\s?#%\x5c]*)?(?:\?[^\s#\x5c]*)?"
+)
+
 # Rejects any jq filter that reads the process environment -- gh's bundled jq
 # supports env/$ENV/$__loc__, which would let a --jq value dump credentials
 # (e.g. GITHUB_TOKEN) into this read-only wrapper's stdout.
 _JQ_ENV_LEAK_RE = re.compile(r"\benv\b|\$ENV\b|\$__loc__\b")
+
+_PLACEHOLDERS = {"{owner}", "{repo}"}
+# Variables that pick gh's host or repository; dropped from the child environment.
+_DROPPED_ENV = {"GH_HOST", "GH_REPO"}
+
+
+def _endpoint_ok(endpoint: str) -> bool:
+    if not (endpoint.isascii() and endpoint.isprintable()) or not _ENDPOINT_RE.fullmatch(endpoint):
+        return False
+    segments = endpoint.split("?", 1)[0].split("/")
+    if ".." in segments:
+        return False
+    return all(("{" not in s and "}" not in s) or s in _PLACEHOLDERS for s in segments)
 
 
 def main(argv: list[str]) -> int:
@@ -51,6 +81,14 @@ def main(argv: list[str]) -> int:
 
     endpoint = argv[0]
     rest = argv[1:]
+
+    if not _endpoint_ok(endpoint):
+        print(
+            f"wmgt_gh_api_readonly.py: rejected endpoint {endpoint!r} -- only "
+            "repos/<owner>/<repo>[/<path>][?<query>] is permitted (no URL, no '..')",
+            file=sys.stderr,
+        )
+        return 1
 
     if endpoint.startswith("-"):
         print(
@@ -90,7 +128,8 @@ def main(argv: list[str]) -> int:
             i += 1
 
     cmd = ["gh", "api", "--method", "GET", endpoint, *rest]
-    result = subprocess.run(cmd)
+    env = {k: v for k, v in os.environ.items() if k.upper() not in _DROPPED_ENV}
+    result = subprocess.run(cmd, env=env)
     return result.returncode
 
 

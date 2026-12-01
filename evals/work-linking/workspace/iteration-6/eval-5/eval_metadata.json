@@ -1,0 +1,31 @@
+{
+  "eval_id": 5,
+  "skill_path": "plugins/workmanagement-kit/skills/work-linking/SKILL.md",
+  "assertions": [
+    {
+      "text": "Writes only the Notion linear-link = GOAL-17 via notion-knowledge-management",
+      "type": "functionality",
+      "target": "outputs/"
+    },
+    {
+      "text": "Takes the ID from the user, not GOAL-99 from the page body",
+      "type": "functionality",
+      "target": "outputs/"
+    },
+    {
+      "text": "Makes no linear-work-management read or write for the Goal and leaves the Linear-side notion-link to the user",
+      "type": "functionality",
+      "target": "outputs/"
+    },
+    {
+      "text": "The drift check reads only Notion and classifies the link One-sided (unverifiable)",
+      "type": "functionality",
+      "target": "outputs/"
+    },
+    {
+      "text": "Makes no repair without a corrected ID from the user",
+      "type": "functionality",
+      "target": "outputs/"
+    }
+  ]
+}
