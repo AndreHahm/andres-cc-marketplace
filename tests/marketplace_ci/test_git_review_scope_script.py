@@ -2596,6 +2596,27 @@ def test_the_skill_path_filter_drops_a_registered_worktree_whose_git_file_is_gon
         )
         records["probe"] = (probe.stdout + probe.stderr).encode()
         warnings.warn(f"issue #945 probe: {records['probe']!r}", stacklevel=1)
+        # Round 10: cygpath and `-ef` both matched, yet the entry was kept, so `_rv_wt` never took
+        # the drive-letter branch. Trace it on git's own record (issue #945).
+        trace = subprocess.run(
+            [
+                shell,
+                "-c",
+                _skill_path_filter().splitlines()[0]
+                + '\nOWN=$(cd -P -- "$(/usr/bin/cygpath -u "$1")" && pwd -P);'
+                ' W=$(cd -P -- "$(/usr/bin/cygpath -u "$2")" && pwd -P); IN=;'
+                ' printf "OWN=%s W=%s\\n" "$OWN" "$W"; set -x; _rv_wt; set +x;'
+                ' printf "IN=%s\\n" "${IN:-0}"',
+                "_",
+                (plain_repo / ".git").as_posix(),
+                absolute.as_posix(),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        records["trace"] = (trace.stdout + trace.stderr).encode()
+        warnings.warn(f"issue #945 trace: {records['trace']!r}", stacklevel=1)
         assert out == ["1", ""], records
         return
     assert out == ["1", kept], records
