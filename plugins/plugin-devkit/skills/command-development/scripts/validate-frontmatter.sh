@@ -31,9 +31,38 @@ if echo "$FRONTMATTER" | grep -q "^allowed-tools:"; then
 fi
 
 if echo "$FRONTMATTER" | grep -q "^description:"; then
-  DESC=$(echo "$FRONTMATTER" | grep "^description:" | cut -d: -f2-)
+  # Supports both single-line ("description: text") and YAML block-scalar
+  # ("description: >-" or "description: |" followed by indented lines) forms,
+  # the same way agent-development's validate-agent.sh reads them: a block
+  # scalar's indented lines are joined with single spaces, and surrounding
+  # quotes on a single-line value are dropped. A block-scalar header may carry a
+  # chomping or indentation indicator (">+", "|2-"), trailing spaces or a
+  # comment; blank lines inside the block are skipped, not treated as its end.
+  DESC=$(echo "$FRONTMATTER" | awk '
+    /^description:/ {
+      line = $0
+      sub(/^description:[ \t]*/, "", line)
+      if (line ~ /^[>|][-+0-9]*[ \t]*(#.*)?$/) {
+        in_block = 1
+        next
+      }
+      gsub(/^["\047]/, "", line)
+      gsub(/["\047]$/, "", line)
+      print line
+      exit
+    }
+    in_block {
+      if ($0 ~ /^[ \t]*$/) { next }
+      if ($0 !~ /^[ \t]/) { exit }
+      text = $0
+      sub(/^[ \t]+/, "", text)
+      out = (out == "") ? text : out " " text
+      next
+    }
+    END { if (in_block) print out }
+  ')
   LENGTH=${#DESC}
-  if [ "$LENGTH" -gt 80 ]; then
+  if [ "$LENGTH" -gt 60 ]; then
     echo "WARNING: Description length $LENGTH (recommend < 60 chars, shown truncated in /help beyond that)"
   else
     echo "OK: Description length acceptable: $LENGTH chars"

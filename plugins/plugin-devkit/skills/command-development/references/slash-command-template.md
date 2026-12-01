@@ -56,7 +56,7 @@ allowed-tools: {{ALLOWED_TOOLS}}
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `description` | Yes | Brief description shown in command list |
+| `description` | No (recommended) | Brief description shown in command list |
 | `allowed-tools` | No | Tools pre-approved (no permission prompt) for the turn that runs the command; other tools stay callable |
 | `argument-hint` | No | Usage hint shown in command help |
 

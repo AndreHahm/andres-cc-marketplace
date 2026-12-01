@@ -42,7 +42,7 @@ test -f .claude/commands/my-command.md && echo "Found" || echo "Missing"
 - Values in valid ranges
 - Required fields present (if any)
 
-**Validation script:** bundled at `scripts/validate-frontmatter.sh` — checks `model` against the valid set (`sonnet`, `opus`, `haiku`, `inherit`, or a full model ID string), `allowed-tools` presence, and `description` length. Run it directly: `scripts/validate-frontmatter.sh .claude/commands/my-command.md`.
+**Validation script:** bundled at `scripts/validate-frontmatter.sh` — checks `model` against the valid set (`sonnet`, `opus`, `haiku`, `fable`, `inherit`, or a full model ID string), `allowed-tools` presence, and `description` length. Run it directly: `scripts/validate-frontmatter.sh .claude/commands/my-command.md`.
 
 ### Level 3: Manual Command Invocation
 
