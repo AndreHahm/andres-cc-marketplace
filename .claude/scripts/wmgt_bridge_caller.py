@@ -42,8 +42,9 @@ target must be a regular file under <root>/.temp/workmanagement-kit-bridge/, the
 FOUNDATION_CONTRACTS.md writes evidence, so the grant can name no other file as evidence; a
 .temp or evidence directory that is a symlink or junction is refused. Not covered: a hard link
 placed in the evidence directory, a file swapped between this check and Codex reading it, and
-any directory holding .git accepted as the root. This does not confine what Codex reads: the
-bridge's read-only sandbox limits writes, not reads.
+any directory holding .git accepted as the root. Once the bridge has run, the targets are
+deleted (rechecked first); a dry run or a refusal before the bridge runs keeps them for a retry.
+This does not confine what Codex reads: the bridge's read-only sandbox limits writes, not reads.
 """
 
 import argparse
@@ -477,6 +478,7 @@ def dispatch(
     # FileNotFoundError before the try block even started, leaking the
     # instruction file on every such failure (found by Devin's PR #278
     # round-2 review).
+    dispatched = False
     try:
         held = [*forbidden, *resolved_targets]
         if _inside(scratch_dir, held) or _inside(scratch_dir.resolve(), held):
@@ -566,6 +568,7 @@ def dispatch(
         # Semgrep's tainted-env-args rule flags node's path, which comes from PATH. Not exploitable:
         # list arguments and no shell; node and the bridge must be absolute paths outside the
         # repository under review, agent is a fixed choice and dispatch_id is pattern-checked.
+        dispatched = True
         result = subprocess.run(
             cmd,  # nosemgrep
             capture_output=True,
@@ -611,11 +614,37 @@ def dispatch(
         # always empty immediately after that file is unlinked; ignored if
         # something unexpected leaves it non-empty rather than failing the
         # whole dispatch over cleanup.
-        instruction_file.unlink(missing_ok=True)
+        # A locked file (an antivirus or indexer on Windows) must not skip the evidence
+        # deletion below or replace the dispatch result.
+        try:
+            instruction_file.unlink(missing_ok=True)
+        except OSError:
+            pass
         try:
             scratch_dir.rmdir()
         except OSError:
             pass
+        # The evidence was written for this one dispatch: once the bridge has run, delete it,
+        # so captured Linear, Notion or intake text does not stay in the working tree. Checked
+        # again first, so a target or directory replaced by a link since the checks above is
+        # left alone. A dry run, or a refusal before the bridge ran, keeps it for a retry.
+        # Cleanup never replaces the dispatch result: an error here keeps the evidence.
+        if dispatched and not dry_run:
+            try:
+                literal_dir = root / EVIDENCE_DIR
+                dir_not_linked = os.path.normcase(str(literal_dir.resolve())) == os.path.normcase(
+                    str(literal_dir)
+                )
+                for target in resolved_targets:
+                    if (
+                        dir_not_linked
+                        and evidence_dir in target.parents
+                        and not target.is_symlink()
+                        and target.is_file()
+                    ):
+                        target.unlink()
+            except (OSError, RuntimeError):
+                pass
 
 
 def _check_pinned_flags(argv: Sequence[str]) -> None:

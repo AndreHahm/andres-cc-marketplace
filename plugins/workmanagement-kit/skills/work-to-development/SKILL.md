@@ -58,7 +58,7 @@ Say "start work on <issue-id>".
    underway; don't create a second branch for the same Issue without the user's explicit say-so.
 5. **Optional transition review:** for a large or ambiguous case (unclear duplicate risk, unusual
    dependency exception), ask via `AskUserQuestion` whether to request an independent transition
-   review before proceeding. On yes, dispatch `work-transition-reviewer` (read-only) to check
+   review before proceeding, saying that the Issue's content goes to the external Codex. On yes, dispatch `work-transition-reviewer` (read-only) to check
    authority, duplicate-artifact, and provider concerns, per `../../FOUNDATION_CONTRACTS.md`'s
    Codex Bridge-Caller Dispatch procedure; the flow proceeds without it when declined, or when the
    dispatch returns a typed failure.

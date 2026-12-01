@@ -77,7 +77,8 @@ Say "merge this PR and disposition <issue-id>".
 
 9. **Compare** the delivered change against each Linear acceptance criterion individually — never a
    single "merged, therefore done" inference. For a large or ambiguous case, ask via
-   `AskUserQuestion` whether to request an independent Acceptance check before finalizing. On yes,
+   `AskUserQuestion` whether to request an independent Acceptance check before finalizing, saying
+   that the Issue's criteria and the delivered change go to the external Codex. On yes,
    dispatch `work-transition-reviewer` (read-only) to run that check — confirming each criterion
    was individually compared rather than inferred from the merge alone — per
    `../../FOUNDATION_CONTRACTS.md`'s Codex Bridge-Caller Dispatch procedure; the flow proceeds
