@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import types
 
 SKILL_DIR = pathlib.Path(__file__).resolve().parent.parent
 SKILL_MD = SKILL_DIR / "SKILL.md"
@@ -470,8 +471,19 @@ def check_trigger_script_child_env_allowlist():
         except ns["LLMProviderError"]:
             provider_refused = True
         # With a switch set, the native run steps aside (no child, no error) so a
-        # user-configured classifier command can still answer.
-        native_skipped = ns["run_claude_native"](pathlib.Path("unused.md"), "a", "p", 5) is None
+        # user-configured classifier command can still answer. `which` is stubbed to report a
+        # claude binary, so the call reaches the switch check even where claude is not installed;
+        # without that check it would go on to launch the stub path and fail.
+        real_shutil = ns["shutil"]
+        ns["shutil"] = types.SimpleNamespace(
+            which=lambda name: "/nonexistent/claude", rmtree=real_shutil.rmtree
+        )
+        try:
+            native_skipped = ns["run_claude_native"](pathlib.Path("unused.md"), "a", "p", 5) is None
+        except Exception:
+            native_skipped = False
+        finally:
+            ns["shutil"] = real_shutil
     finally:
         for name, value in saved.items():
             if value is None:
