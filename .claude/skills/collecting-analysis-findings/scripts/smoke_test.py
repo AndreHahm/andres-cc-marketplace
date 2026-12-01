@@ -1749,7 +1749,10 @@ def main() -> int:
     guarded("sonar snapshot confirm checks", check_sonar_confirm)
     guarded("stream edge checks", lambda: check_stream_edges(load_sonar()))
     guarded("skill checks", check_skills)
-    print(f"\n{len(failures)} failure(s)" if failures else "\nall checks passed")
+    if failures:
+        print(f"\n{len(failures)} failure(s)")
+    else:
+        print("\nall checks that ran passed" if skipped else "\nall checks passed")
     if skipped:
         print(f"{len(skipped)} group(s) skipped, not passed: {'; '.join(skipped)}")
     return 1 if failures else 0
