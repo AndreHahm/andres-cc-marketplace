@@ -323,7 +323,7 @@ def _same_file_inside(real: Path, roots: Sequence[Path]) -> bool:
     for root in roots:
         try:
             st = root.stat()
-        except OSError:
+        except (OSError, ValueError):  # ValueError: checkout_root's EVERY_PATH (a NUL in it)
             continue
         ids.add((st.st_dev, st.st_ino))
     for path in (real, *real.parents):

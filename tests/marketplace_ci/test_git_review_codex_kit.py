@@ -565,7 +565,7 @@ def test_metadata_swapped_for_a_fifo_after_its_type_check_is_refused_without_blo
     )
     with _no_block():
         roots = mod.common.checkout_root(tmp_path / "main")
-    assert Path((tmp_path / "main").anchor) in roots
+    assert mod.common.EVERY_PATH in roots
 
 
 _HEAD_CASES = [
@@ -638,7 +638,7 @@ def test_a_worktree_record_that_is_not_utf8_still_counts(tmp_path):
     record.mkdir(parents=True)
     (record / "gitdir").write_bytes(os.path.join(worktree, b".git") + b"\n")
     roots = mod.common.checkout_root(main)
-    assert Path("/") not in roots  # decoded, not the fail-closed fallback
+    assert mod.common.EVERY_PATH not in roots  # decoded, not the fail-closed fallback
     assert mod.common.inside(Path(os.fsdecode(os.path.join(worktree, b"bin"))), roots)
 
 
@@ -696,20 +696,27 @@ def test_a_worktree_record_that_cannot_be_compared_fails_closed(tmp_path, record
     the shell; the roots already found stay (security M1), and the refusal names the record."""
     main, _entry = _main_with_record(tmp_path, record)
     roots = mod.common.checkout_root(main)
-    assert roots[0] == Path(main.resolve().anchor)
+    assert roots[0] == mod.common.EVERY_PATH
     assert (main / ".git").resolve() in roots and main.resolve() in roots
     assert "worktree record" in mod.common.broken_hint(main, roots)
 
 
-def test_a_drive_root_among_the_roots_makes_every_path_inside(tmp_path):
+def test_the_fail_closed_root_makes_every_path_inside_and_a_drive_root_only_its_own(tmp_path):
     """Round 5 (I): the fail-closed fallback holds on every drive, not only `start`'s, like the
-    shell filter, which then keeps no entry; without it, an unrelated path stays outside."""
+    shell filter, which then keeps no entry; without it, an unrelated path stays outside. Round 9
+    (R): a real checkout at a drive root is compared like any other root, so it holds every path
+    on its own drive and, on Windows, none on another drive, as in the shell."""
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     unrelated = [tmp_path / "unrelated"]
     assert not mod.common.inside(elsewhere, unrelated)
-    assert mod.common.inside(elsewhere, [Path(tmp_path.anchor), *unrelated])
-    assert mod.common.inside(Path("Z:/nowhere") if os.name == "nt" else elsewhere, [Path("/")])
+    assert mod.common.inside(elsewhere, [mod.common.EVERY_PATH, *unrelated])
+    other_drive = Path("Z:/nowhere") if os.name == "nt" else elsewhere
+    assert mod.common.inside(other_drive, [mod.common.EVERY_PATH])
+    drive_root = Path(tmp_path.anchor)
+    assert mod.common.inside(elsewhere, [drive_root])
+    if os.name == "nt":
+        assert not mod.common.inside(other_drive, [drive_root])
 
 
 def test_a_worktree_record_at_the_root_or_alone_stays_closed(tmp_path):
@@ -730,7 +737,7 @@ def test_a_worktree_record_with_a_control_character_fails_closed(tmp_path):
     """Round 6 (J): an interior control character makes the record uncomparable, as the shell
     filter treats it."""
     main, _entry = _main_with_record(tmp_path, b"/x/o\rdd/.git\n")
-    assert mod.common.checkout_root(main)[0] == Path(main.resolve().anchor)
+    assert mod.common.checkout_root(main)[0] == mod.common.EVERY_PATH
 
 
 @pytest.mark.skipif(
@@ -748,7 +755,7 @@ def test_a_worktree_record_that_cannot_be_inspected_fails_closed(tmp_path, block
         roots = mod.common.checkout_root(main)
     finally:
         folder.chmod(0o700)
-    assert roots[0] == Path(main.resolve().anchor)
+    assert roots[0] == mod.common.EVERY_PATH
 
 
 def test_an_empty_worktrees_folder_fails_closed(tmp_path):
@@ -757,13 +764,13 @@ def test_an_empty_worktrees_folder_fails_closed(tmp_path):
     main = tmp_path / "main"
     subprocess.run(["git", "init", "-q", str(main)], check=True)
     (main / ".git" / "worktrees").mkdir()
-    assert mod.common.checkout_root(main)[0] == Path(main.resolve().anchor)
+    assert mod.common.checkout_root(main)[0] == mod.common.EVERY_PATH
 
 
 def test_a_c1_control_character_in_a_record_fails_closed(tmp_path):
     """Round 6 (m3): C1 controls too, as the shell's [[:cntrl:]] in a UTF-8 locale."""
     main, _entry = _main_with_record(tmp_path, "/x/o\u0085dd/.git\n".encode())
-    assert mod.common.checkout_root(main)[0] == Path(main.resolve().anchor)
+    assert mod.common.checkout_root(main)[0] == mod.common.EVERY_PATH
 
 
 @pytest.mark.skipif(os.name == "nt", reason="links are POSIX-only here")
@@ -778,7 +785,7 @@ def test_a_record_link_not_leading_to_a_regular_file_fails_closed(tmp_path, targ
     if target == "folder":
         (entry / "folder").mkdir()
     (entry / "gitdir").symlink_to(target)
-    assert mod.common.checkout_root(main)[0] == Path(main.resolve().anchor)
+    assert mod.common.checkout_root(main)[0] == mod.common.EVERY_PATH
 
 
 def test_a_record_that_is_not_a_regular_file_is_skipped(tmp_path):
@@ -789,7 +796,7 @@ def test_a_record_that_is_not_a_regular_file_is_skipped(tmp_path):
     worktrees = main / ".git" / "worktrees"
     (worktrees / "folder" / "gitdir").mkdir(parents=True)
     (worktrees / "stray-file").write_text("x", encoding="utf-8")
-    assert Path(main.resolve().anchor) not in mod.common.checkout_root(main)
+    assert mod.common.EVERY_PATH not in mod.common.checkout_root(main)
 
 
 def test_a_crlf_worktree_record_names_its_worktree(tmp_path):
@@ -797,7 +804,7 @@ def test_a_crlf_worktree_record_names_its_worktree(tmp_path):
     main, entry = _main_with_record(tmp_path, b"wt/.git \r\n")
     roots = mod.common.checkout_root(main)
     assert entry.resolve() / "wt" in roots
-    assert Path(main.resolve().anchor) not in roots
+    assert mod.common.EVERY_PATH not in roots
 
 
 def test_a_worktree_record_is_cut_at_a_nul_like_the_shell(tmp_path):
@@ -805,7 +812,7 @@ def test_a_worktree_record_is_cut_at_a_nul_like_the_shell(tmp_path):
     main, entry = _main_with_record(tmp_path, b"wt/.git\0ignored\n")
     roots = mod.common.checkout_root(main)
     assert entry.resolve() / "wt" in roots
-    assert Path(main.resolve().anchor) not in roots
+    assert mod.common.EVERY_PATH not in roots
 
 
 def test_real_layouts_still_pass_the_stricter_git_check(tmp_path):

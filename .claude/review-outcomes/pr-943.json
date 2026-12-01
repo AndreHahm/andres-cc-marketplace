@@ -209,6 +209,46 @@
       "pr": 943,
       "recorded_at": "2026-12-01T06:44:46+00:00",
       "rule": "security"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "codex-delta-142458532752-Q",
+      "line": 56,
+      "note": "Valid but filed as issue 952 at the maintainer's choice: the shell has no portable non-blocking open; a hang needing write access to the git directory, disclosed in the rationale. Not fixed in this PR.",
+      "path": "plugins/git-kit/scripts/git-review-path.sh",
+      "pr": 943,
+      "recorded_at": "2026-12-01T07:11:06+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142458532752-R",
+      "line": 162,
+      "note": "checkout_root's fail-closed fallback is now a sentinel root that inside() reads as every path; a real drive-root checkout is compared by identity, so only its own drive counts, as in the shell. Fixed in the round-9 commit.",
+      "path": "plugins/git-kit/scripts/git_review_common.py",
+      "pr": 943,
+      "recorded_at": "2026-12-01T07:11:06+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "codex-delta-142458532752-S",
+      "line": 19,
+      "note": "Same shell FIFO race as codex-delta-142458532752-Q from a second reviewer; tracked in issue 952.",
+      "path": "plugins/git-kit/scripts/git-review-path.sh",
+      "pr": 943,
+      "recorded_at": "2026-12-01T07:11:06+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142458532752-T",
+      "line": 15,
+      "note": "Removed the wildcard grep grant (grep is in Claude Code's built-in read-only set) and narrowed mktemp to the exact mktemp -d; explained in Boundaries. Fixed in the round-9 commit.",
+      "path": "plugins/git-kit/skills/cross-model-review/SKILL.md",
+      "pr": 943,
+      "recorded_at": "2026-12-01T07:11:07+00:00",
+      "rule": "security"
     }
   ]
 }
