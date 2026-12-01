@@ -1,6 +1,7 @@
 """Shared utilities for skill-development scripts."""
 
 import os
+import re
 import tempfile
 from pathlib import Path
 
@@ -126,6 +127,25 @@ def check_temp_root() -> None:
                     f"the temporary directory {temp_root} is inside {directory}, which holds "
                     f"{marker}; set TMPDIR to a directory outside any project."
                 )
+
+
+def remove_empty_session_folder(project_dir: str) -> None:
+    """Remove the empty folder Claude Code leaves for a child's temporary directory.
+
+    Even with --no-session-persistence, claude -p creates <config dir>/projects/<slug>/
+    with an empty memory/ inside, one per working directory. The slug (every character
+    other than a letter, digit or '-' replaced by '-') is observed, not documented, so this
+    is best effort: it only calls rmdir, which removes nothing that holds a file, and a
+    name that does not match is left alone. Call it after the child has exited.
+    """
+    config_dir = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    for path in {project_dir, os.path.realpath(project_dir)}:
+        folder = config_dir / "projects" / re.sub(r"[^A-Za-z0-9-]", "-", path)
+        for directory in (folder / "memory", folder):
+            try:
+                directory.rmdir()
+            except OSError:
+                pass  # absent, not empty, or not ours to remove
 
 
 def parse_skill_md(skill_path: Path) -> tuple[str, str, str]:
