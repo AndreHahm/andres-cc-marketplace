@@ -1,5 +1,6 @@
 """git-kit's git-review-codex-kit.py runs only an installed codex-kit, never the repo's (#697)."""
 
+import contextlib
 import ctypes
 import importlib.machinery
 import importlib.util
@@ -7,6 +8,7 @@ import json
 import os
 import py_compile
 import shutil
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -405,6 +407,9 @@ _STRAY_GIT_ENTRIES = [
     "commondir-without-objects",
     "commondir-empty",
     "commondir-with-leading-space",
+    "commondir-is-folder",
+    "commondir-is-fifo",
+    "commondir-is-dangling-link",
     "dangling-link",
     "fifo",
 ]
@@ -452,6 +457,20 @@ def _plant_stray_git(nested: Path, tmp: Path, stray: str) -> None:
         (gitdir / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
         (gitdir / "commondir").write_text("\n", encoding="utf-8")
         (nested / ".git").write_text(f"gitdir: {gitdir}\n", encoding="utf-8")
+    elif stray.startswith("commondir-is-"):
+        # Round 8 (P): git dies on a `commondir` it cannot read; skipping it as absent would
+        # accept `gitdir` itself as the common directory here.
+        for part in ("objects", "refs"):
+            (gitdir / part).mkdir(parents=True)
+        (gitdir / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+        common = gitdir / "commondir"
+        if stray == "commondir-is-folder":
+            common.mkdir()
+        elif stray == "commondir-is-fifo":
+            os.mkfifo(common)
+        else:
+            common.symlink_to(tmp / "nowhere")
+        (nested / ".git").write_text(f"gitdir: {gitdir}\n", encoding="utf-8")
     elif stray.startswith("commondir"):
         gitdir.mkdir()
         (gitdir / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
@@ -464,10 +483,32 @@ def _plant_stray_git(nested: Path, tmp: Path, stray: str) -> None:
         os.mkfifo(nested / ".git")
 
 
+class _Blocked(BaseException):
+    """Raised by `_no_block`'s alarm. Not an OSError, so the code under test, which catches
+    OSError and ValueError, cannot turn a blocked read into a passing fail-closed result."""
+
+
+@contextlib.contextmanager
+def _no_block(seconds: int = 10):
+    """Fail the enclosed code with `_Blocked` if it does not finish within `seconds` (POSIX)."""
+
+    def _raise(*_args):
+        raise _Blocked("a metadata read blocked")
+
+    previous = signal.signal(signal.SIGALRM, _raise)
+    signal.alarm(seconds)
+    try:
+        yield
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, previous)
+
+
 @pytest.mark.skipif(os.name == "nt", reason="uses a shell script, links and a FIFO")
 @pytest.mark.parametrize("stray", _STRAY_GIT_ENTRIES)
 def test_a_stray_git_entry_git_would_not_accept_hides_no_checkout(env, monkeypatch, stray):
-    """git skips or refuses such a `.git` and walks on; the helper stopped there (PR #943)."""
+    """git skips or refuses such a `.git` and walks on; the helper stopped there (PR #943). A
+    FIFO among them must never be read, so a blocked read fails the test (round 8, m5)."""
     repo, tmp, _register = env
     nested = repo / "nested"
     nested.mkdir()
@@ -476,11 +517,55 @@ def test_a_stray_git_entry_git_would_not_accept_hides_no_checkout(env, monkeypat
     (repo / "bin" / "git").write_text("#!/bin/sh\n", encoding="utf-8")
     (repo / "bin" / "git").chmod(0o755)
     monkeypatch.setenv("PATH", os.pathsep.join([str(repo / "bin"), os.environ["PATH"]]))
-    assert mod.common.broken_git_entry(nested)
-    assert mod.common.inside(nested / "sub", [tmp / "unrelated"])
-    with pytest.raises(FileNotFoundError, match="inside the repository.*would not accept"):
-        mod.common.tool("git", mod.common.checkout_root(nested))
+    with _no_block():
+        assert mod.common.broken_git_entry(nested)
+        assert mod.common.inside(nested / "sub", [tmp / "unrelated"])
+        with pytest.raises(FileNotFoundError, match="inside the repository.*would not accept"):
+            mod.common.tool("git", mod.common.checkout_root(nested))
     assert mod.common.common_git_dir(repo) == (repo / ".git").resolve()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs a FIFO and SIGALRM")
+def test_metadata_swapped_for_a_fifo_after_its_type_check_is_refused_without_blocking(
+    tmp_path, monkeypatch
+):
+    """A `HEAD` or worktree record that passes its type check and is then swapped for a FIFO is
+    opened without blocking and refused (PR #943 round 8, O). The type checks are patched to see
+    a regular file, standing in for the swap; each sub-check has its own alarm (round 8, m4)."""
+    fifo = tmp_path / "fifo"
+    os.mkfifo(fifo)
+    with _no_block(), pytest.raises(ValueError, match="not a regular file"):
+        mod.common._read_bounded(fifo)
+    folder = tmp_path / "folder"
+    folder.mkdir()
+    with _no_block(), pytest.raises((ValueError, OSError)):
+        mod.common._read_bounded(folder)
+    # HEAD: `is_file` saw a regular file, the open finds a FIFO.
+    gitdir = tmp_path / "nested" / ".git"
+    for part in ("objects", "refs"):
+        (gitdir / part).mkdir(parents=True)
+    os.mkfifo(gitdir / "HEAD")
+    real_is_file = Path.is_file
+    monkeypatch.setattr(Path, "is_file", lambda self: self.name == "HEAD" or real_is_file(self))
+    with _no_block():
+        assert mod.common.common_git_dir(tmp_path / "nested") is None
+    monkeypatch.undo()
+    # A worktree record: `stat` saw a regular file, the read finds a FIFO, which fails closed.
+    common = tmp_path / "main" / ".git"
+    for part in ("objects", "refs", "worktrees/wt"):
+        (common / part).mkdir(parents=True)
+    (common / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+    os.mkfifo(common / "worktrees" / "wt" / "gitdir")
+    regular = os.stat(common / "HEAD")
+    real_stat = Path.stat
+    monkeypatch.setattr(
+        Path,
+        "stat",
+        lambda self, **kw: regular if self.name == "gitdir" else real_stat(self, **kw),
+    )
+    with _no_block():
+        roots = mod.common.checkout_root(tmp_path / "main")
+    assert Path((tmp_path / "main").anchor) in roots
 
 
 _HEAD_CASES = [

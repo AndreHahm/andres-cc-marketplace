@@ -2455,6 +2455,23 @@ def test_the_skill_path_filter_keeps_nothing_below_a_git_entry_git_would_not_acc
         (big_common / part).mkdir(parents=True)
     (big_common / "HEAD").write_text("ref: refs/heads/main\n")
     (big_common / "commondir").write_text(f"{valid}" + "/" * 9000 + "\n")
+    # Round 8 (P): git dies on a `commondir` that is a folder, a FIFO or a dangling link; skipping
+    # it as absent would accept the gitdir itself, which has HEAD, objects/ and refs/.
+    odd_commondirs = ("folder", "fifo", "dangling")
+    for kind in odd_commondirs:
+        target = tmp_path / f"commondir-{kind}-gitdir"
+        for part in ("objects", "refs"):
+            (target / part).mkdir(parents=True)
+        (target / "HEAD").write_text("ref: refs/heads/main\n")
+        common = target / "commondir"
+        if kind == "folder":
+            common.mkdir()
+        elif kind == "fifo":
+            os.mkfifo(common)
+        else:
+            common.symlink_to(tmp_path / "nowhere")
+        (plain_repo / f"file-commondir-{kind}").mkdir()
+        (plain_repo / f"file-commondir-{kind}" / ".git").write_text(f"gitdir: {target}\n")
     for name, text in (
         ("file-no-prefix", f"{valid}\n"),
         ("file-bad-head", f"gitdir: {bad_target}\n"),
@@ -2470,6 +2487,7 @@ def test_the_skill_path_filter_keeps_nothing_below_a_git_entry_git_would_not_acc
         "file-bad-head",
         "file-over-limit",
         "file-big-commondir",
+        *(f"file-commondir-{kind}" for kind in odd_commondirs),
     )
     # A rejected `.git` must not reach the `commondir` step: a committed `\x01/commondir` beside
     # it, read relative to the working directory, would swap in a clean, valid-looking directory.
@@ -2532,10 +2550,8 @@ def test_the_skill_path_filter_drops_a_registered_worktree_whose_git_file_is_gon
     _git(solo, "init", "-q")
     kept = _bash_path(outside)  # Git Bash prints `/c/...`, not `C:\...`
     assert _run_skill_path_filter(solo, (outside,), prelude, shell=shell) == ["0", kept]
-    if os.name == "nt":
-        # git records `C:/...`; Git Bash's `-ef` did not match it with `/c/...` in CI. Windows
-        # is verified under issue #945.
-        pytest.skip("a recorded C:/ worktree is not yet matched under Git Bash (issue #945)")
+    # git records `C:/...` on Windows; the filter converts it with Git Bash's /usr/bin/cygpath
+    # before comparing it with `/c/...` (PR #943 round 8, N; issue #945).
     absolute = tmp_path / "wt-absolute"
     _git(plain_repo, "worktree", "add", "-q", str(absolute))
     (absolute / ".git").unlink()
@@ -2577,6 +2593,12 @@ def test_the_skill_path_filter_drops_a_registered_worktree_whose_git_file_is_gon
         pytest.param("{tmp}/wt/.git\v\n", id="vertical-tab"),
         pytest.param("D:wt\\.git\n", id="drive-relative"),
         pytest.param("/.git\n", id="root"),
+        # Round 8 (m1): without /usr/bin/cygpath (POSIX) a drive-letter record cannot be compared.
+        pytest.param(
+            "C:/x/wt/.git\n",
+            id="drive-letter-without-cygpath",
+            marks=pytest.mark.skipif(os.name == "nt", reason="Git Bash has /usr/bin/cygpath"),
+        ),
     ],
 )
 @pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
@@ -2711,17 +2733,14 @@ def _record(own: Path, name: str, text: str) -> None:
 @pytest.mark.skipif(os.name == "nt", reason="file names with a backslash or colon are POSIX-only")
 @pytest.mark.parametrize(("shell", "prelude"), _SHELLS)
 def test_rv_wt_reads_every_record_spelling(tmp_path, shell, prelude):
-    """PR #943 round 3 minors: a dot-prefixed worktree id (m1), a trailing `/` or `/.` (m2), and
-    a drive-letter record split on its last `/` or `\\` (m3). On POSIX a drive path is looked up
-    relative to the working directory, so a folder named `C:\\x\\wt` there stands in for it."""
+    """PR #943 round 3 minors: a dot-prefixed worktree id (m1) and a trailing `/` or `/.` (m2).
+    A drive-letter record (m3) needs /usr/bin/cygpath to be compared; on POSIX there is none and
+    git writes no such record, so it fails closed for any folder (round 8, m1)."""
     own = tmp_path / "common"
     cases = {
         ".dotted": (tmp_path / "dot-wt", f"{tmp_path}/dot-wt/.git\n"),
         "slash": (tmp_path / "slash-wt", f"{tmp_path}/slash-wt/.git/\n"),
         "dot": (tmp_path / "dot2-wt", f"{tmp_path}/dot2-wt/.git/.\n"),
-        "back": (tmp_path / "C:\\x\\wt", "C:\\x\\wt\\.git\n"),
-        "back-trailing": (tmp_path / "C:\\y\\wt", "C:\\y\\wt\\.git\\\n"),
-        "forward": (tmp_path / "C:" / "z" / "wt", "C:/z/wt/.git\n"),
         # Round 5: trailing white space, a CR included, is trimmed as git's strbuf_rtrim does.
         "crlf": (tmp_path / "crlf-wt", f"{tmp_path}/crlf-wt/.git \r\n"),
     }
@@ -2731,6 +2750,15 @@ def test_rv_wt_reads_every_record_spelling(tmp_path, shell, prelude):
     for name, (folder, _text) in cases.items():
         assert _run_rv_wt(shell, tmp_path, own, folder, prelude).startswith("1|"), name
     assert _run_rv_wt(shell, tmp_path, own, tmp_path, prelude).startswith("0|")
+    drive = {
+        "back": "C:\\x\\wt\\.git\n",
+        "back-trailing": "C:\\y\\wt\\.git\\\n",
+        "forward": "C:/z/wt/.git\n",
+    }
+    for name, text in drive.items():
+        own_drive = tmp_path / f"common-{name}"
+        _record(own_drive, name, text)
+        assert _run_rv_wt(shell, tmp_path, own_drive, tmp_path, prelude).startswith("1|"), name
 
 
 @pytest.mark.parametrize(

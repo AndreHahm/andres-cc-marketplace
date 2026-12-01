@@ -169,6 +169,46 @@
       "pr": 943,
       "recorded_at": "2026-11-30T20:21:46+00:00",
       "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142187131536-N",
+      "line": 17,
+      "note": "The shell converts a drive-letter worktree record with /usr/bin/cygpath -u before comparing it and keeps no entry when it cannot; the Windows test skip was removed so the informational Windows job checks it (issue 945).",
+      "path": "plugins/git-kit/scripts/git-review-path.sh",
+      "pr": 943,
+      "recorded_at": "2026-12-01T06:44:47+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142187131536-O1",
+      "line": 210,
+      "note": "Python opens HEAD, .git, commondir and worktree records with O_NONBLOCK and checks fstat on the open descriptor, so a swap to a FIFO is refused; the shell residual stays disclosed (no portable non-blocking open); fixed in the round-8 commit.",
+      "path": "plugins/git-kit/scripts/git_review_common.py",
+      "pr": 943,
+      "recorded_at": "2026-12-01T06:44:46+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142187131536-O2",
+      "line": 193,
+      "note": "Same FIFO swap as O1 from a second reviewer; fixed by the same non-blocking open and fstat check in the round-8 commit.",
+      "path": "plugins/git-kit/scripts/git_review_common.py",
+      "pr": 943,
+      "recorded_at": "2026-12-01T06:44:46+00:00",
+      "rule": "availability"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-142187131536-P",
+      "line": 95,
+      "note": "A commondir that exists but is not a regular file (folder, FIFO, dangling link) now fails closed in Python and both shell copies, as git dies on it; fixed in the round-8 commit.",
+      "path": "plugins/git-kit/scripts/git_review_common.py",
+      "pr": 943,
+      "recorded_at": "2026-12-01T06:44:46+00:00",
+      "rule": "security"
     }
   ]
 }
