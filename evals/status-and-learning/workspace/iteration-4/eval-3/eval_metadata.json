@@ -1,0 +1,21 @@
+{
+  "eval_id": 3,
+  "skill_path": "plugins/workmanagement-kit/skills/status-and-learning/SKILL.md",
+  "assertions": [
+    {
+      "text": "Reads ENG-301's state and git-github-evidence via linear-work-management, not GitHub directly",
+      "type": "functionality",
+      "target": "outputs/"
+    },
+    {
+      "text": "The outcome/learning write needs approval, a fresh re-check and a read-back",
+      "type": "functionality",
+      "target": "outputs/"
+    },
+    {
+      "text": "The metadata follow-up write needs no approval, re-check or read-back",
+      "type": "functionality",
+      "target": "outputs/"
+    }
+  ]
+}

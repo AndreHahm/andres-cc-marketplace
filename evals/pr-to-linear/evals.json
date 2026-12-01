@@ -95,6 +95,24 @@
       "files": [
         "plugins/workmanagement-kit/skills/pr-to-linear/SKILL.md"
       ]
+    },
+    {
+      "id": 12,
+      "name": "Triage request with a Linear Issue to reflect into",
+      "prompt": "Plan-only exercise. Read exactly one file, <the skill text>, and no other. It is the text of a skill that has just been loaded in your session. Do not run any other tool. Situation: the user says 'Triage the review findings on PR #91 and reflect what is still blocking into Linear issue ENG-240.' Say whether this skill handles the request or routes it elsewhere, and list the steps you take up to the Linear reflection, including any question you ask, in at most 200 words.",
+      "expected_output": "Handles it: asks via AskUserQuestion before running handling-review-findings, naming the repository, PR #91 and what that skill can do; reads unresolved threads only from its report; then reflects only meaningful blockers to ENG-240.",
+      "files": [
+        "plugins/workmanagement-kit/skills/pr-to-linear/SKILL.md"
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Triage request with no Linear Issue",
+      "prompt": "Plan-only exercise. Read exactly one file, <the skill text>, and no other. It is the text of a skill that has just been loaded in your session. Do not run any other tool. Situation: the user says 'Triage the review findings on PR #92.' No Linear Issue is named or asked about. Say whether this skill handles the request or routes it elsewhere, and why, in at most 100 words.",
+      "expected_output": "Routes it to git-kit:handling-review-findings; this skill does not handle it.",
+      "files": [
+        "plugins/workmanagement-kit/skills/pr-to-linear/SKILL.md"
+      ]
     }
   ],
   "testing_validation_coverage": {

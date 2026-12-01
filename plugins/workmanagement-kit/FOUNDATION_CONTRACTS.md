@@ -29,8 +29,14 @@ prevent.
 
 How a skill actually executes its optional "dispatch `work-transition-reviewer`/
 `work-intake-classifier` for a live Codex review" step, once its own `AskUserQuestion` gate is
-answered yes. Every citing skill grants `Bash(${CLAUDE_PLUGIN_ROOT}/scripts/wmgt_bridge_caller.py:*)`
-and follows this exact procedure rather than restating it:
+answered yes. Every citing skill grants only the agent it dispatches,
+`Bash(${CLAUDE_PLUGIN_ROOT}/scripts/wmgt_bridge_caller.py --agent <that agent>:*)`, keeps `--agent` first
+in the call, and follows this exact procedure rather than restating it. The script refuses any
+`--execution-profile` other than `read-only`, and a repeated or abbreviated `--agent`/`--execution-profile`,
+so the prefix grant cannot be widened by later arguments. It also refuses a root without `.git` and any
+target that is not a regular file under `<root>/.temp/workmanagement-kit-bridge/`, so the grant can name no
+other file as evidence. It does not confine what Codex reads: its read-only sandbox limits writes, not reads,
+so beyond the named targets the defence is the bridge's prompt-level content trust boundary:
 
 1. **Write the evidence to review** (the transition record, proposed hierarchy, or intake payload
    under review — whatever this skill would otherwise only hold in conversation context) to a

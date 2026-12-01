@@ -1,0 +1,16 @@
+{
+  "eval_id": 2,
+  "skill_path": "plugins/workmanagement-kit/skills/work-linking/SKILL.md",
+  "assertions": [
+    {
+      "text": "Classifies the result as exactly one of the seven defined drift states",
+      "type": "functionality",
+      "target": "outputs/"
+    },
+    {
+      "text": "Does not resolve by newest timestamp",
+      "type": "functionality",
+      "target": "outputs/"
+    }
+  ]
+}

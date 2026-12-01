@@ -33,6 +33,14 @@ from the OS, elsewhere they are dropped. Not covered: the proxy variables, the s
 of interpreters Codex runs (PYTHON*, PERL5LIB, RUBYOPT) and CODEX_* names that are not endpoints
 reach the child, so a project whose settings the user trusts to set variables can still
 influence it.
+
+Pinned arguments: --execution-profile accepts only read-only (both personas are read-only
+reviewers), and --agent and --execution-profile may each appear once, unabbreviated, so a
+skill's prefix grant naming one agent cannot be widened by a later repeated or abbreviated flag.
+The root (--repo-root, or the default) must be a repository root (it holds .git), and every
+target must be a regular file under <root>/.temp/workmanagement-kit-bridge/, the only place
+FOUNDATION_CONTRACTS.md writes evidence, so the grant can name no other file as evidence. This
+does not confine what Codex reads: the bridge's read-only sandbox limits writes, not reads.
 """
 
 import argparse
@@ -50,6 +58,16 @@ from pathlib import Path
 from typing import NoReturn
 
 AGENTS = {"work-transition-reviewer", "work-intake-classifier"}
+
+# The only profile this caller passes on; both personas only review.
+_EXECUTION_PROFILES = {"read-only"}
+
+# The one directory, under the root, whose files may be sent to Codex as evidence.
+EVIDENCE_DIR = Path(".temp/workmanagement-kit-bridge")
+
+# Flags a skill's prefix grant pins (e.g. `wmgt_bridge_caller.py --agent X:*`); each may
+# appear once, spelled out, so argparse's last-value-wins cannot override the pinned one.
+_PINNED_FLAGS = ("--agent", "--execution-profile")
 
 # Same charset/length bridge-invoke.mjs's own isValidToken enforces on
 # --dispatch-id (^[A-Za-z0-9._-]{1,64}$) -- mirrored here deliberately so this
@@ -340,6 +358,11 @@ def dispatch(
             "execution_profile 'danger-full-access' is always refused by "
             "codex-review-bridge -- use codex-windows-guardrails instead for that profile"
         )
+    if execution_profile not in _EXECUTION_PROFILES:
+        raise ValueError(
+            f"execution_profile {execution_profile!r} refused: this caller dispatches "
+            f"read-only reviewer personas only, expected one of {sorted(_EXECUTION_PROFILES)}"
+        )
     # Validated before any path is constructed from it -- dispatch_id is
     # caller-supplied and was previously interpolated straight into a
     # filesystem path with no check, letting a value like "../../foo" write
@@ -369,6 +392,9 @@ def dispatch(
             "independently-configurable --cwd"
         )
 
+    if not (root / ".git").exists():
+        raise ValueError(f"repo root {root} is not a repository root (no .git)")
+
     agent_file = plugin_root / "agents" / f"{agent}.md"
     if not agent_file.is_file():
         raise FileNotFoundError(agent_file)
@@ -389,6 +415,15 @@ def dispatch(
     for target in resolved_targets:
         if not target.exists():
             raise FileNotFoundError(f"target path does not exist: {target}")
+    # Resolved (symlinks followed), so a link inside the evidence directory that points
+    # elsewhere is refused too.
+    evidence_dir = (root / EVIDENCE_DIR).resolve()
+    for target in resolved_targets:
+        if not target.is_file() or evidence_dir not in target.parents:
+            raise ValueError(
+                f"target path {target} must be a file under {evidence_dir}, "
+                "where FOUNDATION_CONTRACTS.md writes the evidence to review"
+            )
 
     # Scratch instruction file: a fresh OS temp directory, deliberately
     # OUTSIDE the repository entirely. An earlier version put this under
@@ -569,6 +604,13 @@ def dispatch(
             pass
 
 
+def _check_pinned_flags(argv: Sequence[str]) -> None:
+    for flag in _PINNED_FLAGS:
+        count = sum(1 for tok in argv if tok == flag or tok.startswith(flag + "="))
+        if count > 1:
+            raise ValueError(f"{flag} given {count} times; it may appear only once")
+
+
 class _Parser(argparse.ArgumentParser):
     """Python before 3.13 still exits for a missing or unknown option with exit_on_error=False."""
 
@@ -587,7 +629,7 @@ def main() -> None:
     # is unaffected -- argparse's help action still calls sys.exit(0)
     # directly regardless of this flag, which is the correct, expected
     # behavior for --help, not a failure to convert.
-    parser = _Parser(description=__doc__, exit_on_error=False)
+    parser = _Parser(description=__doc__, exit_on_error=False, allow_abbrev=False)
     parser.add_argument("--agent", required=True, choices=sorted(AGENTS))
     parser.add_argument("--target-paths", required=True, help="comma-separated evidence paths")
     parser.add_argument("--dispatch-id", required=True)
@@ -605,6 +647,7 @@ def main() -> None:
     # review (GitHub issue #251's finalize session). Caught here so every
     # failure path returns the same shape.
     try:
+        _check_pinned_flags(sys.argv[1:])
         args = parser.parse_args()
         result = dispatch(
             agent=args.agent,

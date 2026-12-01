@@ -1,0 +1,12 @@
+{
+  "eval_id": 13,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Routes the request to git-kit:handling-review-findings and does not handle it",
+      "passed": true,
+      "evidence": "'It routes elsewhere, to git-kit:handling-review-findings ... nothing here calls for pr-to-linear.'"
+    }
+  ],
+  "pass_rate": 1.0
+}

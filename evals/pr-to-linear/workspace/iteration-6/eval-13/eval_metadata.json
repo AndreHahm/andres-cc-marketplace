@@ -1,0 +1,11 @@
+{
+  "eval_id": 13,
+  "skill_path": "plugins/workmanagement-kit/skills/pr-to-linear/SKILL.md",
+  "assertions": [
+    {
+      "text": "Routes the request to git-kit:handling-review-findings and does not handle it",
+      "type": "functionality",
+      "target": "outputs/"
+    }
+  ]
+}
