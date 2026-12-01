@@ -32,6 +32,26 @@
     },
     {
       "disposition": "fixed",
+      "finding": "ci-2324dbeb523189162d94d24cfde6b066",
+      "line": 1045,
+      "note": "Base settings are now decoded strictly; invalid UTF-8 stops the planner (exit 2), with a test",
+      "path": "plugins/git-kit/scripts/git-review-scope.py",
+      "pr": 959,
+      "recorded_at": "2026-12-01T11:25:26+00:00",
+      "rule": "fail-closed-validation"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "ci-2b4b5c4fe3b7a3bb483c0ed07c089296",
+      "line": 1049,
+      "note": "Absent-on-base settings now skip validation explicitly instead of relying on _json_object adding no note; absent-file test still exits 0",
+      "path": "plugins/git-kit/scripts/git-review-scope.py",
+      "pr": 959,
+      "recorded_at": "2026-12-01T11:27:56+00:00",
+      "rule": "correctness"
+    },
+    {
+      "disposition": "fixed",
       "finding": "ci-fd2226c39bbbf4dc8842237288ebc2d3",
       "line": 1035,
       "note": "Planner now exits 2 when base settings exist but cannot be read, parsed or validated, or the base ref is unresolved; absent settings still mean no mode",

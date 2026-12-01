@@ -1042,12 +1042,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
     # Fail closed (PR #959 review): settings that exist on the base but cannot be read, parsed or
     # validated stop the planner instead of silently leaving diff-only mode off.
-    settings_text = base_text(SETTINGS_PATH)
-    if settings_text is None and not _absent_on_base(repo, base_sha, SETTINGS_PATH):
-        return _fail(f"diff-only mode: cannot read {SETTINGS_PATH} on the base ref")
-    matches, notes = diff_only_matches(settings_text, all_changed)
-    if notes:
-        return _fail("diff-only mode: invalid settings on the base ref: " + "; ".join(notes))
+    raw_settings = (
+        _git_show_bytes(repo, base_sha, SETTINGS_PATH) if _SHA_RE.match(base_sha) else None
+    )
+    if raw_settings is None:
+        if not _absent_on_base(repo, base_sha, SETTINGS_PATH):
+            return _fail(f"diff-only mode: cannot read {SETTINGS_PATH} on the base ref")
+        matches: list[str] = []  # confirmed absent on the base: no mode, nothing to validate
+    else:
+        try:  # strict: a replacement character could stop an entry matching without any note
+            settings_text = raw_settings.decode("utf-8")
+        except UnicodeDecodeError:
+            return _fail(f"diff-only mode: {SETTINGS_PATH} on the base ref is not valid UTF-8")
+        matches, notes = diff_only_matches(settings_text, all_changed)
+        if notes:
+            return _fail("diff-only mode: invalid settings on the base ref: " + "; ".join(notes))
     manifest["diff_only"] = bool(matches)
     manifest["diff_only_matches"] = matches
     if matches:
