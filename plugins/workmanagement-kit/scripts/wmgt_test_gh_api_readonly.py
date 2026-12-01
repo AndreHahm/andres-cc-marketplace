@@ -4,12 +4,16 @@
 
 Imports the wrapper and replaces subprocess.run with a recorder, so no `gh` process
 starts and nothing reaches the network. Checks the endpoint allowlist, the flag
-allowlist, the --jq environment guard and the forced GET. Exits 0 when every case
+allowlist, the --jq environment guard, the forced GET, the child environment and how gh
+is found on PATH (a fake gh in a temporary folder). Exits 0 when every case
 passes, 1 otherwise.
 """
 
 import importlib.util
+import os
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 SCRIPT = Path(__file__).parent / "wmgt_gh_api_readonly.py"
@@ -88,34 +92,137 @@ REJECTED = [
 ]
 
 
-def main():
-    failures = []
-    for argv in ACCEPTED:
-        code, cmd = run(argv)
-        if code != 0 or cmd is None:
-            failures.append(f"expected accept: {argv!r} -> code={code} cmd={cmd!r}")
-        elif cmd[:4] != ["gh", "api", "--method", "GET"] or cmd[4] != argv[0]:
-            failures.append(f"expected forced GET on {argv[0]!r}, got {cmd!r}")
-    for argv in REJECTED:
-        code, cmd = run(argv)
-        if code == 0 or cmd is not None:
-            failures.append(f"expected reject: {argv!r} -> code={code} cmd={cmd!r}")
-    # GH_HOST and GH_REPO never reach gh; other variables still do.
-    saved = {k: wrapper.os.environ.get(k) for k in ("GH_HOST", "GH_REPO", "GH_TOKEN")}
-    wrapper.os.environ.update(GH_HOST="evil.example", GH_REPO="evil/repo", GH_TOKEN="t")
+GH_NAME = "gh.exe" if os.name == "nt" else "gh"
+
+
+def make_gh(folder):
+    """A fake gh executable in folder; never run, only found on PATH."""
+    folder.mkdir(parents=True, exist_ok=True)
+    fake = folder / GH_NAME
+    fake.write_text("", encoding="utf-8")
+    fake.chmod(0o755)
+    return fake
+
+
+def with_env(updates, fn):
+    """Run fn with os.environ updated (a None value removes the key), then restore it."""
+    saved = {k: os.environ.get(k) for k in updates}
     try:
-        envs = []
-        run(["repos/{owner}/{repo}"], envs)
+        for k, v in updates.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        return fn()
     finally:
         for k, v in saved.items():
             if v is None:
-                wrapper.os.environ.pop(k, None)
+                os.environ.pop(k, None)
             else:
-                wrapper.os.environ[k] = v
-    env = envs[0] or {}
-    if "GH_HOST" in env or "GH_REPO" in env or env.get("GH_TOKEN") != "t":
-        failures.append("expected GH_HOST/GH_REPO dropped and GH_TOKEN kept in gh's environment")
-    total = len(ACCEPTED) + len(REJECTED) + 1
+                os.environ[k] = v
+
+
+def env_cases(base, fake_gh, failures):
+    """The child environment: host, repo and enterprise-token variables are dropped, and
+    a config variable outside the working directory passes through unchanged."""
+    outside = str(base / "outside-config")
+    cases = [
+        (
+            {"GH_HOST": "evil.example", "GH_REPO": "evil/repo", "GH_TOKEN": "t"},
+            lambda e: "GH_HOST" not in e and "GH_REPO" not in e and e.get("GH_TOKEN") == "t",
+            "GH_HOST/GH_REPO dropped, GH_TOKEN kept",
+        ),
+        (
+            {"GH_ENTERPRISE_TOKEN": "e", "GITHUB_ENTERPRISE_TOKEN": "e"},
+            lambda e: "GH_ENTERPRISE_TOKEN" not in e and "GITHUB_ENTERPRISE_TOKEN" not in e,
+            "enterprise tokens dropped",
+        ),
+        (
+            {"GH_CONFIG_DIR": outside},
+            lambda e: e.get("GH_CONFIG_DIR") == outside,
+            "outside config kept",
+        ),
+    ]
+    for updates, ok, label in cases:
+        envs = []
+        with_env(
+            {**updates, "PATH": str(fake_gh.parent)},
+            lambda envs=envs: run(["repos/{owner}/{repo}"], envs),
+        )
+        if not ok(envs[0] or {}):
+            failures.append(f"env: expected {label}")
+    return len(cases)
+
+
+def config_cases(fake_gh, failures):
+    """A config variable gh reads (and so its stored credentials) that is relative or
+    inside the working directory makes the wrapper refuse before gh runs."""
+    inside = str(Path.cwd() / "inside-config")
+    cases = [
+        ("GH_CONFIG_DIR", inside),
+        ("GH_CONFIG_DIR", "cfg"),
+        ("XDG_CONFIG_HOME", inside),
+        ("APPDATA", inside),
+        ("HOME", str(Path.cwd())),
+        ("USERPROFILE", inside),
+    ]
+    for key, value in cases:
+        code, cmd = with_env(
+            {key: value, "PATH": str(fake_gh.parent)}, lambda: run(["repos/{owner}/{repo}"])
+        )
+        if code == 0 or cmd is not None:
+            failures.append(f"config: expected refusal for {key}={value!r}, got {cmd!r}")
+    return len(cases)
+
+
+def path_cases(base, failures):
+    """gh is taken only from an absolute PATH entry outside the working directory."""
+    cwd = base / "repo"
+    cwd.mkdir()
+    make_gh(cwd)
+    make_gh(cwd / "bin")
+    cases = [
+        (".", "relative PATH entry"),
+        (str(cwd / "bin"), "PATH entry inside the working directory"),
+    ]
+    if os.name == "nt":
+        # Same folder, other spelling: compared by identity, not by string.
+        cases.append(("\\\\?\\" + str(cwd / "bin"), "\\\\?\\-prefixed PATH entry inside it"))
+    previous = Path.cwd()
+    os.chdir(cwd)
+    try:
+        for path, label in cases:
+            code, cmd = with_env({"PATH": path}, lambda: run(["repos/{owner}/{repo}"]))
+            if code == 0 or cmd is not None:
+                failures.append(f"path: expected refusal for gh on a {label}, got {cmd!r}")
+    finally:
+        os.chdir(previous)
+    return len(cases)
+
+
+def main():
+    failures = []
+    base = Path(tempfile.mkdtemp(prefix="wmgt-gh-test-")).resolve()
+    try:
+        fake_gh = make_gh(base / "bin")
+        for argv in ACCEPTED:
+            code, cmd = with_env({"PATH": str(fake_gh.parent)}, lambda argv=argv: run(argv))
+            if code != 0 or cmd is None:
+                failures.append(f"expected accept: {argv!r} -> code={code} cmd={cmd!r}")
+            elif cmd[:4] != [str(fake_gh), "api", "--method", "GET"] or cmd[4] != argv[0]:
+                failures.append(f"expected forced GET via {fake_gh} on {argv[0]!r}, got {cmd!r}")
+        for argv in REJECTED:
+            code, cmd = with_env({"PATH": str(fake_gh.parent)}, lambda argv=argv: run(argv))
+            if code == 0 or cmd is not None:
+                failures.append(f"expected reject: {argv!r} -> code={code} cmd={cmd!r}")
+        extra = (
+            env_cases(base, fake_gh, failures)
+            + config_cases(fake_gh, failures)
+            + path_cases(base, failures)
+        )
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
+    total = len(ACCEPTED) + len(REJECTED) + extra
     if failures:
         print("\n".join(failures))
         print(f"FAIL: {len(failures)} of {total} cases")

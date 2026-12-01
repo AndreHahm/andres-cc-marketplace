@@ -78,7 +78,7 @@ Read the target repository's own configuration — never a hardcoded universal l
 |---|---|
 | Pre-commit | `.pre-commit-config.yaml` at repo root (`Read`/`Glob`) — if absent, no pre-commit gate exists for this repository |
 | Pre-push | Repository-specific pre-push hook config, if present (e.g. a documented `pre-push` script or CI-equivalent step) |
-| PR required checks | `${CLAUDE_PLUGIN_ROOT}/scripts/wmgt_gh_api_readonly.py repos/{owner}/{repo}/branches/{base}/protection` (branch protection's `required_status_checks`) — a 403/404 here means protection isn't readable at the caller's permission level or isn't configured; treat as "no discoverable required checks," not an error |
+| PR required checks | `${CLAUDE_PLUGIN_ROOT}/scripts/wmgt_gh_api_readonly.py repos/{owner}/{repo}/branches/{base}/protection` (branch protection's `required_status_checks`) — a 403/404 here means protection isn't readable at the caller's permission level or isn't configured; treat as "no discoverable required checks," not an error. A refusal by the wrapper itself (stderr starts with `wmgt_gh_api_readonly.py:`, e.g. a base branch containing `%`) is "discovery unavailable," reported as such, never "no gates" |
 | Codex delta review | GitHub Actions workflow files under `.github/workflows/*.yml` (`Glob` to enumerate, `Grep` for a Codex/AI-review step keyword across them, `Read` the matching file for its exact step/job name), and/or `gh pr checks` output naming such a check by its real display name once a PR exists |
 | Review requirements | Same branch-protection read — `required_pull_request_reviews` |
 | Merge rights/method | Branch protection's `enforce_admins`/`required_approving_review_count`, and the repository's configured merge methods (`${CLAUDE_PLUGIN_ROOT}/scripts/wmgt_gh_api_readonly.py repos/{owner}/{repo}` `allow_squash_merge`/`allow_merge_commit`/`allow_rebase_merge`) |
@@ -184,7 +184,7 @@ to check validity after new commits or a changed base:
 - "run the pre-commit hooks" (executing a gate, not discovering it) → the gate's own owner
 - "merge this PR" → `git-kit:merge-pr`, via `merge-to-completion`
 
-**Last dated run record:** evals/repository-gates/workspace/iteration-4/ (2026-11-25): eval 1 rerun after a missed assertion, 4/4 in both arms. iteration-3 (2026-11-25, Quick Start added, evals 1-3, with_skill only): 11/12. Earlier runs: iteration-1 (2026-09-11, with_skill 1.0 vs. baseline 0.5) and iteration-2 under `evals/repository-gates/workspace/`.
+**Last dated run record:** evals/repository-gates/workspace/iteration-5/ (2026-12-01): new eval 5 (a wrapper refusal is "discovery unavailable"), with_skill only, 4/4. iteration-4 (2026-11-25): eval 1 rerun after a missed assertion, 4/4 in both arms. iteration-3 (2026-11-25, Quick Start added, evals 1-3, with_skill only): 11/12. Earlier runs: iteration-1 (2026-09-11, with_skill 1.0 vs. baseline 0.5) and iteration-2 under `evals/repository-gates/workspace/`.
 
 **Quality gates:**
 - [ ] Never reports `Review Changes` as a gate unless the target repository's own discovered

@@ -419,6 +419,25 @@ def locator_cases(base, failures):
     return total
 
 
+def make_dir_link(link, target):
+    """A directory symlink at link, or on Windows without symlink rights a junction.
+    Returns False when neither can be created, so the caller skips the case."""
+    try:
+        os.symlink(target, link, target_is_directory=True)
+        return True
+    except OSError:
+        pass
+    if sys.platform == "win32":
+        try:
+            import _winapi
+
+            _winapi.CreateJunction(str(target), str(link))
+            return True
+        except OSError:
+            pass
+    return False
+
+
 def make_tmp_env(tmp_path, name):
     tmp_env = tmp_path / name
     tmp_env.mkdir()
@@ -604,6 +623,64 @@ def main():
             if scratch_leaks(tmp_env):
                 failures.append(f"[{label}] instruction dir created for a refused target")
 
+        # 6b. A linked .temp or evidence directory that resolves onto the root, and a `..`
+        # traversal out of the evidence directory, are refused (security review pass 2, m1/m5).
+        link_cases = []
+        root = make_fake_repo(tmp_path / "case6b-traversal", bridge_stub=STUB_BRIDGE_SUCCESS)
+        (root / "secret.txt").write_text("secret", encoding="utf-8")
+        link_cases.append(
+            (
+                "dotdot traversal",
+                root,
+                ".temp/workmanagement-kit-bridge/../../secret.txt",
+                "must be a file under",
+            )
+        )
+        root = make_fake_repo(tmp_path / "case6b-temp-link", bridge_stub=STUB_BRIDGE_SUCCESS)
+        shutil.rmtree(root / ".temp")
+        (root / "workmanagement-kit-bridge").mkdir()
+        (root / "workmanagement-kit-bridge" / "evidence.md").write_text("x", encoding="utf-8")
+        if make_dir_link(root / ".temp", root):
+            link_cases.append(("linked .temp", root, EVIDENCE, "linked .temp or evidence"))
+        else:
+            print("SKIP: [linked .temp] no symlink or junction support")
+        root = make_fake_repo(tmp_path / "case6b-dir-link", bridge_stub=STUB_BRIDGE_SUCCESS)
+        (root / "secret.txt").write_text("secret", encoding="utf-8")
+        shutil.rmtree(root / ".temp" / "workmanagement-kit-bridge")
+        if make_dir_link(root / ".temp" / "workmanagement-kit-bridge", root):
+            link_cases.append(
+                (
+                    "linked evidence directory",
+                    root,
+                    ".temp/workmanagement-kit-bridge/secret.txt",
+                    "linked .temp or evidence",
+                )
+            )
+        else:
+            print("SKIP: [linked evidence directory] no symlink or junction support")
+        for label, repo, target, needle in link_cases:
+            tmp_env = make_tmp_env(tmp_path, "case6b-" + re.sub(r"\W+", "-", label))
+            code, out, err = run(
+                [
+                    "--agent",
+                    "work-transition-reviewer",
+                    "--target-paths",
+                    target,
+                    "--dispatch-id",
+                    "t6b",
+                    "--execution-profile",
+                    "read-only",
+                    "--repo-root",
+                    str(repo),
+                ],
+                tmp_env=tmp_env,
+            )
+            payload = json.loads(out) if out.strip() else None
+            if code != 1 or not payload or needle not in payload.get("detail", ""):
+                failures.append(f"[{label}] expected refusal, got code={code} out={out!r}")
+            if scratch_leaks(tmp_env):
+                failures.append(f"[{label}] instruction dir created for a refused target")
+
         # 7. Happy path with a stub bridge: relative --target-paths resolves
         # against root even when invoked from an unrelated cwd (regression
         # for the round-1 fix: paths used to resolve against the process's
@@ -767,6 +844,7 @@ def main():
             10
             + len(refusals)
             - 1
+            + len(link_cases)
             + len(pinned_cases)
             + locator_cases(Path(tmp).resolve(), failures)
         )
