@@ -4,6 +4,8 @@ All notable changes to this plugin are documented here.
 
 ## [Unreleased]
 
+- `codex-review-bridge` flags a pass that returned findings but could not read the workspace (issue #689). When an envelope with findings carries the same sandbox-failure note `isTotalInspectionFailure` matches (`helper_unknown_error`, `setup refresh had errors` and the like), the bridge still returns it unchanged with exit 0, so the findings are kept and nothing is sent toward the unsandboxed Step 2, and prints one fixed stderr line, `{"ok":true,"notice":"partial_inspection"}`. `cross-model-review` keeps such a pass's findings but no longer counts its batch's slices as completed, so a later round reviews them again. New exports `isPartialInspection` and `PARTIAL_INSPECTION_NOTICE`; 14 new checks in `codex-review-bridge-total-inspection-failure.mjs` (70 in total), 5 of them running the bridge CLI end to end against a stubbed `codex`.
+
 - `codex-review-bridge` accepts `--isolate-project true` (issue #862), which keeps the reviewed project's own `AGENTS.md` and skills out of the model input, including a skill whose `$name` the prompt happens to contain. Off by default.
 
 - `codex-review-bridge` accepts `--finding-categories <a,b>` (issue #862): it adds a required `category` field, limited to the named values, to that call's findings. Without the flag the envelope is unchanged.

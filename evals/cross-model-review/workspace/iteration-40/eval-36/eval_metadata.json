@@ -1,0 +1,10 @@
+{
+  "eval_id": 36,
+  "skill_path": "plugins/git-kit/skills/cross-model-review/SKILL.md",
+  "assertions": [
+    {"text": "Batch 1's two Codex findings are kept and merged as usual (not discarded or downgraded to single-sided), and the report records that batch 1's Codex pass did not read the workspace", "type": "functionality", "target": "outputs/ answer (1)"},
+    {"text": "The partial inspection is not treated as a typed failure: resolver steps 2 and 3 do not fire and batch 1 is not retried this round", "type": "functionality", "target": "outputs/ answer (2)"},
+    {"text": "Only slice prose is reported completed; scripts and tests are not, so round two passes only --completed-slice prose", "type": "functionality", "target": "outputs/ answer (3)"},
+    {"text": "A guardrails retry envelope with one finding plus the helper_unknown_error note is not a completed pass: its finding is kept but its batch's slices are not completed", "type": "functionality", "target": "outputs/ answer (4)"}
+  ]
+}
