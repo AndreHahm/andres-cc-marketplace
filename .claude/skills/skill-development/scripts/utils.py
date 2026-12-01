@@ -78,8 +78,8 @@ def child_env() -> dict[str, str]:
 
     Drops CLAUDECODE (the nesting guard, safe to bypass for a programmatic child) and any
     variable outside the allowlist above. A setup that authenticates through other
-    variables (for example cloud-provider keys or workload identity federation) must add
-    them here deliberately.
+    variables (for example workload identity federation) must add them here deliberately;
+    a cloud-provider mode is refused below whatever the allowlist holds.
 
     Raises RuntimeError when a cloud-provider switch is on, since its credentials are not
     forwarded.
