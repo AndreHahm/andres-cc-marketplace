@@ -1,6 +1,7 @@
 """Shared utilities for skill-development scripts."""
 
 import os
+import tempfile
 from pathlib import Path
 
 # Variables a nested `claude -p` needs to start and authenticate. Everything else in the
@@ -42,7 +43,7 @@ _CHILD_ENV_NAMES = frozenset(
         "SSL_CERT_FILE",
         "SSL_CERT_DIR",
         "NODE_EXTRA_CA_CERTS",
-        # Claude Code authentication, per https://code.claude.com/docs/en/authentication
+        # Claude Code authentication, per [the authentication docs](https://code.claude.com/docs/en/authentication)
         "ANTHROPIC_API_KEY",
         "ANTHROPIC_AUTH_TOKEN",
         "ANTHROPIC_CUSTOM_HEADERS",
@@ -99,6 +100,32 @@ def child_env() -> dict[str, str]:
         for k, v in os.environ.items()
         if k != "CLAUDECODE" and (k in _CHILD_ENV_NAMES or k.startswith(_CHILD_ENV_PREFIXES))
     }
+
+
+_PROJECT_MARKERS = (".git", ".claude", "CLAUDE.md")
+
+
+def check_temp_root() -> None:
+    """Refuse a temporary directory that sits inside a project.
+
+    The nested `claude -p` runs in a fresh temporary directory so the caller's project
+    hooks, settings, skills and CLAUDE.md stay out of it. A TMPDIR pointing into a
+    project would bring them back, so any ancestor holding a project marker other than
+    the home directory (whose ~/.claude is user-level and loads anyway) is refused.
+
+    Raises RuntimeError naming the directory that holds the marker.
+    """
+    temp_root = Path(tempfile.gettempdir()).resolve()
+    home = Path.home().resolve()
+    for directory in (temp_root, *temp_root.parents):
+        if directory == home:
+            continue
+        for marker in _PROJECT_MARKERS:
+            if (directory / marker).exists():
+                raise RuntimeError(
+                    f"the temporary directory {temp_root} is inside {directory}, which holds "
+                    f"{marker}; set TMPDIR to a directory outside any project."
+                )
 
 
 def parse_skill_md(skill_path: Path) -> tuple[str, str, str]:

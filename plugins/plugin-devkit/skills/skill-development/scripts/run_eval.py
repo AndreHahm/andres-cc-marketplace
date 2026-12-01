@@ -12,13 +12,14 @@ import queue
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import uuid
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
-from scripts.utils import child_env, parse_skill_md
+from scripts.utils import check_temp_root, child_env, parse_skill_md
 
 
 def _pump_stdout(stream, out_queue: "queue.Queue[bytes]") -> None:
@@ -34,42 +35,37 @@ def _pump_stdout(stream, out_queue: "queue.Queue[bytes]") -> None:
             return
 
 
-def find_project_root() -> Path:
-    """Find the project root by walking up from cwd looking for .claude/.
-
-    Mimics how Claude Code discovers its project root, so the command file
-    we create ends up where claude -p will look for it.
-    """
-    current = Path.cwd()
-    for parent in [current, *current.parents]:
-        if (parent / ".claude").is_dir():
-            return parent
-    return current
-
-
 def run_single_query(
     query: str,
     skill_name: str,
     skill_description: str,
     timeout: int,
-    project_root: str,
     model: str | None = None,
 ) -> bool:
     """Run a single query and return whether the skill was triggered.
 
-    Creates a command file in .claude/commands/ so it appears in Claude's
-    available_skills list, then runs `claude -p` with the raw query.
+    Creates a command file in a temporary project's .claude/commands/ so it
+    appears in Claude's available_skills list, then runs `claude -p` there
+    with the raw query.
     Uses --include-partial-messages to detect triggering early from
     stream events (content_block_start) rather than waiting for the
     full assistant message, which only arrives after tool execution.
     """
     unique_id = uuid.uuid4().hex[:8]
     clean_name = f"{skill_name}-skill-{unique_id}"
-    project_commands_dir = Path(project_root) / ".claude" / "commands"
-    command_file = project_commands_dir / f"{clean_name}.md"
 
-    try:
-        project_commands_dir.mkdir(parents=True, exist_ok=True)
+    # One throwaway project per query: parallel workers never see each other's command
+    # files (identical descriptions let a child pick a sibling's and count as a miss), the
+    # caller's project hooks, settings and skills stay out of the child (run_eval checks
+    # the temporary directory is outside any project), and a killed run leaves no command
+    # file in the caller's repository (a run killed outright can leave the temporary
+    # directory itself, outside the repository).
+    with tempfile.TemporaryDirectory(
+        prefix="skill-eval-", ignore_cleanup_errors=True
+    ) as project_dir:
+        project_commands_dir = Path(project_dir) / ".claude" / "commands"
+        command_file = project_commands_dir / f"{clean_name}.md"
+        project_commands_dir.mkdir(parents=True)
         # Use YAML block scalar to avoid breaking on quotes in description
         indented_desc = "\n  ".join(skill_description.split("\n"))
         command_content = (
@@ -96,6 +92,9 @@ def run_single_query(
             # --tools names built-in tools only; this also keeps MCP servers (user,
             # project or IDE) out of the child.
             "--strict-mcp-config",
+            # Every child runs in a new directory, so a saved session would leave one
+            # transcript per child (quoting its prompt) under ~/.claude/projects/.
+            "--no-session-persistence",
         ]
         if model:
             cmd.extend(["--model", model])
@@ -110,33 +109,34 @@ def run_single_query(
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
-            cwd=project_root,
+            cwd=project_dir,
             env=env,
         )
-        # The query goes over stdin, never as an argv element: a query starting with `-` would
-        # be parsed by the claude CLI as an option (`claude -p "--version"` prints the version).
-        assert process.stdin is not None  # set by stdin=subprocess.PIPE
         try:
-            process.stdin.write(query.encode("utf-8"))
-            process.stdin.close()
-        except BrokenPipeError:
-            pass  # the child exited before reading; the stdout pump below sees EOF
+            # The query goes over stdin, never as an argv element: a query starting with `-`
+            # would be parsed by the claude CLI as an option (`claude -p "--version"` prints
+            # the version).
+            assert process.stdin is not None  # set by stdin=subprocess.PIPE
+            try:
+                process.stdin.write(query.encode("utf-8"))
+                process.stdin.close()
+            except BrokenPipeError:
+                pass  # the child exited before reading; the stdout pump below sees EOF
 
-        triggered = False
-        start_time = time.time()
-        buffer = ""
-        # Track state for stream event detection
-        pending_tool_name = None
-        accumulated_json = ""
+            triggered = False
+            start_time = time.time()
+            buffer = ""
+            # Track state for stream event detection
+            pending_tool_name = None
+            accumulated_json = ""
 
-        # select.select() works on pipes only on POSIX, so a reader thread feeds a queue
-        # instead; an empty chunk marks EOF.
-        chunk_queue: queue.Queue[bytes] = queue.Queue()
-        threading.Thread(
-            target=_pump_stdout, args=(process.stdout, chunk_queue), daemon=True
-        ).start()
+            # select.select() works on pipes only on POSIX, so a reader thread feeds a queue
+            # instead; an empty chunk marks EOF.
+            chunk_queue: queue.Queue[bytes] = queue.Queue()
+            threading.Thread(
+                target=_pump_stdout, args=(process.stdout, chunk_queue), daemon=True
+            ).start()
 
-        try:
             while time.time() - start_time < timeout:
                 try:
                     chunk = chunk_queue.get(timeout=1.0)
@@ -206,9 +206,6 @@ def run_single_query(
                 process.wait()
 
         return triggered
-    finally:
-        if command_file.exists():
-            command_file.unlink()
 
 
 def run_eval(
@@ -217,7 +214,6 @@ def run_eval(
     description: str,
     num_workers: int,
     timeout: int,
-    project_root: Path,
     runs_per_query: int = 1,
     trigger_threshold: float = 0.5,
     model: str | None = None,
@@ -227,8 +223,21 @@ def run_eval(
     # failing here keeps run_single_query's swallowed-exception path from hiding it.
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", skill_name):
         raise ValueError(f"unsafe skill name {skill_name!r}: use letters, digits, '-' and '_'")
-    # Same reason: an unsupported provider setup must stop the run, not become a failed query.
+    if not eval_set:
+        raise ValueError("the eval set is empty")
+    # Results are keyed by query text, so a repeated query would merge two entries. The
+    # message names positions only: query text may hold personal details.
+    first_index: dict[str, int] = {}
+    for index, item in enumerate(eval_set):
+        if item["query"] in first_index:
+            raise ValueError(
+                f"eval set entries {first_index[item['query']]} and {index} repeat a query"
+            )
+        first_index[item["query"]] = index
+    # Same reason: an unsupported provider setup or a temporary directory inside a project
+    # must stop the run, not become a failed query.
     child_env()
+    check_temp_root()
     results = []
 
     with ProcessPoolExecutor(max_workers=num_workers) as executor:
@@ -241,7 +250,6 @@ def run_eval(
                     skill_name,
                     description,
                     timeout,
-                    str(project_root),
                     model,
                 )
                 future_to_info[future] = (item, run_idx)
@@ -322,7 +330,6 @@ def main():
 
     name, original_description, content = parse_skill_md(skill_path)
     description = args.description or original_description
-    project_root = find_project_root()
 
     if args.verbose:
         print(f"Evaluating: {description}", file=sys.stderr)
@@ -333,7 +340,6 @@ def main():
         description=description,
         num_workers=args.num_workers,
         timeout=args.timeout,
-        project_root=project_root,
         runs_per_query=args.runs_per_query,
         trigger_threshold=args.trigger_threshold,
         model=args.model,

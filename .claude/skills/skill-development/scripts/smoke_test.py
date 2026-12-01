@@ -550,10 +550,12 @@ def check_nested_claude_gets_no_secrets_and_few_tools():
         return False, f"improve_description does not pass an empty --tools list: {seen!r}"
     if "--strict-mcp-config|" not in seen:
         return False, f"improve_description lets MCP servers into the child: {seen!r}"
+    if "--no-session-persistence|" not in seen:
+        return False, f"improve_description lets the child save its session: {seen!r}"
     run_eval = _load_script("run_eval")
     for bad in ("../../x", "a/b", "..", ""):
         try:
-            run_eval.run_eval([], bad, "d", 1, 1, pathlib.Path("."))
+            run_eval.run_eval([{"query": "q", "should_trigger": True}], bad, "d", 1, 1)
         except ValueError:
             continue
         return False, f"run_eval accepted the unsafe skill name {bad!r}"
@@ -587,9 +589,7 @@ def check_nested_claude_gets_no_secrets_and_few_tools():
         except RuntimeError:
             refused = True
         try:
-            run_eval.run_eval(
-                [{"query": "q", "should_trigger": True}], "ok", "d", 1, 1, pathlib.Path(".")
-            )
+            run_eval.run_eval([{"query": "q", "should_trigger": True}], "ok", "d", 1, 1)
             run_refused = False
         except RuntimeError:
             run_refused = True
@@ -603,6 +603,139 @@ def check_nested_claude_gets_no_secrets_and_few_tools():
     if off_refused:
         return False, "CLAUDE_CODE_USE_BEDROCK=0 is refused as if the switch were on"
     return True, "nested claude -p gets no unrelated credentials and only the tools it needs"
+
+
+def check_split_keeps_every_class_in_train():
+    run_loop = _load_script("run_loop")
+
+    def queries(n, trigger):
+        return [{"query": f"{trigger}-{i}", "should_trigger": trigger} for i in range(n)]
+
+    # (positives, negatives, holdout) -> expected test-set size per class
+    cases = {(1, 1, 0.4): (0, 0), (2, 1, 0.4): (1, 0), (2, 2, 0.9): (1, 1), (10, 10, 0.4): (4, 4)}
+    for (n_pos, n_neg, holdout), (want_pos, want_neg) in cases.items():
+        train, test = run_loop.split_eval_set(queries(n_pos, True) + queries(n_neg, False), holdout)
+        got = (sum(q["should_trigger"] for q in test), sum(not q["should_trigger"] for q in test))
+        train_classes = {q["should_trigger"] for q in train}
+        if got != (want_pos, want_neg) or train_classes != {True, False}:
+            return (
+                False,
+                f"split of {n_pos}+{n_neg} at {holdout} held out {got}, "
+                f"train classes {train_classes}",
+            )
+    return True, "split_eval_set never holds out a class's last query"
+
+
+def check_run_eval_rejects_unusable_eval_sets():
+    run_eval = _load_script("run_eval")
+    bad_sets = {
+        "empty": [],
+        "repeated query": [
+            {"query": "same", "should_trigger": True},
+            {"query": "same", "should_trigger": False},
+        ],
+    }
+    for label, eval_set in bad_sets.items():
+        try:
+            run_eval.run_eval(eval_set, "ok", "d", 1, 1)
+        except ValueError:
+            continue
+        return False, f"run_eval accepted an eval set with {label}"
+    return True, "run_eval rejects an empty eval set and repeated query text"
+
+
+def check_eval_queries_run_in_isolated_projects():
+    if os.name == "nt":
+        return True, "POSIX-only fake `claude` shim (skip)"
+    _load_script("run_eval")  # puts the skill dir on sys.path
+    # Imported by package name so ProcessPoolExecutor can pickle run_single_query.
+    from scripts.run_eval import run_eval
+
+    with tempfile.TemporaryDirectory() as tmp:
+        shim = pathlib.Path(tmp) / "claude"
+        # The fake child records its cwd and the command files it can see, then "calls"
+        # the Skill tool with the only command there: a pass means each child saw its own.
+        shim.write_text(
+            "#!/bin/sh\ncat >/dev/null\n"
+            'd="$(dirname "$0")"\npwd >> "$d/cwds"\n'
+            'printf "%s\\n" "$@" >> "$d/args"\n'
+            'ls .claude/commands >> "$d/seen"\n'
+            'f="$(ls .claude/commands)"\n'
+            'printf \'{"type":"assistant","message":{"content":[{"type":"tool_use",'
+            '"name":"Skill","input":{"skill":"%s"}}]}}\\n\' "${f%.md}"\n',
+            encoding="utf-8",
+        )
+        shim.chmod(0o755)
+        eval_set = [{"query": f"q{i}", "should_trigger": True} for i in range(4)]
+        old_path = os.environ["PATH"]
+        os.environ["PATH"] = f"{tmp}{os.pathsep}{old_path}"
+        try:
+            output = run_eval(eval_set, "ok", "d", 4, 10, runs_per_query=2)
+        finally:
+            os.environ["PATH"] = old_path
+        records = {}
+        for name in ("cwds", "seen", "args"):
+            record = pathlib.Path(tmp) / name
+            if not record.exists():
+                return False, f"the fake claude never ran (no {name} record)"
+            records[name] = record.read_text(encoding="utf-8").split()
+        cwds, seen, args = records["cwds"], records["seen"], records["args"]
+    if args.count("--no-session-persistence") != 8:
+        return False, "an eval child was started without --no-session-persistence"
+    if output["summary"]["passed"] != 4:
+        return False, f"a child did not see exactly its own command: {output['summary']}"
+    if len(cwds) != 8 or len(set(cwds)) != 8 or len(seen) != 8:
+        return (
+            False,
+            f"children shared a project directory: {len(set(cwds))} cwds, {len(seen)} files",
+        )
+    if any(os.path.realpath(c) == os.path.realpath(os.getcwd()) or os.path.exists(c) for c in cwds):
+        return False, "a child ran in the caller's cwd or its temporary project was left behind"
+    return True, "each eval query runs in its own temporary project, removed afterwards"
+
+
+def check_temp_root_inside_a_project_is_refused():
+    _load_script("utils")  # puts the skill dir on sys.path
+    from scripts.utils import check_temp_root
+
+    saved = tempfile.tempdir
+    with tempfile.TemporaryDirectory() as tmp:
+        project = pathlib.Path(tmp) / "project"
+        inner = project / "build" / "tmp"
+        inner.mkdir(parents=True)
+        results = {}
+        for marker in (".git", ".claude", "CLAUDE.md"):
+            path = project / marker
+            if marker == "CLAUDE.md":
+                path.touch()
+            else:
+                path.mkdir()
+            tempfile.tempdir = str(inner)
+            try:
+                check_temp_root()
+                results[marker] = False
+            except RuntimeError:
+                results[marker] = True
+            finally:
+                tempfile.tempdir = saved
+            if marker == "CLAUDE.md":
+                path.unlink()
+            else:
+                path.rmdir()
+        tempfile.tempdir = str(inner)
+        try:
+            check_temp_root()
+            clean_accepted = True
+        except RuntimeError:
+            clean_accepted = False
+        finally:
+            tempfile.tempdir = saved
+    missed = [marker for marker, refused in results.items() if not refused]
+    if missed:
+        return False, f"a temporary directory under a project holding {missed} was accepted"
+    if not clean_accepted:
+        return False, "a temporary directory outside any project was refused"
+    return True, "a temporary directory inside a project is refused, one outside is accepted"
 
 
 CHECKS = [
@@ -632,6 +765,10 @@ CHECKS = [
     check_no_interpreter_wide_grant,
     check_package_excludes_secrets_and_symlinks,
     check_eval_query_goes_over_stdin,
+    check_split_keeps_every_class_in_train,
+    check_run_eval_rejects_unusable_eval_sets,
+    check_eval_queries_run_in_isolated_projects,
+    check_temp_root_inside_a_project_is_refused,
 ]
 
 
