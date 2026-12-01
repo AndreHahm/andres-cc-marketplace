@@ -404,6 +404,8 @@ allowed-tools: Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/lint.js *), Read
 
 **When to use:** Complex workflows leveraging multiple plugin capabilities
 
+**Limit:** the containment check runs before the Read and lint steps, so it cannot stop a symlink that someone with write access to the repository swaps in between. A command that must resist that should do the containment check and open the file in one trusted script, which then analyzes the file it already opened.
+
 ## Validation Patterns
 
 ### Input Validation
