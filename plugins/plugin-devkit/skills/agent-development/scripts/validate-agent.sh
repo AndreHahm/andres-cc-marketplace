@@ -92,12 +92,14 @@ fi
 # Supports both single-line ("description: text") and YAML block-scalar
 # ("description: >-" or "description: |" followed by indented lines) forms —
 # the latter is required by this plugin's own R8 rule for descriptions over
-# 80 characters, so nearly every compliant agent uses it.
+# 80 characters, so nearly every compliant agent uses it. A block-scalar header
+# may carry a chomping or indentation indicator (">+", "|2-"), trailing spaces
+# or a comment; blank lines inside the block are skipped, not treated as its end.
 DESCRIPTION=$(echo "$FRONTMATTER" | awk '
   /^description:/ {
     line = $0
-    sub(/^description: */, "", line)
-    if (line == ">-" || line == ">" || line == "|-" || line == "|") {
+    sub(/^description:[ \t]*/, "", line)
+    if (line ~ /^[>|][-+0-9]*[ \t]*(#.*)?$/) {
       in_block = 1
       next
     }
@@ -107,6 +109,7 @@ DESCRIPTION=$(echo "$FRONTMATTER" | awk '
     exit
   }
   in_block {
+    if ($0 ~ /^[ \t]*$/) { next }
     if ($0 !~ /^[ \t]/) { exit }
     text = $0
     sub(/^[ \t]+/, "", text)
