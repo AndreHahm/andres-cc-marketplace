@@ -2295,6 +2295,50 @@ def test_probe_sandbox_passes_only_when_every_attempt_works(monkeypatch):
     assert reason is not None and "os error 32" in reason
 
 
+_REAL_OBSERVED_CODEX_VERSION = review.observed_codex_version
+
+
+@pytest.mark.parametrize(
+    "outcome, expected",
+    [
+        ((0, b"codex-cli 0.171.2\n"), "0.171.2"),
+        ((0, b"codex-cli\n"), None),  # no version printed
+        ((1, b"codex-cli 0.171.2\n"), None),  # a failing CLI is not evidence
+        (OSError("not executable"), None),
+        (subprocess.TimeoutExpired(["codex"], 60), None),
+    ],
+)
+def test_observed_codex_version_reads_the_binary(monkeypatch, tmp_path, outcome, expected):
+    """Issue #818: the version comes from `codex --version` of the CLI the bridge starts, run
+    with the PATH outside the checkout; anything but a printed X.Y.Z records None."""
+    inside = tmp_path / "repo"
+    outside = tmp_path / "bin"
+    inside.mkdir()
+    outside.mkdir()
+    monkeypatch.chdir(inside)
+    monkeypatch.setenv("PATH", os.pathsep.join([".", str(outside)]))
+    monkeypatch.setattr(review, "_codex_executable", lambda: "/abs/codex")
+    seen = []
+
+    def fake_run(argv, **kw):
+        seen.append((argv, kw.get("env")))
+        if isinstance(outcome, BaseException):
+            raise outcome
+        code, out = outcome
+        return subprocess.CompletedProcess(argv, code, out, b"")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    assert _REAL_OBSERVED_CODEX_VERSION() == expected
+    assert seen[0][0] == ["/abs/codex", "--version"]
+    assert seen[0][1]["PATH"] == str(outside)
+
+
+def test_observed_codex_version_is_none_without_a_cli(monkeypatch):
+    monkeypatch.setattr(review, "_codex_executable", lambda: None)
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: pytest.fail("nothing to run"))
+    assert _REAL_OBSERVED_CODEX_VERSION() is None
+
+
 def test_a_sandbox_verdict_stays_down_once_a_probe_has_failed():
     """Issue #652: a later passing probe must not undo a failure the run already saw."""
     outcomes = iter([None, "setup refresh had errors", None, None])

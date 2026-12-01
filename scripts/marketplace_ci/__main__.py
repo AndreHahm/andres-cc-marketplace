@@ -2014,10 +2014,12 @@ def _run_provenance(
 ) -> dict:
     """What a review ran on, recorded in every result shape so an artifact can be read
     without the log: the PR head (second parent on the merge ref), the checked-out merge
-    ref, the base the delta used, the model and CLI version the reviewers reported, and the pins
+    ref, the base the delta used, the model and CLI version the reviewers reported, the pins
     the run was configured with (the model variable and the CLI version CI installs), which a
-    reviewer's self-report can contradict."""
+    reviewer's self-report can contradict, and the version the `codex` CLI on this run's PATH
+    reports (issue #818), which can differ from the pin on a local run."""
     from scripts.marketplace_ci import review_contract
+    from scripts.marketplace_ci.review import observed_codex_version
 
     merge_ref_sha = _git_out(repo, "rev-parse", "HEAD")
     second_parent = _git_out(repo, "rev-parse", "--verify", "-q", "HEAD^2")
@@ -2036,6 +2038,7 @@ def _run_provenance(
         "base_sha": base_sha,
         "configured_model": os.environ.get(review_contract.MODEL_VARIABLE, "").strip() or None,
         "pinned_cli_version": review_contract.CODEX_CLI_VERSION,
+        "observed_cli_version": observed_codex_version(),
         **reported,
     }
     unsandboxed = sorted(r.reviewer for r in reports if getattr(r, "unsandboxed", False))
@@ -2247,6 +2250,10 @@ def _handle_run_codex_review(args: argparse.Namespace) -> int:
     )
     if resolved.returncode != 0:
         return _fail_run_codex_review(args, f"cannot resolve base SHA {base_sha!r}")
+    # Issue #818: the full SHA, not the argument, so a run started with an abbreviated base
+    # records the 40-character base that `score --stability` compares (and later failures too).
+    base_sha = resolved.stdout.decode("ascii").strip()
+    args.base_sha = base_sha
 
     try:
         full_delta = compute_pr_delta(repo, base_sha)

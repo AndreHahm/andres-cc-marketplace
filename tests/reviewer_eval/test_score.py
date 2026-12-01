@@ -185,9 +185,13 @@ def test_cli_reports_an_invalid_corpus(tmp_path: Path, capsys: pytest.CaptureFix
 
 
 _HEAD = "a" * 40
-# Every run file carries both pins, a base and reviewed paths unless a test overrides them;
-# --stability refuses a run without any of them.
-_PINS = {"configured_model": "gpt-6-luna", "pinned_cli_version": "0.170.0"}
+# Every run file carries the pins, the observed CLI version, a base and reviewed paths unless a
+# test overrides them; --stability refuses a run without any of them.
+_PINS = {
+    "configured_model": "gpt-6-luna",
+    "pinned_cli_version": "0.170.0",
+    "observed_cli_version": "0.170.0",
+}
 _BASE = "b" * 40
 _OMIT = object()
 
@@ -413,11 +417,14 @@ def test_cli_stability_rejects_the_same_file_under_another_spelling(
     assert "same file" in captured.err
 
 
-@pytest.mark.parametrize("field", ["base_sha", "configured_model", "pinned_cli_version"])
+@pytest.mark.parametrize(
+    "field", ["base_sha", "configured_model", "pinned_cli_version", "observed_cli_version"]
+)
 def test_cli_stability_rejects_runs_with_a_different_review_context(
     tmp_path: Path, capsys: pytest.CaptureFixture, field: str
 ):
-    # Same head, but the reviewer was given a different base, model pin or CLI pin: not a repeat.
+    # Same head, but the reviewer was given a different base, model pin or CLI pin, or a different
+    # installed CLI ran (issue #818): not a repeat.
     one, two = ("c" * 40, "d" * 40) if field == "base_sha" else ("one", "two")
     runs = [_run_file(tmp_path, f"run{n}.json", [], provenance={field: one}) for n in range(4)]
     runs.append(_run_file(tmp_path, "run4.json", [], provenance={field: two}))
@@ -433,7 +440,7 @@ def test_cli_stability_ignores_what_the_reviewers_report_about_themselves(
 ):
     # Seen live (issue #586): five runs under the same pins self-reported cli_version as "",
     # "unknown" and "codex-cli 0.170.0". The self-report is not evidence, so it does not split them.
-    pins = {"configured_model": "gpt-6-luna", "pinned_cli_version": "0.170.0"}
+    pins = dict(_PINS)
     reported = [("GPT-6", ""), ("GPT-6", "unknown"), ("gpt-6", "codex-cli 0.170.0"), (None, None)]
     runs = [
         _run_file(
@@ -448,7 +455,9 @@ def test_cli_stability_ignores_what_the_reviewers_report_about_themselves(
     assert printed["stable"] is True
 
 
-@pytest.mark.parametrize("missing", ["configured_model", "pinned_cli_version"])
+@pytest.mark.parametrize(
+    "missing", ["configured_model", "pinned_cli_version", "observed_cli_version"]
+)
 def test_cli_stability_rejects_runs_without_a_recorded_pin(
     tmp_path: Path, capsys: pytest.CaptureFixture, missing: str
 ):

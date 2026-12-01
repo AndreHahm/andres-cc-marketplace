@@ -24,6 +24,7 @@ PROVENANCE_KEYS = {
     "base_sha",
     "model",
     "cli_version",
+    "observed_cli_version",
 }
 
 
@@ -625,3 +626,62 @@ def test_the_result_records_the_waivers_its_reviewers_were_briefed_with(
     args = ["run-codex-review", "--base-sha", base_sha, "--output", str(out)]
     assert main([*args, "--accepted-findings", str(accepted)]) == 0
     assert json.loads(out.read_text(encoding="utf-8"))["briefed_waivers"] == [briefed]
+
+
+def _run_with_base(monkeypatch, root, tmp_path, base_arg, name="result.json"):
+    real_run = subprocess.run
+
+    def fake_run(argv, **kw):
+        if argv[0] == "node":
+            return _clean_as_dispatched(argv)
+        return real_run(argv, **kw)
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    monkeypatch.chdir(root)
+    out = tmp_path / name
+    rc = main(["run-codex-review", "--base-sha", base_arg, "--output", str(out)])
+    return rc, out
+
+
+def test_an_abbreviated_base_is_recorded_as_the_full_sha_and_scores(
+    monkeypatch, review_repo, tmp_path, capsys
+):
+    """Issue #818: a run started with a short base SHA records the full SHA it resolved, so
+    `score --stability` (which requires 40 lowercase hex characters) accepts its artifacts. The
+    observed CLI version is recorded too, and repeats under the same one score as repeats."""
+    from scripts.marketplace_ci import review, review_contract
+    from scripts.reviewer_eval import score
+
+    root, base_sha = review_repo
+    monkeypatch.setattr(review, "observed_codex_version", lambda: "0.170.0")
+    monkeypatch.setenv(review_contract.MODEL_VARIABLE, "test-model")
+    outs = []
+    for n in range(score.STABILITY_REPEATS):
+        rc, out = _run_with_base(monkeypatch, root, tmp_path, base_sha[:8], f"run{n}.json")
+        assert rc == 0
+        provenance = json.loads(out.read_text(encoding="utf-8"))["provenance"]
+        assert provenance["base_sha"] == base_sha
+        assert provenance["observed_cli_version"] == "0.170.0"
+        outs.append(str(out))
+    capsys.readouterr()
+    assert score.main(["--stability", *outs, "--reviewer", "security-reviewer"]) == 0
+    assert json.loads(capsys.readouterr().out)["agree"] == score.STABILITY_REPEATS
+
+
+def test_a_later_failure_records_the_full_base_too(monkeypatch, review_repo, tmp_path):
+    """The failure file written after the base resolved carries the full SHA as well."""
+    root, base_sha = review_repo
+    real_run = subprocess.run
+
+    def fake_run(argv, **kw):
+        if argv[0] == "node":
+            return _bridge_fails(argv)
+        return real_run(argv, **kw)
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    monkeypatch.chdir(root)
+    out = tmp_path / "result.json"
+    assert main(["run-codex-review", "--base-sha", base_sha[:8], "--output", str(out)]) == 2
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert payload["status"] == "could_not_run"
+    assert payload["provenance"]["base_sha"] == base_sha

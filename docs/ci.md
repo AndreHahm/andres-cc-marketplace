@@ -748,9 +748,22 @@ validate `could_not_run`. The workflow's pre-dispatch guard refusal, which runs 
 `status`, `blocking` and `error`. `blocking` is unchanged. A run with
 any failed reviewer is `could_not_run` as a whole, never a clean review of the rest. `provenance` records
 `head_sha` (the PR head, the merge commit's second parent), `merge_ref_sha`, `base_sha` (the base the delta
-used), the `model` and `cli_version` the reviewers reported, and the pins the run was configured
+used, as the full SHA `--base-sha` resolved to, even when it was given abbreviated), the `model` and
+`cli_version` the reviewers reported, and the pins the run was configured
 with: `configured_model` (the `CODEX_KIT_REVIEW_MODEL` variable, `null` when unset) and
-`pinned_cli_version` (the version CI installs). A reviewer's self-report can contradict them. The job exposes the status as the
+`pinned_cli_version` (the version CI installs). A reviewer's self-report can contradict them.
+`observed_cli_version` is what `codex --version` printed for the CLI the bridge starts (the first `codex`
+on the PATH outside the checkout), `null` when it could not be read; on a local run it can differ from
+the pin (issue #818).
+
+`reviewed_paths` is the scope the reviewers were dispatched with, not a record of what they read: nothing in
+the result shows how much of it a reviewer inspected. On a large diff a `clean` result therefore does not show
+that every path was reviewed (issue #817; runs of 3,000 to 4,546 paths all came back clean, and none could show
+coverage). Splitting the path list per call is not a fix: the bridge drops a finding outside a call's own
+`--target-paths`, so findings across files would be lost (#611). Split a large PR instead. The narrower case of
+a pass that read nothing at all is caught as `could_not_run` (`_inspected_nothing`). A pass that returned
+findings counts as incomplete only when its own inspection limits name the sandbox failure (a text heuristic);
+otherwise it counts as complete even if it never read the workspace (#689). The job exposes the status as the
 `review_status` output, and `publish` words its message by it (a blocking finding, could not run, or passed
 clean); the job result alone still decides pass or fail.
 

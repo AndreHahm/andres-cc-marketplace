@@ -4427,6 +4427,36 @@ def _codex_executable() -> str | None:
     return _executable_outside_checkout("codex")
 
 
+_CLI_VERSION_RE = re.compile(r"\d+\.\d+\.\d+")
+
+
+def observed_codex_version() -> str | None:
+    """The version (`X.Y.Z`) the `codex` CLI reports about itself, else None (issue #818). It is
+    the CLI the bridge starts: the first `codex` on the PATH outside the checkout, the same PATH
+    the bridge gets. Unlike `review_contract.CODEX_CLI_VERSION` (what CI installs) and a
+    reviewer's own `cli_version` (its self-report), it is read from the binary. None when the CLI
+    is missing, fails, times out or prints no version."""
+    codex = _codex_executable()
+    if codex is None:
+        return None
+    try:
+        # codex is an absolute path from _executable_outside_checkout and the argument is a
+        # literal, so no untrusted text reaches the command (see probe_sandbox).
+        result = subprocess.run(  # nosec B603  # vetted path, literal args  # nosemgrep
+            [codex, "--version"],  # nosemgrep
+            capture_output=True,
+            env={**os.environ, "PATH": _path_outside_checkout()},
+            timeout=_PROBE_TIMEOUT_SECONDS,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode != 0:
+        return None
+    found = _CLI_VERSION_RE.search(result.stdout.decode("utf-8", errors="replace"))
+    return found.group(0) if found else None
+
+
 def _redact_local_paths(text: str) -> str:
     """`text` with this account's home directory replaced by `~`, in the plain, forward-slash and
     escaped-backslash spellings and whatever the letter case, so a reason stored in a result file

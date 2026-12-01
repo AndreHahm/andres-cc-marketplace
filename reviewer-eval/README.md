@@ -52,8 +52,10 @@ uv run python -m scripts.reviewer_eval.score --stability run1.json run2.json run
 Each file must be a different run (the same file twice, under any path or link, is refused) and
 must carry a `provenance.head_sha` (40 lowercase hex characters) and a `reviewers` roster that
 lists `--reviewer`. All files must also match the first one on the head, the base (`base_sha`), the
-reviewed paths and the recorded model and CLI pins (`configured_model`, `pinned_cli_version`); a
-field one run records and another does not counts as different. A run without both pins, a
+reviewed paths, the recorded model and CLI pins (`configured_model`, `pinned_cli_version`) and the
+CLI version read from the binary that ran (`observed_cli_version`, issue #818); a
+field one run records and another does not counts as different. A run without both pins and the
+observed version, a
 `base_sha` of 40 lowercase hex characters, or a `reviewed_paths` list of strings is refused even
 when every run lacks it, since runs agreeing on a missing value say nothing about what ran. The reviewers' own report about
 themselves (`model`, `cli_version`) is not compared: under the same pins it varied between runs
@@ -75,10 +77,9 @@ checkout, so they would have measured the October roster. PRs #800 and #806 were
 neither started any reviewer.
 
 `pinned_cli_version` is the version CI installs (`review_contract.CODEX_CLI_VERSION`), not a
-measurement: `run-codex-review` does not check the `codex` on `PATH`, so `--stability` cannot tell
-runs under different installed CLIs apart. For this baseline, `codex --version` printed
-`codex-cli 0.170.0` before the runs, and the CLI was not changed during them; no run file records
-that.
+measurement. These runs predate `observed_cli_version` (issue #818): `codex --version` printed
+`codex-cli 0.170.0` before the runs, and the CLI was not changed during them, but no run file records
+that, so `--stability` now refuses them. Repeat the runs to score a head again.
 
 To repeat, run this in a checkout of each head, with `codex` 0.170.0 on `PATH` and `BASE_SHA` set
 to that head's full 40-character `base_sha` from `baseline.json` (its merge-base with `main` when the
@@ -118,7 +119,8 @@ tables with `--markdown`.
 The head's own code is never run: the dispatcher, the bridge and the gate are this checkout's. The delta
 is `--base...--head` with CI's exclusions, so it matches a CI run only as far as `--base` matches that
 run's delta. Waivers, carried findings and tracked issues are not applied, and nothing is retried.
-`pinned_cli_version` is CI's pin, not a measurement: a local run uses the `codex` on `PATH`. A local run
+`pinned_cli_version` is CI's pin, not a measurement: a local run uses the `codex` on `PATH`, whose version
+each result records as `observed_cli_version`. A local run
 also uses your own Codex login, whose file a read-only sandbox can read, so read both arms' prompts first.
 `plan` refuses a run that could take over 330 minutes when every call uses its whole time limit.
 
