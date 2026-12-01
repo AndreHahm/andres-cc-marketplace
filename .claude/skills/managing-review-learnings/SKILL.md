@@ -165,13 +165,12 @@ overstate it as a formally-documented mechanism). This is intentional two-layer 
 are worth attempting, vs. is this specific drafted text ready to go public), not redundant.
 
 **Because the second layer isn't a guaranteed formal gate on `github-issue-lifecycle`'s own side, this
-skill's own dispatch must not rely on it — and cannot instruct that skill to perform the ask itself.**
-`github-issue-lifecycle`'s own `allowed-tools` has no `AskUserQuestion` grant at all (verified against
-its current frontmatter, not assumed): an instruction telling it to "surface the draft for approval
-before filing" asks it to use a tool it structurally cannot use — a dispatched skill is bound by its own
-declared grants, not by what the calling context tells it to do. The approval must happen in *this*
-skill's own turn, using *its own* `AskUserQuestion`/`Edit` grants, gated on the real drafted file — not
-inside the delegated dispatch.
+skill's own dispatch must not rely on it — and must not hand the ask to that skill either.** An
+instruction telling it to "surface the draft for approval before filing" is only text in the dispatch,
+not a gate its own procedure enforces, so nothing guarantees the question is asked before the issue goes
+public. The approval must happen in *this* skill's own turn, via `AskUserQuestion` (always callable, no
+`allowed-tools` grant needed on either side), gated on the real drafted file — not inside the delegated
+dispatch.
 
 **Read `github-issue-lifecycle`'s current `SKILL.md` and `workflows/create-an-issue.md` before
 dispatching** — its interface may have changed since this skill was written; confirm the current
