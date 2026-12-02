@@ -96,7 +96,8 @@ branch", "get back to a clean main".
    recorded the pre-merge SHAs — they end up pointing at commits unreachable from `main`. Run
    `uv run python "${CLAUDE_PLUGIN_ROOT}/scripts/git-remap-handoff-shas.py" --pr <PR number from step 1> --repo-root <repo root> --base <resolved default branch from step 2>`
    and report its output as-is: which SHAs it remapped (and in which report files), and which it could not
-   resolve (no unique commit-message or patch-id match — these are left untouched, never guessed). This
+   resolve (the commits ending at the PR's merge commit don't line up with the PR's — these are left
+   untouched, never guessed). This
    only ever writes to gitignored `.claude/output/` content, never a tracked file, so it needs no commit
    or confirmation gate of its own — just report the result.
 5. **Verify clean state**: `git status --porcelain` on the current worktree must come back empty. Also
@@ -149,15 +150,16 @@ branch", "get back to a clean main".
       merge commit) — the script itself detects the no-op case and exits cleanly; the skill never tries to
       pre-guess whether a remap is needed
 - [ ] Step 4's script never touches a tracked file — only `.claude/output/**/*.md`
-- [ ] An unresolved commit (no unique message or patch-id match) is always reported to the user, never
-      silently dropped or guessed at
+- [ ] An unresolved commit (its replacement can't be paired from the PR's merge commit) is always reported
+      to the user, never silently dropped or guessed at
 - [ ] The script always refreshes `origin/<base>` (`git fetch origin <base>`) before any ancestry or
       replacement lookup, and always operates against that refreshed ref — never the bare local branch
       name, which could be stale and cause a wrong or missed remap (found by Codex/CodeRabbit's automated
       PR review, 2026-08-16)
-- [ ] Patch-id (content) match is always tried before commit-message match, and message match is always
-      scoped to commits at/after the PR's `mergedAt` (with a buffer) — never searched across the entire
-      base history, where an unrelated older commit could coincidentally share the same subject line
+- [ ] Old and new SHAs are always paired from the PR's `mergeCommit`, never matched by content or subject
+      across history: a rebase merge pairs the N first-parent commits ending at it by position, only when
+      every subject lines up; a squash merge (its subject ends in `(#<PR>)`) maps every old SHA to it;
+      anything else remaps nothing (PR #983)
 - [ ] A report token that's an ambiguous prefix of more than one remapped commit is always left unresolved
       — never silently remapped to the first match found
 - [ ] Step 1.5 always skips when `merge_auto_delete_branch` is `false` — a surviving remote branch is
@@ -199,3 +201,10 @@ prefix to the first matching entry. Fixed by fetching `origin/<base>` before any
 first with message-match as a merge-time-scoped fallback, and requiring an unambiguous single match
 before ever rewriting a token. Re-run against the same real PR #41 confirmed all 14 commits still resolve
 correctly under the new logic.
+
+**Rewritten 2026-12-02 (PR #983, issue #981):** the patch-id and commit-message matching above took about 8
+minutes on Windows and kept drawing review findings about ambiguous matches, so the script now pairs old
+and new SHAs from the PR's `mergeCommit` instead (see the checklist item above). Verified by
+`tests/marketplace_ci/test_git_remap_handoff_shas_script.py` (rebase, mismatch, squash, merge commit not on
+the base, regular merge) and by a read-only run of the pairing against real PR #980, which paired all 5
+commits with the SHAs on `main`. The full script, which rewrites report files, was not run live.

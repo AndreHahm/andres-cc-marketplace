@@ -4,14 +4,17 @@
 A PR merged via GitHub's rebase-merge or squash-merge rewrites every commit
 hash. build-handoff-writer reports under .claude/output/ record the
 pre-merge SHAs, which then silently point at commits unreachable from the
-default branch. This script detects that for a given merged PR and remaps
-any stale SHA reference it can resolve, via patch-id (diff-content) match
-first -- the higher-confidence signal, since it compares actual content, not
-text -- and, for a diff found nowhere on the base branch, an exact
-commit-message match as a fallback, scoped to commits at
-or after the PR's own merge time so an unrelated older commit that happens to
-share the same subject line can never be mistaken for the real replacement.
-Anything it can't resolve is reported, never guessed.
+default branch. This script replaces each old SHA with its new one, using
+GitHub's own record of the merge rather than guessing from content:
+
+- Rebase merge: GitHub replays the PR's N commits in order and the PR's
+  mergeCommit is the last of them, so the N first-parent commits ending at
+  mergeCommit pair with the PR's commits by position. Every subject must line
+  up; otherwise nothing is remapped.
+- Squash merge: mergeCommit is the one squash commit, titled "<PR title>
+  (#<PR number>)" by GitHub's default, and every old SHA maps to it.
+
+Anything else is reported, never guessed.
 
 This repository's own convention only - a no-op if .claude/output/ doesn't
 exist (e.g. run against a repo that doesn't use build-handoff-writer).
@@ -26,23 +29,13 @@ import re
 import subprocess
 import sys
 import typing
-from datetime import datetime, timedelta
 from pathlib import Path
-
-# Buffer subtracted from the PR's mergedAt before scoping the commit-message
-# fallback search -- generous enough to absorb any clock skew between
-# GitHub's recorded merge time and the merged commits' own committer dates,
-# without meaningfully widening the window a same-subject false positive
-# could hide in.
-MESSAGE_SEARCH_BUFFER = timedelta(hours=1)
 
 SHA_TOKEN_RE = re.compile(r"`([0-9a-f]{7,40})`")
 
 
-def run(*args: str, cwd: str, input_text: str | None = None) -> tuple[int, str, str]:
-    r = subprocess.run(
-        list(args), capture_output=True, text=True, encoding="utf-8", cwd=cwd, input=input_text
-    )
+def run(*args: str, cwd: str) -> tuple[int, str, str]:
+    r = subprocess.run(list(args), capture_output=True, text=True, encoding="utf-8", cwd=cwd)
     return r.returncode, r.stdout, r.stderr
 
 
@@ -51,62 +44,31 @@ def is_ancestor(sha: str, base_ref: str, repo: str) -> bool:
     return rc == 0
 
 
-def find_by_message(msg: str, base_ref: str, since: str | None, repo: str) -> list[str]:
-    # Scoped to commits at/after the PR's own merge time (with a generous
-    # buffer for clock skew) so an unrelated older commit sharing the exact
-    # same subject line can never be mistaken for the real replacement.
-    args = ["git", "log", base_ref, "--format=%H\x01%s"]
-    if since:
-        args.append(f"--since={since}")
-    rc, out, _ = run(*args, cwd=repo)
+def first_parent_run(merge_oid: str, count: int, repo: str) -> list[tuple[str, str]]:
+    """The `count` first-parent commits ending at merge_oid, oldest first, as (sha, subject)."""
+    rc, out, _ = run(
+        "git", "log", "--first-parent", "-n", str(count), "--format=%H%x01%s", merge_oid, cwd=repo
+    )
     if rc != 0:
         return []
-    return [h for line in out.splitlines() for h, _, s in [line.partition("\x01")] if s == msg]
+    pairs = [tuple(line.split("\x01", 1)) for line in out.splitlines() if "\x01" in line]
+    return [(sha, subject) for sha, subject in reversed(pairs)]
 
 
-def patch_id(sha: str, repo: str) -> str | None:
-    rc, diff, _ = run("git", "show", sha, cwd=repo)
-    if rc != 0 or not diff:
-        return None
-    rc2, pid_out, _ = run("git", "patch-id", "--stable", cwd=repo, input_text=diff)
-    if rc2 != 0 or not pid_out.strip():
-        return None
-    return pid_out.split()[0]
-
-
-def build_patchid_index(base_ref: str, repo: str, since: str | None = None) -> dict[str, list[str]]:
-    # One `git log -p | git patch-id --stable` pipeline instead of two process
-    # launches per commit: process creation is slow on Windows, and the old
-    # per-commit loop took minutes on a few thousand commits (issue #981).
-    # The diff text is streamed through an OS pipe, never buffered here.
-    since_args = [f"--since={since}"] if since else []
-    # nosec: list-form literal git subcommand, no shell (docs/ci.md). nosemgrep: not exploitable
-    # (tainted-env-args): base_ref is always origin/<base>, since is an ISO time from mergedAt.
-    log = subprocess.Popen(  # nosec B603 B607  # nosemgrep
-        ["git", "log", "-p", "--format=commit %H", base_ref, *since_args],
-        cwd=repo,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-    )
-    pid_proc = subprocess.run(  # nosec B603 B607  # list-form literal git subcommand, no shell (docs/ci.md)
-        ["git", "patch-id", "--stable"],
-        cwd=repo,
-        stdin=log.stdout,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-    )
-    if log.stdout is not None:
-        log.stdout.close()
-    log.wait()
-    index: dict[str, list[str]] = {}
-    if log.returncode != 0 or pid_proc.returncode != 0:
-        return index
-    for line in pid_proc.stdout.splitlines():
-        parts = line.split()
-        if len(parts) == 2:
-            index.setdefault(parts[0], []).append(parts[1])
-    return index
+def pair_commits(
+    commits: list[tuple[str, str]], merge_oid: str, pr: str, repo: str
+) -> tuple[dict[str, str], str]:
+    """Pair each PR commit with its replacement; returns (old -> new, merge kind or reason)."""
+    replayed = first_parent_run(merge_oid, len(commits), repo)
+    if len(replayed) == len(commits) and all(
+        old_subject == new_subject
+        for (_, old_subject), (_, new_subject) in zip(commits, replayed, strict=True)
+    ):
+        return {old: new for (old, _), (new, _) in zip(commits, replayed, strict=True)}, "rebase"
+    merge_subject = replayed[-1][1] if replayed else ""
+    if merge_subject.endswith(f"(#{pr})"):
+        return {old: merge_oid for old, _ in commits}, "squash"
+    return {}, "the commits ending at the merge commit don't line up with the PR's commits"
 
 
 def short_sha(oid: str, length: int, repo: str) -> str:
@@ -150,11 +112,8 @@ def main() -> int:
         print("No .claude/output/ directory here; nothing to remap.")
         return 0
 
-    # Refresh the local view of the base branch before trusting it for
-    # ancestry/replacement lookups -- a stale local ref (never independently
-    # re-synced by this script) would otherwise search pre-merge history and
-    # either miss the true replacement or, worse, silently leave every
-    # commit unresolved while reporting success. Operate against the
+    # Refresh the local view of the base branch before trusting it: a stale
+    # local ref would not contain the merge commit at all. Operate against the
     # refreshed origin/<base>, never the bare local branch name.
     rc, _, err = run("git", "fetch", "origin", args.base, cwd=repo)
     if rc != 0:
@@ -162,26 +121,18 @@ def main() -> int:
         return 1
     base_ref = f"origin/{args.base}"
 
-    rc, out, err = run("gh", "pr", "view", args.pr, "--json", "commits,mergedAt", cwd=repo)
+    rc, out, err = run("gh", "pr", "view", args.pr, "--json", "commits,mergeCommit", cwd=repo)
     if rc != 0:
         print(f"Could not fetch PR #{args.pr} commits: {err.strip()}", file=sys.stderr)
         return 1
     pr_data = json.loads(out)
-    commits = pr_data.get("commits") or []
-    merged_at = pr_data.get("mergedAt")
-    since = None
-    if merged_at:
-        merged_dt = datetime.fromisoformat(merged_at.replace("Z", "+00:00"))
-        since = (merged_dt - MESSAGE_SEARCH_BUFFER).isoformat()
+    commits = [(c["oid"], c["messageHeadline"]) for c in pr_data.get("commits") or []]
+    merge_oid = (pr_data.get("mergeCommit") or {}).get("oid")
     if not commits:
         print(f"PR #{args.pr} has no recorded commits; nothing to do.")
         return 0
 
-    stale = [
-        (c["oid"], c["messageHeadline"])
-        for c in commits
-        if not is_ancestor(c["oid"], base_ref, repo)
-    ]
+    stale = [(oid, msg) for oid, msg in commits if not is_ancestor(oid, base_ref, repo)]
     if not stale:
         print(
             f"All {len(commits)} commit(s) from PR #{args.pr} are ancestors of {args.base}; "
@@ -191,55 +142,18 @@ def main() -> int:
 
     print(
         f"{len(stale)} of {len(commits)} commit(s) from PR #{args.pr} "
-        f"are unreachable from {args.base} (rebase/squash merge) - resolving replacements..."
+        f"are unreachable from {args.base} (rebase/squash merge) - pairing replacements..."
     )
 
-    # Patch-id indexes are built lazily: first over the same post-merge window
-    # the commit-message fallback uses (fast), and over the full history only
-    # when the window can't settle a commit. The newest post-merge commit with
-    # the PR commit's diff is taken when it is also the one post-merge commit
-    # carrying the PR commit's subject (the usual rebase merge, even when the
-    # same diff was applied and reverted before). Otherwise a diff found once
-    # in full history is taken, and a diff found more than once is reported,
-    # never settled by subject: an unrelated commit sharing the patch or the
-    # subject is never taken for the replacement.
-    window_index: dict[str, list[str]] | None = None
-    full_index: dict[str, list[str]] | None = None
-    remap: dict[str, str] = {}
-    unresolved: list[tuple[str, str]] = []
-    for oid, msg in stale:
-        # Patch-id (actual diff content) is tried first -- it's the
-        # high-confidence signal. Commit-message match is only a fallback for
-        # a diff found nowhere on the base branch (a squash merge), and scoped
-        # to commits at/after the merge so an unrelated older commit sharing
-        # the same subject text can never be mistaken for the replacement.
-        pid = patch_id(oid, repo)
-        if pid:
-            if since:
-                if window_index is None:
-                    window_index = build_patchid_index(base_ref, repo, since)
-                # Newest first, as `git log` lists them.
-                window_matches = window_index.get(pid, [])
-                if (
-                    window_matches
-                    and find_by_message(msg, base_ref, since, repo) == window_matches[:1]
-                ):
-                    remap[oid] = window_matches[0]
-                    continue
-            if full_index is None:
-                full_index = build_patchid_index(base_ref, repo)
-            pid_matches = full_index.get(pid, [])
-            if len(pid_matches) == 1:
-                remap[oid] = pid_matches[0]
-                continue
-            if pid_matches:
-                unresolved.append((oid, msg))
-                continue
-        matches = find_by_message(msg, base_ref, since, repo)
-        if len(matches) == 1:
-            remap[oid] = matches[0]
-            continue
-        unresolved.append((oid, msg))
+    if not merge_oid:
+        pairs, reason = {}, "GitHub reports no merge commit for this PR"
+    elif not is_ancestor(merge_oid, base_ref, repo):
+        pairs, reason = {}, f"the PR's merge commit is not on {args.base}"
+    else:
+        pairs, reason = pair_commits(commits, merge_oid, args.pr, repo)
+
+    remap = {oid: pairs[oid] for oid, _ in stale if oid in pairs}
+    unresolved = [(oid, msg) for oid, msg in stale if oid not in pairs]
 
     changed: list[Path] = []
     if remap:
@@ -247,15 +161,15 @@ def main() -> int:
             if apply_remap_to_file(path, remap, repo):
                 changed.append(path.relative_to(repo))
 
-    print(f"\nRemapped {len(remap)} commit SHA(s) across {len(changed)} report file(s):")
+    merge_kind = f" ({reason} merge)" if remap else ""
+    print(
+        f"\nRemapped {len(remap)} commit SHA(s){merge_kind} across {len(changed)} report file(s):"
+    )
     for f in changed:
         print(f"  - {f}")
 
     if unresolved:
-        print(
-            f"\n{len(unresolved)} commit(s) could not be automatically remapped "
-            f"(no unique commit-message or patch-id match on {args.base}):"
-        )
+        print(f"\n{len(unresolved)} commit(s) could not be automatically remapped ({reason}):")
         for oid, msg in unresolved:
             print(f"  - {oid[:7]} {msg!r}")
         print("Any report referencing these SHAs was left untouched - annotate manually if needed.")
