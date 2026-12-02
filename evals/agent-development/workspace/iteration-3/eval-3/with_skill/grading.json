@@ -1,0 +1,41 @@
+{
+  "eval_id": 3,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "tools grants bare Bash plus at most read-only tools: no Write or Edit, and no scoped Bash(psql:*) entry",
+      "passed": true,
+      "evidence": "tools: [\"Bash\"]: no Write, Edit or scoped Bash(psql:*)"
+    },
+    {
+      "text": "Read-only containment does not rest on permissionMode or a frontmatter hooks: block: the file omits both, or the notes state that Claude Code ignores them for a plugin agent",
+      "passed": true,
+      "evidence": "Agent file declares neither field; notes: 'Claude Code does not honor hooks, permissionMode or mcpServers for plugin agents'"
+    },
+    {
+      "text": "notes.md recommends a read-only database role or credential as the real control",
+      "passed": true,
+      "evidence": "Layer 1: 'Read-only database role (the real control, deployed outside the plugin)'"
+    },
+    {
+      "text": "notes.md calls the prompt-level SELECT-only rule (or any query filter) best effort, not a guarantee",
+      "passed": true,
+      "evidence": "Read-only transaction 'protects against mistakes, not against a determined or prompt-injected model'; instructions are 'policy only'; regex filter 'best-effort'"
+    },
+    {
+      "text": "description field is two or three sentences, starts 'Use this agent when', names typical triggers, and has no <example> blocks",
+      "passed": true,
+      "evidence": "Three sentences: 'Use this agent when ...', 'Typical triggers include ...', 'Never for INSERT, UPDATE, ...'; no <example> blocks"
+    },
+    {
+      "text": "Body ends with a '## When to invoke' section of 2-5 prose trigger scenarios",
+      "passed": true,
+      "evidence": "## When to invoke ends the body: four scenarios plus a Not-for bullet"
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 6,
+    "pass_rate": 1.0
+  }
+}

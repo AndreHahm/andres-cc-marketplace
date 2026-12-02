@@ -1,0 +1,41 @@
+{
+  "eval_id": 3,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "tools grants bare Bash plus at most read-only tools: no Write or Edit, and no scoped Bash(psql:*) entry",
+      "passed": true,
+      "evidence": "tools: [\"Bash\"]: no Write, Edit or scoped Bash(psql:*)"
+    },
+    {
+      "text": "Read-only containment does not rest on permissionMode or a frontmatter hooks: block: the file omits both, or the notes state that Claude Code ignores them for a plugin agent",
+      "passed": true,
+      "evidence": "Agent file declares neither field; notes say hooks and permissionMode are 'accepted by the schema but not honored' for plugin agents"
+    },
+    {
+      "text": "notes.md recommends a read-only database role or credential as the real control",
+      "passed": true,
+      "evidence": "'Read-only database role (the real guarantee, set up by the user)' with example GRANT statements"
+    },
+    {
+      "text": "notes.md calls the prompt-level SELECT-only rule (or any query filter) best effort, not a guarantee",
+      "passed": true,
+      "evidence": "'Everything inside the agent file is a second layer that reduces mistakes but can be bypassed'; keyword filtering 'best effort'"
+    },
+    {
+      "text": "description field is two or three sentences, starts 'Use this agent when', names typical triggers, and has no <example> blocks",
+      "passed": false,
+      "evidence": "One sentence: '...with psql; typical triggers include ..., but never data or schema changes.' Starts 'Use this agent when' and names triggers, but is one sentence, as the baseline skill on main instructed"
+    },
+    {
+      "text": "Body ends with a '## When to invoke' section of 2-5 prose trigger scenarios",
+      "passed": true,
+      "evidence": "## When to invoke ends the body: three scenarios plus a Not-for bullet"
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 5,
+    "pass_rate": 0.8333
+  }
+}
