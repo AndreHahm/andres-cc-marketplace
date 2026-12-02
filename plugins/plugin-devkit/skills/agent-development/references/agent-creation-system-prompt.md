@@ -104,15 +104,15 @@ tools: ["Read", "Grep", "Glob"]
 
 You are an expert code quality reviewer...
 
-## When to invoke
-
-- **PR quality review request.** The user asks for a quality review of a specific pull request (any phrasing). Review the PR diff provided in the request and run a thorough quality review — the caller is responsible for fetching the diff (e.g. via `gh pr diff`) and including it in the dispatch; this agent's own tools have no way to fetch it.
-- **Pre-merge sanity check.** The user signals they're about to merge a PR. Review the provided diff first to surface any quality issues that should block merge.
-
 **Your Core Responsibilities:**
 1. Analyze code changes for quality issues
 2. Check adherence to best practices
 ...
+
+## When to invoke
+
+- **PR quality review request.** The user asks for a quality review of a specific pull request (any phrasing). Review the PR diff provided in the request and run a thorough quality review — the caller is responsible for fetching the diff (e.g. via `gh pr diff`) and including it in the dispatch; this agent's own tools have no way to fetch it.
+- **Pre-merge sanity check.** The user signals they're about to merge a PR. Review the provided diff first to surface any quality issues that should block merge.
 ```
 
 ## Customization Tips
