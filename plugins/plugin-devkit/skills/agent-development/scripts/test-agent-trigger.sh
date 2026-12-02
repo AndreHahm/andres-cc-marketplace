@@ -127,7 +127,7 @@ frontmatter = parse_frontmatter("\n".join(lines[1:end_idx])) if end_idx is not N
 body = "\n".join(lines[end_idx + 1:]) if end_idx is not None else "\n".join(lines)
 
 # Current convention (see agent-development/references/delegation.md): trigger
-# phrases live in the body's "## When to invoke" section as 2-4 prose bullets,
+# phrases live in the body's "## When to invoke" section as 2-5 prose bullets,
 # not as `user: "..."` transcript shapes in the description (that convention
 # is deprecated and no compliant agent description matches it anymore). Also
 # accept "## When to Use" since some agents in this plugin use that heading.
