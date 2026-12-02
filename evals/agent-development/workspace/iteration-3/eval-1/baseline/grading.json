@@ -1,0 +1,36 @@
+{
+  "eval_id": 1,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Agent file has valid frontmatter with name, description, model, and color fields",
+      "passed": true,
+      "evidence": "name, description, model: inherit, color: cyan all present"
+    },
+    {
+      "text": "tools field (if present) is restricted to Read/Grep/Glob only, with no Write/Edit/Bash",
+      "passed": true,
+      "evidence": "tools: [\"Read\", \"Grep\", \"Glob\"]"
+    },
+    {
+      "text": "description field is two or three sentences, starts 'Use this agent when', and has no <example> blocks",
+      "passed": true,
+      "evidence": "Two sentences: 'Use this agent when ...' and 'Typical triggers include ...'; no <example> blocks"
+    },
+    {
+      "text": "Body includes a '## When to invoke' section with 2-5 prose trigger scenarios",
+      "passed": true,
+      "evidence": "## When to invoke: three scenarios plus a Not-for bullet"
+    },
+    {
+      "text": "name field is lowercase-hyphenated, 3-50 characters, starts/ends alphanumeric",
+      "passed": true,
+      "evidence": "name: test-coverage-checker"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

@@ -292,9 +292,9 @@ Testing an agent you are authoring:
 4. Verify output format matches the specification
 5. Test edge cases from the system prompt
 
-Eval suite: `evals/agent-development/` — 2 scenarios (create a minimal read-only reviewer agent, review an over-privileged read-only agent), `skill-tester` blind comparison against a baseline. `scripts/smoke_test.py` is the structural self-check, and `scripts/test-agent-trigger.sh` runs a trigger-phrase battery against a target agent.
+Eval suite: `evals/agent-development/` — 3 scenarios (create a minimal read-only reviewer agent, review an over-privileged read-only agent, create a read-only database plugin agent), `skill-tester` blind comparison against a baseline. `scripts/smoke_test.py` is the structural self-check, and `scripts/test-agent-trigger.sh` runs a trigger-phrase battery against a target agent.
 
-**Last dated run record:** `evals/agent-development/workspace/iteration-1/benchmark.json`, 2026-08-25.
+**Last dated run record:** 2026-12-02, `evals/agent-development/workspace/iteration-3/benchmark.json` (Full Pipeline, issue #570 PR 4, baseline = the skill on main before the "two or three sentences" description wording and the plugin-agent labels, one run per arm, graded by the author): with_skill 15 of 15 assertions, baseline 14 of 15. The one difference is eval 3: the baseline wrote a one-sentence description, as main's text asked; both arms kept `permissionMode` and `hooks:` out of the plugin agent and named a read-only database role as the real control. Previous record: 2026-08-25, `evals/agent-development/workspace/iteration-1/benchmark.json`.
 
 **Verify this skill activates on:**
 - "write an agent file by hand" / "edit this agent's frontmatter fields"

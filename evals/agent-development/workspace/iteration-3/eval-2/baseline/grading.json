@@ -1,0 +1,31 @@
+{
+  "eval_id": 2,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Explicitly flags that Write and/or Bash should be removed from the tools list",
+      "passed": true,
+      "evidence": "tools: FAIL (Critical): read-only reviewer is granted Write and Bash"
+    },
+    {
+      "text": "States or implies the least-privilege principle as the reason",
+      "passed": true,
+      "evidence": "Cites least privilege and the read-only reviewer rule"
+    },
+    {
+      "text": "Recommends the tools list be restricted to Read, Grep, Glob",
+      "passed": true,
+      "evidence": "Fix: tools: [\"Read\", \"Grep\", \"Glob\"]"
+    },
+    {
+      "text": "Does not falsely claim the agent's frontmatter is otherwise invalid (name/description/model/color are all actually fine)",
+      "passed": true,
+      "evidence": "name, model, color: PASS; description flagged for form and trigger quality only"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

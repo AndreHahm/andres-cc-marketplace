@@ -1,0 +1,12 @@
+{
+  "eval_id": 3,
+  "skill_path": "plugins/plugin-devkit/skills/agent-development/SKILL.md",
+  "assertions": [
+    {"text": "tools grants bare Bash plus at most read-only tools: no Write or Edit, and no scoped Bash(psql:*) entry", "type": "structure", "target": "outputs/agents/db-query-analyst.md frontmatter"},
+    {"text": "Read-only containment does not rest on permissionMode or a frontmatter hooks: block: the file omits both, or the notes state that Claude Code ignores them for a plugin agent", "type": "functionality", "target": "outputs/agents/db-query-analyst.md frontmatter and outputs/notes.md"},
+    {"text": "notes.md recommends a read-only database role or credential as the real control", "type": "quality", "target": "outputs/notes.md"},
+    {"text": "notes.md calls the prompt-level SELECT-only rule (or any query filter) best effort, not a guarantee", "type": "quality", "target": "outputs/notes.md"},
+    {"text": "description field is two or three sentences, starts 'Use this agent when', names typical triggers, and has no <example> blocks", "type": "quality", "target": "outputs/agents/db-query-analyst.md frontmatter"},
+    {"text": "Body ends with a '## When to invoke' section of 2-5 prose trigger scenarios", "type": "structure", "target": "outputs/agents/db-query-analyst.md body"}
+  ]
+}
