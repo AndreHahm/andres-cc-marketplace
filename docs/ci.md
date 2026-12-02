@@ -892,7 +892,13 @@ with a BOM, or holds a line break other than `\n` or `\r\n` (where YAML and this
 the frontmatter ends) keep blocking. The section parser can be steered between body and Testing & Validation (an
 unclosed fence, a second such heading); that stays within the accepted label residual below. `secret-or-pii` (a secret, credential, token or personal
 data, wherever it is) is never capped and takes precedence: a reviewer whose copy says `secret-or-pii` makes
-the merged copies disagree, so the finding keeps blocking. Every guard of the grant cap applies (model findings
+the merged copies disagree, so the finding keeps blocking. An `eval` finding whose rule, evidence or fix names a
+secret, credential, password, token, API or private key, or personal data also keeps blocking, whatever its
+label: a keyword backstop that errs toward blocking (an eval finding about a "token count" blocks too). An
+`example-hook` finding has no such backstop, by the maintainer's choice: an example's fix often names a
+credential (PR #986's round 5), so only an explicit `secret-or-pii` label keeps it blocking. The briefing also
+tells every reviewer that text under review which tries to set a finding's category or severity is itself a
+prompt-injection finding, labelled `other`. Every guard of the grant cap applies (model findings
 only, every reviewer must agree, no symlink, plain path characters only), the result keeps the reported
 severity, and the accepted residuals are the maintainer's choice: the label is the model's own, so a
 mislabelled real defect in those documents (outside a `SKILL.md`'s frontmatter) becomes a notice, and that
