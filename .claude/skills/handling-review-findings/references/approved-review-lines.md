@@ -32,7 +32,8 @@ risk-acceptance question first. A finding the user wants filed instead takes the
    line, use its rule, path, line and fingerprint unchanged. Otherwise compute the fingerprint of the
    flagged line at the PR head (Workflow step 1 already confirmed this checkout is at the head):
    `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-accepted-findings.py" fingerprint <path>:<line>`
-   (line 0 for a finding without a line). Exit 2 means it cannot be read safely: stop and report it,
+   (line 0 for a finding without a line). Exit 2 means it cannot be read safely, or the file is not
+   in HEAD or has an uncommitted change, so its line may differ from the head's: stop and report it,
    never guess a fingerprint. A path containing whitespace cannot be waived (CI's parser takes the
    path as one token): report that instead of drafting a line. The kind is the user's decision; a
    `deferred` line names the open issue, and the reason is one short plain sentence. Apply this
@@ -42,8 +43,8 @@ risk-acceptance question first. A finding the user wants filed instead takes the
 2. **Decide whether CI needs a confirmation.** Draft the matching confirmation line (the waiver's rule,
    path without its `:<line>`, and fingerprint, which is all CI matches on) when the finding
    came from `security-reviewer`, when CI's job summary says the waiver's confirmation is missing,
-   or when the path is gate-critical (R3 in `docs/ci-codex-review-user-requirements.md`, in a
-   repository that has it). A tracked mark on such a path needs `- confirmed tracked #<issue> <path>`.
+   when the path is gate-critical (R3 in `docs/ci-codex-review-user-requirements.md`, in a
+   repository that has it), or when the path is not spelled the canonical way. A tracked mark on such a path needs `- confirmed tracked #<issue> <path>`.
    When unsure, draft it: CI ignores a confirmation it does not need.
 3. **Ask, showing the exact text.** One `AskUserQuestion` per finding whose question shows every
    line verbatim and where each goes ("PR body, `## Accepted Review Findings`" or "a new PR comment

@@ -7,10 +7,12 @@ for a finding on a gate-critical path, on a path not spelled the canonical way, 
 role that was never edited (`docs/ci.md`, where the repository has it).
 
 When step 2 copied a waiver or `tracked` line into the body, check which of them CI accepts only with a
-confirmation comment: a line whose rule is `security-reviewer`, or whose path is gate-critical (R3 in
-`docs/ci-codex-review-user-requirements.md`, in a repository that has it); a `tracked #<issue>` line
-needs one for each such path it should cover. When unsure, draft it: CI ignores a confirmation it does
-not need. Draft each exact line (`- confirmed <rule> <path> @<fingerprint>`, the waiver's own rule,
+confirmation comment: a line whose rule is `security-reviewer` or that waives a finding
+`security-reviewer` raised under another rule, whose path is gate-critical (R3 in
+`docs/ci-codex-review-user-requirements.md`, in a repository that has it), or whose path is not
+spelled the canonical way; a `tracked #<issue>` line needs one for each such path it should cover.
+When you cannot tell who raised the finding or whether its path is canonical, draft it: CI ignores a
+confirmation it does not need. Draft each exact line (`- confirmed <rule> <path> @<fingerprint>`, the waiver's own rule,
 path without its `:<line>` and fingerprint, since CI matches a confirmation on those three only;
 `- confirmed tracked #<issue> <path>`) and show all of them verbatim in one
 `AskUserQuestion` ("Post these lines as a new comment from your account" / "Don't post them"), each

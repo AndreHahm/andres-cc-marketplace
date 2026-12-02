@@ -159,6 +159,18 @@ def test_confirm_refuses_any_other_line_and_sends_nothing(env, text):
 
 
 @pytest.mark.parametrize("command", ["confirm", "add-waiver"])
+def test_a_body_file_that_is_not_utf8_is_refused_with_exit_2(env, command, capsys):
+    git_dir, scratch = env
+    _marker(git_dir)
+    path = scratch / "lines.txt"
+    path.write_bytes(CONFIRM.encode("utf-8") + b"\xff\n")
+    fake = SeqRun(git_dir, [""])
+    assert M.main([command, *COMMON, "--body-file", str(path)], run=fake) == 2
+    assert fake.calls == []
+    assert "not valid UTF-8" in capsys.readouterr().err  # read_body refuses it before review_lines
+
+
+@pytest.mark.parametrize("command", ["confirm", "add-waiver"])
 def test_valid_lines_without_a_marker_send_nothing(env, command):
     git_dir, scratch = env
     fake = SeqRun(git_dir, [TEMPLATE])
