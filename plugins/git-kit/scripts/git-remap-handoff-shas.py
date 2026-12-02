@@ -73,13 +73,33 @@ def patch_id(sha: str, repo: str) -> str | None:
     return pid_out.split()[0]
 
 
-def build_patchid_index(base_ref: str, repo: str) -> dict[str, list[str]]:
-    rc, out, _ = run("git", "log", base_ref, "--format=%H", cwd=repo)
+def build_patchid_index(base_ref: str, repo: str, since: str | None = None) -> dict[str, list[str]]:
+    # One `git log -p | git patch-id --stable` pipeline instead of two process
+    # launches per commit: process creation is slow on Windows, and the old
+    # per-commit loop took minutes on a few thousand commits (issue #981).
+    # The diff text is streamed through an OS pipe, never buffered here.
+    log_args = ["git", "log", "-p", "--format=commit %H", base_ref]
+    if since:
+        log_args.append(f"--since={since}")
+    log = subprocess.Popen(log_args, cwd=repo, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    pid_proc = subprocess.run(
+        ["git", "patch-id", "--stable"],
+        cwd=repo,
+        stdin=log.stdout,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert log.stdout is not None
+    log.stdout.close()
+    log.wait()
     index: dict[str, list[str]] = {}
-    for h in out.split():
-        pid = patch_id(h, repo)
-        if pid:
-            index.setdefault(pid, []).append(h)
+    if log.returncode != 0 or pid_proc.returncode != 0:
+        return index
+    for line in pid_proc.stdout.splitlines():
+        parts = line.split()
+        if len(parts) == 2:
+            index.setdefault(parts[0], []).append(parts[1])
     return index
 
 
@@ -168,7 +188,11 @@ def main() -> int:
         f"are unreachable from {args.base} (rebase/squash merge) - resolving replacements..."
     )
 
-    patchid_index: dict[str, list[str]] | None = None
+    # Patch-id indexes are built lazily: first over the same post-merge window
+    # the commit-message fallback uses (fast), and over the full history only
+    # when the window holds no match for a commit (e.g. a squash merge).
+    window_index: dict[str, list[str]] | None = None
+    full_index: dict[str, list[str]] | None = None
     remap: dict[str, str] = {}
     unresolved: list[tuple[str, str]] = []
     for oid, msg in stale:
@@ -177,10 +201,16 @@ def main() -> int:
         # and scoped to commits at/after the merge so an unrelated older
         # commit sharing the same subject text can never be mistaken for
         # the real replacement.
-        if patchid_index is None:
-            patchid_index = build_patchid_index(base_ref, repo)
         pid = patch_id(oid, repo)
-        pid_matches = patchid_index.get(pid, []) if pid else []
+        pid_matches: list[str] = []
+        if pid and since:
+            if window_index is None:
+                window_index = build_patchid_index(base_ref, repo, since)
+            pid_matches = window_index.get(pid, [])
+        if pid and not pid_matches:
+            if full_index is None:
+                full_index = build_patchid_index(base_ref, repo)
+            pid_matches = full_index.get(pid, [])
         if len(pid_matches) == 1:
             remap[oid] = pid_matches[0]
             continue
