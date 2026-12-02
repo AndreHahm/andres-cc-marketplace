@@ -351,6 +351,9 @@ a fresh `gh repo view` (skill-reviewer M1, 2026-08-31):**
   such rather than waited on; while attempt 2 is still running → **pending** with the ordinary
   "not finished" reason, waited on
 - Only a token-created check run carries the required name → **missing**
+- GitHub's run list for the head leaves out the run whose jobs carry the required checks (issue #989)
+  → the run is found through a job's `detailsUrl` and counts only when its head SHA and check suite
+  match the check run's; the context is classified from that run's jobs, not reported **missing**
 - The PR changes `git-required-checks.py` → the run is disclosed and needs the user's approval first
 - The PR changes neither script, but the checked-out branch's commits do → disclosed and needs approval the same way
 

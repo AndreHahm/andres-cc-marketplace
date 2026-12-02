@@ -9,7 +9,10 @@ on the head is then attributed to a source that the server sets, never to a disp
 `detailsUrl` (whoever creates a check run chooses that one):
 
 - a GitHub Actions check run whose id is the id of a job of a workflow run on this head: the
-  workflow id plus the event. Runs are found through the check suite; jobs are read for all
+  workflow id plus the event. Runs come from the head's run list, which can leave a head's runs out
+  for a long time, as can a list by check suite id (issue #989). A suite the list has no run for is
+  matched through the run that a check run of its own job names in `detailsUrl`; that run counts
+  only when its server-set head SHA and check suite are the check run's. Jobs are read for all
   attempts.
 - a GitHub Actions check run that is no run's job (created through the API with a workflow's
   token): its own source, so it never replaces another entry and no other entry replaces it.
@@ -41,7 +44,11 @@ an older one, keeps the context pending until it ends (fails closed), except a j
 attempt of its run, which keeps it pending only while no newer attempt of that run replaces it (a
 newer run does not): GitHub can leave such a job unfinished after its attempt ended (issue #994).
 Once that run's current attempt has finished without replacing it, waiting no longer clears it, so
-its reason asks for a full re-run of the workflow or a new commit. `gh` is resolved through PATH.
+its reason asks for a full re-run of the workflow or a new commit. A run the run list leaves out
+and that has no check run yet (just queued) is not seen, so an earlier run of its workflow can still
+count. A run named in `detailsUrl` that GitHub does not find is not used, so its jobs count as made
+with a workflow's token; any other failure to read it makes the answer undetermined. Each distinct
+run named there costs one request, with no cap. `gh` is resolved through PATH.
 
 Prints one JSON object. Exit 0 when every required context passes, 1 when one does not, 2 when the
 answer could not be determined (nothing on stdout then). Every request is a GET against github.com
@@ -72,16 +79,15 @@ STUCK = (
 
 CHECK_RUNS = (
     ".check_runs[] | {id, name, status, conclusion, "
-    "app_id: .app.id, app_slug: .app.slug, suite: .check_suite.id}"
+    "app_id: .app.id, app_slug: .app.slug, suite: .check_suite.id, url: .details_url}"
 )
 STATUSES = (
     ".[] | {id, context, state, created_at, creator_id: .creator.id, "
     "creator_login: .creator.login, creator_type: .creator.type}"
 )
-RUNS = (
-    ".workflow_runs[] | {id, workflow_id, event, status, conclusion, run_attempt, "
-    "suite: .check_suite_id, head_sha}"
-)
+RUN = "{id, workflow_id, event, status, conclusion, run_attempt, suite: .check_suite_id, head_sha}"
+RUNS = ".workflow_runs[] | " + RUN
+JOB_URL_RE = re.compile(r"https://github\.com/([^/]+/[^/]+)/actions/runs/([0-9]+)/job/([0-9]+)")
 JOBS = ".jobs[] | {id, run_id, run_attempt}"
 RULES = (
     '.[] | select(.type == "required_status_checks") | '
@@ -157,9 +163,53 @@ def required_contexts(repo: str, branch: str) -> dict[str, set[int | None]]:
     return required
 
 
-def head_runs(repo: str, sha: str) -> list[dict[str, Any]]:
+def named_run(repo: str, run_id: int) -> dict[str, Any] | None:
+    """One workflow run by id, or None when GitHub reports it not found."""
+    path = f"repos/{repo}/actions/runs/{run_id}"
+    done = _gh([path, "--jq", RUN])
+    if done.returncode != 0:
+        try:
+            data = json.loads(done.stdout)
+        except ValueError:
+            data = None
+        if isinstance(data, dict) and str(data.get("status")) == "404":
+            return None
+        raise Undetermined(f"request failed: {path}")
+    try:
+        rows = [json.loads(line) for line in done.stdout.split("\n") if line.strip()]
+    except ValueError as exc:
+        raise Undetermined(f"unreadable response: {path}") from exc
+    if len(rows) != 1:
+        raise Undetermined(f"unreadable response: {path}")
+    return rows[0]
+
+
+def head_runs(repo: str, sha: str, checks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The head's workflow runs: the run list, plus the runs of suites it left out (#989)."""
     path = f"repos/{repo}/actions/runs?head_sha={sha}&per_page=100"
-    return [r for r in get_lines(path, RUNS) if r["head_sha"] == sha]
+    runs = [r for r in get_lines(path, RUNS) if r["head_sha"] == sha]
+    found = {r["suite"] for r in runs}
+    named: dict[int, dict[str, Any] | None] = {}
+    for check in checks:
+        # Whoever creates a check run chooses its details URL, so the run it names counts only
+        # when the server-set head SHA and check suite match the check run's own. The job id and
+        # repository in the URL only skip URLs that name some other job; they are no trust check.
+        match = JOB_URL_RE.fullmatch(check["url"] or "")
+        if check["suite"] is None or check["suite"] in found or not match:
+            continue
+        owner_repo = match.group(1)
+        if int(match.group(3)) != check["id"] or not REPO_RE.fullmatch(owner_repo):
+            continue
+        if owner_repo.lower() != repo.lower():
+            continue
+        run_id = int(match.group(2))
+        if run_id not in named:
+            named[run_id] = named_run(repo, run_id)
+        run = named[run_id]
+        if run and run["head_sha"] == sha and run["suite"] == check["suite"]:
+            runs.append(run)
+            found.add(run["suite"])
+    return runs
 
 
 def job_sources(
@@ -361,8 +411,9 @@ def evaluate(repo: str, branch: str, sha: str) -> dict[str, Any]:
         for s in get_lines(f"repos/{repo}/commits/{sha}/statuses?per_page=100", STATUSES)
         if s["context"] in required
     ]
-    suites = {r["suite"] for r in checks if r["app_slug"] == ACTIONS_SLUG}
-    runs = head_runs(repo, sha) if suites else []
+    actions_checks = [r for r in checks if r["app_slug"] == ACTIONS_SLUG]
+    suites = {r["suite"] for r in actions_checks}
+    runs = head_runs(repo, sha, actions_checks) if suites else []
     jobs = job_sources(repo, runs, suites)
 
     app_ids: dict[str, int | None] = {}

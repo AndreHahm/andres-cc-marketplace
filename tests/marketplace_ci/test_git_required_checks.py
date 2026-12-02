@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -26,7 +27,7 @@ def _load():
 M = _load()
 
 
-def check(ident, name="ci", conclusion="success", suite=1, app=ACTIONS, status=None):
+def check(ident, name="ci", conclusion="success", suite=1, app=ACTIONS, status=None, url=None):
     return {
         "id": ident,
         "name": name,
@@ -35,7 +36,12 @@ def check(ident, name="ci", conclusion="success", suite=1, app=ACTIONS, status=N
         "app_id": app,
         "app_slug": "github-actions" if app == ACTIONS else "other-app",
         "suite": suite,
+        "url": url,
     }
+
+
+def job_url(run_id, job_id, repo="o/r"):
+    return f"https://github.com/{repo}/actions/runs/{run_id}/job/{job_id}"
 
 
 def status(ident, state="success", creator=7, login="codacy[bot]", kind="Bot", at="01"):
@@ -76,7 +82,16 @@ class Gh:
     """Answers `gh api` by path; a path in `fail` exits 1."""
 
     def __init__(
-        self, checks=(), statuses=(), runs=(), jobs=None, protect=None, rules=(), fail="", suites=3
+        self,
+        checks=(),
+        statuses=(),
+        runs=(),
+        jobs=None,
+        protect=None,
+        rules=(),
+        fail="",
+        suites=3,
+        named=None,
     ):
         self.protect = {"required_status_checks": {"checks": [{"context": "ci", "app_id": None}]}}
         if protect is not None:
@@ -89,6 +104,7 @@ class Gh:
             "/rules/branches/": rules,
         }
         self.jobs, self.fail, self.argvs = jobs or {}, fail, []
+        self.named = {r["id"]: r for r in named or ()}
 
     def __call__(self, argv, **kwargs):
         assert isinstance(argv, list) and not kwargs.get("shell") and kwargs["timeout"] > 0
@@ -97,9 +113,15 @@ class Gh:
         path = argv[6]
         if self.fail and self.fail in path:
             return subprocess.CompletedProcess(argv, 1, stdout="", stderr="")
+        single_run = re.fullmatch(r"repos/o/r/actions/runs/([0-9]+)", path)
         assert ("--paginate" in argv) == (
-            "/check-suites" not in path and not path.endswith("/protection")
+            "/check-suites" not in path and not path.endswith("/protection") and not single_run
         )
+        if single_run:
+            # A missing run: gh exits 1 and prints GitHub's error body on stdout (seen live).
+            found = self.named.get(int(single_run.group(1)))
+            body = found or {"message": "Not Found", "status": "404"}
+            return subprocess.CompletedProcess(argv, 0 if found else 1, stdout=json.dumps(body))
         if path.endswith("/protection"):
             code = 1 if "message" in self.protect else 0
             return subprocess.CompletedProcess(argv, code, stdout=json.dumps(self.protect))
@@ -591,3 +613,84 @@ def test_a_skipped_attempt_does_not_hide_an_earlier_attempts_failure(monkeypatch
         jobs={10: jobs(1) + jobs(2, attempt=2)},
     )
     assert got == "failing"
+
+
+@pytest.mark.parametrize(
+    ("conclusion", "expected"), [("success", "passing"), ("failure", "failing")]
+)
+def test_a_run_the_run_list_leaves_out_is_found_through_its_job(monkeypatch, conclusion, expected):
+    # Issue #989: the head's run list (and a list by check suite id) left out the head's runs.
+    got = state(
+        monkeypatch,
+        checks=[check(1, conclusion=conclusion, url=job_url(10, 1))],
+        named=[run(10)],
+        jobs={10: jobs(1)},
+    )
+    assert got == expected
+
+
+def test_a_recovered_newer_run_replaces_a_listed_older_one(monkeypatch):
+    got = state(
+        monkeypatch,
+        checks=[check(1, conclusion="failure"), check(2, suite=2, url=job_url(11, 2))],
+        runs=[run(10)],
+        named=[run(11, suite=2)],
+        jobs={10: jobs(1), 11: jobs(2)},
+    )
+    assert got == "passing"
+
+
+@pytest.mark.parametrize(
+    "named",
+    [run(10, suite=2), run(10, sha="c3" * 20)],
+    ids=["another-suite", "another-head"],
+)
+def test_a_named_run_counts_only_with_the_check_runs_own_suite_and_head(monkeypatch, named):
+    checks = [check(1, url=job_url(10, 1))]
+    assert state(monkeypatch, checks=checks, named=[named], jobs={10: jobs(1)}) == "missing"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [job_url(10, 2), job_url(10, 1, repo="x/y"), "https://example.com/o/r/actions/runs/10/job/1"],
+    ids=["another-job", "another-repo", "another-host"],
+)
+def test_a_details_url_not_naming_this_job_is_not_followed(monkeypatch, url):
+    gh = Gh(checks=[check(1, url=url)], named=[run(10)], jobs={10: jobs(1)})
+    monkeypatch.setattr(M.subprocess, "run", gh)
+    assert M.evaluate("o/r", "main", SHA)["contexts"][0]["state"] == "missing"
+    assert not any(argv[6] == "repos/o/r/actions/runs/10" for argv in gh.argvs)
+
+
+def test_a_suite_the_run_list_has_makes_no_extra_request(monkeypatch):
+    gh = Gh(checks=[check(1, url=job_url(10, 1))], runs=[run(10)], jobs={10: jobs(1)})
+    monkeypatch.setattr(M.subprocess, "run", gh)
+    assert M.evaluate("o/r", "main", SHA)["all_passing"]
+    assert not any(argv[6] == "repos/o/r/actions/runs/10" for argv in gh.argvs)
+
+
+def test_a_named_run_github_does_not_find_is_not_used(monkeypatch, capsys):
+    gh = Gh(checks=[check(1, url=job_url(10, 1))], jobs={10: jobs(1)})
+    monkeypatch.setattr(M.subprocess, "run", gh)
+    assert M.main(["o/r", "main", SHA]) == 1
+    assert json.loads(capsys.readouterr().out)["contexts"][0]["state"] == "missing"
+
+
+def test_a_named_run_that_cannot_be_read_exits_2(monkeypatch, capsys):
+    gh = Gh(
+        checks=[check(1, url=job_url(10, 1))],
+        named=[run(10)],
+        jobs={10: jobs(1)},
+        fail="actions/runs/10",
+    )
+    monkeypatch.setattr(M.subprocess, "run", gh)
+    assert M.main(["o/r", "main", SHA]) == 2
+    assert capsys.readouterr().out == ""
+
+
+def test_a_check_run_without_a_suite_is_not_matched_to_a_run(monkeypatch):
+    checks = [check(1, suite=None, url=job_url(10, 1))]
+    gh = Gh(checks=checks, named=[run(10, suite=None)], jobs={10: jobs(1)})
+    monkeypatch.setattr(M.subprocess, "run", gh)
+    assert M.evaluate("o/r", "main", SHA)["contexts"][0]["state"] == "missing"
+    assert not any(argv[6] == "repos/o/r/actions/runs/10" for argv in gh.argvs)
