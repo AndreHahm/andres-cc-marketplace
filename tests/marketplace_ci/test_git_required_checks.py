@@ -688,6 +688,17 @@ def test_a_named_run_that_cannot_be_read_exits_2(monkeypatch, capsys):
     assert capsys.readouterr().out == ""
 
 
+def test_too_many_named_runs_is_undetermined(monkeypatch, capsys):
+    # A workflow token can create many check runs, each naming another run: lookups are capped.
+    monkeypatch.setattr(M, "MAX_RUN_LOOKUPS", 1)
+    checks = [check(1, url=job_url(10, 1)), check(2, suite=2, url=job_url(11, 2))]
+    gh = Gh(checks=checks, named=[run(10), run(11, suite=2)], jobs={10: jobs(1), 11: jobs(2)})
+    monkeypatch.setattr(M.subprocess, "run", gh)
+    assert M.main(["o/r", "main", SHA]) == 2
+    assert capsys.readouterr().out == ""
+    assert sum(argv[6].startswith("repos/o/r/actions/runs/1") for argv in gh.argvs) == 1
+
+
 def test_a_check_run_without_a_suite_is_not_matched_to_a_run(monkeypatch):
     checks = [check(1, suite=None, url=job_url(10, 1))]
     gh = Gh(checks=checks, named=[run(10, suite=None)], jobs={10: jobs(1)})

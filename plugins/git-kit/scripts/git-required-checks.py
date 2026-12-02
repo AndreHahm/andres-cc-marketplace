@@ -47,8 +47,9 @@ Once that run's current attempt has finished without replacing it, waiting no lo
 its reason asks for a full re-run of the workflow or a new commit. A run the run list leaves out
 and that has no check run yet (just queued) is not seen, so an earlier run of its workflow can still
 count. A run named in `detailsUrl` that GitHub does not find is not used, so its jobs count as made
-with a workflow's token; any other failure to read it makes the answer undetermined. Each distinct
-run named there costs one request, with no cap. `gh` is resolved through PATH.
+with a workflow's token; any other failure to read it makes the answer undetermined, and so does a
+head whose check runs name more than 100 distinct runs that way (one request each). `gh` is
+resolved through PATH.
 
 Prints one JSON object. Exit 0 when every required context passes, 1 when one does not, 2 when the
 answer could not be determined (nothing on stdout then). Every request is a GET against github.com
@@ -71,6 +72,7 @@ SHA_RE = re.compile(r"[0-9a-f]{40}")
 APP_LOGIN_RE = re.compile(r"([A-Za-z0-9-]+)\[bot\]")
 ACTIONS_SLUG = "github-actions"
 MAX_SUITES = 1000  # GitHub lists check runs of at most this many suites per commit
+MAX_RUN_LOOKUPS = 100  # runs named in a details URL that are read, at most
 PASSING_CONCLUSIONS = {"success", "neutral", "skipped"}
 STUCK = (
     "a job of an earlier attempt is unfinished and its run's finished current attempt did not "
@@ -204,6 +206,8 @@ def head_runs(repo: str, sha: str, checks: list[dict[str, Any]]) -> list[dict[st
             continue
         run_id = int(match.group(2))
         if run_id not in named:
+            if len(named) >= MAX_RUN_LOOKUPS:
+                raise Undetermined("too many runs named in check runs' details URLs")
             named[run_id] = named_run(repo, run_id)
         run = named[run_id]
         if run and run["head_sha"] == sha and run["suite"] == check["suite"]:
