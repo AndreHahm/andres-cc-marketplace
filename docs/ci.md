@@ -889,7 +889,8 @@ line `mark_skill_sections` reads from the checkout: past the frontmatter for `ex
 `eval`. A frontmatter line, a `SKILL.md` cited only as a component, a location with no line, a symlinked
 citation (never read), and a file that is not a regular file, is over 1 MiB, cannot be read or decoded, starts
 with a BOM, or holds a line break other than `\n` or `\r\n` (where YAML and this parser could disagree on where
-the frontmatter ends) keep blocking. The section parser can be steered between body and Testing & Validation (an
+the frontmatter ends) keep blocking. Only a line of exactly `---` closes the frontmatter; a padded one does not, so
+the lines after it stay frontmatter. The section parser can be steered between body and Testing & Validation (an
 unclosed fence, a second such heading); that stays within the accepted label residual below. `secret-or-pii` (a secret, credential, token or personal
 data, wherever it is) is never capped and takes precedence: a reviewer whose copy says `secret-or-pii` makes
 the merged copies disagree, so the finding keeps blocking. An `eval` finding whose rule, claim, evidence or fix names a

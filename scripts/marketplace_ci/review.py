@@ -1042,7 +1042,9 @@ _SKILL_MD_MAX_BYTES = 1 << 20
 
 def skill_sections(text: str) -> list[str] | None:
     """The section of each line (index 0 is line 1) of a SKILL.md: `frontmatter` from an opening
-    `---` first line through its closing `---` (to the end of the file when it never closes),
+    `---` first line through its closing line of exactly `---` (to the end of the file when it never
+    closes; a closing `---` with trailing spaces or tabs does not close it, so a loader that accepts
+    one can only see less frontmatter than this parser does),
     `testing` from a `## Testing & Validation` heading up to the next level-1 or level-2 heading,
     `body` otherwise. A heading inside a fenced code block is not a heading. Lines are split on
     `\\n` only (a `\\r` before it is dropped); a text with a BOM or any other line break is None,
@@ -1060,7 +1062,7 @@ def skill_sections(text: str) -> list[str] | None:
         while index < len(lines):
             sections.append(SKILL_SECTION_FRONTMATTER)
             index += 1
-            if lines[index - 1].rstrip() == "---":
+            if lines[index - 1] == "---":  # exact: a padded `---` stays frontmatter, never capped
                 break
     current = SKILL_SECTION_BODY
     fence: str | None = None
