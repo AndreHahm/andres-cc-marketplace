@@ -18,6 +18,7 @@ from scripts.marketplace_ci.review import (
     gate_decision,
     mark_skill_sections,
     skill_sections,
+    validate_review_output,
 )
 
 HOOK = rc.CATEGORY_EXAMPLE_HOOK
@@ -456,6 +457,48 @@ def test_an_eval_finding_without_such_words_stays_capped():
     finding = _finding(EVAL, "evals/x/grading.json")
     finding = replace(finding, evidence="the benchmark counts 8 of 8", remediation="re-run eval 3")
     assert _outcome(finding) == "notice"
+
+
+def test_a_secret_named_only_in_the_claim_text_keeps_blocking():
+    """Cross-model review of issue #988 (create-pr gate), C1: the envelope's `finding` text was
+    not kept, so a secret named only there escaped the backstop."""
+    finding = replace(_finding(EVAL, "evals/x/grading.json"), claim="the record leaks an API key")
+    assert _outcome(finding) == "block"
+
+
+def _eval_envelope(claim):
+    path = "evals/x/grading.json"
+    return {
+        "contract_version": "1",
+        "dispatch": {"id": "d", "reviewer": "r", "backend": "codex", "target_paths": [path]},
+        "provenance": {},
+        "findings": [
+            {
+                "id": "M1",
+                "severity": "major",
+                "axis": "correctness",
+                "location": f"{path}:3",
+                "evidence": "the record says 8 of 8",
+                "finding": claim,
+                "fix": "re-run the eval",
+                "confidence": "high",
+                "components": None,
+                "category": EVAL,
+            }
+        ],
+        "verdict": "fail",
+        "inspection_limits": [],
+    }
+
+
+@pytest.mark.parametrize(
+    "claim, outcome",
+    [("the record leaks a password", "block"), ("the record overstates the pass rate", "notice")],
+)
+def test_the_envelope_claim_text_reaches_the_backstop(claim, outcome):
+    (finding,) = validate_review_output(_eval_envelope(claim)).findings
+    assert finding.claim == claim
+    assert _outcome(finding) == outcome
 
 
 def test_the_backstop_does_not_apply_to_an_example_hook_finding():

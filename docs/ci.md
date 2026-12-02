@@ -892,7 +892,7 @@ with a BOM, or holds a line break other than `\n` or `\r\n` (where YAML and this
 the frontmatter ends) keep blocking. The section parser can be steered between body and Testing & Validation (an
 unclosed fence, a second such heading); that stays within the accepted label residual below. `secret-or-pii` (a secret, credential, token or personal
 data, wherever it is) is never capped and takes precedence: a reviewer whose copy says `secret-or-pii` makes
-the merged copies disagree, so the finding keeps blocking. An `eval` finding whose rule, evidence or fix names a
+the merged copies disagree, so the finding keeps blocking. An `eval` finding whose rule, claim, evidence or fix names a
 secret, credential, password, token, API or private key, or personal data also keeps blocking, whatever its
 label: a keyword backstop that errs toward blocking (an eval finding about a "token count" blocks too). An
 `example-hook` finding has no such backstop, by the maintainer's choice: an example's fix often names a
