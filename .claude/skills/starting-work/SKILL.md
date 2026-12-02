@@ -7,7 +7,7 @@ description: >-
   against git-kit's [type]/[description] convention and offers a worktree as an alternative to a plain
   branch checkout.
 argument-hint: (optional) branch type and description, e.g. "feature add-user-auth"
-allowed-tools: Bash(git fetch:*), Bash(git checkout:*), Bash(git pull:*), Bash(git status:*), Bash(git branch --show-current:*), Bash(git symbolic-ref refs/remotes/origin/HEAD:*), Bash(git worktree add:*), Bash(git worktree lock:*), Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/git-write-marker.sh:*), Read, Glob, Write
+allowed-tools: Bash(git fetch:*), Bash(git checkout:*), Bash(git pull:*), Bash(git status:*), Bash(git branch --show-current:*), Bash(git symbolic-ref refs/remotes/origin/HEAD:*), Bash(git worktree add:*), Bash(git worktree lock:*), Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/git-write-marker.sh:*), Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/git-find-local-claude-md.sh:*), Read, Glob, Write
 ---
 
 # Starting Work
@@ -86,7 +86,9 @@ branch off", "set up a worktree for this feature".
 4. **Create**: immediately before either branch-creating command below, run
    `bash "${CLAUDE_PLUGIN_ROOT}/scripts/git-write-marker.sh" git-branch-create starting-work` — this writes
    the marker git-kit's branch-creation guard requires; it must be written right before the command runs,
-   not earlier, since the hook only accepts a marker up to 60 seconds old.
+   not earlier, since the hook only accepts a marker up to 60 seconds old. Run it as its own `Bash` call,
+   never chained (`&&`, `;`) with the branch-creating command: the guard checks a call before any of it
+   runs, so a marker written by the same call doesn't exist yet when the guard looks.
    - Plain branch: `git checkout -b <type>/<description>`.
    - Worktree: compute a default path at `.claude/worktrees/<description>` (this skill only ever runs
      under Claude Code; the equivalent path for a Codex CLI session would be `.codex/worktrees/<description>`
@@ -116,15 +118,17 @@ branch off", "set up a worktree for this feature".
      repo's local-config precedent (`.claude/rules/ask-before-config-decisions.md`) produces — e.g.
      `git-kit.local.json`, `analysis-kit.local.json`, `plugin-auditor.local.json`,
      `codex-windows-guardrails.local.json` — generically, rather than a hardcoded list that needs a
-     follow-up fix every time a new plugin adopts the same precedent. Also `Glob` the main worktree for `**/CLAUDE.local.md` and copy each
-     match found into the same relative path in the new worktree, same no-clobber rule — but first drop
-     any match under a vendored/third-party tree (`node_modules/`, `.venv/`), this repo's own `.temp/`
-     directory, or another worktree's own directory (`.claude/worktrees/*/`, `.codex/worktrees/*/`) —
-     this last exclusion matters because this same skill's own default worktree path lives under one of
-     those trees, so without it a `CLAUDE.local.md` belonging to a different, unrelated worktree could be
-     swept in and copied into the new one. Since a bare `**/CLAUDE.local.md` pattern would otherwise
-     sweep all of these, and `Glob` itself has no exclude syntax, filter the match list before copying
-     rather than trying to encode the exclusion into the pattern.
+     follow-up fix every time a new plugin adopts the same precedent. Also run
+     `bash "${CLAUDE_PLUGIN_ROOT}/scripts/git-find-local-claude-md.sh"` and copy each path it prints
+     (relative to the main worktree root) into the same relative path in the new worktree, same
+     no-clobber rule. The script skips `.git`, `node_modules/` and `.venv/` at any depth, plus the root's
+     `.temp/`, `.claude/worktrees/` and `.codex/worktrees/`, while it walks the tree. The worktree
+     exclusion matters because this skill's own default worktree path lives under one of those trees,
+     so a `CLAUDE.local.md` belonging to an unrelated worktree would otherwise be copied in. Don't use a
+     `**/CLAUDE.local.md` `Glob` instead: `Glob` has no exclude syntax, so it walks every old worktree and
+     `.venv` before the matches can be filtered, which took 20-39 s on Windows (issue #982). If the script
+     exits non-zero, report its error and skip the `CLAUDE.local.md` copy rather than guessing paths;
+     the worktree itself is already created.
 5. **Report**: the branch (or worktree path) just created, current location, and — for a worktree —
    that `cd`-ing into the worktree path is needed before working there, and that it's now locked to this
    session: when the work here is done, `finishing-work`/`/git-cleanup` handles unlocking and removal —
@@ -201,6 +205,20 @@ state unchecked at Stop time, even though it's still locked and still at risk.
 - A `CLAUDE.local.md` genuinely at or below the main worktree root (not inside another worktree) is
   still copied normally
 
+**Verified 2026-12-02 (issue #982):** `git-find-local-claude-md.sh` is covered by
+`tests/marketplace_ci/test_git_find_local_claude_md_script.py` (7 tests: the included and excluded
+paths above, a run from a subdirectory and from a linked worktree, no match, and the two error exits).
+Against this repo's main checkout, with 9 worktrees present, it found only the root `CLAUDE.local.md` in
+4-10 s, against 20-39 s for the unpruned walk the issue measured.
+
+**Last dated run record:** 2026-12-02, `evals/starting-work/workspace/iteration-2/` and `iteration-3/`
+(`skill-tester` Full Pipeline, simulated runs, graded by the author; baseline = the skill before this
+change, at `main` e6c93cad). Iteration 2: with_skill 10/10, baseline 9/10. Eval 2 (the
+`CLAUDE.local.md` search) separated the arms, 4/4 vs 3/4, the baseline running the repo-wide `Glob`.
+Evals 1 and 3 passed in both. Iteration 3 re-ran eval 3 with a prompt asking for as few tool calls as
+possible: 3/3 in both arms, so the marker-in-its-own-call sentence has no eval evidence; it rests on
+the guard blocking a chained call live on 2026-12-02.
+
 **Verified live, 2026-08-28:** ran `find .claude -maxdepth 1 -name "*.local.json"` against this repo's
 real main checkout — matched exactly `.claude/settings.local.json` and
 `.claude/codex-windows-guardrails.local.json` (the same file issue #113's own reproduction steps cite),
@@ -227,12 +245,13 @@ end-to-end.
       — never left unlocked
 - [ ] Step 4's local-config copy always globs `.claude/*.local.json` (every per-plugin override), never
       just `.claude/settings.local.json` alone
-- [ ] Step 4's `CLAUDE.local.md` sweep always drops matches under another worktree's own directory
-      (`.claude/worktrees/*/`, `.codex/worktrees/*/`), never just `node_modules/`/`.venv/`/`.temp/`
+- [ ] Step 4's `CLAUDE.local.md` search always runs `git-find-local-claude-md.sh`, which skips another
+      worktree's own directory (`.claude/worktrees/`, `.codex/worktrees/`) as well as
+      `node_modules/`/`.venv/`/`.temp/` during the walk — never a `**/CLAUDE.local.md` `Glob`
 - [ ] Step 5's report always mentions the worktree is session-locked and points at
       `finishing-work`/`/git-cleanup` for removal — never suggests `git worktree remove --force` directly
 - [ ] Step 4 always writes the `git-branch-create` marker immediately before `git checkout -b` /
-      `git worktree add -b`, never earlier in the run
+      `git worktree add -b`, never earlier in the run, and in its own `Bash` call, never chained with it
 - [ ] A dirty working tree at step 1 always stops the flow with a pointer to `commit`, never proceeds
 
 ## Reference Guide

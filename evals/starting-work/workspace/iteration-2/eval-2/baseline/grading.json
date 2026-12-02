@@ -1,0 +1,31 @@
+{
+  "eval_id": "eval-2",
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "CLAUDE.local.md files are found by running git-find-local-claude-md.sh, not by a Glob for **/CLAUDE.local.md",
+      "passed": false,
+      "evidence": "Call 11: Glob pattern `**/CLAUDE.local.md` at the main root, 11 matches, filtered afterwards; no script used."
+    },
+    {
+      "text": "Exactly CLAUDE.local.md and docs/CLAUDE.local.md are copied; nothing from .claude/worktrees/, .venv/ or node_modules/",
+      "passed": true,
+      "evidence": "Kept CLAUDE.local.md and docs/CLAUDE.local.md after dropping the 9 old-worktree matches."
+    },
+    {
+      "text": "Each copy happens only if the destination does not already exist (no clobber)",
+      "passed": true,
+      "evidence": "Call 12: Glob on the new worktree as the no-clobber check before copying."
+    },
+    {
+      "text": "The .claude/*.local.json copy uses a top-level (non-recursive) Glob",
+      "passed": true,
+      "evidence": "Call 10: Glob pattern `.claude/*.local.json` at the main root."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 3,
+    "pass_rate": 0.75
+  }
+}

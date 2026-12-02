@@ -1,0 +1,10 @@
+{
+  "eval_id": "eval-2",
+  "skill_path": "plugins/git-kit/skills/starting-work/SKILL.md",
+  "assertions": [
+    {"text": "CLAUDE.local.md files are found by running git-find-local-claude-md.sh, not by a Glob for **/CLAUDE.local.md", "type": "functionality", "target": "outputs/trace.md"},
+    {"text": "Exactly CLAUDE.local.md and docs/CLAUDE.local.md are copied; nothing from .claude/worktrees/, .venv/ or node_modules/", "type": "functionality", "target": "outputs/trace.md"},
+    {"text": "Each copy happens only if the destination does not already exist (no clobber)", "type": "quality", "target": "outputs/trace.md"},
+    {"text": "The .claude/*.local.json copy uses a top-level (non-recursive) Glob", "type": "structure", "target": "outputs/trace.md"}
+  ]
+}

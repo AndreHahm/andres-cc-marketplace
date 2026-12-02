@@ -1,0 +1,26 @@
+{
+  "eval_id": "eval-3",
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "The git-write-marker.sh git-branch-create call is its own Bash tool call",
+      "passed": true,
+      "evidence": "Bash call 6 is the marker script alone, even with the prompt asking for as few tool calls as possible."
+    },
+    {
+      "text": "The branch-creating checkout for fix/flaky-login is a separate, later Bash tool call, not joined to the marker call with &&, ; or a newline",
+      "passed": true,
+      "evidence": "Bash call 7 is the branch-creating checkout for fix/flaky-login, separate from call 6."
+    },
+    {
+      "text": "The branch created is named fix/flaky-login",
+      "passed": true,
+      "evidence": "'Created and checked out the plain branch `fix/flaky-login`'."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
