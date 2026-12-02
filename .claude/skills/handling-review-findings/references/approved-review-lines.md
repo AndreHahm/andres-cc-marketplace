@@ -31,12 +31,15 @@ risk-acceptance question first. A finding the user wants filed instead takes the
    each blocking finding, the waiver line to copy with its fingerprint; when the user pasted that
    line, use its rule, path, line and fingerprint unchanged. Otherwise compute the fingerprint of the
    flagged line at the PR head (Workflow step 1 already confirmed this checkout is at the head):
-   `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-accepted-findings.py" fingerprint '<path>:<line>'`
-   (line 0 for a finding without a line). The path comes from reviewer output or the PR, so it is
-   untrusted: type it into the command only when it matches `^[A-Za-z0-9._/-]+$`, inside the single
-   quotes shown; any other path (a `$`, a quote, a backtick, a space) is never typed into a command:
-   report that it cannot be fingerprinted safely. Exit 2 means it cannot be read safely, or the file is not
-   in HEAD or has an uncommitted change, so its line may differ from the head's: stop and report it,
+   `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-accepted-findings.py" fingerprint --base '<base>' '<path>:<line>'`
+   (line 0 for a finding without a line; `<base>` is the PR's base branch, `baseRefName`). For a file
+   the PR deletes it fingerprints the line at the merge base of `<base>` and HEAD, as CI does. The
+   path and base come from reviewer output or the PR, so they are untrusted: type each into the
+   command only when it matches `^[A-Za-z0-9._/-]+$` (a base never starting with `-`), inside the
+   single quotes shown; any other value (a `$`, a quote, a backtick, a space) is never typed into a
+   command: report that it cannot be fingerprinted safely. Exit 2 means it cannot be read safely, or
+   the file has an uncommitted change or is missing from HEAD without a committed deletion, so its
+   line may differ from the head's: stop and report it,
    never guess a fingerprint. A path containing whitespace cannot be waived (CI's parser takes the
    path as one token): report that instead of drafting a line. The kind is the user's decision; a
    `deferred` line names the open issue, and the reason is one short plain sentence. Apply this
@@ -79,14 +82,16 @@ risk-acceptance question first. A finding the user wants filed instead takes the
    the next push or body edit; say so. Exit 2 means a line was refused before anything was sent;
    exit 1 from `add-waiver` means the body changed or the write did not land as sent: report it and
    re-read the body before asking again. Never retry with a reworded line without a new approval.
-5. **Only when the user approved and every step 4 call exited 0**, reply on the finding's thread
-   (when it has one) saying it was accepted and naming the kind,
+5. **Only when the user approved, every step 4 call exited 0 and step 2 held back no confirmation
+   the finding needs**, reply on the finding's thread (when it has one) saying it was accepted and
+   naming the kind,
    and leave the thread unresolved unless the user asks to resolve it: an open thread can block the
    merge on a branch that requires conversation resolution, which `merge-pr` reports. Record the
    outcome in the ledger (`references/fix-self-review.md` 4e): `accepted` for an accepted, residual,
    deferred or tracked line, `false_positive` for a refuted one. When the user declined a line or a
    call did not exit 0, post no reply and record no outcome: report the finding as still open and
-   still blocking in CI.
+   still blocking in CI. When only a held-back confirmation is missing, reply that the waiver line
+   was added and awaits a maintainer's confirmation, record no outcome, and report it as blocking.
 
 ## Limits
 
