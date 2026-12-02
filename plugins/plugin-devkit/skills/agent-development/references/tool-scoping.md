@@ -119,8 +119,9 @@ it is not itself a read-only tool. If a read-only agent genuinely needs a specif
 `Bash(psql:*)` is not valid here — and say in the prompt "only ever invoke `psql`, never any other
 command." That instruction is best effort: bare `Bash` can still run any command. A `PreToolUse` hook
 can enforce it for a project-level or user-level agent only, since Claude Code ignores `hooks:` for a
-plugin agent; there, rely on a read-only database credential or a read-only MCP tool instead of `Bash`
-(see Pattern 4: Database Analyst below).
+plugin agent. There, a read-only database credential stops database writes but not other shell
+commands; to contain the agent itself, give it a read-only MCP tool instead of `Bash` (see Pattern 4:
+Database Analyst below).
 
 **Useful for:**
 - Code analysis
@@ -318,8 +319,9 @@ color: blue
 - Modify database schema
 
 The hook and its blocks apply to a project-level or user-level agent only. In a plugin's `agents/`
-directory Claude Code ignores `hooks:`, so this agent can run any command through `Bash`; contain it
-with a read-only database credential instead.
+directory Claude Code ignores `hooks:`, so this agent can run any command through `Bash`. A read-only
+database credential still stops its database writes, but not other shell commands; to contain the agent
+itself, give it a read-only MCP tool instead of `Bash`.
 
 ### Pattern 5: Research Assistant
 

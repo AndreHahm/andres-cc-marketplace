@@ -47,6 +47,26 @@
     },
     {
       "disposition": "declined",
+      "finding": "codex-0d645a0097868c9be702c113bf14e617",
+      "line": 144,
+      "note": "Minor, non-blocking: test-agent-trigger.sh ran 7 of 7 against the new section; a live dispatch is not part of this PR",
+      "path": "plugins/plugin-devkit/agents/subagent-reviewer.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T12:51:14+00:00",
+      "rule": "real-world-testing"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-0e927f953dbdca1f5411bb1516cb18a4",
+      "line": 5,
+      "note": "Added a recorded-exception note directly above each of the two oversized blocks",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T12:51:14+00:00",
+      "rule": "plugin-rulebook:R18"
+    },
+    {
+      "disposition": "declined",
       "finding": "codex-15252ad7743875f2c7d07d08f32bbc2b",
       "line": 55,
       "note": "Deferred by the user to issue 570 PR 8 with the line 27 placement item",
@@ -74,6 +94,16 @@
       "pr": 986,
       "recorded_at": "2026-12-02T12:33:57+00:00",
       "rule": "permission-risk"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-388e758d90e0c725528794526b0ab5dc",
+      "line": 168,
+      "note": "Credential now described as stopping database writes, not other shell commands; a read-only MCP tool contains the agent itself; same wording in tool-scoping.md twice",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T12:51:13+00:00",
+      "rule": "security-guidance"
     },
     {
       "disposition": "fixed",
