@@ -849,6 +849,9 @@ class Finding:
     # location is no SKILL.md, has no line, or the file could not be read; the label caps then
     # never accept a SKILL.md.
     skill_section: str | None = None
+    # The envelope's `finding` text (the claim), kept only for the eval secret/PII backstop
+    # (`_mentions_secret_or_pii`, issue #988): a secret named only there must still be seen.
+    claim: str = ""
 
 
 @dataclass(frozen=True)
@@ -940,6 +943,7 @@ def validate_review_output(data: dict) -> ReviewResult:
                 risk=risk,
                 tracked_issue=tracked_mark(raw["finding"]),
                 category=category,
+                claim=str(raw["finding"]),
             )
         )
 
@@ -3520,7 +3524,7 @@ _SECRET_OR_PII_WORDS = re.compile(
 
 
 def _mentions_secret_or_pii(finding: Finding) -> bool:
-    text = f"{finding.rule} {finding.evidence} {finding.remediation}"
+    text = f"{finding.rule} {finding.claim} {finding.evidence} {finding.remediation}"
     return _SECRET_OR_PII_WORDS.search(text) is not None
 
 
@@ -3541,7 +3545,8 @@ def _is_capped_label_finding(finding: Finding) -> bool:
     `_is_capped_grant_finding`: the label is the model's own (the accepted residual), copies that
     disagree carry no category, so a `secret-or-pii` copy keeps the merged finding blocking, and a
     symlink or a path outside the plain-name characters is never capped. Nor is an `eval` finding
-    whose rule, evidence or fix speaks of a secret or personal data (`_mentions_secret_or_pii`)."""
+    whose rule, claim, evidence or fix speaks of a secret or personal data
+    (`_mentions_secret_or_pii`)."""
     if finding.source != "model" or finding.via_symlink:
         return False
     for category, documents, sections in _LABEL_CAPS:
