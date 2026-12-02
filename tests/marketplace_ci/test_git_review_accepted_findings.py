@@ -1023,6 +1023,16 @@ def test_add_creates_the_list_and_lines_reads_it_back(checkout, tmp_path, capsys
     assert capsys.readouterr().out.splitlines() == [ADD_LINE, "- tracked #7: known"]
 
 
+def test_add_refuses_to_grow_the_list_past_the_read_limit(checkout, tmp_path, capsys):
+    _ignore_list(checkout)
+    target = checkout / ".claude/accepted-review-findings.local.md"
+    filler = "x" * (helper._MAX_LIST_BYTES - 10) + "\n"  # readable, but no room for ADD_LINE
+    target.write_text(filler, encoding="utf-8")
+    assert helper.main(["add", "--line-file", _line_file(tmp_path, ADD_LINE + "\n")]) == 3
+    assert "would grow past" in capsys.readouterr().err
+    assert target.read_text(encoding="utf-8") == filler
+
+
 def test_add_appends_and_skips_a_line_already_listed(checkout, tmp_path, capsys):
     _ignore_list(checkout)
     target = checkout / ".claude/accepted-review-findings.local.md"

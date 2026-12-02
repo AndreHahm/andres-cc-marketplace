@@ -31,8 +31,11 @@ risk-acceptance question first. A finding the user wants filed instead takes the
    each blocking finding, the waiver line to copy with its fingerprint; when the user pasted that
    line, use its rule, path, line and fingerprint unchanged. Otherwise compute the fingerprint of the
    flagged line at the PR head (Workflow step 1 already confirmed this checkout is at the head):
-   `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-accepted-findings.py" fingerprint <path>:<line>`
-   (line 0 for a finding without a line). Exit 2 means it cannot be read safely, or the file is not
+   `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-accepted-findings.py" fingerprint '<path>:<line>'`
+   (line 0 for a finding without a line). The path comes from reviewer output or the PR, so it is
+   untrusted: type it into the command only when it matches `^[A-Za-z0-9._/-]+$`, inside the single
+   quotes shown; any other path (a `$`, a quote, a backtick, a space) is never typed into a command:
+   report that it cannot be fingerprinted safely. Exit 2 means it cannot be read safely, or the file is not
    in HEAD or has an uncommitted change, so its line may differ from the head's: stop and report it,
    never guess a fingerprint. A path containing whitespace cannot be waived (CI's parser takes the
    path as one token): report that instead of drafting a line. The kind is the user's decision; a
