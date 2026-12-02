@@ -640,6 +640,18 @@ def test_a_recovered_newer_run_replaces_a_listed_older_one(monkeypatch):
     assert got == "passing"
 
 
+def test_an_omitted_newer_run_found_through_another_job_keeps_the_context_pending(monkeypatch):
+    # A description edit starts a new run on the same head; its required job comes late (needs:).
+    other = check(5, name="lint", suite=2, status="in_progress", url=job_url(11, 5))
+    got = state(
+        monkeypatch,
+        checks=[check(1, url=job_url(10, 1)), other],
+        named=[run(10), run(11, suite=2, status="in_progress", conclusion=None)],
+        jobs={10: jobs(1), 11: jobs(5)},
+    )
+    assert got == "pending"
+
+
 @pytest.mark.parametrize(
     "named",
     [run(10, suite=2), run(10, sha="c3" * 20)],

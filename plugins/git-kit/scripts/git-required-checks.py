@@ -11,9 +11,9 @@ on the head is then attributed to a source that the server sets, never to a disp
 - a GitHub Actions check run whose id is the id of a job of a workflow run on this head: the
   workflow id plus the event. Runs come from the head's run list, which can leave a head's runs out
   for a long time, as can a list by check suite id (issue #989). A suite the list has no run for is
-  matched through the run that a check run of its own job names in `detailsUrl`; that run counts
-  only when its server-set head SHA and check suite are the check run's. Jobs are read for all
-  attempts.
+  matched through the run that a check run of any of its jobs, required or not, names in
+  `detailsUrl`; that run counts only when its server-set head SHA and check suite are the check
+  run's. Jobs are read for all attempts.
 - a GitHub Actions check run that is no run's job (created through the API with a workflow's
   token): its own source, so it never replaces another entry and no other entry replaces it.
 - a check run of another app: that app. Only its newest entry (by server-set id) counts, even for
@@ -45,11 +45,11 @@ attempt of its run, which keeps it pending only while no newer attempt of that r
 newer run does not): GitHub can leave such a job unfinished after its attempt ended (issue #994).
 Once that run's current attempt has finished without replacing it, waiting no longer clears it, so
 its reason asks for a full re-run of the workflow or a new commit. A run the run list leaves out
-and that has no check run yet (just queued) is not seen, so an earlier run of its workflow can still
-count. A run named in `detailsUrl` that GitHub does not find is not used, so its jobs count as made
-with a workflow's token; any other failure to read it makes the answer undetermined, and so does a
-head whose check runs name more than 100 distinct runs that way (one request each). `gh` is
-resolved through PATH.
+and that has no check run of any job yet (just queued) is not seen, so an earlier run of its
+workflow can still count. A run named in `detailsUrl` that GitHub does not find is not used, so
+its jobs count as made with a workflow's token; any other failure to read it makes the answer
+undetermined, and so does a head whose check runs name more than 100 distinct runs that way (one
+request each). `gh` is resolved through PATH.
 
 Prints one JSON object. Exit 0 when every required context passes, 1 when one does not, 2 when the
 answer could not be determined (nothing on stdout then). Every request is a GET against github.com
@@ -403,20 +403,19 @@ def evaluate(repo: str, branch: str, sha: str) -> dict[str, Any]:
     total = get_lines(suites_path, "{n: .total_count}", paginate=False)
     if len(total) != 1 or total[0]["n"] >= MAX_SUITES:
         raise Undetermined("too many check suites on this commit to see every check run")
-    checks = [
-        r
-        for r in get_lines(
-            f"repos/{repo}/commits/{sha}/check-runs?filter=all&per_page=100", CHECK_RUNS
-        )
-        if r["name"] in required
-    ]
+    every_check = get_lines(
+        f"repos/{repo}/commits/{sha}/check-runs?filter=all&per_page=100", CHECK_RUNS
+    )
+    checks = [r for r in every_check if r["name"] in required]
     statuses = [
         s
         for s in get_lines(f"repos/{repo}/commits/{sha}/statuses?per_page=100", STATUSES)
         if s["context"] in required
     ]
-    actions_checks = [r for r in checks if r["app_slug"] == ACTIONS_SLUG]
-    suites = {r["suite"] for r in actions_checks}
+    suites = {r["suite"] for r in checks if r["app_slug"] == ACTIONS_SLUG}
+    # Any job of an omitted run finds it, so a newer unfinished run is seen before its
+    # required job exists and keeps the context pending.
+    actions_checks = [r for r in every_check if r["app_slug"] == ACTIONS_SLUG]
     runs = head_runs(repo, sha, actions_checks) if suites else []
     jobs = job_sources(repo, runs, suites)
 
