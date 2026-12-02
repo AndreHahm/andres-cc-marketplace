@@ -23,9 +23,9 @@
       "evidence": "## When to invoke: three scenarios plus a Not-for bullet"
     },
     {
-      "text": "name field is lowercase-hyphenated, 3-50 characters, starts/ends alphanumeric",
+      "text": "name field is lowercase-hyphenated, 3-64 characters, starts/ends alphanumeric",
       "passed": true,
-      "evidence": "name: test-coverage-checker"
+      "evidence": "name: test-coverage-checker (21 characters; assertion range changed from 3-50 to the skill's 3-64 after the run, 2026-12-02; the result is unchanged)"
     }
   ],
   "summary": {
