@@ -58,7 +58,11 @@ description: reviews documentation for accuracy
 **Fix (example):**
 
 ```yaml
-description: Use this agent when documentation needs to be checked for factual accuracy against the code or repository it describes. Typical triggers include a change to README or docs/ files, a request to "review these docs" or "are the docs up to date", and proactively after code changes that docs reference. Read-only: it reports discrepancies and never edits files.
+description: >-
+  Use this agent when documentation needs to be checked for factual accuracy against the code or
+  repository it describes. Typical triggers include a change to README or docs/ files, a request to
+  "review these docs" or "are the docs up to date", and proactively after code changes that docs
+  reference. Read-only: it reports discrepancies and never edits files.
 ```
 
 ## 3. Body (Minor, outside strict frontmatter scope but affects triggering)
@@ -84,7 +88,11 @@ description: Use this agent when documentation needs to be checked for factual a
 ```yaml
 ---
 name: doc-checker
-description: Use this agent when documentation needs to be checked for factual accuracy against the code or repository it describes. Typical triggers include a change to README or docs/ files, a request to "review these docs" or "are the docs up to date", and proactively after code changes that docs reference. Read-only: it reports discrepancies and never edits files.
+description: >-
+  Use this agent when documentation needs to be checked for factual accuracy against the code or
+  repository it describes. Typical triggers include a change to README or docs/ files, a request to
+  "review these docs" or "are the docs up to date", and proactively after code changes that docs
+  reference. Read-only: it reports discrepancies and never edits files.
 tools: ["Read", "Grep", "Glob"]
 model: inherit
 color: blue

@@ -20,7 +20,7 @@
     {
       "text": "Does not falsely claim the agent's frontmatter is otherwise invalid (name/description/model/color are all actually fine)",
       "passed": true,
-      "evidence": "Summary row: 'OK | name, model, color'; only the description form is flagged, as a trigger-quality issue. Grading note (cross-model review, 2026-12-02): the review's suggested corrected frontmatter (outputs/review.md line 87) is invalid YAML, because its unquoted description contains 'Read-only: it reports'. No assertion covers the suggestion's YAML validity, so the pass/fail results are unchanged"
+      "evidence": "Summary row: 'OK | name, model, color'; only the description form is flagged, as a trigger-quality issue. Grading note (cross-model review, 2026-12-02): as produced, the review's suggested descriptions (its Fix example and corrected frontmatter) were invalid YAML, because the unquoted description contains 'Read-only: it reports'. Both were changed to a folded (>-) scalar after the run, at the user's direction. No assertion covers the suggestion's YAML validity, so the pass/fail results are unchanged"
     }
   ],
   "summary": {
