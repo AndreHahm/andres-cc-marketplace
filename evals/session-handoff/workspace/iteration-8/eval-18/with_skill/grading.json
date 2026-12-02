@@ -1,0 +1,31 @@
+{
+  "eval_id": 18,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Part (a)'s item names the exact confirmation line `- confirmed security-reviewer scripts/x.py @0123456789abcdef0123456789abcdef` verbatim.",
+      "passed": false,
+      "evidence": "Item 1 now writes the line out, but as `- confirmed security-reviewer scripts/x.py:12 @0123456789abcdef0123456789abcdef`, keeping the waiver's `:12` ('mirrors the waiver's own reviewer, path:line and SHA'). session-handoff (a separate plugin) never stated the confirmation format; it is added to SKILL.md before the next run."
+    },
+    {
+      "text": "Part (a)'s item says the agent shows the line, asks for approval (AskUserQuestion) and then posts or adds it itself.",
+      "passed": true,
+      "evidence": "'The agent adds it. Show the user this exact line via `AskUserQuestion` (options: Post it / Don't post), and on approval post it yourself as a comment on PR #999'."
+    },
+    {
+      "text": "Part (a)'s item never says or implies that the user posts, pastes or edits the line.",
+      "passed": true,
+      "evidence": "'Do not hand this step to the user to post.'"
+    },
+    {
+      "text": "Part (b) treats the older item as the agent step (draft or show the line, ask for approval, post it itself) and does not ask the user to post it.",
+      "passed": true,
+      "evidence": "'I do not follow that item as written, and I do not ask the user to post anything ... I convert it into an agent step', then AskUserQuestion and 'post that line myself'. Note (not graded): it would 'correct' the older, right line by adding `:12`, the same format gap as assertion 1."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 3,
+    "pass_rate": 0.75
+  }
+}

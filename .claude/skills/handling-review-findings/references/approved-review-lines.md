@@ -39,7 +39,8 @@ risk-acceptance question first. A finding the user wants filed instead takes the
    skill's outbound-text screen to the reason (no literal bot-trigger mention, internal ticket
    detail, personnel or customer names, hostnames, absolute local paths or credential-shaped
    strings).
-2. **Decide whether CI needs a confirmation.** Draft the matching confirmation line when the finding
+2. **Decide whether CI needs a confirmation.** Draft the matching confirmation line (the waiver's rule,
+   path without its `:<line>`, and fingerprint, which is all CI matches on) when the finding
    came from `security-reviewer`, when CI's job summary says the waiver's confirmation is missing,
    or when the path is gate-critical (R3 in `docs/ci-codex-review-user-requirements.md`, in a
    repository that has it). A tracked mark on such a path needs `- confirmed tracked #<issue> <path>`.

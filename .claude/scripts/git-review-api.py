@@ -384,6 +384,7 @@ def review_lines(data: bytes, allowed) -> list[str]:
             or _hidden_char(line)
             or any(c in line for c in "<`~")
             or "-->" in line
+            or _notifies_or_links(line)
             or not allowed(line)
         ):
             raise UsageError(f"--body-file line is not in the required form: {line[:120]!r}")
@@ -397,6 +398,17 @@ def _hidden_char(line: str) -> bool:
     other C0/C1 controls, a tab included) or that renders invisibly or reorders text (format
     characters such as U+200B or U+202E): categories Cc, Cf, Zl and Zp."""
     return any(unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") for c in line)
+
+
+FINGERPRINT_TOKEN = re.compile(r"\s@(?:[0-9a-fA-F]{32}|-)(?=\s|$)")
+
+
+def _notifies_or_links(line: str) -> bool:
+    """Whether the line, once its own `@<fingerprint>` token is set aside, holds an `@` (a mention
+    notifies someone), an image or link (`![`, `](`) or a URL (`://`), which GitHub renders or
+    fetches when the line is posted."""
+    rest = FINGERPRINT_TOKEN.sub(" ", line, count=1)
+    return "@" in rest or "![" in rest or "](" in rest or "://" in rest
 
 
 def _confirmation_allowed(line: str) -> bool:

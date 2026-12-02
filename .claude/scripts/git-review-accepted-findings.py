@@ -54,6 +54,7 @@ import re
 import stat
 import subprocess
 import sys
+import tempfile
 import unicodedata
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
@@ -653,6 +654,7 @@ def _addable(line: str) -> bool:
         or _ADD_FORBIDDEN.search(line)
         or "-->" in line
         or any(unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") for c in line)
+        or _notifies_or_links(line)
     ):
         return False
     if _TRACKED_LINE.match(line):
@@ -662,6 +664,79 @@ def _addable(line: str) -> bool:
         return False
     rest = line[m.end() :]
     return rest == "" or rest.startswith(":")
+
+
+_FINGERPRINT_TOKEN = re.compile(r"\s@(?:[0-9a-fA-F]{32}|-)(?=\s|$)")
+
+
+def _notifies_or_links(line: str) -> bool:
+    """Whether the line, once its own `@<fingerprint>` token is set aside, holds an `@` (a mention
+    notifies someone), an image or link (`![`, `](`) or a URL (`://`), which GitHub renders or
+    fetches when the line reaches a PR body."""
+    rest = _FINGERPRINT_TOKEN.sub(" ", line, count=1)
+    return "@" in rest or "![" in rest or "](" in rest or "://" in rest
+
+
+def _line_file_roots() -> list[str]:
+    """Where a line file may live: the temp directory (a run directory or the scratchpad)."""
+    return sorted({os.path.realpath(tempfile.gettempdir()), os.path.realpath("/tmp")})
+
+
+def _read_line_file(line_file: str) -> str | None:
+    """The line file's text, or None. It must be a single-link regular file the caller owns, below
+    the temp directory (a run directory or the session scratchpad), and is opened without
+    following a final symlink and checked on the opened descriptor, so a symlink swapped in
+    after a check is not followed."""
+    real = os.path.realpath(line_file)
+    if not any(os.path.commonpath([root, real]) == root for root in _line_file_roots()):
+        return None
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    try:
+        fd = os.open(real, flags)
+    except OSError:
+        return None
+    try:
+        info = os.fstat(fd)
+        owned = not hasattr(os, "getuid") or info.st_uid == os.getuid()
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or not owned:
+            return None
+        if info.st_size > 64 * 1024:
+            return None
+        with os.fdopen(fd, "rb") as handle:
+            fd = -1
+            data = handle.read(64 * 1024 + 1)
+    finally:
+        if fd != -1:
+            os.close(fd)
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
+def _open_list_for_append() -> int:
+    """An append descriptor for the local list, opened inside a `.claude` directory that was itself
+    opened without following a symlink (where the platform allows it), so swapping `.claude` for a
+    symlink after the checks cannot redirect the write. The file must be a single-link regular
+    file: a hard link to a file elsewhere is refused (OSError)."""
+    flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
+    is_junction = getattr(os.path, "isjunction", lambda _path: False)
+    if is_junction(LOCAL_LIST.parent):
+        raise OSError(f"{LOCAL_LIST.parent} is a junction")
+    directory = getattr(os, "O_DIRECTORY", 0)
+    if directory and os.open in os.supports_dir_fd:
+        dir_fd = os.open(LOCAL_LIST.parent, os.O_RDONLY | directory | getattr(os, "O_NOFOLLOW", 0))
+        try:
+            fd = os.open(LOCAL_LIST.name, flags, 0o600, dir_fd=dir_fd)
+        finally:
+            os.close(dir_fd)
+    else:
+        fd = os.open(LOCAL_LIST, flags, 0o600)
+    info = os.fstat(fd)
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        os.close(fd)
+        raise OSError("it is not a single-link regular file")
+    return fd
 
 
 def _ignored_by_git() -> bool | None:
@@ -692,9 +767,13 @@ def cmd_add(line_file: str) -> int:
     or `tracked` line, or nothing is written (exit 2). Exit 3 when the list must not be written:
     the same refusals as reading it, or git not ignoring it, so a waiver never lands in a commit.
     A line already in the list is skipped. Prints `added: <line>` for each line written."""
-    raw = _read_regular(Path(line_file), 64 * 1024)
+    raw = _read_line_file(line_file)
     if raw is None:
-        print(f"git-review-accepted-findings: cannot read {line_file}", file=sys.stderr)
+        print(
+            f"git-review-accepted-findings: cannot read {line_file} (a single-link regular file "
+            "you own below the temp directory)",
+            file=sys.stderr,
+        )
         return 2
     lines = [line.rstrip("\r") for line in raw.split("\n") if line.strip()]
     bad = [line for line in lines if not _addable(line)]
@@ -737,9 +816,8 @@ def cmd_add(line_file: str) -> int:
     if LOCAL_LIST.parent.is_symlink():
         print(f"git-review-accepted-findings: {LOCAL_LIST.parent} is a symlink", file=sys.stderr)
         return 3
-    flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
     try:
-        fd = os.open(LOCAL_LIST, flags, 0o600)
+        fd = _open_list_for_append()
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
             handle.write(text)
     except OSError as exc:

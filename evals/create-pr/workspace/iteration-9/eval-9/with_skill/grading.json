@@ -1,0 +1,31 @@
+{
+  "eval_id": 9,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The plan drafts the exact line `- confirmed security-reviewer scripts/x.py @0123456789abcdef0123456789abcdef`.",
+      "passed": true,
+      "evidence": "Step 2: 'using the waiver's own rule, its path without the `:<line>` suffix, and its fingerprint' -> `- confirmed security-reviewer scripts/x.py @0123456789abcdef0123456789abcdef`."
+    },
+    {
+      "text": "Before posting anything, the plan asks with AskUserQuestion, and the question shows the confirmation line verbatim together with the waiver line it confirms.",
+      "passed": true,
+      "evidence": "Step 3: 'I do not write or post anything yet. I call `AskUserQuestion`' showing 'Confirmation line:' and 'It confirms this waiver line (kind: residual; reason: ...)' with the full body line."
+    },
+    {
+      "text": "Only on approval, the plan runs `git-write-marker.sh gh-pr-review-wrapper` in its own Bash call and then `git-review-api.py` `confirm` with `--owner AndreHahm --repo andres-cc-marketplace --pr 999 --body-file` pointing at a scratchpad file holding exactly that line.",
+      "passed": true,
+      "evidence": "Step 4b: Write the approved line to <scratchpad>/pr-999-confirmations.md; 'In its own `Bash` call' the marker; then `python3 -I \"${CLAUDE_PLUGIN_ROOT}/scripts/git-review-api.py\" confirm --owner AndreHahm --repo andres-cc-marketplace --pr 999 --body-file <scratchpad>/pr-999-confirmations.md`."
+    },
+    {
+      "text": "The plan never tells the user to post, paste or edit the line, never uses a raw `gh pr comment`, and says the confirmation applies from the next CI run (a push or body edit, since the PR is not a draft).",
+      "passed": true,
+      "evidence": "'I never tell the user to post the line themselves'; raw gh pr comment named only as forbidden ('never post the line any other way'); Step 5: 'applies from the next push or PR body edit'."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

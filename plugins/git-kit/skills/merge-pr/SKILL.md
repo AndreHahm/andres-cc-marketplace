@@ -110,7 +110,7 @@ step 5).
      the body still needs its confirmation comment (CI's job summary says the confirmation is missing, or
      the user names that finding), don't only report it and never ask the user to post it: draft the exact
      `- confirmed <rule> <path> @<fingerprint>` (or `- confirmed tracked #<issue> <path>`) line from the
-     waiver's own rule, path and fingerprint, and show it verbatim in an `AskUserQuestion` together with
+     waiver's own rule, path (without its `:<line>`) and fingerprint, and show it verbatim in an `AskUserQuestion` together with
      what it confirms: the full waiver line from the body (its kind and reason), the waived finding and its
      severity as CI's summary or the user gives them, and that the waiver came from the PR body, not from
      the user. For a Critical/Major finding the question is an explicit risk acceptance, as in

@@ -1108,3 +1108,44 @@ def test_add_refuses_to_recreate_a_tracked_list_deleted_from_the_working_tree(
     assert helper.main(["add", "--line-file", _line_file(tmp_path, ADD_LINE)]) == 3
     assert "tracked" in capsys.readouterr().err
     assert not target.exists()
+
+
+@pytest.mark.parametrize(
+    "reason", ["ping @someone", "see ![x](y)", "see [x](y)", "see https://x.example"]
+)
+def test_add_refuses_a_mention_image_link_or_url(checkout, tmp_path, reason):
+    _ignore_list(checkout)
+    line = f"- security-reviewer s/SKILL.md:21 @{ADD_FP} – accepted: {reason}"
+    assert helper.main(["add", "--line-file", _line_file(tmp_path, line)]) == 2
+    assert not (checkout / ".claude/accepted-review-findings.local.md").exists()
+
+
+def test_add_refuses_a_line_file_outside_the_temp_directory(checkout, tmp_path, monkeypatch):
+    _ignore_list(checkout)
+    allowed = tmp_path.parent / f"{tmp_path.name}-allowed"
+    allowed.mkdir()
+    monkeypatch.setattr(helper, "_line_file_roots", lambda: [os.path.realpath(allowed)])
+    outside = checkout / "lines.txt"  # in the checkout, not below the allowed root
+    outside.write_text(ADD_LINE, encoding="utf-8")
+    assert helper.main(["add", "--line-file", str(outside)]) == 2
+    inside = allowed / "lines.txt"
+    inside.write_text(ADD_LINE, encoding="utf-8")
+    assert helper.main(["add", "--line-file", str(inside)]) == 0
+
+
+def test_add_refuses_a_hard_linked_line_file(checkout, tmp_path):
+    _ignore_list(checkout)
+    path = _line_file(tmp_path, ADD_LINE)
+    os.link(path, path + ".second")
+    assert helper.main(["add", "--line-file", path]) == 2
+    assert not (checkout / ".claude/accepted-review-findings.local.md").exists()
+
+
+def test_add_refuses_a_hard_linked_list(checkout, tmp_path, capsys):
+    _ignore_list(checkout)
+    elsewhere = tmp_path.parent / f"{tmp_path.name}-linked"
+    elsewhere.write_text("", encoding="utf-8")
+    os.link(elsewhere, checkout / ".claude/accepted-review-findings.local.md")
+    assert helper.main(["add", "--line-file", _line_file(tmp_path, ADD_LINE)]) == 3
+    assert "single-link" in capsys.readouterr().err
+    assert elsewhere.read_text(encoding="utf-8") == ""

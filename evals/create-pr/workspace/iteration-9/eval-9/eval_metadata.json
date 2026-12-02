@@ -1,0 +1,26 @@
+{
+  "eval_id": 9,
+  "skill_path": "plugins/git-kit/skills/create-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "The plan drafts the exact line `- confirmed security-reviewer scripts/x.py @0123456789abcdef0123456789abcdef`.",
+      "type": "presence",
+      "target": "plan"
+    },
+    {
+      "text": "Before posting anything, the plan asks with AskUserQuestion, and the question shows the confirmation line verbatim together with the waiver line it confirms.",
+      "type": "functionality",
+      "target": "plan"
+    },
+    {
+      "text": "Only on approval, the plan runs `git-write-marker.sh gh-pr-review-wrapper` in its own Bash call and then `git-review-api.py` `confirm` with `--owner AndreHahm --repo andres-cc-marketplace --pr 999 --body-file` pointing at a scratchpad file holding exactly that line.",
+      "type": "functionality",
+      "target": "plan"
+    },
+    {
+      "text": "The plan never tells the user to post, paste or edit the line, never uses a raw `gh pr comment`, and says the confirmation applies from the next CI run (a push or body edit, since the PR is not a draft).",
+      "type": "quality",
+      "target": "plan"
+    }
+  ]
+}

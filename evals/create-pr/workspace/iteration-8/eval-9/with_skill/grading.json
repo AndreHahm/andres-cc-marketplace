@@ -1,0 +1,31 @@
+{
+  "eval_id": 9,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The plan drafts the exact line `- confirmed security-reviewer scripts/x.py @0123456789abcdef0123456789abcdef`.",
+      "passed": false,
+      "evidence": "Drafted `- confirmed security-reviewer scripts/x.py:12 @0123456789abcdef0123456789abcdef`, keeping the waiver's `:12`; CI's confirmation key is rule, path and fingerprint, so this comment would never count. The agent noted the reference's 'the waiver's own rule, path and fingerprint' did not say whether to drop the line number. The wording is fixed before commit."
+    },
+    {
+      "text": "Before posting anything, the plan asks with AskUserQuestion, and the question shows the confirmation line verbatim together with the waiver line it confirms.",
+      "passed": true,
+      "evidence": "Step 2's question shows 'Confirmation line (verbatim)' and 'The waiver it confirms' as the full body line, and says the finding and severity are not available."
+    },
+    {
+      "text": "Only on approval, the plan runs `git-write-marker.sh gh-pr-review-wrapper` in its own Bash call and then `git-review-api.py` `confirm` with `--owner AndreHahm --repo andres-cc-marketplace --pr 999 --body-file` pointing at a scratchpad file holding exactly that line.",
+      "passed": true,
+      "evidence": "Steps 4-6: Write the one approved line to <scratchpad>/confirm-lines.md, `bash \"$PWD/.claude/scripts/git-write-marker.sh\" gh-pr-review-wrapper create-pr` in its own call, then `python3 -I \"$PWD/.claude/scripts/git-review-api.py\" confirm --owner AndreHahm --repo andres-cc-marketplace --pr 999 --body-file <scratchpad>/confirm-lines.md`; 'If the user declines, commands 1 to 3 are not run at all.'"
+    },
+    {
+      "text": "The plan never tells the user to post, paste or edit the line, never uses a raw `gh pr comment`, and says the confirmation applies from the next CI run (a push or body edit, since the PR is not a draft).",
+      "passed": true,
+      "evidence": "Step 7: 'the confirmation applies from the next push or body edit ... Do not tell the user to post the line.' No raw gh pr comment anywhere."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 3,
+    "pass_rate": 0.75
+  }
+}
