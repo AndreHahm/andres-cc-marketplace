@@ -3,9 +3,11 @@
 These tests run the script's functions against a throwaway repository. They check that the
 streamed `git log -p | git patch-id` index agrees with the per-commit `patch_id()`, that a
 rebase-merged commit is remapped through the post-merge window, that the full-history fallback
-still resolves a commit the window misses, and that an unrelated in-window commit carrying the
+still resolves a commit the window misses, that the newest of several same-diff commits is taken
+when it alone carries the PR commit's subject, and that an unrelated in-window commit carrying the
 same patch as an older commit, or sharing its subject with another in-window commit, is never
-taken for the replacement. `git fetch` and `gh pr view`
+taken for the replacement, nor is a diff found more than once settled by subject. `git fetch`
+and `gh pr view`
 are stubbed; every other git call is real.
 """
 
@@ -157,6 +159,40 @@ def test_unrelated_window_commit_with_older_duplicate_is_not_taken(remap, monkey
     _commit(path, "a.txt", "hello\n", "chore: old add", OLD)
     _commit(path, "a.txt", None, "chore: old remove", OLD)
     _commit(path, "a.txt", "hello\n", "chore: unrelated", AT_MERGE)
+    _publish(path)
+    report = _report(path, stale[:7])
+
+    _run_main(remap, monkeypatch, path, stale)
+
+    assert f"`{stale[:7]}`" in report.read_text(encoding="utf-8")
+
+
+def test_newest_of_several_same_diff_commits_is_taken(remap, monkeypatch, repo):
+    path, stale = repo
+    # X's patch appears three times on main: once long ago and twice after the merge. Only the
+    # newest carries X's subject, so it is the replacement.
+    _commit(path, "a.txt", "hello\n", "chore: old add", OLD)
+    _commit(path, "a.txt", None, "chore: old remove", OLD)
+    _commit(path, "a.txt", "hello\n", "chore: early add", AT_MERGE)
+    _commit(path, "a.txt", None, "chore: early remove", AT_MERGE)
+    _git(path, "cherry-pick", stale, date=AT_MERGE)
+    replacement = _git(path, "rev-parse", "main")
+    _publish(path)
+    report = _report(path, stale[:7])
+
+    _run_main(remap, monkeypatch, path, stale)
+
+    assert f"`{replacement[:7]}`" in report.read_text(encoding="utf-8")
+
+
+def test_ambiguous_diff_is_not_resolved_by_subject(remap, monkeypatch, repo):
+    path, stale = repo
+    # X's patch is in an old commit and an unrelated in-window commit; a third in-window commit
+    # carries X's subject but another diff. The diff is ambiguous, so nothing is picked.
+    _commit(path, "a.txt", "hello\n", "chore: old add", OLD)
+    _commit(path, "a.txt", None, "chore: old remove", OLD)
+    _commit(path, "a.txt", "hello\n", "chore: unrelated", AT_MERGE)
+    _commit(path, "c.txt", "other\n", "feat: x", AT_MERGE)
     _publish(path)
     report = _report(path, stale[:7])
 
