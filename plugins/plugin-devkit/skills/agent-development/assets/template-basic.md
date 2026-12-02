@@ -29,7 +29,7 @@ When invoked, [specific actions]:
 - [What this subagent can do]
 - [What this subagent cannot do]
 - [How to handle blocked operations]
-- `permissionMode` applies only to a project-level or user-level agent: Claude Code ignores it for an agent in a plugin's `agents/` directory; there, limit the agent with `tools` and `disallowedTools` (the user's own permission settings still apply)
+- `permissionMode` applies only to a project-level or user-level agent: Claude Code ignores it for an agent in a plugin's `agents/` directory; there, limit the agent with `tools` and `disallowedTools`, which allow or deny whole tools (a granted `Bash` still runs any shell command) (the user's own permission settings still apply)
 
 ## When to invoke
 
