@@ -259,3 +259,4 @@ end-to-end.
 | Resource | Purpose |
 |---|---|
 | `references/worktree-decision.md` | Worktree-vs-plain-branch tradeoffs, and the branch-off-a-branch escape hatch for stacking work on top of an open PR |
+| `scripts/smoke_test.py` | Structural self-test: frontmatter, referenced files, Bash grants used, step sequence |
