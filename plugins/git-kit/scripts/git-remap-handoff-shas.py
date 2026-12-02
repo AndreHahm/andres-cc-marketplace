@@ -103,6 +103,11 @@ def build_patchid_index(base_ref: str, repo: str, since: str | None = None) -> d
     return index
 
 
+def commit_subject(sha: str, repo: str) -> str | None:
+    rc, out, _ = run("git", "log", "-1", "--format=%s", sha, cwd=repo)
+    return out.rstrip("\n") if rc == 0 else None
+
+
 def short_sha(oid: str, length: int, repo: str) -> str:
     rc, out, _ = run("git", "rev-parse", f"--short={length}", oid, cwd=repo)
     return out.strip() if rc == 0 and out.strip() else oid[:length]
@@ -190,7 +195,11 @@ def main() -> int:
 
     # Patch-id indexes are built lazily: first over the same post-merge window
     # the commit-message fallback uses (fast), and over the full history only
-    # when the window holds no match for a commit (e.g. a squash merge).
+    # when the window can't settle a commit. A unique window match is trusted
+    # on its own only when its subject also equals the PR commit's (the usual
+    # rebase merge); otherwise full-history uniqueness decides, as it always
+    # did, so an unrelated in-window commit that happens to carry the same
+    # patch as an older commit is never taken for the replacement.
     window_index: dict[str, list[str]] | None = None
     full_index: dict[str, list[str]] | None = None
     remap: dict[str, str] = {}
@@ -206,7 +215,12 @@ def main() -> int:
         if pid and since:
             if window_index is None:
                 window_index = build_patchid_index(base_ref, repo, since)
-            pid_matches = window_index.get(pid, [])
+            window_matches = window_index.get(pid, [])
+            if len(window_matches) > 1:
+                # Ambiguous in the window, so ambiguous in full history too.
+                pid_matches = window_matches
+            elif window_matches and commit_subject(window_matches[0], repo) == msg:
+                pid_matches = window_matches
         if pid and not pid_matches:
             if full_index is None:
                 full_index = build_patchid_index(base_ref, repo)
