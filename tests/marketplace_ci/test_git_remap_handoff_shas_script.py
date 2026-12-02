@@ -1,14 +1,9 @@
-"""git-kit's git-remap-handoff-shas.py builds its patch-id index in one pipeline (#981).
+"""git-kit's git-remap-handoff-shas.py pairs old and new SHAs from the PR's merge commit (#981).
 
-These tests run the script's functions against a throwaway repository. They check that the
-streamed `git log -p | git patch-id` index agrees with the per-commit `patch_id()`, that a
-rebase-merged commit is remapped through the post-merge window, that the full-history fallback
-still resolves a commit the window misses, that the newest of several same-diff commits is taken
-when it alone carries the PR commit's subject, and that an unrelated in-window commit carrying the
-same patch as an older commit, or sharing its subject with another in-window commit, is never
-taken for the replacement, nor is a diff found more than once settled by subject. `git fetch`
-and `gh pr view`
-are stubbed; every other git call is real.
+These tests run the script against a throwaway repository. A rebase merge's replayed commits are
+paired with the PR's commits by position, a squash merge maps every old SHA to the squash commit,
+and anything that doesn't line up is reported and left untouched. `git fetch` and `gh pr view` are
+stubbed; every other git call is real.
 """
 
 import importlib.util
@@ -23,7 +18,6 @@ REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "plugins/git-kit/scripts/git-remap-handoff-shas.py"
 
 OLD = "2020-01-02T12:00:00+00:00"
-MERGED = "2026-06-01T12:00:00Z"
 AT_MERGE = "2026-06-01T12:00:00+00:00"
 
 
@@ -61,157 +55,126 @@ def _git(repo, *args, date=None):
 
 
 def _commit(repo, name, text, subject, date):
-    path = repo / name
-    if text is None:
-        path.unlink()
-        _git(repo, "rm", "-q", "--", name)
-    else:
-        path.write_text(text, encoding="utf-8")
-        _git(repo, "add", "--", name)
+    (repo / name).write_text(text, encoding="utf-8")
+    _git(repo, "add", "--", name)
     _git(repo, "commit", "-q", "-m", subject, date=date)
     return _git(repo, "rev-parse", "HEAD")
 
 
 @pytest.fixture
 def repo(tmp_path):
-    """main with a base commit, plus an unmerged `feature` commit X that adds a.txt."""
+    """main with a base commit, plus an unmerged `feature` branch with commits X and Y."""
     path = tmp_path / "repo"
     path.mkdir()
     _git(path, "init", "-q", "-b", "main")
     _commit(path, "base.txt", "base\n", "chore: base", OLD)
     _git(path, "checkout", "-q", "-b", "feature")
-    stale = _commit(path, "a.txt", "hello\n", "feat: x", OLD)
+    old = [
+        (_commit(path, "a.txt", "a\n", "feat: x", OLD), "feat: x"),
+        (_commit(path, "b.txt", "b\n", "feat: y", OLD), "feat: y"),
+    ]
     _git(path, "checkout", "-q", "main")
-    return path, stale
+    # An unrelated commit lands on main first, so the PR's commits get new SHAs when replayed.
+    _commit(path, "other.txt", "other\n", "chore: other", OLD)
+    return path, old
 
 
 def _publish(path):
     _git(path, "update-ref", "refs/remotes/origin/main", "main")
 
 
-def _report(path, token):
+def _report(path, tokens):
     report = path / ".claude/output/run/report.md"
     report.parent.mkdir(parents=True, exist_ok=True)
-    report.write_text(f"# Report\n\n## Commits\n\n- `{token}` feat: x\n", encoding="utf-8")
+    lines = "".join(f"- `{token}` commit\n" for token in tokens)
+    report.write_text(f"# Report\n\n## Commits\n\n{lines}", encoding="utf-8")
     return report
 
 
-def _run_main(remap, monkeypatch, path, stale, merged_at=MERGED):
+def _run_main(remap, monkeypatch, path, old, merge_oid):
     real_run = remap.run
-    pr = {"commits": [{"oid": stale, "messageHeadline": "feat: x"}], "mergedAt": merged_at}
+    pr = {
+        "commits": [{"oid": oid, "messageHeadline": subject} for oid, subject in old],
+        "mergeCommit": {"oid": merge_oid} if merge_oid else None,
+    }
 
-    def fake_run(*args, cwd, input_text=None):
+    def fake_run(*args, cwd):
         if args[:2] == ("git", "fetch"):
             return 0, "", ""
         if args[0] == "gh":
             return 0, json.dumps(pr), ""
-        return real_run(*args, cwd=cwd, input_text=input_text)
+        return real_run(*args, cwd=cwd)
 
     monkeypatch.setattr(remap, "run", fake_run)
-    monkeypatch.setattr("sys.argv", ["x", "--pr", "1", "--repo-root", str(path), "--base", "main"])
+    monkeypatch.setattr("sys.argv", ["x", "--pr", "7", "--repo-root", str(path), "--base", "main"])
     assert remap.main() == 0
 
 
-def test_streamed_index_matches_per_commit_patch_id(remap, repo):
-    path, stale = repo
-    _commit(path, "b.txt", "one\n", "feat: b", OLD)
-    _commit(path, "b.txt", "two\n", "fix: b", OLD)
-    _git(path, "cherry-pick", stale, date=AT_MERGE)
+def test_rebase_merge_pairs_commits_by_position(remap, monkeypatch, repo):
+    path, old = repo
+    for oid, _ in old:
+        _git(path, "cherry-pick", oid, date=AT_MERGE)
+    new = _git(path, "rev-list", "--reverse", "-n", "2", "main").split()
     _publish(path)
+    report = _report(path, [oid[:7] for oid, _ in old])
 
-    index = remap.build_patchid_index("origin/main", str(path))
-    by_sha = {sha: pid for pid, shas in index.items() for sha in shas}
-    for sha in _git(path, "rev-list", "origin/main").split():
-        assert by_sha.get(sha) == remap.patch_id(sha, str(path))
+    _run_main(remap, monkeypatch, path, old, new[-1])
 
-    window = remap.build_patchid_index("origin/main", str(path), "2026-06-01T11:00:00+00:00")
-    assert [sha for shas in window.values() for sha in shas] == [_git(path, "rev-parse", "main")]
+    lines = report.read_text(encoding="utf-8").splitlines()
+    # Each report line keeps its position, so the k-th old SHA must become the k-th new one.
+    assert f"- `{new[0][:7]}` commit" in lines
+    assert f"- `{new[1][:7]}` commit" in lines
+    assert lines.index(f"- `{new[0][:7]}` commit") < lines.index(f"- `{new[1][:7]}` commit")
 
 
-def test_rebase_merged_commit_is_remapped_through_window(remap, monkeypatch, repo):
-    path, stale = repo
-    _git(path, "cherry-pick", stale, date=AT_MERGE)
-    replacement = _git(path, "rev-parse", "main")
+def test_commits_that_do_not_line_up_are_left_untouched(remap, monkeypatch, repo):
+    path, old = repo
+    # Only X is replayed, followed by an unrelated commit: the subjects don't line up.
+    _git(path, "cherry-pick", old[0][0], date=AT_MERGE)
+    merge_oid = _commit(path, "c.txt", "c\n", "chore: unrelated", AT_MERGE)
     _publish(path)
-    report = _report(path, stale[:7])
+    report = _report(path, [oid[:7] for oid, _ in old])
 
-    _run_main(remap, monkeypatch, path, stale)
+    _run_main(remap, monkeypatch, path, old, merge_oid)
 
-    assert f"`{replacement[:7]}`" in report.read_text(encoding="utf-8")
+    text = report.read_text(encoding="utf-8")
+    assert old[0][0][:7] in text
+    assert old[1][0][:7] in text
 
 
-def test_full_history_fallback_resolves_commit_outside_window(remap, monkeypatch, repo):
-    path, stale = repo
-    # The replacement's committer date is a year before mergedAt, so the window index is empty.
-    _git(path, "cherry-pick", stale, date="2025-06-01T12:00:00+00:00")
-    replacement = _git(path, "rev-parse", "main")
+def test_squash_merge_maps_every_commit_to_the_squash_commit(remap, monkeypatch, repo):
+    path, old = repo
+    _git(path, "merge", "--squash", "-q", "feature")
+    squash = _commit(path, "s.txt", "s\n", "feat: x and y (#7)", AT_MERGE)
     _publish(path)
-    report = _report(path, stale[:7])
+    report = _report(path, [oid[:7] for oid, _ in old])
 
-    _run_main(remap, monkeypatch, path, stale)
+    _run_main(remap, monkeypatch, path, old, squash)
 
-    assert f"`{replacement[:7]}`" in report.read_text(encoding="utf-8")
+    text = report.read_text(encoding="utf-8")
+    assert text.count(f"`{squash[:7]}`") == 2
 
 
-def test_unrelated_window_commit_with_older_duplicate_is_not_taken(remap, monkeypatch, repo):
-    path, stale = repo
-    # An old commit and a later in-window commit both carry X's patch, under other subjects.
-    _commit(path, "a.txt", "hello\n", "chore: old add", OLD)
-    _commit(path, "a.txt", None, "chore: old remove", OLD)
-    _commit(path, "a.txt", "hello\n", "chore: unrelated", AT_MERGE)
+def test_merge_commit_not_on_base_is_reported(remap, monkeypatch, repo):
+    path, old = repo
     _publish(path)
-    report = _report(path, stale[:7])
+    report = _report(path, [oid[:7] for oid, _ in old])
 
-    _run_main(remap, monkeypatch, path, stale)
+    # The feature branch head is not on main, so it can't be the PR's merge commit there.
+    _run_main(remap, monkeypatch, path, old, old[-1][0])
 
-    assert f"`{stale[:7]}`" in report.read_text(encoding="utf-8")
+    text = report.read_text(encoding="utf-8")
+    assert old[0][0][:7] in text
+    assert old[1][0][:7] in text
 
 
-def test_newest_of_several_same_diff_commits_is_taken(remap, monkeypatch, repo):
-    path, stale = repo
-    # X's patch appears three times on main: once long ago and twice after the merge. Only the
-    # newest carries X's subject, so it is the replacement.
-    _commit(path, "a.txt", "hello\n", "chore: old add", OLD)
-    _commit(path, "a.txt", None, "chore: old remove", OLD)
-    _commit(path, "a.txt", "hello\n", "chore: early add", AT_MERGE)
-    _commit(path, "a.txt", None, "chore: early remove", AT_MERGE)
-    _git(path, "cherry-pick", stale, date=AT_MERGE)
-    replacement = _git(path, "rev-parse", "main")
+def test_regular_merge_needs_no_remap(remap, monkeypatch, repo, capsys):
+    path, old = repo
+    _git(path, "merge", "-q", "--no-ff", "-m", "Merge feature", "feature", date=AT_MERGE)
     _publish(path)
-    report = _report(path, stale[:7])
+    report = _report(path, [oid[:7] for oid, _ in old])
 
-    _run_main(remap, monkeypatch, path, stale)
+    _run_main(remap, monkeypatch, path, old, _git(path, "rev-parse", "main"))
 
-    assert f"`{replacement[:7]}`" in report.read_text(encoding="utf-8")
-
-
-def test_ambiguous_diff_is_not_resolved_by_subject(remap, monkeypatch, repo):
-    path, stale = repo
-    # X's patch is in an old commit and an unrelated in-window commit; a third in-window commit
-    # carries X's subject but another diff. The diff is ambiguous, so nothing is picked.
-    _commit(path, "a.txt", "hello\n", "chore: old add", OLD)
-    _commit(path, "a.txt", None, "chore: old remove", OLD)
-    _commit(path, "a.txt", "hello\n", "chore: unrelated", AT_MERGE)
-    _commit(path, "c.txt", "other\n", "feat: x", AT_MERGE)
-    _publish(path)
-    report = _report(path, stale[:7])
-
-    _run_main(remap, monkeypatch, path, stale)
-
-    assert f"`{stale[:7]}`" in report.read_text(encoding="utf-8")
-
-
-def test_window_match_with_shared_subject_is_not_taken(remap, monkeypatch, repo):
-    path, stale = repo
-    # X's patch is in an old commit and in-window commit A; A and another in-window commit B
-    # both carry X's subject, so neither the patch nor the subject singles out the replacement.
-    _commit(path, "a.txt", "hello\n", "chore: old add", OLD)
-    _commit(path, "a.txt", None, "chore: old remove", OLD)
-    _commit(path, "a.txt", "hello\n", "feat: x", AT_MERGE)
-    _commit(path, "c.txt", "other\n", "feat: x", AT_MERGE)
-    _publish(path)
-    report = _report(path, stale[:7])
-
-    _run_main(remap, monkeypatch, path, stale)
-
-    assert f"`{stale[:7]}`" in report.read_text(encoding="utf-8")
+    assert "no remap needed" in capsys.readouterr().out
+    assert old[0][0][:7] in report.read_text(encoding="utf-8")

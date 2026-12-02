@@ -2021,8 +2021,7 @@ is confirmed only by the Cloud CLI re-check below.
   ignore (`codacy pull-request ... --ignore-issue <id> --ignore-reason TestCode`).
 - **Precedent:** `plugins/workledger-kit/scripts/` (commit `4c2a6d49`), which predates the trailing-comment form
   (it uses `-- reason` and pairs calls with `# nosemgrep`; whether `nosemgrep` is also needed is not verified
-  here, and the git-kit scripts carry none except `git-remap-handoff-shas.py`'s `Popen`, which also
-  trips Semgrep's tainted-env-args rule, PR #983) and, from #581,
+  here, and the git-kit scripts carry none) and, from #581,
   `plugins/git-kit/scripts/git-verify-fix-diff.py` and `git-review-ledger.py`. Other git-kit scripts
   still carry the same unsuppressed findings; apply this convention when next touching them.
 - **Re-check** with the Codacy Cloud CLI (`codacy pull-request <provider> <org> <repo> <n> --output
