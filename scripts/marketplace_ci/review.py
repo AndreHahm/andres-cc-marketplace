@@ -36,6 +36,8 @@ from scripts.marketplace_ci.git_state import ChangedPath, parse_name_status_z
 from scripts.marketplace_ci.registry import Registry
 from scripts.marketplace_ci.review_contract import (
     CATEGORY_ALLOWED_TOOLS_GRANT,
+    CATEGORY_EVAL,
+    CATEGORY_EXAMPLE_HOOK,
     FINDING_CATEGORIES,
     SEVERITY_MAPPINGS,
     ContractError,
@@ -842,6 +844,11 @@ class Finding:
     # A cited path is a symlink or passes through one (`mark_symlinked`), so its name says nothing
     # about the file it stands for: neither cap below applies.
     via_symlink: bool = False
+    # Where the finding's own location line sits in a SKILL.md (`mark_skill_sections`, issue
+    # #988): `frontmatter`, `testing` (the Testing & Validation section) or `body`. None when the
+    # location is no SKILL.md, has no line, or the file could not be read; the label caps then
+    # never accept a SKILL.md.
+    skill_section: str | None = None
 
 
 @dataclass(frozen=True)
@@ -1008,6 +1015,99 @@ def mark_symlinked(results: Sequence[ReviewResult], repo_root: Path) -> tuple[Re
                 replace(f, via_symlink=not links.isdisjoint(cited(f))) for f in r.findings
             ),
         )
+        for r in results
+    )
+
+
+SKILL_SECTION_FRONTMATTER = "frontmatter"
+SKILL_SECTION_TESTING = "testing"
+SKILL_SECTION_BODY = "body"
+_TESTING_HEADING = re.compile(r"##[ \t]+Testing & Validation[ \t]*")
+_LEVEL_ONE_OR_TWO_HEADING = re.compile(r"#{1,2}(?:[ \t].*)?")
+_FENCE = re.compile(r"[ ]{0,3}(`{3,}|~{3,})")
+
+
+# Line breaks `str.splitlines` honours but YAML and the reviewers' line numbers do not, and a BOM,
+# which hides an opening `---` from this parser and maybe not from another (issue #988 review).
+_FOREIGN_LINE_BREAK = re.compile("[\x0b\x0c\x1c\x1d\x1e\x85  ]|\r(?!\n)")
+_SKILL_MD_MAX_BYTES = 1 << 20
+
+
+def skill_sections(text: str) -> list[str] | None:
+    """The section of each line (index 0 is line 1) of a SKILL.md: `frontmatter` from an opening
+    `---` first line through its closing `---` (to the end of the file when it never closes),
+    `testing` from a `## Testing & Validation` heading up to the next level-1 or level-2 heading,
+    `body` otherwise. A heading inside a fenced code block is not a heading. Lines are split on
+    `\\n` only (a `\\r` before it is dropped); a text with a BOM or any other line break is None,
+    since two parsers could then disagree on where the frontmatter ends."""
+    if text.startswith("﻿") or _FOREIGN_LINE_BREAK.search(text):
+        return None
+    lines = [line.removesuffix("\r") for line in text.split("\n")]
+    if lines and lines[-1] == "":
+        lines.pop()
+    sections: list[str] = []
+    index = 0
+    if lines and lines[0].rstrip() == "---":
+        sections.append(SKILL_SECTION_FRONTMATTER)
+        index = 1
+        while index < len(lines):
+            sections.append(SKILL_SECTION_FRONTMATTER)
+            index += 1
+            if lines[index - 1].rstrip() == "---":
+                break
+    current = SKILL_SECTION_BODY
+    fence: str | None = None
+    for line in lines[index:]:
+        opening = _FENCE.match(line)
+        if fence is not None:
+            if opening and opening.group(1)[0] == fence[0] and len(opening.group(1)) >= len(fence):
+                fence = None
+        elif opening:
+            fence = opening.group(1)
+        elif _TESTING_HEADING.fullmatch(line.rstrip()):
+            current = SKILL_SECTION_TESTING
+        elif _LEVEL_ONE_OR_TWO_HEADING.fullmatch(line.rstrip()):
+            current = SKILL_SECTION_BODY
+        sections.append(current)
+    return sections
+
+
+def mark_skill_sections(
+    results: Sequence[ReviewResult], repo_root: Path
+) -> tuple[ReviewResult, ...]:
+    """`results` with `skill_section` set on each finding whose own location is a SKILL.md line
+    (issue #988). The file is read from the checkout; a symlinked citation (never read), a file
+    that is missing, not a regular file, larger than 1 MiB, unreadable, not UTF-8 or rejected by
+    `skill_sections`, or a line past its end leaves the section None, so the label caps never
+    accept it."""
+    cache: dict[str, list[str] | None] = {}
+
+    def read(path: str) -> list[str] | None:
+        target = repo_root / path
+        try:
+            if not target.is_file():
+                return None
+            with target.open("rb") as handle:
+                data = handle.read(_SKILL_MD_MAX_BYTES + 1)
+            if len(data) > _SKILL_MD_MAX_BYTES:
+                return None
+            return skill_sections(data.decode("utf-8"))
+        except (OSError, ValueError):  # UnicodeDecodeError is a ValueError, and so is a NUL
+            return None
+
+    def section(finding: Finding) -> str | None:
+        path = posixpath.normpath(finding.path)
+        if finding.via_symlink or finding.line is None or posixpath.basename(path) != "SKILL.md":
+            return None
+        if path not in cache:
+            cache[path] = read(path)
+        sections = cache[path]
+        if sections is None or not 1 <= finding.line <= len(sections):
+            return None
+        return sections[finding.line - 1]
+
+    return tuple(
+        replace(r, findings=tuple(replace(f, skill_section=section(f)) for f in r.findings))
         for r in results
     )
 
@@ -3387,6 +3487,55 @@ def _is_capped_grant_finding(finding: Finding) -> bool:
     )
 
 
+_SKILL_DIR = r"(?:plugins/[^/]+|\.claude|\.agents)/skills/[^/]+/"
+# Where a hook can be shown as an example (issue #988): a skill's SKILL.md, a Markdown document in
+# its references, assets or templates, and any file under its `examples/` (nothing runs or loads
+# those; `.github/marketplace-validators.json` lists the hook ones as out-of-scope teaching
+# examples). Only Markdown in `assets/` and `templates/`: real code loads other files there (the
+# rulebook's `assets/settings.json`, the guardrails' fallback files, antigravity's `prices.json`).
+# A plugin's `hooks/`, a skill's own `hooks/` or `scripts/`, an agent and a command are left out:
+# their hooks are real.
+_EXAMPLE_HOOK_DOCUMENT = re.compile(
+    _SKILL_DIR + r"(?:SKILL\.md|(?:references|assets|templates|examples)/.+\.md|examples/.+)"
+)
+# Eval content (issue #988): the repository's `evals/` tree (definitions, workspaces, benchmark and
+# grading records), a skill's own `evals/`, and a SKILL.md for its Testing & Validation claims.
+_EVAL_DOCUMENT = re.compile(r"evals/.+|" + _SKILL_DIR + r"(?:SKILL\.md|evals/.+)")
+
+# The label each capped category needs, the documents every path it names must be in, and the
+# SKILL.md sections its own location may sit in (a SKILL.md's frontmatter holds real hooks).
+_LABEL_CAPS = (
+    (CATEGORY_EXAMPLE_HOOK, _EXAMPLE_HOOK_DOCUMENT, {SKILL_SECTION_BODY, SKILL_SECTION_TESTING}),
+    (CATEGORY_EVAL, _EVAL_DOCUMENT, {SKILL_SECTION_TESTING}),
+)
+
+
+def _is_capped_label_finding(finding: Finding) -> bool:
+    """True for a MODEL finding every reviewer labelled `example-hook` or `eval` (issue #988),
+    located (with all its components) in the documents that category allows. A SKILL.md counts
+    only as the finding's own location, on a line `mark_skill_sections` placed in an allowed
+    section: past the frontmatter for `example-hook`, inside Testing & Validation for `eval`. A
+    SKILL.md component is never accepted (its line is not checked). Otherwise the guards of
+    `_is_capped_grant_finding`: the label is the model's own (the accepted residual), copies that
+    disagree carry no category, so a `secret-or-pii` copy keeps the merged finding blocking, and a
+    symlink or a path outside the plain-name characters is never capped."""
+    if finding.source != "model" or finding.via_symlink:
+        return False
+    for category, documents, sections in _LABEL_CAPS:
+        if finding.category != category:
+            continue
+        for index, path in enumerate(_cap_paths(finding)):
+            normalized = posixpath.normpath(path)
+            if not (_PLAIN_PATH.fullmatch(path) and documents.fullmatch(normalized)):
+                return False
+            if posixpath.basename(normalized) == "SKILL.md" and (
+                index != 0 or finding.skill_section not in sections
+            ):
+                return False
+        return True
+    return False
+
+
 @dataclass(frozen=True)
 class GateDecision:
     finding: Finding
@@ -3416,6 +3565,8 @@ def gate_decision(
     - A MODEL finding labelled an `allowed-tools` grant, in skill or command documents, is a
       notice (`_is_capped_grant_finding`, issue #862), and so is an R18 size finding in a skill's
       references or examples (`_is_capped_size_finding`).
+    - A MODEL finding labelled `example-hook` or `eval`, in the documents that label allows, is a
+      notice (`_is_capped_label_finding`, issue #988); `secret-or-pii` is never capped.
     - A MODEL `measurement` finding is a notice until the Phase 2 verifiers can confirm the
       measurement; a script's own measurement blocks like any other script finding. This lets a
       model's own label downgrade its finding, which is safe only while the bridge's output schema
@@ -3430,6 +3581,7 @@ def gate_decision(
     if (
         _is_downgraded_measurement(finding)
         or _is_capped_grant_finding(finding)
+        or _is_capped_label_finding(finding)
         or _is_capped_size_finding(finding)
         or _contradicted_by_script(finding, coverage)
     ):

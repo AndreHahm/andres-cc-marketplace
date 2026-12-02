@@ -2187,6 +2187,7 @@ def _handle_run_codex_review(args: argparse.Namespace) -> int:
         finding_waiver_key,
         gate_decision,
         general_correctness_coverage,
+        mark_skill_sections,
         mark_symlinked,
         probe_sandbox,
         relative_citations,
@@ -2496,6 +2497,12 @@ def _handle_run_codex_review(args: argparse.Namespace) -> int:
         validated = list(mark_symlinked(validated, top_level))
     except Exception as exc:  # fail closed, like the diff-scoped classification below
         return _fail_run_codex_review(args, f"symlink check failed: {exc!r}", reports)
+    # Where each SKILL.md finding sits (frontmatter, Testing & Validation, body), for the
+    # example-hook and eval caps (issue #988). An unreadable file leaves it unknown: no cap.
+    try:
+        validated = list(mark_skill_sections(validated, top_level))
+    except Exception as exc:  # fail closed, like the symlink check above
+        return _fail_run_codex_review(args, f"SKILL.md section check failed: {exc!r}", reports)
 
     # Script findings join the model findings before aggregation, so the gate, dedup and the result
     # file treat both alike (`source` stays part of the dedup key and the gate's inputs).
