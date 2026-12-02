@@ -747,13 +747,25 @@ def _ignored_by_git() -> bool | None:
     return done[0] == 0
 
 
+def _same_as_head(path: str) -> bool:
+    """Whether `path` is in HEAD and has no staged or unstaged change against it (False when git
+    cannot tell)."""
+    in_head = _git("cat-file", "-e", f"HEAD:{path}")
+    unchanged = _git("diff", "--quiet", "HEAD", "--", path)
+    return in_head is not None and in_head[0] == 0 and unchanged is not None and unchanged[0] == 0
+
+
 def cmd_fingerprint(location: str) -> int:
     """Print the fingerprint of the working tree's line at `location` (`<path>:<line>`, line 0
     for a finding without one), for a waiver or confirmation line the agent proposes; exit 2 when
-    it cannot be read safely. Read-only."""
+    it cannot be read safely, or when the file is not in HEAD or has an uncommitted change (its
+    line may then differ from the one CI fingerprints). Read-only."""
     path, sep, line = location.rpartition(":")
     explicit = bool(sep and path) and line.isdigit() and len(line) <= 9
     fp = working_tree_fingerprint(path, int(line)) if explicit else None
+    if fp is not None and fp != "-" and not _same_as_head(path):
+        # A waiver must name the line as committed: CI fingerprints the PR head, not this checkout.
+        fp = None
     if fp is None:
         print(f"git-review-accepted-findings: no fingerprint for {location!r}", file=sys.stderr)
         return 2

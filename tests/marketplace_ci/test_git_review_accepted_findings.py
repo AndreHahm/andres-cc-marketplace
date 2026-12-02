@@ -1077,7 +1077,13 @@ def test_add_refuses_a_tracked_or_symlinked_list(checkout, tmp_path, capsys):
     assert elsewhere.read_text(encoding="utf-8") == ""
 
 
+def _commit_all(root):
+    _git(root, "add", "-A")
+    _git(root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "c")
+
+
 def test_fingerprint_prints_cis_fingerprint_of_the_working_tree_line(checkout, capsys):
+    _commit_all(checkout)
     assert helper.main(["fingerprint", "s/SKILL.md:21"]) == 0
     assert capsys.readouterr().out.strip() == review.line_fingerprint(GRANT)
     assert helper.main(["fingerprint", "s/SKILL.md:0"]) == 0
@@ -1086,7 +1092,23 @@ def test_fingerprint_prints_cis_fingerprint_of_the_working_tree_line(checkout, c
 
 @pytest.mark.parametrize("location", ["s/SKILL.md:99", "../x:1", "/etc/passwd:1", "nope"])
 def test_fingerprint_refuses_what_it_cannot_read_safely(checkout, location):
+    _commit_all(checkout)
     assert helper.main(["fingerprint", location]) == 2
+
+
+@pytest.mark.parametrize("stage", [False, True])
+def test_fingerprint_refuses_a_file_with_an_uncommitted_change(checkout, stage):
+    _commit_all(checkout)
+    (checkout / "s/SKILL.md").write_text("\n" * 20 + "changed\n", encoding="utf-8")
+    if stage:
+        _git(checkout, "add", "s/SKILL.md")
+    assert helper.main(["fingerprint", "s/SKILL.md:21"]) == 2
+
+
+def test_fingerprint_refuses_a_file_not_in_head(checkout):
+    _commit_all(checkout)
+    (checkout / "s/NEW.md").write_text("x\n", encoding="utf-8")
+    assert helper.main(["fingerprint", "s/NEW.md:1"]) == 2
 
 
 @pytest.mark.parametrize("hidden", ["\u2028", "\u0085", "\u202e", "\u200b"])
