@@ -7,9 +7,12 @@
 # from a linked worktree. That root is `--show-toplevel` when run in the main worktree, and the parent
 # of git's common directory when that directory is `<root>/.git`. In any other layout (a git directory
 # kept outside the checkout, seen from a linked worktree, or a bare repository) the root cannot be
-# found, and the script exits 2 rather than search the wrong tree. The search skips these directories
-# while it walks, instead of filtering their matches out afterwards: .git, node_modules and .venv at
-# any depth, and the root's own .temp, .claude/worktrees and .codex/worktrees. A bare
+# found, and the script exits 2 rather than search the wrong tree. One layout is not caught: a git
+# directory kept outside the checkout but itself named `.git` (`--separate-git-dir /x/.git`), seen
+# from a linked worktree, is taken to live in its checkout, and /x is searched; `git worktree list`
+# makes the same assumption, and nothing records where that checkout is. The search skips these
+# directories while it walks, instead of filtering their matches out afterwards: .git, node_modules
+# and .venv at any depth, and the root's own .temp, .claude/worktrees and .codex/worktrees. A bare
 # `**/CLAUDE.local.md` glob walked every one of them, which on Windows took 20-39 s and grew with each
 # worktree left behind. A path containing a newline is skipped with a warning. If part of the tree
 # cannot be read, the paths found are still printed, a warning goes to stderr and the exit is 0.
