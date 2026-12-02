@@ -54,6 +54,10 @@ repos:
         description: "Lock dependencies using uv."
       - id: uv-sync
         args: ["--locked", "--all-packages"]
+        # Upstream also runs this on post-checkout, which `git worktree add` triggers: every new
+        # worktree built a full .venv (~19 s on Windows) before any work started (issue #982). The
+        # first `uv run` in a worktree still builds it, when it's actually needed.
+        stages: [post-merge, post-rewrite]
         name: "⚙️ uv · Sync dependencies"
         description: "Sync dependencies using uv."
 
