@@ -164,8 +164,9 @@ tools: Read, Grep, Glob
 # Code editor
 tools: Read, Write, Edit, Bash
 # Database analyst (needs a query CLI — grant bare Bash, since Bash(psql:*) scoping
-# syntax isn't valid for agents; a prompt rule to run only psql is best effort, so
-# rely on a read-only database credential or a read-only MCP tool for containment)
+# syntax isn't valid for agents; a prompt rule to run only psql is best effort. A
+# read-only database credential stops database writes, not other shell commands;
+# to contain the agent itself, give it a read-only MCP tool instead of Bash)
 tools: Bash, Read
 ```
 
@@ -389,6 +390,8 @@ Session-level requests use the same underlying git-worktree isolation but apply 
 
 ### Valid Combinations
 
+R18 exception (recorded): this 40-line block is one coherent set of field combinations; splitting it would leave fragments that cannot be compared side by side.
+
 ```yaml
 # Minimal (most permissive)
 ---
@@ -447,6 +450,8 @@ toolss: Read                     # Typo in field name
 Not an error: a hook whose matcher names a tool missing from the agent's effective tools (for example `matcher: "Edit"` with `tools: Bash`) is accepted, but it never fires. The effective tools can be more than `tools` lists: `memory` adds Read, Write and Edit, so with `memory: project` the agent has `Edit` and that hook can fire.
 
 ## Complete Example
+
+R18 exception (recorded): this 24-line block is one complete agent configuration; splitting it would leave a non-functional fragment.
 
 ```yaml
 ---
