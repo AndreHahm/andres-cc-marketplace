@@ -323,7 +323,7 @@ If delegation doesn't fire, the description needs clearer trigger phrases — se
 
 **Data-dependency timing check:** when a new step reads data another step is supposed to have produced (a prior-run marker, a lookup result from an earlier phase), confirm that data actually exists at the point in execution order it's read — not just that the reference is written correctly. Two sibling command files in this plugin (`pdk-verify-dev-rules.md`, `pdk-update-dev-rule.md`) each shipped a new "intentional divergence carry-forward" step that referenced prior-run data a *later* step actually loaded, making the new step dead code on a first pass through the document. The bug shape recurring in two independently-written files is the signal to check for this generically, not just fix it once.
 
-Before finalizing, invoke `plugin-rulebook` to verify naming, tool-scoping, and formatting compliance.
+Before finalizing, invoke `plugin-rulebook` to verify naming, tool-scoping, and formatting compliance. The call goes one way: `plugin-rulebook` names this skill only as the route for authoring an agent and never invokes it, so the two never nest.
 
 ## Quick Reference
 
