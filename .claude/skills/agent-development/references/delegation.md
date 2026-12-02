@@ -25,7 +25,7 @@ description: Use this agent when [conditions]. Typical triggers include [scenari
    - Good: `Execute read-only database queries for data analysis`
    - Bad: `Database subagent` (what does it do?)
 
-2. **Use when** (required) — 2–4 specific trigger scenarios as noun phrases
+2. **Use when** (required) — 2–4 specific trigger phrases in the description itself (the body's `## When to invoke` holds the 2–5 worked scenarios)
    - Good: `when analyzing data, generating reports, or exploring table structure`
    - Bad: `when needed` / `for database work`
 
@@ -158,7 +158,7 @@ description: Use this agent when you need to write or improve documentation for 
 | Vague description | "Analyze and execute operations" matches too many things | Add specific trigger phrases from real use cases |
 | Missing trigger phrases | "Use for code work" — Claude can't distinguish from other agents | Include 3+ concrete trigger actions |
 | Conflicting scope | "All operations supported" on a read-only agent | State constraints explicitly |
-| Description too long | >1024 chars (recommended cap) overloads parent context | Trim to one focused sentence + noun phrases |
+| Description too long | >1024 chars (recommended cap) overloads parent context | Trim to two or three focused sentences with concrete triggers |
 
 ### Debugging Triggering Issues
 
