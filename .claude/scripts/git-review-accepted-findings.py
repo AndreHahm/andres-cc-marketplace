@@ -397,17 +397,19 @@ def _list_refusal() -> str | None:
     return None
 
 
-def _git(*args: str) -> tuple[int, str, str] | None:
+def _git(*args: str, encoding: str | None = None) -> tuple[int, str, str] | None:
     """`git <args>`'s exit code, stdout and stderr, or None when git cannot run. It reads the
     real index, never cross-model-review's throwaway GIT_INDEX_FILE: if that copy failed, it is
-    empty and a committed list would look untracked."""
+    empty and a committed list would look untracked. `encoding` (with `errors="replace"`, as CI
+    decodes file text) replaces the locale's for output that is file content."""
     env = {k: v for k, v in os.environ.items() if k != "GIT_INDEX_FILE"}
     try:
         done = subprocess.run(
             [_tool("git"), *args],
             capture_output=True,
             text=True,
-            errors="surrogateescape",
+            encoding=encoding,
+            errors="replace" if encoding else "surrogateescape",
             env=env,
             timeout=60,
             check=False,
@@ -776,7 +778,9 @@ def _deleted_fingerprint(path: str, line: int, base: str) -> str | None:
     fork = _git("merge-base", base, "HEAD")
     if fork is None or fork[0] != 0 or not fork[1].strip():
         return None
-    blob = _git("cat-file", "blob", f"{fork[1].strip()}:{path}")
+    # UTF-8, as CI's fingerprint_at decodes: the locale's encoding (cp1252 on Windows) would
+    # fingerprint a non-ASCII line differently.
+    blob = _git("cat-file", "blob", f"{fork[1].strip()}:{path}", encoding="utf-8")
     if blob is None or blob[0] != 0 or "\0" in blob[1]:
         return None
     lines = blob[1].split("\n")
