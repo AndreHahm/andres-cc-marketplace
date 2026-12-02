@@ -205,6 +205,43 @@ def test_non_hex_commit_id_from_github_stops_before_any_git_lookup(remap, monkey
     assert old[0][0][:7] in report.read_text(encoding="utf-8")
 
 
+def _symlink_or_skip(link, target, *, directory=False):
+    try:
+        link.symlink_to(target, target_is_directory=directory)
+    except OSError as exc:  # Windows without symlink rights
+        pytest.skip(f"cannot create a symlink here: {exc}")
+
+
+def test_symlinked_report_is_never_written_through(remap, monkeypatch, repo, tmp_path):
+    path, old = repo
+    for oid, _ in old:
+        _git(path, "cherry-pick", oid, date=AT_MERGE)
+    _publish(path)
+    outside = tmp_path / "outside.md"
+    outside.write_text(f"## Commits\n\n- `{old[0][0][:7]}` commit\n", encoding="utf-8")
+    _report(path, [oid[:7] for oid, _ in old])
+    _symlink_or_skip(path / ".claude/output/run/linked.md", outside)
+
+    _run_main(remap, monkeypatch, path, old, _git(path, "rev-parse", "main"))
+
+    assert old[0][0][:7] in outside.read_text(encoding="utf-8")
+
+
+def test_symlinked_output_directory_is_refused(remap, monkeypatch, repo, tmp_path):
+    path, old = repo
+    outside = tmp_path / "outside"
+    (outside / "run").mkdir(parents=True)
+    report = outside / "run/report.md"
+    report.write_text(f"## Commits\n\n- `{old[0][0][:7]}` commit\n", encoding="utf-8")
+    (path / ".claude").mkdir()
+    _symlink_or_skip(path / ".claude/output", outside, directory=True)
+    monkeypatch.setattr(remap, "run", lambda *args, cwd: (_ for _ in ()).throw(AssertionError))
+    monkeypatch.setattr("sys.argv", ["x", "--pr", "7", "--repo-root", str(path), "--base", "main"])
+
+    assert remap.main() == 1
+    assert old[0][0][:7] in report.read_text(encoding="utf-8")
+
+
 def test_regular_merge_needs_no_remap(remap, monkeypatch, repo, capsys):
     path, old = repo
     _git(path, "merge", "-q", "--no-ff", "-m", "Merge feature", "feature", date=AT_MERGE)
