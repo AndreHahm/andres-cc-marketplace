@@ -280,6 +280,19 @@ def test_no_frontmatter_means_body_from_line_one():
     assert skill_sections("# X\n---\n") == ["body", "body"]
 
 
+@pytest.mark.parametrize("fence", ["```", "~~~"])
+def test_a_fence_like_line_with_text_after_it_does_not_close_the_block(fence):
+    """Cross-model review of issue #988, F1: CommonMark closes a fence only on a line holding the
+    fence and spaces or tabs, so a heading after `<fence> text` is still inside the block."""
+    text = f"# X\n\n{fence}markdown\n{fence} text\n## Testing & Validation\n{fence} \t\nBody.\n"
+    assert skill_sections(text) == ["body"] * 7
+
+
+def test_a_bare_closing_fence_still_ends_the_block():
+    text = "# X\n```\n## Not a heading\n```\n## Testing & Validation\nEval.\n"
+    assert skill_sections(text) == ["body", "body", "body", "body", "testing", "testing"]
+
+
 def _marked(root, path, line):
     (result,) = mark_skill_sections(
         [ReviewResult("r", "fail", (_finding(EVAL, path, line=line),))], root
@@ -325,7 +338,7 @@ def test_only_a_skill_md_gets_a_section(tmp_path):
 # --- parser disagreements fail closed (follow-up security review of issue #988) ---------------
 
 
-@pytest.mark.parametrize("separator", [" ", " ", "\x85", "\x0b", "\x0c", "\x1c", "\r"])
+@pytest.mark.parametrize("separator", ["\u2028", "\u2029", "\x85", "\x0b", "\x0c", "\x1c", "\r"])
 def test_a_foreign_line_break_makes_the_whole_file_unknown(separator):
     """YAML reads `# note<sep>---` as one comment line, so the frontmatter stays open and the hook
     below it is real; `str.splitlines` would close it there and call `hooks:` body."""
@@ -334,7 +347,7 @@ def test_a_foreign_line_break_makes_the_whole_file_unknown(separator):
 
 
 def test_a_bom_makes_the_whole_file_unknown():
-    assert skill_sections("﻿---\nhooks:\n  Stop: []\n---\nBody.\n") is None
+    assert skill_sections("\ufeff---\nhooks:\n  Stop: []\n---\nBody.\n") is None
 
 
 def test_crlf_lines_are_read_like_lf_lines():
@@ -346,6 +359,25 @@ def test_line_numbers_count_newlines_only():
     assert sections == ["frontmatter", "frontmatter", "frontmatter", "body", "body"]
 
 
+# Built from code points so no tool can turn an escape back into the raw character.
+_INVISIBLE = {chr(0x2028): "U+2028", chr(0x2029): "U+2029", chr(0xFEFF): "U+FEFF"}
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        Path(__file__).resolve().parents[2] / "scripts" / "marketplace_ci" / "review.py",
+        Path(__file__).resolve(),
+    ],
+    ids=["review.py", "this-test-file"],
+)
+def test_the_sources_spell_these_characters_as_escapes(source):
+    """Cross-model review of issue #988, C1: a raw BOM or Unicode line separator in the source can
+    be dropped or normalized by an editor without anyone seeing it, silently weakening the check."""
+    text = source.read_text(encoding="utf-8")
+    assert [name for char, name in _INVISIBLE.items() if char in text] == []
+
+
 def _write_skill(tmp_path, data: bytes):
     skill = tmp_path / SKILL_DIR / "SKILL.md"
     skill.parent.mkdir(parents=True, exist_ok=True)
@@ -354,9 +386,9 @@ def _write_skill(tmp_path, data: bytes):
 
 
 def test_a_bom_or_foreign_break_in_the_checkout_leaves_the_section_unknown(tmp_path):
-    path = _write_skill(tmp_path, "﻿---\nhooks: x\n---\nBody\n".encode())
+    path = _write_skill(tmp_path, "\ufeff---\nhooks: x\n---\nBody\n".encode())
     assert _marked(tmp_path, path, 2) is None
-    path = _write_skill(tmp_path, "---\n# a ---\nhooks: x\n---\nBody\n".encode())
+    path = _write_skill(tmp_path, "---\n# a\u2028---\nhooks: x\n---\nBody\n".encode())
     assert _marked(tmp_path, path, 3) is None
 
 

@@ -1025,11 +1025,14 @@ SKILL_SECTION_BODY = "body"
 _TESTING_HEADING = re.compile(r"##[ \t]+Testing & Validation[ \t]*")
 _LEVEL_ONE_OR_TWO_HEADING = re.compile(r"#{1,2}(?:[ \t].*)?")
 _FENCE = re.compile(r"[ ]{0,3}(`{3,}|~{3,})")
+# A closing fence holds nothing but the fence and spaces or tabs (CommonMark); a fence-like line
+# with text after it stays inside the block (cross-model review of issue #988, F1).
+_FENCE_CLOSE = re.compile(r"[ ]{0,3}(`{3,}|~{3,})[ \t]*")
 
 
 # Line breaks `str.splitlines` honours but YAML and the reviewers' line numbers do not, and a BOM,
 # which hides an opening `---` from this parser and maybe not from another (issue #988 review).
-_FOREIGN_LINE_BREAK = re.compile("[\x0b\x0c\x1c\x1d\x1e\x85  ]|\r(?!\n)")
+_FOREIGN_LINE_BREAK = re.compile("[\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029]|\r(?!\n)")
 _SKILL_MD_MAX_BYTES = 1 << 20
 
 
@@ -1040,7 +1043,7 @@ def skill_sections(text: str) -> list[str] | None:
     `body` otherwise. A heading inside a fenced code block is not a heading. Lines are split on
     `\\n` only (a `\\r` before it is dropped); a text with a BOM or any other line break is None,
     since two parsers could then disagree on where the frontmatter ends."""
-    if text.startswith("﻿") or _FOREIGN_LINE_BREAK.search(text):
+    if text.startswith("\ufeff") or _FOREIGN_LINE_BREAK.search(text):
         return None
     lines = [line.removesuffix("\r") for line in text.split("\n")]
     if lines and lines[-1] == "":
@@ -1060,7 +1063,8 @@ def skill_sections(text: str) -> list[str] | None:
     for line in lines[index:]:
         opening = _FENCE.match(line)
         if fence is not None:
-            if opening and opening.group(1)[0] == fence[0] and len(opening.group(1)) >= len(fence):
+            closing = _FENCE_CLOSE.fullmatch(line)
+            if closing and closing.group(1)[0] == fence[0] and len(closing.group(1)) >= len(fence):
                 fence = None
         elif opening:
             fence = opening.group(1)
