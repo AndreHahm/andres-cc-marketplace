@@ -179,6 +179,19 @@ def test_agreeing_reviewers_stay_capped():
     assert _outcome(merged) == "notice"
 
 
+@pytest.mark.parametrize("order", ["secret first", "secret last"])
+def test_merged_eval_copies_keep_the_text_that_names_a_secret(order):
+    """Cross-model review of issue #988 (create-pr gate re-run), C1: two reviewers agree on `eval`,
+    only one copy's claim names a secret; the merged finding must keep that copy and block."""
+    path = "evals/x/evals.json"
+    plain = _finding(EVAL, path, reviewer="a", claim="the record overstates the pass rate")
+    secret = _finding(EVAL, path, reviewer="b", claim="the grading record leaks an API key")
+    copies = (secret, plain) if order == "secret first" else (plain, secret)
+    (merged,) = aggregate_findings([ReviewResult("r", "fail", copies)])
+    assert merged.category == EVAL and merged.claim == secret.claim
+    assert _outcome(merged) == "block"
+
+
 # --- the shared guards -----------------------------------------------------------------------
 
 
@@ -275,6 +288,14 @@ def test_an_unclosed_frontmatter_covers_the_whole_file():
     sections = skill_sections("---\nname: x\n## Testing & Validation\nx\n")
     assert sections is not None
     assert set(sections) == {"frontmatter"}
+
+
+@pytest.mark.parametrize("padding", [" ", "\t", "  \t"])
+def test_a_padded_closing_line_does_not_end_the_frontmatter(padding):
+    """Cross-model review of issue #988 (create-pr gate re-run), C2: a loader that needs an exact
+    `---` would read the `hooks:` below as frontmatter, so this parser must not call it body."""
+    text = f"---\nname: x\n---{padding}\nhooks:\n  Stop: []\n---\nBody\n"
+    assert skill_sections(text) == ["frontmatter"] * 6 + ["body"]
 
 
 def test_no_frontmatter_means_body_from_line_one():
