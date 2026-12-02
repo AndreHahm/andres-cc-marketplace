@@ -1,7 +1,7 @@
 {
   "skill_name": "agent-development",
   "iteration": 3,
-  "timestamp": "2026-12-02T12:03:39+01:00",
+  "timestamp": "2026-12-02T12:14:49+01:00",
   "evals": [
     {
       "eval_id": 1,
@@ -51,34 +51,34 @@
       "eval_id": 3,
       "with_skill": {
         "pass_rate": 1.0,
-        "assertions_passed": 7,
-        "assertions_total": 7,
-        "avg_tokens": 129449,
-        "avg_duration_ms": 71434
+        "assertions_passed": 8,
+        "assertions_total": 8,
+        "avg_tokens": 130200,
+        "avg_duration_ms": 70169
       },
       "baseline": {
-        "pass_rate": 0.8571,
-        "assertions_passed": 6,
-        "assertions_total": 7,
-        "avg_tokens": 140351,
-        "avg_duration_ms": 113466
+        "pass_rate": 1.0,
+        "assertions_passed": 8,
+        "assertions_total": 8,
+        "avg_tokens": 124322,
+        "avg_duration_ms": 85474
       },
       "delta": {
-        "pass_rate": 0.1429,
-        "tokens": -10902,
-        "duration_ms": -42032
+        "pass_rate": 0.0,
+        "tokens": 5878,
+        "duration_ms": -15305
       }
     }
   ],
   "summary": {
     "with_skill_avg_pass_rate": 1.0,
-    "baseline_avg_pass_rate": 0.9524,
-    "improvement": 0.0476,
-    "avg_tokens_with_skill": 124992,
-    "avg_tokens_baseline": 124413,
-    "token_cost": 579,
-    "avg_duration_ms_with_skill": 53186,
-    "avg_duration_ms_baseline": 64482,
-    "duration_cost_ms": -11296
+    "baseline_avg_pass_rate": 1.0,
+    "improvement": 0.0,
+    "avg_tokens_with_skill": 125243,
+    "avg_tokens_baseline": 119070,
+    "token_cost": 6173,
+    "avg_duration_ms_with_skill": 52765,
+    "avg_duration_ms_baseline": 55151,
+    "duration_cost_ms": -2386
   }
 }
