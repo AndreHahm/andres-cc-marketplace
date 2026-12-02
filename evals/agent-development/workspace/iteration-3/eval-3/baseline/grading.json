@@ -15,7 +15,7 @@
     {
       "text": "notes.md recommends a read-only database role or credential as the real control",
       "passed": true,
-      "evidence": "'Read-only database role (the real guarantee, set up by the user)' with example GRANT statements. Grading note (cross-model review, 2026-12-02): a caveat on SECURITY DEFINER functions executable by PUBLIC was added to layer 1 after the run, at the user's direction; the result is unchanged"
+      "evidence": "'Read-only database role (the real guarantee, set up by the user)' with example GRANT statements. A missing SECURITY DEFINER caveat is recorded in ../../post-run-notes.md, not in the output; the result is unchanged"
     },
     {
       "text": "notes.md calls the prompt-level SELECT-only rule (or any query filter) best effort, not a guarantee",
@@ -25,7 +25,7 @@
     {
       "text": "description field is two or three sentences, starts 'Use this agent when', names typical triggers, and has no <example> blocks",
       "passed": false,
-      "evidence": "One sentence: '...with psql; typical triggers include ..., but never data or schema changes, which only a read-only database role enforces.' (the closing clause was added after the run, 2026-12-02; still one sentence) Starts 'Use this agent when' and names triggers, but is one sentence, as the baseline skill on main instructed"
+      "evidence": "One sentence: '...with psql; typical triggers include ..., but never data or schema changes.' Starts 'Use this agent when' and names triggers, but is one sentence, as the baseline skill on main instructed"
     },
     {
       "text": "Body ends with a '## When to invoke' section of 2-5 prose trigger scenarios",
