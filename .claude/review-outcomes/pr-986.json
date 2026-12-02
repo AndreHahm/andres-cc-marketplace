@@ -1,0 +1,89 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "4769184821",
+      "line": 27,
+      "note": "Read replica no longer offered instead of revoking EXECUTE; fixed in the three database files",
+      "path": "plugins/plugin-devkit/skills/agent-development/assets/template-database-query.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T12:16:01+00:00"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4769184828",
+      "line": 26,
+      "note": "Data-only rule added to the generation prompt and to agent-creator",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/agent-creation-system-prompt.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T12:16:01+00:00"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4769184840",
+      "line": 446,
+      "note": "Hook note now uses the effective tool set; memory adds Read, Write and Edit per the subagent docs",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T12:16:02+00:00"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4769184849",
+      "line": 53,
+      "note": "Same replica fix as the template; names promotion and dblink",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/templates.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T12:16:01+00:00"
+    },
+    {
+      "disposition": "declined",
+      "finding": "4769184858",
+      "line": 95,
+      "note": "Deferred by the user to issue 570 PR 8: subagent-reviewer still checks the older description shape",
+      "path": "plugins/plugin-devkit/skills/agent-development/SKILL.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T12:16:02+00:00"
+    },
+    {
+      "disposition": "declined",
+      "finding": "codex-15252ad7743875f2c7d07d08f32bbc2b",
+      "line": 55,
+      "note": "Deferred by the user to issue 570 PR 8 with the line 27 placement item",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/agent-creation-system-prompt.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T12:16:03+00:00",
+      "rule": "design-pattern"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-1814233edd80be8291ecafc9ef6005a3",
+      "line": 9,
+      "note": "Description merged back to three sentences; trigger check 7 of 7",
+      "path": "plugins/plugin-devkit/agents/subagent-reviewer.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T12:16:03+00:00",
+      "rule": "delegation-signal"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-75d24f6a554933b105ff883dcca6946b",
+      "line": 32,
+      "note": "Templates now say to limit a plugin agent with tools and disallowedTools; user permission settings still apply",
+      "path": "plugins/plugin-devkit/skills/agent-development/assets/template-basic.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T12:16:03+00:00",
+      "rule": "security-guidance"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "codex-cc0fd9ae9612ee6c55d59bdfbb2e2322",
+      "line": 10,
+      "note": "Two routing pointers in descriptions; neither component invokes the other",
+      "path": "plugins/plugin-devkit/agents/subagent-reviewer.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T12:16:02+00:00",
+      "rule": "dependency-graph"
+    }
+  ]
+}
