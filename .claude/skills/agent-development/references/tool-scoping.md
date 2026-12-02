@@ -116,9 +116,11 @@ grant while making the choice visible to a reviewer instead of implicit.
 **Not `Bash`** — even for read-only-looking commands (`cat`, `grep`, `ls`), `Bash` can run anything;
 it is not itself a read-only tool. If a read-only agent genuinely needs a specific external command
 (e.g. a query CLI), grant bare `Bash` — an agent's `tools` field has no Bash-scoping syntax, so
-`Bash(psql:*)` is not valid here — and constrain it at the instruction level instead, e.g. "only ever
-invoke `psql`, never any other command," backed by a `PreToolUse` hook if the constraint needs to be
-enforced rather than just instructed (see Pattern 4: Database Analyst below).
+`Bash(psql:*)` is not valid here — and say in the prompt "only ever invoke `psql`, never any other
+command." That instruction is best effort: bare `Bash` can still run any command. A `PreToolUse` hook
+can enforce it for a project-level or user-level agent only, since Claude Code ignores `hooks:` for a
+plugin agent; there, rely on a read-only database credential or a read-only MCP tool instead of `Bash`
+(see Pattern 4: Database Analyst below).
 
 **Useful for:**
 - Code analysis
@@ -314,6 +316,10 @@ color: blue
 **Cannot do:**
 - Run INSERT/UPDATE/DELETE (hook blocks)
 - Modify database schema
+
+The hook and its blocks apply to a project-level or user-level agent only. In a plugin's `agents/`
+directory Claude Code ignores `hooks:`, so this agent can run any command through `Bash`; contain it
+with a read-only database credential instead.
 
 ### Pattern 5: Research Assistant
 

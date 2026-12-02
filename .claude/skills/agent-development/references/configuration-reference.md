@@ -164,7 +164,8 @@ tools: Read, Grep, Glob
 # Code editor
 tools: Read, Write, Edit, Bash
 # Database analyst (needs a query CLI — grant bare Bash, since Bash(psql:*) scoping
-# syntax isn't valid for agents; constrain to psql at the instruction level instead)
+# syntax isn't valid for agents; a prompt rule to run only psql is best effort, so
+# rely on a read-only database credential or a read-only MCP tool for containment)
 tools: Bash, Read
 ```
 

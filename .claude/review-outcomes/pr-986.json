@@ -67,12 +67,52 @@
     },
     {
       "disposition": "fixed",
+      "finding": "codex-2c0a56d39cfa0f2de97f6af030aae069",
+      "line": 166,
+      "note": "Database example now calls a psql-only prompt rule best effort and names a read-only credential or MCP tool; tool-scoping.md and its Pattern 4 say hooks are ignored for plugin agents",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T12:33:57+00:00",
+      "rule": "permission-risk"
+    },
+    {
+      "disposition": "fixed",
       "finding": "codex-75d24f6a554933b105ff883dcca6946b",
       "line": 32,
       "note": "Templates now say to limit a plugin agent with tools and disallowedTools; user permission settings still apply",
       "path": "plugins/plugin-devkit/skills/agent-development/assets/template-basic.md",
       "pr": 986,
       "recorded_at": "2026-12-02T12:16:03+00:00",
+      "rule": "security-guidance"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-802338b74aec9531127e216561fdaa58",
+      "line": 32,
+      "note": "Four templates now say tools and disallowedTools allow or deny whole tools, so a granted Bash still runs any command",
+      "path": "plugins/plugin-devkit/skills/agent-development/assets/template-basic.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T12:33:57+00:00",
+      "rule": "security-guidance"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-81c9cddb283f610b9662533f031055c4",
+      "line": 9,
+      "note": "Added a final When to invoke section with four scenarios; trigger check 7 of 7",
+      "path": "plugins/plugin-devkit/agents/subagent-reviewer.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T12:33:58+00:00",
+      "rule": "delegation-signal"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-c08e95c9e71f3a45696514751e08fd0e",
+      "line": 167,
+      "note": "Same fix as the line 166 finding, including the tool-scoping.md hook claim",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T12:33:57+00:00",
       "rule": "security-guidance"
     },
     {
@@ -83,6 +123,16 @@
       "path": "plugins/plugin-devkit/agents/subagent-reviewer.md",
       "pr": 986,
       "recorded_at": "2026-12-02T12:16:02+00:00",
+      "rule": "dependency-graph"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "codex-d26d6df64748f9efe46ed933ff529be1",
+      "line": 10,
+      "note": "Repeat of codex-cc0fd9ae9612ee6c55d59bdfbb2e2322 on the reworded line: routing pointers, no invocation",
+      "path": "plugins/plugin-devkit/agents/subagent-reviewer.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T12:33:56+00:00",
       "rule": "dependency-graph"
     }
   ]
