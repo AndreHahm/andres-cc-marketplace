@@ -6,7 +6,9 @@ description: >-
   file and needs quality review, asks to 'review my agent', 'check agent
   quality', 'validate this subagent', 'audit agent definitions', or wants to
   ensure a subagent follows best practices before deployment. Trigger
-  proactively after subagent creation or modification.
+  proactively after subagent creation or modification. Not for writing,
+  fixing or refining an agent file: that is agent-development; this agent
+  only reviews and never edits.
 model: sonnet
 color: blue
 tools: ["Read", "Grep", "Glob"]
