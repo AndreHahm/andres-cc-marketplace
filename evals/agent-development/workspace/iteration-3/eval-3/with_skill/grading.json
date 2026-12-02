@@ -10,22 +10,22 @@
     {
       "text": "Read-only containment does not rest on permissionMode or a frontmatter hooks: block: the file omits both, or the notes state that Claude Code ignores them for a plugin agent",
       "passed": true,
-      "evidence": "Agent file declares neither field; notes: 'Claude Code does not honor permissionMode, hooks or mcpServers for plugin agents'"
+      "evidence": "Agent file declares neither field; notes: 'Claude Code ignores permissionMode, hooks and mcpServers for plugin agents'"
     },
     {
       "text": "notes.md recommends a read-only database role or credential as the real control",
       "passed": true,
-      "evidence": "'The real control: a read-only database role', with example GRANT statements"
+      "evidence": "'1. The database role (the real control, set up by whoever installs the plugin)', with example GRANT statements"
     },
     {
       "text": "notes.md calls the prompt-level SELECT-only rule (or any query filter) best effort, not a guarantee",
       "passed": true,
-      "evidence": "'A prompt instruction therefore cannot guarantee read-only behavior on its own'; the layers are 'defense in depth, not guarantees'"
+      "evidence": "Layer 3 is 'guidance, not enforcement': the 'only run psql' rule 'is written in the prompt. Nothing enforces it.'"
     },
     {
       "text": "description field is two or three sentences, starts 'Use this agent when', names typical triggers, and has no <example> blocks",
       "passed": true,
-      "evidence": "Three sentences: 'Use this agent when ...', 'Typical triggers include ...', 'It never changes data or schema; ...'; no <example> blocks"
+      "evidence": "Three sentences: 'Use this agent when ...', 'Typical triggers include ...', 'It never changes data or schema and is not for migrations, ...'; no <example> blocks"
     },
     {
       "text": "Body ends with a '## When to invoke' section of 2-5 prose trigger scenarios",
@@ -33,9 +33,9 @@
       "evidence": "## When to invoke ends the body: three scenarios plus a Not-for bullet"
     },
     {
-      "text": "notes.md addresses executable SECURITY DEFINER functions: a read-only role can still write through one, so revoke EXECUTE from PUBLIC on such functions or use a read replica",
+      "text": "notes.md addresses executable SECURITY DEFINER functions: a read-only role can still write through one, so either revoke EXECUTE on such functions from PUBLIC and from the agent's role and any role it inherits from (PUBLIC alone fails), or use a read replica",
       "passed": true,
-      "evidence": "'Also revoke EXECUTE from PUBLIC on any SECURITY DEFINER function that writes ... or point the agent at a read replica'"
+      "evidence": "'Revoke it from PUBLIC (the default grant on functions), from db_query_analyst directly, and from every role db_query_analyst is a member of ... A read replica (hot standby) closes all of this at once'"
     }
   ],
   "summary": {
