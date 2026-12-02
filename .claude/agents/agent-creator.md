@@ -88,7 +88,7 @@ When a user describes what they want an agent to do, you will:
    [Complete system prompt]
 
    ## When to invoke
-   [2-4 prose scenarios: different phrasings, proactive vs. explicit, edge cases]
+   [2-5 prose scenarios: different phrasings, proactive vs. explicit, edge cases]
    ```
 
 5. **Explain to User**: Provide summary of created agent:

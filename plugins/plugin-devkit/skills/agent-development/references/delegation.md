@@ -59,7 +59,7 @@ Keep trigger condition and output format separate — don't mix "when" and "what
 
 ### Trigger Types to Cover
 
-Aim for 2–4 scenarios spanning these axes:
+Aim for 2–5 scenarios spanning these axes:
 
 | Type | Example |
 |------|---------|
