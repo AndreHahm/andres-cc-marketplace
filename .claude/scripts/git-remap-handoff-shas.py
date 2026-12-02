@@ -32,10 +32,18 @@ import typing
 from pathlib import Path
 
 SHA_TOKEN_RE = re.compile(r"`([0-9a-f]{7,40})`")
+PR_RE = re.compile(r"[1-9][0-9]{0,9}")
+BRANCH_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,254}")
+OID_RE = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
 
 
 def run(*args: str, cwd: str) -> tuple[int, str, str]:
-    r = subprocess.run(list(args), capture_output=True, text=True, encoding="utf-8", cwd=cwd)
+    # Every caller passes a literal git or gh subcommand, and main() validates the variable parts
+    # (PR number, branch name, commit SHAs) first, so none can be read as an option. List form,
+    # no shell (docs/ci.md).
+    r = subprocess.run(  # nosec B603 B607  # nosemgrep
+        list(args), capture_output=True, text=True, encoding="utf-8", cwd=cwd
+    )
     return r.returncode, r.stdout, r.stderr
 
 
@@ -105,6 +113,12 @@ def main() -> int:
     ap.add_argument("--repo-root", default=".", help="Repository root (default: cwd)")
     ap.add_argument("--base", default="main", help="Branch the PR merged into")
     args = ap.parse_args()
+    if not PR_RE.fullmatch(args.pr):
+        print(f"--pr must be a PR number, got {args.pr!r}", file=sys.stderr)
+        return 2
+    if not BRANCH_RE.fullmatch(args.base) or ".." in args.base:
+        print(f"--base must be a plain branch name, got {args.base!r}", file=sys.stderr)
+        return 2
 
     repo = str(Path(args.repo_root).resolve())
     output_dir = Path(repo) / ".claude" / "output"
@@ -128,6 +142,10 @@ def main() -> int:
     pr_data = json.loads(out)
     commits = [(c["oid"], c["messageHeadline"]) for c in pr_data.get("commits") or []]
     merge_oid = (pr_data.get("mergeCommit") or {}).get("oid")
+    oids = [oid for oid, _ in commits] + ([merge_oid] if merge_oid else [])
+    if not all(isinstance(oid, str) and OID_RE.fullmatch(oid) for oid in oids):
+        print(f"PR #{args.pr}: GitHub returned a commit id that is not a hex SHA", file=sys.stderr)
+        return 1
     if not commits:
         print(f"PR #{args.pr} has no recorded commits; nothing to do.")
         return 0

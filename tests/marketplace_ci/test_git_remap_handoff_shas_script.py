@@ -168,6 +168,43 @@ def test_merge_commit_not_on_base_is_reported(remap, monkeypatch, repo):
     assert old[1][0][:7] in text
 
 
+@pytest.mark.parametrize(
+    ("pr", "base"),
+    [("7", "--upload-pack=touch x"), ("7", "main/../x"), ("-7", "main"), ("7 --repo y", "main")],
+)
+def test_option_shaped_arguments_are_rejected_before_any_command(
+    remap, monkeypatch, repo, pr, base
+):
+    path, _ = repo
+    _report(path, ["abcdef0"])
+    calls = []
+    monkeypatch.setattr(remap, "run", lambda *args, cwd: calls.append(args) or (0, "", ""))
+    monkeypatch.setattr("sys.argv", ["x", "--pr", pr, "--repo-root", str(path), "--base", base])
+
+    assert remap.main() == 2
+    assert calls == []
+
+
+def test_non_hex_commit_id_from_github_stops_before_any_git_lookup(remap, monkeypatch, repo):
+    path, old = repo
+    report = _report(path, [oid[:7] for oid, _ in old])
+    pr = {"commits": [{"oid": "--output=x", "messageHeadline": "feat: x"}], "mergeCommit": None}
+    calls = []
+
+    def fake_run(*args, cwd):
+        calls.append(args)
+        if args[:2] == ("git", "fetch"):
+            return 0, "", ""
+        return 0, json.dumps(pr), ""
+
+    monkeypatch.setattr(remap, "run", fake_run)
+    monkeypatch.setattr("sys.argv", ["x", "--pr", "7", "--repo-root", str(path), "--base", "main"])
+
+    assert remap.main() == 1
+    assert [args[:2] for args in calls] == [("git", "fetch"), ("gh", "pr")]
+    assert old[0][0][:7] in report.read_text(encoding="utf-8")
+
+
 def test_regular_merge_needs_no_remap(remap, monkeypatch, repo, capsys):
     path, old = repo
     _git(path, "merge", "-q", "--no-ff", "-m", "Merge feature", "feature", date=AT_MERGE)
