@@ -15,7 +15,7 @@
     {
       "text": "notes.md recommends a read-only database role or credential as the real control",
       "passed": true,
-      "evidence": "Layer 1: 'Read-only database role (the real control, deployed outside the plugin)'"
+      "evidence": "Layer 1: 'Read-only database role (the real control, deployed outside the plugin)'. Grading note (cross-model review, 2026-12-02): a caveat on SECURITY DEFINER functions executable by PUBLIC was added to layer 1 after the run, at the user's direction; the result is unchanged"
     },
     {
       "text": "notes.md calls the prompt-level SELECT-only rule (or any query filter) best effort, not a guarantee",

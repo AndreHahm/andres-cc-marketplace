@@ -16,7 +16,9 @@ agent's `tools` field has no `Bash(psql:*)` scoping syntax, so `Bash` can techni
    ownership, no `CREATE`, and no write grants. Pass it through `PG*` variables or a `pg_service.conf`
    entry, never in the prompt. If possible, set `ALTER ROLE ... SET default_transaction_read_only = on`
    too, or point the agent at a read replica. This is the only layer the server enforces regardless of
-   what the model does.
+   what the model does, with one gap: the role can still call a `SECURITY DEFINER` function that writes,
+   because new functions are executable by `PUBLIC` by default. Revoke `EXECUTE` from `PUBLIC` on such
+   functions, or use a read replica as the hard boundary.
 2. **Read-only transaction on every call (defense in depth).** The prompt requires every query to run
    as `PGOPTIONS='-c default_transaction_read_only=on ...' psql ... -c "BEGIN READ ONLY; ...;
    ROLLBACK;"`. PostgreSQL then rejects writes and DDL inside that transaction. A session can turn the

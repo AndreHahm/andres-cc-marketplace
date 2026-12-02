@@ -31,7 +31,9 @@ file is a second layer that reduces mistakes but can be bypassed.
 
    The role must not own any objects and must not be a member of a writing role. Point the agent at it
    through `PGUSER`/`PGSERVICE` and `~/.pgpass`. Alternatively, connect to a read replica, which rejects
-   writes at the server.
+   writes at the server. The role can still call a `SECURITY DEFINER` function that writes, because new
+   functions are executable by `PUBLIC` by default: revoke `EXECUTE` from `PUBLIC` on such functions, or
+   use a read replica as the hard boundary.
 2. **Read-only transactions on every call.** The agent always invokes psql with
    `PGOPTIONS='-c default_transaction_read_only=on'`, so an accidental `UPDATE` fails with "cannot execute
    ... in a read-only transaction". This is a safety net only: a session can turn the setting off again
