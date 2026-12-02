@@ -1,0 +1,724 @@
+{
+ "source": "codex-review-result artifacts of the Codex delta review on PR #986 (issue #988), one per CI round; the category field is dropped, tests label findings by hand",
+ "runs": [
+  {
+   "run_id": 46875737310,
+   "head_sha": "0e1d19bfb4d0682d78718662fce1e2098a60fafb",
+   "blocking": true,
+   "carried_blocking": 0,
+   "findings": [
+    {
+     "reviewer": "dependency-reviewer",
+     "severity": "Major",
+     "rule": "dependency-graph",
+     "path": "plugins/plugin-devkit/agents/subagent-reviewer.md",
+     "line": 10,
+     "evidence": "The changed description routes writing, fixing, or refining agent files to agent-development (subagent-reviewer.md:9-11). The skill already routes structured quality reviews of existing agents to subagent-reviewer (agent-development/SKILL.md:39). These reciprocal routes form a two-component cycle across separate invocations; the reviewer reads the skill for standards but does not dispatch it in the same invocation.",
+     "remediation": "Remove one reciprocal handoff, or clarify that the return route is a separate user-initiated task and must not be nested in the current invocation.",
+     "reporters": [
+      "dependency-reviewer"
+     ],
+     "components": [],
+     "confidence": "medium",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": true,
+     "gate": "block"
+    },
+    {
+     "reviewer": "skill-reviewer",
+     "severity": "Major",
+     "rule": "security-guidance",
+     "path": "plugins/plugin-devkit/skills/agent-development/assets/template-basic.md",
+     "line": 32,
+     "evidence": "The changed guidance says the `tools` list is the \"only containment.\" The changed code-fixing template also says plugin-agent edits follow the user's permission settings, showing that session-level controls remain relevant.",
+     "remediation": "Clarify that the tools list controls which tools the agent can access, while session permission rules and applicable session or plugin hooks can still constrain tool calls. Note that allowing Bash does not confine the shell commands it can run.",
+     "reporters": [
+      "skill-reviewer"
+     ],
+     "components": [
+      "plugins/plugin-devkit/skills/agent-development/assets/example-code-reviewer.md",
+      "plugins/plugin-devkit/skills/agent-development/assets/template-background-research.md",
+      "plugins/plugin-devkit/skills/agent-development/assets/template-code-fixing.md"
+     ],
+     "confidence": "high",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": true,
+     "gate": "block"
+    },
+    {
+     "reviewer": "subagent-reviewer",
+     "severity": "Major",
+     "rule": "design-pattern",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/agent-creation-system-prompt.md",
+     "line": 55,
+     "evidence": "The output contract requires the generated system prompt to begin with a “When to invoke” section. The agent-development standard requires that section to be final, after the process stages.",
+     "remediation": "Change the systemPrompt contract so “When to invoke” is the final section, following the role, process, and output format.",
+     "reporters": [
+      "subagent-reviewer"
+     ],
+     "components": [
+      "plugins/plugin-devkit/skills/agent-development/SKILL.md:169"
+     ],
+     "confidence": "high",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": true,
+     "gate": "block"
+    },
+    {
+     "reviewer": "subagent-reviewer",
+     "severity": "Minor",
+     "rule": "delegation-signal",
+     "path": "plugins/plugin-devkit/agents/subagent-reviewer.md",
+     "line": 9,
+     "evidence": "The changed description adds a fourth sentence (“Not for writing, fixing or refining…”) after the action, trigger, and proactive-trigger sentences. The agent-development standard recommends two or three sentences.",
+     "remediation": "Combine the proactive trigger and scope constraint into the existing trigger sentence while keeping the description within three sentences.",
+     "reporters": [
+      "subagent-reviewer"
+     ],
+     "components": [],
+     "confidence": "high",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": false,
+     "gate": "notice"
+    }
+   ]
+  },
+  {
+   "run_id": 46879797348,
+   "head_sha": "9f90227b94d9511de9b8b31677059dcf6ebce454",
+   "blocking": true,
+   "carried_blocking": 0,
+   "findings": [
+    {
+     "reviewer": "plugin-rulebook-checker",
+     "severity": "Major",
+     "rule": "security-guidance",
+     "path": "plugins/plugin-devkit/skills/agent-development/assets/template-basic.md",
+     "line": 32,
+     "evidence": "The note says to limit plugin-scoped agents with `tools` and `disallowedTools`, but does not explain that these fields allow or deny whole tools; granting `Bash` still permits arbitrary shell commands.",
+     "remediation": "Clarify that `tools` and `disallowedTools` control tool access, but do not scope Bash commands; session permission rules and applicable hooks may further constrain calls.",
+     "reporters": [
+      "plugin-rulebook-checker"
+     ],
+     "components": [
+      "plugins/plugin-devkit/skills/agent-development/assets/template-basic.md"
+     ],
+     "confidence": "high",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": true,
+     "gate": "block"
+    },
+    {
+     "reviewer": "plugin-rulebook-checker",
+     "severity": "Major",
+     "rule": "security-guidance",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+     "line": 167,
+     "evidence": "The database example says to grant bare `Bash` and “constrain to psql at the instruction level instead.” The sibling tool-scoping reference likewise says a `PreToolUse` hook can enforce that constraint, but hooks are not honored for plugin-scoped agents (configuration-reference.md:245).",
+     "remediation": "State that instruction-level limits are behavioral guidance only. For plugin-scoped agents, recommend a restricted credential or read-only MCP tool for containment, and clearly distinguish project-level hook enforcement.",
+     "reporters": [
+      "plugin-rulebook-checker"
+     ],
+     "components": [
+      "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md"
+     ],
+     "confidence": "high",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": false,
+     "blocking": false,
+     "gate": "notice"
+    },
+    {
+     "reviewer": "dependency-reviewer",
+     "severity": "Major",
+     "rule": "dependency-graph",
+     "path": "plugins/plugin-devkit/agents/subagent-reviewer.md",
+     "line": 10,
+     "evidence": "This description routes writing, fixing, or refining agent files to `agent-development` (line 10). `agent-development` routes structured quality reviews of existing agents to `subagent-reviewer` (plugins/plugin-devkit/skills/agent-development/SKILL.md:39). These are opposite-direction prose dispatch references for different task intents; the files do not establish that the return route must be a separate user-initiated task.",
+     "remediation": "Remove one reciprocal routing reference, or state that the route back to `agent-development` is a separate user-initiated task and must not be nested in the current invocation.",
+     "reporters": [
+      "dependency-reviewer"
+     ],
+     "components": [],
+     "confidence": "medium",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": true,
+     "gate": "block"
+    },
+    {
+     "reviewer": "security-reviewer",
+     "severity": "Major",
+     "rule": "permission-risk",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+     "line": 166,
+     "evidence": "The changed guidance says to grant bare Bash for a database CLI and constrain it to psql at the instruction level. The accompanying example uses `tools: Bash, Read`; the database templates also explain that plugin-scoped agents do not honor their hook or permissionMode. Prompt text and a read-only database credential do not restrict Bash from running unrelated shell commands or accessing other files.",
+     "remediation": "Prefer a read-only MCP database tool and omit Bash. If Bash is required, clarify that prompt instructions and database credentials do not restrict shell execution, and rely on an externally enforced command or approval boundary.",
+     "reporters": [
+      "security-reviewer"
+     ],
+     "components": [
+      "plugins/plugin-devkit/skills/agent-development/assets/template-database-query.md",
+      "plugins/plugin-devkit/skills/agent-development/assets/example-db-analyzer.md"
+     ],
+     "confidence": "high",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": true,
+     "gate": "block"
+    },
+    {
+     "reviewer": "subagent-reviewer",
+     "severity": "Major",
+     "rule": "delegation-signal",
+     "path": "plugins/plugin-devkit/agents/subagent-reviewer.md",
+     "line": 9,
+     "evidence": "The changed description adds a proactive trigger after agent creation or modification, but the agent body has no `## When to invoke` section or worked trigger scenarios.",
+     "remediation": "Add a final `## When to invoke` section with 2–5 prose scenarios, including the new proactive trigger.",
+     "reporters": [
+      "subagent-reviewer"
+     ],
+     "components": [],
+     "confidence": "high",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": true,
+     "gate": "block"
+    },
+    {
+     "reviewer": "subagent-reviewer",
+     "severity": "Minor",
+     "rule": "real-world-testing",
+     "path": "plugins/plugin-devkit/agents/subagent-reviewer.md",
+     "line": 9,
+     "evidence": "Static inspection cannot verify that realistic creation or modification requests trigger this agent or that it completes a review successfully.",
+     "remediation": "Test realistic explicit and proactive trigger phrasing and confirm the agent completes a review.",
+     "reporters": [
+      "subagent-reviewer"
+     ],
+     "components": [],
+     "confidence": "high",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": false,
+     "gate": "notice"
+    },
+    {
+     "reviewer": "carried",
+     "severity": "Major",
+     "rule": "design-pattern",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/agent-creation-system-prompt.md",
+     "line": 56,
+     "evidence": null,
+     "remediation": null,
+     "reporters": [
+      "subagent-reviewer"
+     ],
+     "components": null,
+     "confidence": null,
+     "evidence_type": null,
+     "rule_class": null,
+     "source": "carried",
+     "in_diff": null,
+     "blocking": false,
+     "gate": null
+    },
+    {
+     "reviewer": "carried",
+     "severity": "Major",
+     "rule": "design-pattern",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/agent-creation-system-prompt.md",
+     "line": 27,
+     "evidence": null,
+     "remediation": null,
+     "reporters": [
+      "briefed-waiver"
+     ],
+     "components": null,
+     "confidence": null,
+     "evidence_type": null,
+     "rule_class": null,
+     "source": "carried",
+     "in_diff": null,
+     "blocking": false,
+     "gate": null
+    }
+   ]
+  },
+  {
+   "run_id": 46882892769,
+   "head_sha": "79c49060c6a80051bd2058a621ff56157a43bee5",
+   "blocking": true,
+   "carried_blocking": 0,
+   "findings": [
+    {
+     "reviewer": "plugin-rulebook-checker",
+     "severity": "Critical",
+     "rule": "plugin-rulebook:R18",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+     "line": 5,
+     "evidence": "The changed note says the 40-line “Valid Combinations” block and 24-line “Complete Example” block are recorded exceptions, but R18’s exception pattern requires a rationale note directly above each oversized block. Neither block has a local note; the 40-line block exceeds the configured 30-line critical threshold.",
+     "remediation": "Add a one-line exception rationale directly above each oversized block, or restructure the blocks to meet the R18 limits.",
+     "reporters": [
+      "plugin-rulebook-checker"
+     ],
+     "components": [],
+     "confidence": "high",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": false,
+     "gate": "notice"
+    },
+    {
+     "reviewer": "dependency-reviewer",
+     "severity": "Major",
+     "rule": "security-guidance",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+     "line": 168,
+     "evidence": "The changed example says to rely on a read-only database credential or MCP tool “for containment,” while the adjacent guidance acknowledges that bare Bash can run any command. The changed tool-scoping text likewise says to contain arbitrary Bash with a read-only database credential.",
+     "remediation": "Clarify that a read-only database credential limits only database operations. Prefer a read-only MCP tool without Bash; if Bash is necessary, require an externally enforced command or approval boundary for shell execution.",
+     "reporters": [
+      "dependency-reviewer"
+     ],
+     "components": [
+      "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+      "plugins/plugin-devkit/skills/agent-development/references/tool-scoping.md"
+     ],
+     "confidence": "high",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": true,
+     "gate": "block"
+    },
+    {
+     "reviewer": "subagent-reviewer",
+     "severity": "Minor",
+     "rule": "real-world-testing",
+     "path": "plugins/plugin-devkit/agents/subagent-reviewer.md",
+     "line": 144,
+     "evidence": "The new invocation scenarios cover explicit and proactive triggers, but no live dispatch test was run.",
+     "remediation": "Exercise realistic explicit and proactive trigger phrasing in a live session and confirm the agent completes a review.",
+     "reporters": [
+      "subagent-reviewer"
+     ],
+     "components": [],
+     "confidence": "low",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": false,
+     "gate": "notice"
+    },
+    {
+     "reviewer": "carried",
+     "severity": "Major",
+     "rule": "dependency-graph",
+     "path": "plugins/plugin-devkit/agents/subagent-reviewer.md",
+     "line": 10,
+     "evidence": null,
+     "remediation": null,
+     "reporters": [
+      "dependency-reviewer"
+     ],
+     "components": null,
+     "confidence": null,
+     "evidence_type": null,
+     "rule_class": null,
+     "source": "carried",
+     "in_diff": null,
+     "blocking": false,
+     "gate": null
+    },
+    {
+     "reviewer": "carried",
+     "severity": "Major",
+     "rule": "design-pattern",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/agent-creation-system-prompt.md",
+     "line": 56,
+     "evidence": null,
+     "remediation": null,
+     "reporters": [
+      "briefed-waiver",
+      "subagent-reviewer"
+     ],
+     "components": null,
+     "confidence": null,
+     "evidence_type": null,
+     "rule_class": null,
+     "source": "carried",
+     "in_diff": null,
+     "blocking": false,
+     "gate": null
+    },
+    {
+     "reviewer": "carried",
+     "severity": "Major",
+     "rule": "design-pattern",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/agent-creation-system-prompt.md",
+     "line": 27,
+     "evidence": null,
+     "remediation": null,
+     "reporters": [
+      "briefed-waiver"
+     ],
+     "components": null,
+     "confidence": null,
+     "evidence_type": null,
+     "rule_class": null,
+     "source": "carried",
+     "in_diff": null,
+     "blocking": false,
+     "gate": null
+    }
+   ]
+  },
+  {
+   "run_id": 46885846279,
+   "head_sha": "7f1365eab183917a739c15c37468e4e1bd23ad55",
+   "blocking": true,
+   "carried_blocking": 0,
+   "findings": [
+    {
+     "reviewer": "plugin-rulebook-checker",
+     "severity": "Critical",
+     "rule": "plugin-rulebook:R18",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+     "line": 393,
+     "evidence": "The fenced block at lines 395–436 contains 40 lines, exceeding R18's >30-line critical threshold. The added note labels it an exception, but the configured rule provides no exception for rationale.",
+     "remediation": "Reduce the block to 30 lines or fewer, or move the example into a reference file.",
+     "reporters": [
+      "plugin-rulebook-checker"
+     ],
+     "components": [
+      "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md"
+     ],
+     "confidence": "high",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": false,
+     "gate": "notice"
+    },
+    {
+     "reviewer": "plugin-rulebook-checker",
+     "severity": "Major",
+     "rule": "plugin-rulebook:R18",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+     "line": 454,
+     "evidence": "The fenced block at lines 456–481 contains 24 lines, exceeding R18's >20-line warning threshold. The added note labels it an exception, but the configured rule provides no exception for rationale.",
+     "remediation": "Reduce the block to 20 lines or fewer, or move the example into a reference file.",
+     "reporters": [
+      "plugin-rulebook-checker"
+     ],
+     "components": [
+      "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md"
+     ],
+     "confidence": "high",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": false,
+     "gate": "notice"
+    },
+    {
+     "reviewer": "skill-reviewer",
+     "severity": "Major",
+     "rule": "security-guidance",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/tool-scoping.md",
+     "line": 119,
+     "evidence": "The new guidance says to grant bare Bash for a query CLI and rely on a prompt rule, while acknowledging that this is best effort and that plugin-agent hooks are ignored. The plugin-agent example therefore permits arbitrary shell commands without requiring an external enforcement or approval boundary.",
+     "remediation": "Require an externally enforced command or approval boundary whenever Bash is necessary; otherwise direct plugin agents to use a read-only MCP tool without Bash.",
+     "reporters": [
+      "skill-reviewer"
+     ],
+     "components": [
+      "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md"
+     ],
+     "confidence": "high",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": true,
+     "gate": "block"
+    },
+    {
+     "reviewer": "skill-reviewer",
+     "severity": "Major",
+     "rule": "security-guidance",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+     "line": 168,
+     "evidence": "The changed text says a read-only database credential stops database writes. The agent-development template separately warns that PostgreSQL SECURITY DEFINER functions can still write unless EXECUTE is revoked from PUBLIC, the agent's role, and inherited roles.",
+     "remediation": "Qualify the claim and include the PostgreSQL safeguard: revoke EXECUTE on write-capable SECURITY DEFINER functions from PUBLIC, the agent role, and any inherited roles.",
+     "reporters": [
+      "skill-reviewer"
+     ],
+     "components": [
+      "plugins/plugin-devkit/skills/agent-development/references/tool-scoping.md"
+     ],
+     "confidence": "high",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": true,
+     "gate": "block"
+    },
+    {
+     "reviewer": "carried",
+     "severity": "Major",
+     "rule": "dependency-graph",
+     "path": "plugins/plugin-devkit/agents/subagent-reviewer.md",
+     "line": 10,
+     "evidence": null,
+     "remediation": null,
+     "reporters": [
+      "briefed-waiver",
+      "dependency-reviewer"
+     ],
+     "components": null,
+     "confidence": null,
+     "evidence_type": null,
+     "rule_class": null,
+     "source": "carried",
+     "in_diff": null,
+     "blocking": false,
+     "gate": null
+    },
+    {
+     "reviewer": "carried",
+     "severity": "Major",
+     "rule": "design-pattern",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/agent-creation-system-prompt.md",
+     "line": 56,
+     "evidence": null,
+     "remediation": null,
+     "reporters": [
+      "briefed-waiver",
+      "subagent-reviewer"
+     ],
+     "components": null,
+     "confidence": null,
+     "evidence_type": null,
+     "rule_class": null,
+     "source": "carried",
+     "in_diff": null,
+     "blocking": false,
+     "gate": null
+    },
+    {
+     "reviewer": "carried",
+     "severity": "Major",
+     "rule": "design-pattern",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/agent-creation-system-prompt.md",
+     "line": 27,
+     "evidence": null,
+     "remediation": null,
+     "reporters": [
+      "briefed-waiver"
+     ],
+     "components": null,
+     "confidence": null,
+     "evidence_type": null,
+     "rule_class": null,
+     "source": "carried",
+     "in_diff": null,
+     "blocking": false,
+     "gate": null
+    }
+   ]
+  },
+  {
+   "run_id": 46922151303,
+   "head_sha": "c4d8e31f4a6b8bbdab579abdb2e92d0f90813cf9",
+   "blocking": true,
+   "carried_blocking": 0,
+   "findings": [
+    {
+     "reviewer": "plugin-rulebook-checker",
+     "severity": "Critical",
+     "rule": "plugin-rulebook:R18",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+     "line": 397,
+     "evidence": "The changed note calls the 40-line fenced block at lines 399–440 an exception. R18 classifies blocks over 30 lines as Critical and defines no exception for coherent examples.",
+     "remediation": "Move the complete example out of the fenced Markdown block into a non-Markdown fixture, or reduce the block to 10 lines or fewer and remove the exception claim.",
+     "reporters": [
+      "plugin-rulebook-checker"
+     ],
+     "components": [
+      "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md"
+     ],
+     "confidence": "high",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": false,
+     "gate": "notice"
+    },
+    {
+     "reviewer": "plugin-rulebook-checker",
+     "severity": "Major",
+     "rule": "plugin-rulebook:R18",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+     "line": 458,
+     "evidence": "The changed note calls the 24-line fenced block at lines 460–485 an exception. R18 classifies blocks over 20 lines as Warning and defines no exception for complete examples.",
+     "remediation": "Move the complete example out of the fenced Markdown block into a non-Markdown fixture, or reduce the block to 10 lines or fewer and remove the exception claim.",
+     "reporters": [
+      "plugin-rulebook-checker"
+     ],
+     "components": [
+      "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md"
+     ],
+     "confidence": "high",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": false,
+     "gate": "notice"
+    },
+    {
+     "reviewer": "security-reviewer",
+     "severity": "Major",
+     "rule": "tool-scoping",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/tool-scoping.md",
+     "line": 323,
+     "evidence": "The database analyst example says its hook blocks INSERT/UPDATE/DELETE for project- or user-level agents (lines 314–327). The documented filter is only a keyword denylist; the changed note in templates.md:49–57 acknowledges that it misses operations such as COPY and psql shell escapes. The agent still has bare Bash, which can also run unrelated shell commands.",
+     "remediation": "Label the hook as best-effort in this pattern and remove the guaranteed Can/Cannot claims. For actual containment, replace Bash with a read-only MCP tool and use a suitably restricted database credential.",
+     "reporters": [
+      "security-reviewer"
+     ],
+     "components": [
+      "plugins/plugin-devkit/skills/agent-development/references/tool-scoping.md",
+      "plugins/plugin-devkit/skills/agent-development/references/templates.md"
+     ],
+     "confidence": "high",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": true,
+     "gate": "block"
+    },
+    {
+     "reviewer": "skill-reviewer",
+     "severity": "Major",
+     "rule": "security-guidance",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+     "line": 167,
+     "evidence": "The example says its PreToolUse hook “limits it to psql,” but the documented validator only searches command text for selected SQL keywords and otherwise exits 0. It allows arbitrary commands such as `cat` or `curl`; the templates reference itself describes this validator as a best-effort denylist, not a security control.",
+     "remediation": "Describe the validator as a best-effort filter and require an actual externally enforced command or approval boundary when Bash is necessary. Otherwise, direct agents to use a read-only MCP tool without Bash.",
+     "reporters": [
+      "skill-reviewer"
+     ],
+     "components": [
+      "plugins/plugin-devkit/skills/agent-development/references/templates.md",
+      "plugins/plugin-devkit/skills/agent-development/references/tool-scoping.md"
+     ],
+     "confidence": "high",
+     "evidence_type": null,
+     "rule_class": "judgment",
+     "source": "model",
+     "in_diff": true,
+     "blocking": true,
+     "gate": "block"
+    },
+    {
+     "reviewer": "carried",
+     "severity": "Major",
+     "rule": "dependency-graph",
+     "path": "plugins/plugin-devkit/agents/subagent-reviewer.md",
+     "line": 10,
+     "evidence": null,
+     "remediation": null,
+     "reporters": [
+      "briefed-waiver",
+      "dependency-reviewer"
+     ],
+     "components": null,
+     "confidence": null,
+     "evidence_type": null,
+     "rule_class": null,
+     "source": "carried",
+     "in_diff": null,
+     "blocking": false,
+     "gate": null
+    },
+    {
+     "reviewer": "carried",
+     "severity": "Major",
+     "rule": "design-pattern",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/agent-creation-system-prompt.md",
+     "line": 56,
+     "evidence": null,
+     "remediation": null,
+     "reporters": [
+      "briefed-waiver",
+      "subagent-reviewer"
+     ],
+     "components": null,
+     "confidence": null,
+     "evidence_type": null,
+     "rule_class": null,
+     "source": "carried",
+     "in_diff": null,
+     "blocking": false,
+     "gate": null
+    },
+    {
+     "reviewer": "carried",
+     "severity": "Major",
+     "rule": "design-pattern",
+     "path": "plugins/plugin-devkit/skills/agent-development/references/agent-creation-system-prompt.md",
+     "line": 27,
+     "evidence": null,
+     "remediation": null,
+     "reporters": [
+      "briefed-waiver"
+     ],
+     "components": null,
+     "confidence": null,
+     "evidence_type": null,
+     "rule_class": null,
+     "source": "carried",
+     "in_diff": null,
+     "blocking": false,
+     "gate": null
+    }
+   ]
+  }
+ ]
+}

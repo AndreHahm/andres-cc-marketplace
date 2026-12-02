@@ -873,6 +873,34 @@ file. `rule_class` stays off limits to a model.
 Not covered: the advisory Claude review's own severity check (`claude_review.py`), the unsandboxed fallback
 (no `category`, so a Major grant finding still blocks there), and findings carried from before this change.
 
+**Example-hook and eval findings never block (issue #988).** The same `category` field has three more
+values. A Critical or Major model finding labelled `example-hook` (the defect is in a hook shown as an
+example: what it does, blocks or claims) is a notice when the finding and all its `components` are in a
+skill's `SKILL.md`, a Markdown file in its `references/`, `assets/`, `templates/` or `examples/`, or any
+file under its `examples/` (under `plugins/<plugin>/skills/`, `.claude/skills/` or `.agents/skills/`). Only
+Markdown in `assets/` and `templates/`: real code loads other files there (the rulebook's
+`assets/settings.json`, the guardrails' fallback files, antigravity's `prices.json`). A plugin's `hooks/`, a skill's own `hooks/` or
+`scripts/`, an agent, a command, settings and workflows are real hooks and keep blocking. A
+finding labelled `eval` (an eval definition, workspace, benchmark or grading record, or an eval claim in a
+skill's Testing & Validation section) is a notice when every path it names is under the root `evals/`, a
+skill's own `evals/`, or is a skill's `SKILL.md`. A `SKILL.md` counts only as the finding's own location, on a
+line `mark_skill_sections` reads from the checkout: past the frontmatter for `example-hook`, inside the
+`## Testing & Validation` section (up to the next level-1 or level-2 heading outside a code fence) for
+`eval`. A frontmatter line, a `SKILL.md` cited only as a component, a location with no line, a symlinked
+citation (never read), and a file that is not a regular file, is over 1 MiB, cannot be read or decoded, starts
+with a BOM, or holds a line break other than `\n` or `\r\n` (where YAML and this parser could disagree on where
+the frontmatter ends) keep blocking. The section parser can be steered between body and Testing & Validation (an
+unclosed fence, a second such heading); that stays within the accepted label residual below. `secret-or-pii` (a secret, credential, token or personal
+data, wherever it is) is never capped and takes precedence: a reviewer whose copy says `secret-or-pii` makes
+the merged copies disagree, so the finding keeps blocking. Every guard of the grant cap applies (model findings
+only, every reviewer must agree, no symlink, plain path characters only), the result keeps the reported
+severity, and the accepted residuals are the maintainer's choice: the label is the model's own, so a
+mislabelled real defect in those documents (outside a `SKILL.md`'s frontmatter) becomes a notice, and that
+includes a finding only `security-reviewer` reported, so the example-hook findings of PR #986's round 5
+stop blocking. `evals/` directories
+are left out of the review scope already (`_CI_EXCLUDED_DIR_SEGMENTS`), so the `eval` cap mostly applies to a
+`SKILL.md` finding and to components citing eval records. The same "Not covered" list as above applies.
+
 A model finding is also a notice when a script contradicts it (`_SCRIPT_OWNED_RULES`, `ScriptCoverage`). All
 of these must hold: only `plugin-rulebook-checker` reported it; its `rule` field (the axis) itself names exactly
 one of R18, R33, R35 or R37 (`plugin-rulebook-checker` splits a finding per rule); every rulebook rule id its whole text names (axis, evidence, fix; read case-insensitively) is
