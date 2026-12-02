@@ -174,12 +174,16 @@
 # NOT excluded. Same whole-path/whole-engine tradeoff: secret detection is
 # also off for these two files, which hold only synthetic fixture data.
 #
-# issues/** holds local issue drafts (github-issue-creator's YYYY-MM-DD-*.md), committed as a
-# historical record and never edited afterwards. Their only findings are markdownlint
-# CodeStyle Info rules (PR #983: 13 MD022/MD032 in one draft), which a read-only record can't
-# fix. Same whole-path/whole-engine tradeoff as every entry above: Codacy's secret detection
-# is also off for issues/**, where drafts redact secrets by convention and CI's secretlint
-# job still scans every changed file.
+# engines.markdownlint.exclude_paths: issues/** holds local issue drafts (github-issue-creator's
+# YYYY-MM-DD-*.md), committed as a historical record and never edited afterwards, so
+# markdownlint's style findings there cannot be fixed (PR #983: 13 MD022/MD032 in one draft).
+# Only markdownlint is excluded, not the whole path: .secretlintignore already removes /issues
+# from CI's secretlint scan, so Codacy's secret detection is the one server-side secret scan
+# left for drafts (the pre-commit gitleaks hook also scans them, but only where it runs).
+engines:
+  markdownlint:
+    exclude_paths:
+      - "issues/**"
 exclude_paths:
   - "plugins/codex-kit/scripts/smoke-tests/**"
   - "plugins/**/tests/**"
@@ -200,4 +204,3 @@ exclude_paths:
   - "plugins/workmanagement-kit/skills/notion-knowledge-management/hooks/test_guard_notion_bootstrap.py"
   - "plugins/reviewadapters-kit/skills/*/scripts/smoke_test.mjs"
   - "evals/review-adapter-dispatch/make-fixtures.mjs"
-  - "issues/**"

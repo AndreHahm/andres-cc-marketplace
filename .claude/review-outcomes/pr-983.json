@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "4767799173",
+      "line": 223,
+      "note": "Window shortcut now needs find_by_message to return exactly the window candidate; regression test added (b06c964).",
+      "path": "plugins/git-kit/scripts/git-remap-handoff-shas.py",
+      "pr": 983,
+      "recorded_at": "2026-12-02T10:29:30+00:00"
+    }
+  ]
+}

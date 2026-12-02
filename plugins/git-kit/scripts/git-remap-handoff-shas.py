@@ -7,7 +7,8 @@ pre-merge SHAs, which then silently point at commits unreachable from the
 default branch. This script detects that for a given merged PR and remaps
 any stale SHA reference it can resolve, via patch-id (diff-content) match
 first -- the higher-confidence signal, since it compares actual content, not
-text -- and an exact commit-message match as a fallback, scoped to commits at
+text -- and, for a diff found nowhere on the base branch, an exact
+commit-message match as a fallback, scoped to commits at
 or after the PR's own merge time so an unrelated older commit that happens to
 share the same subject line can never be mistaken for the real replacement.
 Anything it can't resolve is reported, never guessed.
@@ -195,42 +196,45 @@ def main() -> int:
 
     # Patch-id indexes are built lazily: first over the same post-merge window
     # the commit-message fallback uses (fast), and over the full history only
-    # when the window can't settle a commit. A unique window match is trusted
-    # on its own only when it is also the one commit in the window carrying
-    # the PR commit's subject (the usual rebase merge); otherwise full-history
-    # uniqueness decides, as it always did, so an unrelated in-window commit
-    # that happens to carry the same patch or subject is never taken for the
-    # replacement.
+    # when the window can't settle a commit. The newest post-merge commit with
+    # the PR commit's diff is taken when it is also the one post-merge commit
+    # carrying the PR commit's subject (the usual rebase merge, even when the
+    # same diff was applied and reverted before). Otherwise a diff found once
+    # in full history is taken, and a diff found more than once is reported,
+    # never settled by subject: an unrelated commit sharing the patch or the
+    # subject is never taken for the replacement.
     window_index: dict[str, list[str]] | None = None
     full_index: dict[str, list[str]] | None = None
     remap: dict[str, str] = {}
     unresolved: list[tuple[str, str]] = []
     for oid, msg in stale:
         # Patch-id (actual diff content) is tried first -- it's the
-        # high-confidence signal. Commit-message match is only a fallback,
-        # and scoped to commits at/after the merge so an unrelated older
-        # commit sharing the same subject text can never be mistaken for
-        # the real replacement.
+        # high-confidence signal. Commit-message match is only a fallback for
+        # a diff found nowhere on the base branch (a squash merge), and scoped
+        # to commits at/after the merge so an unrelated older commit sharing
+        # the same subject text can never be mistaken for the replacement.
         pid = patch_id(oid, repo)
-        pid_matches: list[str] = []
-        if pid and since:
-            if window_index is None:
-                window_index = build_patchid_index(base_ref, repo, since)
-            window_matches = window_index.get(pid, [])
-            if len(window_matches) > 1:
-                # Ambiguous in the window, so ambiguous in full history too.
-                pid_matches = window_matches
-            elif window_matches and find_by_message(msg, base_ref, since, repo) == window_matches:
-                # The subject also singles out this commit in the window, so the full-history
-                # path would pick it too: unique there directly, or through the message fallback.
-                pid_matches = window_matches
-        if pid and not pid_matches:
+        if pid:
+            if since:
+                if window_index is None:
+                    window_index = build_patchid_index(base_ref, repo, since)
+                # Newest first, as `git log` lists them.
+                window_matches = window_index.get(pid, [])
+                if (
+                    window_matches
+                    and find_by_message(msg, base_ref, since, repo) == window_matches[:1]
+                ):
+                    remap[oid] = window_matches[0]
+                    continue
             if full_index is None:
                 full_index = build_patchid_index(base_ref, repo)
             pid_matches = full_index.get(pid, [])
-        if len(pid_matches) == 1:
-            remap[oid] = pid_matches[0]
-            continue
+            if len(pid_matches) == 1:
+                remap[oid] = pid_matches[0]
+                continue
+            if pid_matches:
+                unresolved.append((oid, msg))
+                continue
         matches = find_by_message(msg, base_ref, since, repo)
         if len(matches) == 1:
             remap[oid] = matches[0]
