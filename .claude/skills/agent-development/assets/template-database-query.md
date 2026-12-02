@@ -24,8 +24,9 @@ This subagent executes read-only database queries to analyze and explore data.
 project-level agent. In a plugin's `agents/` directory `permissionMode` and `hooks:` are not honored, so
 this agent would run any shell command with the bare `Bash` grant. For a plugin, use a read-only database
 credential or a read-only MCP tool instead (on PostgreSQL, also revoke `EXECUTE` on `SECURITY DEFINER`
-functions that write from `PUBLIC`, the agent's role and any role it inherits from, or use a read replica),
-and treat the hook script as a best-effort filter, not a security control.
+functions that write from `PUBLIC`, the agent's role and any role it inherits from; a read replica does
+not replace this, since a promoted standby accepts writes and a function can still reach another database,
+for example through `dblink`), and treat the hook script as a best-effort filter, not a security control.
 
 ## Query Process
 
