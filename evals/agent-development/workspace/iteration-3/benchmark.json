@@ -1,7 +1,7 @@
 {
   "skill_name": "agent-development",
   "iteration": 3,
-  "timestamp": "2026-12-02T07:17:13+01:00",
+  "timestamp": "2026-12-02T11:28:14+01:00",
   "evals": [
     {
       "eval_id": 1,
@@ -9,76 +9,76 @@
         "pass_rate": 1.0,
         "assertions_passed": 5,
         "assertions_total": 5,
-        "avg_tokens": 124557,
-        "avg_duration_ms": 42897
+        "avg_tokens": 117839,
+        "avg_duration_ms": 47880
       },
       "baseline": {
         "pass_rate": 1.0,
         "assertions_passed": 5,
         "assertions_total": 5,
-        "avg_tokens": 115548,
-        "avg_duration_ms": 42611
+        "avg_tokens": 117717,
+        "avg_duration_ms": 49599
       },
       "delta": {
         "pass_rate": 0.0,
-        "tokens": 9009,
-        "duration_ms": 286
+        "tokens": 122,
+        "duration_ms": -1719
       }
     },
     {
       "eval_id": 2,
       "with_skill": {
         "pass_rate": 1.0,
-        "assertions_passed": 4,
-        "assertions_total": 4,
-        "avg_tokens": 130156,
-        "avg_duration_ms": 32516
+        "assertions_passed": 5,
+        "assertions_total": 5,
+        "avg_tokens": 127689,
+        "avg_duration_ms": 40245
       },
       "baseline": {
         "pass_rate": 1.0,
-        "assertions_passed": 4,
-        "assertions_total": 4,
-        "avg_tokens": 113529,
-        "avg_duration_ms": 27060
+        "assertions_passed": 5,
+        "assertions_total": 5,
+        "avg_tokens": 115170,
+        "avg_duration_ms": 30381
       },
       "delta": {
         "pass_rate": 0.0,
-        "tokens": 16627,
-        "duration_ms": 5456
+        "tokens": 12519,
+        "duration_ms": 9864
       }
     },
     {
       "eval_id": 3,
       "with_skill": {
         "pass_rate": 1.0,
-        "assertions_passed": 6,
-        "assertions_total": 6,
-        "avg_tokens": 129408,
-        "avg_duration_ms": 70071
+        "assertions_passed": 7,
+        "assertions_total": 7,
+        "avg_tokens": 128486,
+        "avg_duration_ms": 58251
       },
       "baseline": {
-        "pass_rate": 0.8333,
-        "assertions_passed": 5,
-        "assertions_total": 6,
-        "avg_tokens": 120769,
-        "avg_duration_ms": 75202
+        "pass_rate": 0.8571,
+        "assertions_passed": 6,
+        "assertions_total": 7,
+        "avg_tokens": 129707,
+        "avg_duration_ms": 79887
       },
       "delta": {
-        "pass_rate": 0.1667,
-        "tokens": 8639,
-        "duration_ms": -5131
+        "pass_rate": 0.1429,
+        "tokens": -1221,
+        "duration_ms": -21636
       }
     }
   ],
   "summary": {
     "with_skill_avg_pass_rate": 1.0,
-    "baseline_avg_pass_rate": 0.9444,
-    "improvement": 0.0556,
-    "avg_tokens_with_skill": 128040,
-    "avg_tokens_baseline": 116615,
-    "token_cost": 11425,
-    "avg_duration_ms_with_skill": 48495,
-    "avg_duration_ms_baseline": 48291,
-    "duration_cost_ms": 204
+    "baseline_avg_pass_rate": 0.9524,
+    "improvement": 0.0476,
+    "avg_tokens_with_skill": 124671,
+    "avg_tokens_baseline": 120865,
+    "token_cost": 3806,
+    "avg_duration_ms_with_skill": 48792,
+    "avg_duration_ms_baseline": 53289,
+    "duration_cost_ms": -4497
   }
 }

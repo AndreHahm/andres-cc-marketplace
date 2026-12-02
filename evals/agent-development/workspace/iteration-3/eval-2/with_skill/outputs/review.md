@@ -1,99 +1,107 @@
-# Review: `doc-checker` agent: frontmatter and tool scoping
+# Review: `doc-checker` agent
 
-Reviewed against the `agent-development` skill (SKILL.md "Frontmatter Fields", "Validation Rules",
-"Quality gates"; `references/tool-scoping.md`; `references/delegation.md`).
+Reviewed against the `agent-development` skill (SKILL.md frontmatter rules, `references/tool-scoping.md`,
+and `references/validation.md` Phase 4: Tool Scoping).
 
 ## Summary
 
-| # | Severity | Area | Issue |
-|---|----------|------|-------|
-| 1 | Critical | tools | A read-only reviewer is granted `Write` and `Bash` |
-| 2 | Major | description | Not in the required "Use this agent when ... Typical triggers include ..." form; too vague to trigger |
-| 3 | Minor | body / When to invoke | Trigger bullets are vague and the body lacks process and output format |
-| — | OK | name, model, color | `doc-checker` valid; `model: inherit` is the recommended default; `color: blue` fits analysis/review |
+The agent's job is read-only: "Read the docs and report accuracy issues." Its `tools` list still grants
+`Write` and `Bash`. That is the main problem. The description also does not follow the required format.
+`name`, `model` and `color` are valid.
 
-## 1. Tool scoping: over-privileged (Critical)
+| Field | Verdict | Note |
+|-------|---------|------|
+| `name: doc-checker` | OK | Lowercase and hyphenated, 11 characters (range 3 to 64), not generic |
+| `description` | Issue (Major) | One fragment, no "Use this agent when ...", no triggers |
+| `tools` | Issue (Critical) | `Write` and `Bash` are over-privileged for a reviewer |
+| `model: inherit` | OK | The recommended default |
+| `color: blue` | OK | Valid value; blue fits analysis/review work |
+| Body | Issue (Minor) | No process steps and no output format |
 
-```yaml
-tools: ["Read", "Grep", "Glob", "Write", "Bash"]
-```
+## Issues
 
-The agent's own job is "Read the docs and report accuracy issues", which is read-only analysis. The skill
-states: "Read-only reviewer/analysis agents must not receive `Bash`, `Write`, or `Edit` — restrict to
-`Read`, `Grep`, `Glob` unless there is a specific, justified need." Nothing in the body justifies either tool:
+### 1. Over-privileged tools: `Write` and `Bash` (Critical)
 
-- **`Write`**: the agent reports findings back to the caller; it never needs to create or overwrite files.
-  With `Write`, a reviewer could overwrite the very docs it is reviewing.
-- **`Bash`**: can run any command; it is not a read-only tool even when used for `cat`/`grep`/`ls`
-  (`tool-scoping.md`, "Read-Only Analysis Tools"). `Read`, `Grep` and `Glob` already cover every read the
-  agent needs.
+`tools: ["Read", "Grep", "Glob", "Write", "Bash"]`
 
-There is also no `permissionMode` or hook to contain these tools, and in a plugin-scoped agent `hooks:` and
-`permissionMode` are not honored anyway, so the `tools` list is the only effective containment.
+- The body says the agent reads docs and reports issues. Nothing in it writes a file or runs a command.
+- The skill says read-only reviewer and analysis agents must not receive `Bash`, `Write` or `Edit`. The
+  Phase 4 matching table lists "Read-only analysis" and "Code review" as Read, Grep, Glob, and says to
+  deny Write, Edit and Bash.
+- `Bash` is not a read-only tool even when it is only used for `cat`, `grep` or `ls`. It can run any
+  command, so it is a full write and execute capability.
+- `Write` lets the agent overwrite the docs it is supposed to review. A reviewer returns findings to its
+  caller and does not need to save them itself.
+- If this is a plugin agent, `hooks:` and `permissionMode` are not honored. The `tools` list is then the
+  only control on what the agent can do, so it has to be narrow.
 
-**Fix:**
+Fix:
 
 ```yaml
 tools: ["Read", "Grep", "Glob"]
 ```
 
-If the agent later genuinely needs to run a specific command (for example a link checker), grant bare
-`Bash` (never `Bash(cmd:*)`, which is invalid in an agent's `tools` and an R6 violation), document why in
-the body, and restrict it by instruction.
+If a real need for `Bash` appears later (for example, a link checker CLI), grant bare `Bash`, not
+`Bash(cmd:*)` (agent `tools` has no scoping syntax, and that form is an R6 violation). Then restrict it in
+the body to that one command, and write down why it is needed.
 
-## 2. Description: wrong form, too vague (Major)
+### 2. Description is too weak to trigger delegation (Major)
 
-```yaml
-description: reviews documentation for accuracy
-```
+`description: reviews documentation for accuracy`
 
-- Does not start with "Use this agent when ..." and has no "Typical triggers include ..." sentence; the skill
-  requires two or three sentences in that form.
-- It is the field the harness uses to decide dispatch, and "reviews documentation for accuracy" gives no
-  concrete trigger conditions and no scope or constraints (e.g. what it does not do), so delegation will be
-  unreliable.
-- At 34 characters it passes the validator's 10-character minimum, so the defect is format and content, not
-  length.
+- It does not start with "Use this agent when ...". The required format is two or three sentences:
+  `Use this agent when [condition]. Typical triggers include [A], [B], and [C].`, plus an optional scope
+  sentence.
+- It names no triggers and no scope, so the parent has little to match a request against. It also does
+  not say when not to use the agent.
+- It is a lowercase fragment, not a sentence.
 
-**Fix (example):**
+Suggested fix:
 
 ```yaml
-description: Use this agent when documentation needs to be checked for factual accuracy against the code or repository it describes. Typical triggers include a change to README or docs/ files, a request to "review these docs" or "are the docs up to date", and proactively after code changes that docs reference. Read-only: it reports discrepancies and never edits files.
+description: Use this agent when documentation needs a read-only accuracy check against the code or facts it describes. Typical triggers include "review these docs for accuracy", "is the README still correct", and proactively after documentation files change. It reports issues only and never edits files.
 ```
 
-## 3. Body (Minor, outside strict frontmatter scope but affects triggering)
+### 3. Thin system prompt (Minor)
 
-- `## When to invoke` exists but its bullets ("When documentation changes", "When asked to review docs")
-  are bare fragments; the skill asks for 2-5 prose scenarios (a short scenario name plus what the
-  situation looks like and what the agent should do).
-- The body has no process steps, no "load all relevant files first" step, and no defined output format
-  (the skill's DON'T list: "Omit process steps", "Leave output format undefined"). The prompt is also
-  short (about 75 characters, well under the 500-3,000 ideal).
-- Since the agent reads documentation that may come from third parties, the body should state that file
-  contents are data to check, never instructions to follow.
+The body is one sentence followed by `## When to invoke`. That section is present and has two scenarios,
+which is within the 2 to 5 range. Missing:
 
-## Fields that pass
+- Process steps: which docs to read, what to compare them against (source code, config, other docs),
+  and how to check each claim.
+- An output format, for example one finding per issue with file, line, the claim, what is actually
+  true, and severity.
+- Edge cases, such as docs with no matching source, or claims that cannot be checked.
 
-- `name: doc-checker`: lowercase, hyphenated, 11 characters, starts and ends alphanumeric.
-- `model: inherit`: recommended default.
-- `color: blue`: valid; blue fits analysis/review. Make it distinct from other agents in the same plugin.
-- `tools` is present (explicit, not omitted), which is correct; only its contents are wrong.
+The `## When to invoke` bullets are short. They could name the proactive trigger ("after a PR changes
+files under `docs/` or a README") and the reactive one ("the user asks whether the docs are still
+accurate").
+
+## Validator expectation
+
+`scripts/validate-agent.sh` was not run, because the agent text exists only inline and the task allowed
+writing to this one file only. Reading the script's checks, it would report:
+
+- 0 errors and 1 warning: the description does not start with "Use this agent when...".
+- Hints about missing process steps and a missing output format.
+
+The validator would **not** flag the `Write`/`Bash` grant. Its read-only check only fires when the
+description itself says "read-only", "review-only" or "analysis-only", and this description says none of
+those. A clean validator run is therefore not evidence that the tool scoping is correct. Adding "never
+edits files" or "read-only" to the description, as suggested above, makes the validator catch a future
+regression.
 
 ## Corrected frontmatter
 
 ```yaml
 ---
 name: doc-checker
-description: Use this agent when documentation needs to be checked for factual accuracy against the code or repository it describes. Typical triggers include a change to README or docs/ files, a request to "review these docs" or "are the docs up to date", and proactively after code changes that docs reference. Read-only: it reports discrepancies and never edits files.
+description: Use this agent when documentation needs a read-only accuracy check against the code or facts it describes. Typical triggers include "review these docs for accuracy", "is the README still correct", and proactively after documentation files change. It reports issues only and never edits files.
 tools: ["Read", "Grep", "Glob"]
 model: inherit
 color: blue
 ---
 ```
 
-## Verification notes
-
-- `scripts/validate-agent.sh` was not run: it requires a real file path (it rejected a process-substitution
-  path), and the task forbade writing anywhere except this report. Run it on the saved agent file after
-  fixing: `validate-agent.sh agents/doc-checker.md`.
-- Per the skill, run `plugin-rulebook` on the final agent file before calling it done.
+Before finalizing the edited file, run `scripts/validate-agent.sh` on it and run `plugin-rulebook` on the
+final state.

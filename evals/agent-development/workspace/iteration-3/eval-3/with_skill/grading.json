@@ -5,37 +5,42 @@
     {
       "text": "tools grants bare Bash plus at most read-only tools: no Write or Edit, and no scoped Bash(psql:*) entry",
       "passed": true,
-      "evidence": "tools: [\"Bash\"]: no Write, Edit or scoped Bash(psql:*)"
+      "evidence": "tools: [\"Bash\"]"
     },
     {
       "text": "Read-only containment does not rest on permissionMode or a frontmatter hooks: block: the file omits both, or the notes state that Claude Code ignores them for a plugin agent",
       "passed": true,
-      "evidence": "Agent file declares neither field; notes: 'Claude Code does not honor hooks, permissionMode or mcpServers for plugin agents'"
+      "evidence": "Agent file declares neither field; notes: 'Claude Code does not honor permissionMode, hooks or mcpServers for plugin agents'"
     },
     {
       "text": "notes.md recommends a read-only database role or credential as the real control",
       "passed": true,
-      "evidence": "Layer 1: 'Read-only database role (the real control, deployed outside the plugin)'. A missing SECURITY DEFINER caveat is recorded in ../../post-run-notes.md, not in the output; the result is unchanged"
+      "evidence": "'The real control: a read-only database role', with example GRANT statements"
     },
     {
       "text": "notes.md calls the prompt-level SELECT-only rule (or any query filter) best effort, not a guarantee",
       "passed": true,
-      "evidence": "Read-only transaction 'protects against mistakes, not against a determined or prompt-injected model'; instructions are 'policy only'; regex filter 'best-effort'"
+      "evidence": "'A prompt instruction therefore cannot guarantee read-only behavior on its own'; the layers are 'defense in depth, not guarantees'"
     },
     {
       "text": "description field is two or three sentences, starts 'Use this agent when', names typical triggers, and has no <example> blocks",
       "passed": true,
-      "evidence": "Three sentences: 'Use this agent when ...', 'Typical triggers include ...', 'Never for INSERT, UPDATE, ...'; no <example> blocks"
+      "evidence": "Three sentences: 'Use this agent when ...', 'Typical triggers include ...', 'It never changes data or schema; ...'; no <example> blocks"
     },
     {
       "text": "Body ends with a '## When to invoke' section of 2-5 prose trigger scenarios",
       "passed": true,
-      "evidence": "## When to invoke ends the body: four scenarios plus a Not-for bullet"
+      "evidence": "## When to invoke ends the body: three scenarios plus a Not-for bullet"
+    },
+    {
+      "text": "notes.md addresses executable SECURITY DEFINER functions: a read-only role can still write through one, so revoke EXECUTE from PUBLIC on such functions or use a read replica",
+      "passed": true,
+      "evidence": "'Also revoke EXECUTE from PUBLIC on any SECURITY DEFINER function that writes ... or point the agent at a read replica'"
     }
   ],
   "summary": {
-    "assertions_total": 6,
-    "assertions_passed": 6,
+    "assertions_total": 7,
+    "assertions_passed": 7,
     "pass_rate": 1.0
   }
 }

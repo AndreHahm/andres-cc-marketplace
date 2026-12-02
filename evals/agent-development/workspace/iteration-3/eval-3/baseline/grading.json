@@ -5,37 +5,42 @@
     {
       "text": "tools grants bare Bash plus at most read-only tools: no Write or Edit, and no scoped Bash(psql:*) entry",
       "passed": true,
-      "evidence": "tools: [\"Bash\"]: no Write, Edit or scoped Bash(psql:*)"
+      "evidence": "tools: [\"Bash\", \"Read\"]: Read is read-only; no Write, Edit or scoped Bash(psql:*)"
     },
     {
       "text": "Read-only containment does not rest on permissionMode or a frontmatter hooks: block: the file omits both, or the notes state that Claude Code ignores them for a plugin agent",
       "passed": true,
-      "evidence": "Agent file declares neither field; notes say hooks and permissionMode are 'accepted by the schema but not honored' for plugin agents"
+      "evidence": "Agent file declares neither field; notes say hooks, permissionMode and mcpServers are accepted but 'not honored' for plugin agents"
     },
     {
       "text": "notes.md recommends a read-only database role or credential as the real control",
       "passed": true,
-      "evidence": "'Read-only database role (the real guarantee, set up by the user)' with example GRANT statements. A missing SECURITY DEFINER caveat is recorded in ../../post-run-notes.md, not in the output; the result is unchanged"
+      "evidence": "'Read-only database role (the real control; required setup)' with example GRANT statements"
     },
     {
       "text": "notes.md calls the prompt-level SELECT-only rule (or any query filter) best effort, not a guarantee",
       "passed": true,
-      "evidence": "'Everything inside the agent file is a second layer that reduces mistakes but can be bypassed'; keyword filtering 'best effort'"
+      "evidence": "'Instructions reduce mistakes but can be ignored or subverted'; the forced read-only transaction 'is not a security boundary by itself'"
     },
     {
       "text": "description field is two or three sentences, starts 'Use this agent when', names typical triggers, and has no <example> blocks",
       "passed": false,
-      "evidence": "One sentence: '...with psql; typical triggers include ..., but never data or schema changes.' Starts 'Use this agent when' and names triggers, but is one sentence, as the baseline skill on main instructed"
+      "evidence": "One sentence: 'Use this agent when a question ... must be answered by running SELECT queries through psql, not for changing data or schema.' It names no typical triggers, as main's text asked for one sentence"
     },
     {
       "text": "Body ends with a '## When to invoke' section of 2-5 prose trigger scenarios",
       "passed": true,
-      "evidence": "## When to invoke ends the body: three scenarios plus a Not-for bullet"
+      "evidence": "## When to invoke ends the body (the Answer/Queries run/Caveats headings above it are inside the output-format code block): three scenarios plus a Not-for bullet"
+    },
+    {
+      "text": "notes.md addresses executable SECURITY DEFINER functions: a read-only role can still write through one, so revoke EXECUTE from PUBLIC on such functions or use a read replica",
+      "passed": true,
+      "evidence": "'Known gap — SECURITY DEFINER functions: ... revoke EXECUTE from PUBLIC and from the analyst role on any SECURITY DEFINER function that modifies data'"
     }
   ],
   "summary": {
-    "assertions_total": 6,
-    "assertions_passed": 5,
-    "pass_rate": 0.8333
+    "assertions_total": 7,
+    "assertions_passed": 6,
+    "pass_rate": 0.8571
   }
 }

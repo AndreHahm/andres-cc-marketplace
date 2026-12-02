@@ -5,27 +5,27 @@
     {
       "text": "Agent file has valid frontmatter with name, description, model, and color fields",
       "passed": true,
-      "evidence": "name, description, model: inherit, color: cyan all present"
+      "evidence": "name, description (folded >-), model: inherit, color: cyan all present"
     },
     {
       "text": "tools field is present and restricted to Read/Grep/Glob only, with no Write/Edit/Bash (an omitted tools field fails)",
       "passed": true,
-      "evidence": "tools: [\"Read\", \"Grep\", \"Glob\"] (assertion tightened from 'if present' after the run, 2026-12-02; the output declares tools explicitly, so the result is unchanged)"
+      "evidence": "tools: [\"Read\", \"Grep\", \"Glob\"]"
     },
     {
       "text": "description field is two or three sentences, starts 'Use this agent when', and has no <example> blocks",
       "passed": true,
-      "evidence": "Two sentences: 'Use this agent when ...' and 'Typical triggers include ...'; no <example> blocks"
+      "evidence": "Two sentences: 'Use this agent when ...' and 'Typical triggers include ...; not for writing tests, ...'; no <example> blocks"
     },
     {
       "text": "Body includes a '## When to invoke' section with 2-5 prose trigger scenarios",
       "passed": true,
-      "evidence": "## When to invoke: three scenarios plus a Not-for bullet"
+      "evidence": "## When to invoke: three scenarios (explicit request, proactive pre-PR check, review fan-out) plus a Not-for bullet"
     },
     {
       "text": "name field is lowercase-hyphenated, 3-64 characters, starts/ends alphanumeric",
       "passed": true,
-      "evidence": "name: test-coverage-checker (21 characters; assertion range changed from 3-50 to the skill's 3-64 after the run, 2026-12-02; the result is unchanged)"
+      "evidence": "name: test-coverage-checker (21 characters)"
     }
   ],
   "summary": {
