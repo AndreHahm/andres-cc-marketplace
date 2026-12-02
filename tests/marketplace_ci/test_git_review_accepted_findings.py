@@ -1138,6 +1138,28 @@ def test_fingerprint_of_a_deleted_file_is_cis_merge_base_fingerprint(checkout, c
     assert helper.main(["fingerprint", "--base", "base", "s/SKILL.md:99"]) == 2
 
 
+def test_fingerprint_of_a_deleted_file_reads_utf8_whatever_the_locale(
+    checkout, capsys, monkeypatch
+):
+    # CI decodes the blob as UTF-8; the locale's encoding (cp1252 on Windows) would not match.
+    line = "café ü – grant"
+    (checkout / "s/SKILL.md").write_text(line + "\n", encoding="utf-8")
+    _delete_on_a_branch(checkout)
+    _commit_all(checkout)
+    real_run, seen = helper.subprocess.run, []
+
+    def run(argv, **kwargs):
+        if "blob" in argv:
+            seen.append(kwargs.get("encoding"))
+        return real_run(argv, **kwargs)
+
+    monkeypatch.setattr(helper.subprocess, "run", run)
+    assert helper.main(["fingerprint", "--base", "base", "s/SKILL.md:1"]) == 0
+    assert seen == ["utf-8"]  # before CI's own calls below, which share the patched module
+    want = review.finding_fingerprint(checkout, "HEAD", "base", "s/SKILL.md", 1)
+    assert capsys.readouterr().out.strip() == want == review.line_fingerprint(line)
+
+
 def test_fingerprint_of_a_deleted_file_needs_a_committed_deletion_and_a_safe_base(checkout):
     _delete_on_a_branch(checkout)
     assert helper.main(["fingerprint", "--base", "base", "s/SKILL.md:21"]) == 2  # only staged
