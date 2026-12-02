@@ -108,7 +108,10 @@ step 5).
 
      **A missing confirmation (issue #987)**: when `Publish Codex policy result` fails because a waiver in
      the body still needs its confirmation comment (CI's job summary says the confirmation is missing, or
-     the user names that finding), don't only report it and never ask the user to post it: draft the exact
+     the user names that finding), don't only report it and never ask the user to post it. CI counts a
+     confirmation only from a `maintain` or `admin` account: read your role first (`gh api user --jq .login`,
+     then `gh api repos/<owner>/<repo>/collaborators/<login>/permission --jq .role_name`, as CI does); on
+     any other value or a failed read, post nothing and say a maintainer must approve and post it. Otherwise draft the exact
      `- confirmed <rule> <path> @<fingerprint>` (or `- confirmed tracked #<issue> <path>`) line from the
      waiver's own rule, path (without its `:<line>`) and fingerprint, and show it verbatim in an `AskUserQuestion` together with
      what it confirms: the full waiver line from the body (its kind and reason), the waived finding and its

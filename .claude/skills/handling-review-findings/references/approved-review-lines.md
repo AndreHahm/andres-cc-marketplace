@@ -48,37 +48,45 @@ risk-acceptance question first. A finding the user wants filed instead takes the
    came from `security-reviewer`, when CI's job summary says the waiver's confirmation is missing,
    when the path is gate-critical (R3 in `docs/ci-codex-review-user-requirements.md`, in a
    repository that has it), or when the path is not spelled the canonical way. A tracked mark on such a path needs `- confirmed tracked #<issue> <path>`.
-   When unsure, draft it: CI ignores a confirmation it does not need.
+   When unsure, draft it: CI ignores a confirmation it does not need. CI counts a confirmation only
+   from a `maintain` or `admin` account, so before drafting one read your role with
+   `gh repo view <owner>/<repo> --json viewerPermission -q .viewerPermission`: on anything but
+   `MAINTAIN` or `ADMIN`, or when the read fails, post no confirmation, and say that a maintainer
+   must approve and post it and that the finding keeps blocking in CI until then.
 3. **Ask, showing the exact text.** One `AskUserQuestion` per finding whose question shows every
    line verbatim and where each goes ("PR body, `## Accepted Review Findings`" or "a new PR comment
    from your account"), next to the finding it waives and its severity. Options: "Add these lines" and "Don't add them". Several findings may share
    one call (at most four questions per call). Never change a line after the user approved it; a
    changed line needs a new approval.
 4. **Add the approved lines**, nothing else. Write each set of lines to a fresh scratchpad file,
-   then, each in its own `Bash` call right after a fresh `gh-pr-review-wrapper` marker:
-   - waiver or tracked lines: `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-api.py"
+   then, in this order, each in its own `Bash` call right after a fresh `gh-pr-review-wrapper` marker:
+   - first, confirmation lines: `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-api.py" confirm
+     --owner <owner> --repo <repo> --pr <number> --body-file <scratchpad-file>`. It posts only
+     well-formed confirmation lines, as a new comment (never an edit: CI ignores an edited one).
+   - then, waiver or tracked lines: `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-api.py"
      add-waiver --owner <owner> --repo <repo> --pr <number> --body-file <scratchpad-file>`. It
      sends nothing unless every line is in CI's form, changes only that section (a lone `None`
      there is removed), stops when the body changed since it read it or the PR is no longer open,
      and re-reads the body after the write. GitHub has no conditional body update, so an edit landing
      between its last read and the write is overwritten without notice (it could restore a waiver
      someone just removed); say so when reporting the result.
+
    Both refuse a line holding a control, format or line-separator character (U+2028, U+202E and the
    like), which could make CI read one approved line as two or show it differently from its key.
-   - confirmation lines: `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-api.py" confirm
-     --owner <owner> --repo <repo> --pr <number> --body-file <scratchpad-file>`. It posts only
-     well-formed confirmation lines, as a new comment (never an edit: CI ignores an edited one).
-   Post the confirmation first, then add the waiver: CI reads confirmations when a run starts, a
+   The confirmation goes first because CI reads confirmations when a run starts, a
    comment starts no run, and the body edit does (`edited`), so this order lets one run see both. A
    confirmation posted on its own (the waiver line is already in the body) applies from the next run,
    the next push or body edit; say so. Exit 2 means a line was refused before anything was sent;
    exit 1 from `add-waiver` means the body changed or the write did not land as sent: report it and
    re-read the body before asking again. Never retry with a reworded line without a new approval.
-5. **Reply on the finding's thread** (when it has one) saying it was accepted and naming the kind,
+5. **Only when the user approved and every step 4 call exited 0**, reply on the finding's thread
+   (when it has one) saying it was accepted and naming the kind,
    and leave the thread unresolved unless the user asks to resolve it: an open thread can block the
    merge on a branch that requires conversation resolution, which `merge-pr` reports. Record the
    outcome in the ledger (`references/fix-self-review.md` 4e): `accepted` for an accepted, residual,
-   deferred or tracked line, `false_positive` for a refuted one.
+   deferred or tracked line, `false_positive` for a refuted one. When the user declined a line or a
+   call did not exit 0, post no reply and record no outcome: report the finding as still open and
+   still blocking in CI.
 
 ## Limits
 
