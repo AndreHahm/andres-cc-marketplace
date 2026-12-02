@@ -443,7 +443,7 @@ permssion_mode: default          # Typo in field name
 toolss: Read                     # Typo in field name
 ```
 
-Not an error: a hook whose matcher names a tool missing from `tools` (for example `matcher: "Edit"` with `tools: Bash`) is accepted, but it never fires.
+Not an error: a hook whose matcher names a tool missing from the agent's effective tools (for example `matcher: "Edit"` with `tools: Bash`) is accepted, but it never fires. The effective tools can be more than `tools` lists: `memory` adds Read, Write and Edit, so with `memory: project` the agent has `Edit` and that hook can fire.
 
 ## Complete Example
 

@@ -43,7 +43,7 @@ Example:
 
 - ✅ Can: Read, search, analyze
 - ❌ Cannot: Modify files (background task)
-- `permissionMode: dontAsk` applies only to a project-level or user-level agent: Claude Code ignores it for an agent in a plugin's `agents/` directory, where the `tools` list is the only containment
+- `permissionMode: dontAsk` applies only to a project-level or user-level agent: Claude Code ignores it for an agent in a plugin's `agents/` directory; there, limit the agent with `tools` and `disallowedTools` (the user's own permission settings still apply)
 
 ## When to invoke
 
