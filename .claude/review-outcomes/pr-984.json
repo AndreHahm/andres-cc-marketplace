@@ -1,0 +1,51 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "ci-codex-1f71c30efaa4615e22c8807b1bdf7941",
+      "line": 34,
+      "note": "Script now refuses to run outside the main worktree (exit 2), fixed in f4c7efc0e; the Codex delta review on f4c7efc0e passed.",
+      "path": "plugins/git-kit/scripts/git-find-local-claude-md.sh",
+      "pr": 984,
+      "recorded_at": "2026-12-02T12:06:46+00:00",
+      "rule": "correctness"
+    },
+    {
+      "disposition": "declined",
+      "finding": "ci-codex-f1cdad70f5ad722d1971dde42b5c1ce4",
+      "line": 10,
+      "note": "Broad git grants predate this PR; out of scope, filed as issue #985. Raised again as a notice on f4c7efc0e by three reviewers, same fingerprint.",
+      "path": "plugins/git-kit/skills/starting-work/SKILL.md",
+      "pr": 984,
+      "recorded_at": "2026-12-02T12:06:47+00:00",
+      "rule": "permission-risk"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "claude-delta-r1-c1-symlinked-local-claude-md",
+      "note": "In-repo symlinked CLAUDE.local.md that resolves to a regular file outside pruned dirs is now listed, fixed in f4c7efc0e.",
+      "path": "plugins/git-kit/scripts/git-find-local-claude-md.sh",
+      "pr": 984,
+      "recorded_at": "2026-12-02T12:06:48+00:00",
+      "rule": "symlink-handling"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "claude-delta-r1-c2-path-format-absolute",
+      "note": "Dropped --path-format=absolute (needs git 2.31); paths compared with -ef instead, fixed in f4c7efc0e.",
+      "path": "plugins/git-kit/scripts/git-find-local-claude-md.sh",
+      "pr": 984,
+      "recorded_at": "2026-12-02T12:06:48+00:00",
+      "rule": "git-version-compat"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "claude-delta-r1-c3-uv-sync-stages",
+      "note": "Explicit stages on uv-sync (post-merge, post-rewrite) is the intended change for issue #982, not a defect.",
+      "path": ".pre-commit-config.yaml",
+      "pr": 984,
+      "recorded_at": "2026-12-02T12:06:49+00:00",
+      "rule": "hook-stages"
+    }
+  ]
+}
