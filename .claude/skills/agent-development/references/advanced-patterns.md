@@ -393,8 +393,7 @@ hooks:
         - type: command
           command: "./scripts/setup-db-connection.sh"
   Stop:
-    - type: command
-      command: "./scripts/cleanup-db.sh"
+    - hooks: [{ type: command, command: "./scripts/cleanup-db.sh" }]
 color: blue
 ---
 

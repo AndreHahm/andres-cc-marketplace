@@ -60,15 +60,15 @@ Create a minimal agent in 5 steps:
 
 1. Create `agents/agent-name.md`
 2. Add frontmatter: `name`, `description`, `model: inherit`, `color: blue`, `tools` (recommended starting point: `Read, Grep, Glob` — least privilege; widen only if the agent's process genuinely needs more. The platform itself defaults an omitted `tools` field to *all* tools, which is exactly why this list should never actually be omitted)
-3. Write a one-sentence description: `Use this agent when [condition]. Typical triggers include [A], [B], and [C].`
+3. Write a two- or three-sentence description: `Use this agent when [condition]. Typical triggers include [A], [B], and [C].`, plus an optional scope or constraints sentence
 4. Write the body: start with `You are [role]...` then add responsibilities, process steps, and output format
-5. Add `## When to invoke` with 2–4 prose trigger scenarios
+5. Add `## When to invoke` with 2–5 prose trigger scenarios
 
 Validate: `${CLAUDE_SKILL_DIR}/scripts/validate-agent.sh agents/your-agent.md`
 
 ## Agent File Structure
 
-See the full file template in [`references/templates.md`](references/templates.md) → **Plugin Agent Template**. Every agent file contains YAML frontmatter (`name`, `description`, `model`, `color`, `tools` — this skill requires `tools` explicitly, see below — plus optional `permissionMode` / `hooks`) followed by a system prompt body opening with `You are [role]...` and a `## When to invoke` section with 2–4 prose trigger scenarios.
+See the full file template in [`references/templates.md`](references/templates.md) → **Plugin Agent Template**. Every agent file contains YAML frontmatter (`name`, `description`, `model`, `color`, `tools` — this skill requires `tools` explicitly, see below — plus optional `permissionMode` / `hooks`) followed by a system prompt body opening with `You are [role]...` and a `## When to invoke` section with 2–5 prose trigger scenarios.
 
 ## Frontmatter Fields
 
@@ -92,9 +92,9 @@ This section covers the core fields. Modern optional fields (`disallowedTools`, 
 
 **Default Agent Standards:**
 
-- Keep to **one sentence** — descriptions load into parent context; every token counts.
+- Keep to **two or three sentences** (`Use this agent when ...`, `Typical triggers include ...` and an optional scope or constraints sentence) — descriptions load into parent context; every token counts.
 - **Do NOT add verbose `<example>` blocks** in description — they waste context tokens.
-- Put detailed trigger scenarios in the agent body under a **`## When to invoke`** section as prose bullets (2–4 scenarios).
+- Put detailed trigger scenarios in the agent body under a **`## When to invoke`** section as prose bullets (2–5 scenarios).
 
 **Format:** `Use this agent when [conditions]. Typical triggers include [scenario 1] and [scenario 2].`
 
@@ -166,7 +166,7 @@ The markdown body becomes the agent's system prompt. Write in second person, add
 4. **Input** — What files/data the agent receives
 5. **Load Context** — Explicit requirement to read ALL relevant files BEFORE analysis
 6. **Process/Stages** — Step-by-step workflow
-7. **When to invoke** — a final `## When to invoke` section with 2–4 prose trigger scenarios
+7. **When to invoke** — a final `## When to invoke` section with 2–5 prose trigger scenarios
 
 **Recommended baseline ordering:** Role → Process → Output Format → When to invoke. Use this simpler ordering when the full seven-part structure above isn't needed — see `references/system-prompt-design.md`.
 
@@ -207,7 +207,7 @@ Agents trigger in four ways:
 - **Proactive trigger** — agent fires after completing relevant work without being asked
 - **Tool usage pattern** — agent triggers based on what tools were used in the session
 
-Write 2–4 trigger scenarios in the body's `## When to invoke` section to cover these axes. See `references/delegation.md` for description format, trigger phrase library, and debugging guidance.
+Write 2–5 trigger scenarios in the body's `## When to invoke` section to cover these axes. See `references/delegation.md` for description format, trigger phrase library, and debugging guidance.
 
 ## Agent Design Patterns
 
@@ -232,7 +232,7 @@ See `references/advanced-patterns.md`, `references/delegation.md`, and `referenc
 3. **Architect Comprehensive Instructions** — Behavioral boundaries, methodologies, edge cases, output formats
 4. **Optimize for Performance** — Decision frameworks, quality control, workflow patterns, fallback strategies
 5. **Create Identifier** — Concise, descriptive, 2–4 words with hyphens (3–64 chars)
-6. **Generate "When to Invoke" Examples** — 2–4 prose trigger scenarios for the body section
+6. **Generate "When to Invoke" Examples** — 2–5 prose trigger scenarios for the body section
 
 ### Method 1: AI-Assisted Generation
 
@@ -241,14 +241,14 @@ Use the template at [`references/agent-creation-prompt-template.md`](references/
 ### Method 2: Manual Creation
 
 1. Choose identifier (3–64 chars, lowercase, hyphens)
-2. Write one-sentence description with triggering conditions
+2. Write a two- or three-sentence description with triggering conditions
 3. Select model (`inherit` unless specific capability needed)
 4. Choose color (distinct within the plugin)
 5. Define tools (minimum needed)
 6. Write system prompt following Required Agent Sections order
 7. If the agent delivers findings/results to a caller, ask via `AskUserQuestion` whether a Structured Output Mode is needed now (see "Structured Output Mode recommendation" above) — don't add one speculatively
 8. If the agent's default scope is a whole component/plugin/set rather than a single narrowly-named target, ask via `AskUserQuestion` whether a Delta mode is needed now (see "Delta Mode recommendation" above) — don't add one speculatively
-9. Add `## When to invoke` with 2–4 prose trigger scenarios
+9. Add `## When to invoke` with 2–5 prose trigger scenarios
 10. Save as `agents/agent-name.md`
 11. Validate with `${CLAUDE_SKILL_DIR}/scripts/validate-agent.sh`
 12. Test with real trigger scenarios
@@ -258,7 +258,7 @@ Use the template at [`references/agent-creation-prompt-template.md`](references/
 | Component | Rule | Valid | Invalid |
 |-----------|------|-------|---------|
 | Name | 3–64 chars, lowercase, hyphens | `code-reviewer` | `Code_Reviewer`, `ag` |
-| Description | 10–5,000 chars (validator range; aim ≤1,024) · one sentence · starts "Use this agent when..." | correct | verbose list of phrases |
+| Description | 10–5,000 chars (validator range; aim ≤1,024) · two or three sentences · starts "Use this agent when..." | correct | verbose list of phrases |
 | Model | `inherit`, `sonnet`, `opus`, `haiku`, `fable`, or a full model ID string | `inherit` | `gpt-4` |
 | Color | one of 8 allowed values (`magenta` deprecated) | `blue` | `teal` |
 | System prompt | 20–10,000 chars (ideal: 500–3,000) | structured prompt | empty body |
@@ -309,7 +309,7 @@ Eval suite: `evals/agent-development/` — 2 scenarios (create a minimal read-on
 
 **Quality gates:**
 - [ ] A new or edited agent's `tools` list is explicit and least-privilege (bare tool names, no `Bash(...)` scoping)
-- [ ] The description is one sentence with no `<example>` blocks; trigger scenarios live in the body's `## When to invoke`
+- [ ] The description is two or three sentences (`Use this agent when ...`, `Typical triggers include ...`, an optional scope sentence) with no `<example>` blocks; trigger scenarios live in the body's `## When to invoke`
 - [ ] `scripts/validate-agent.sh` passes on the agent file
 - [ ] `plugin-rulebook` was run on the final state before reporting done
 
@@ -344,14 +344,14 @@ See [`references/templates.md`](references/templates.md) → **Plugin Agent Temp
 | Field | Required | Format |
 |-------|----------|--------|
 | name | Yes | lowercase-hyphens, 3–64 chars |
-| description | Yes | One sentence, "Use this agent when..." |
+| description | Yes | Two or three sentences, "Use this agent when... Typical triggers include..." |
 | model | Yes | `inherit` / `sonnet` / `opus` / `haiku` / `fable` / full model ID |
 | color | Yes | `red` / `blue` / `green` / `yellow` / `purple` / `orange` / `pink` / `cyan` (`magenta` deprecated) |
 | tools | Yes (this skill's convention — platform schema itself treats it as optional) | Array of tool names, least privilege |
 
 ### Best Practices
 
-**DO:** One-sentence description · Prose "When to invoke" body section (2–4 scenarios) · `inherit` model unless specific capability needed · Least-privilege tools · Required Agent Sections ordering · Self-critique last in multi-stage processes · Reasoning column before decision in tables
+**DO:** Two- or three-sentence description · Prose "When to invoke" body section (2–5 scenarios) · `inherit` model unless specific capability needed · Least-privilege tools · Required Agent Sections ordering · Self-critique last in multi-stage processes · Reasoning column before decision in tables
 
 **DON'T:** Verbose `<example>` blocks in description · Generic triggering conditions · Same color for related agents · Unnecessary tool permissions · Vague system prompts · Skip testing
 

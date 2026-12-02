@@ -230,6 +230,6 @@ Template file: `${CLAUDE_SKILL_DIR}/assets/template-plugin-agent.md`
 
 **Customize:**
 - `name`: Agent identifier (3–64 chars, lowercase-hyphens)
-- `description`: One sentence, starts "Use this agent when [condition]."
+- `description`: Two or three sentences: "Use this agent when [condition].", then "Typical triggers include ...", then an optional scope or constraints sentence
 - `tools`: Restrict to minimum needed (principle of least privilege)
 - Body: Replace all `[...]` placeholders with specific content for your domain

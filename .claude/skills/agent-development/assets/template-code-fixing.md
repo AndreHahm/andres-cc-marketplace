@@ -69,6 +69,7 @@ Report what was fixed:
 - ✅ Can: Read, analyze, modify, test
 - ❌ Cannot: Delete important files, make unrelated changes
 - Always: Test changes before considering complete
+- `permissionMode: acceptEdits` applies only to a project-level or user-level agent: Claude Code ignores it for an agent in a plugin's `agents/` directory, where the `tools` list is the only containment; in a plugin, each edit follows the user's own permission settings
 
 ## When to invoke
 

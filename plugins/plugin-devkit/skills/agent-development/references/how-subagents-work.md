@@ -397,8 +397,7 @@ See `tool-scoping.md`'s "Hook-Based Validation" section for the full worked exam
 ```yaml
 hooks:
   Stop:
-    - type: command
-      command: "./scripts/cleanup.sh"
+    - hooks: [{ type: command, command: "./scripts/cleanup.sh" }]
 ```
 
 ### Project-Level Hooks (in settings.json)
