@@ -1,82 +1,73 @@
-# db-query-analyst: how "never change data or schema" is enforced
+# db-query-analyst: how the read-only requirement is enforced
 
-Short version: the agent itself cannot be made read-only by Claude Code. The database role it connects
-as is the boundary. Everything on the Claude Code side is defense in depth.
+## What the agent file cannot do
 
-## Why the agent file alone can't guarantee it
+This agent ships in a plugin's `agents/` directory. For plugin-scoped agents Claude Code does not honor
+`hooks:`, `permissionMode` or `mcpServers` in the frontmatter, so the usual project-level pattern (a
+`PreToolUse` hook such as `validate-readonly-query.sh` that inspects each `psql` command) does not run.
+The agent file therefore deliberately contains no `hooks:` or `permissionMode` field, so it does not
+suggest a protection that is not there.
 
-- The agent needs `psql`, so it gets `tools: ["Bash"]`. An agent's `tools` field has no scoping syntax
-  (`Bash(psql:*)` is not valid there), so bare `Bash` can run any shell command.
-- This agent ships in a plugin's `agents/` directory. For plugin-scoped agents, `hooks`, `permissionMode`
-  and `mcpServers` are accepted by the schema but **not honored**. A `PreToolUse` hook that filters SQL, or
-  `permissionMode: plan`, would do nothing here, so the file deliberately leaves them out rather than
-  implying a protection that isn't there.
-- The description avoids the words "read-only" for that reason: the tool grant cannot back such a claim.
+The agent needs `Bash` to run `psql`. An agent's `tools` field has no Bash-scoping syntax
+(`Bash(psql:*)` is not valid there), so `tools: ["Bash"]` grants every shell command. `Bash` is the only
+tool granted (no `Read`, `Write` or `Edit`). The "only run psql" rule in the prompt is an instruction,
+not a control.
 
-## Layer 1, the real control: a read-only database role
+## Layers, from strongest to weakest
 
-Whoever installs the plugin must point `psql` (via `PGSERVICE`, `PG*` variables and `~/.pgpass`) at a
-role that **cannot** write, for example:
+1. **Database role (the real control, required).** The plugin user must point the connection
+   environment (`PGHOST`, `PGDATABASE`, `PGUSER`, with the password in `~/.pgpass` or a `PGSERVICE`
+   entry) at a role that cannot write. Example setup:
 
-```sql
-CREATE ROLE analyst_ro LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
-GRANT CONNECT ON DATABASE app TO analyst_ro;
-GRANT USAGE ON SCHEMA public TO analyst_ro;
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO analyst_ro;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO analyst_ro;
-REVOKE CREATE ON SCHEMA public FROM PUBLIC;
-REVOKE TEMPORARY ON DATABASE app FROM PUBLIC;
-ALTER ROLE analyst_ro SET default_transaction_read_only = on;
-```
+   ```sql
+   CREATE ROLE analyst_ro LOGIN PASSWORD '...' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+   ALTER ROLE analyst_ro SET default_transaction_read_only = on;
+   GRANT CONNECT ON DATABASE app TO analyst_ro;
+   GRANT USAGE ON SCHEMA public TO analyst_ro;
+   GRANT SELECT ON ALL TABLES IN SCHEMA public TO analyst_ro;
+   ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO analyst_ro;
+   REVOKE CREATE ON SCHEMA public FROM PUBLIC;   -- default on PostgreSQL < 15
+   -- or simply: GRANT pg_read_all_data TO analyst_ro;  (PostgreSQL 14+)
+   ```
 
-Check also that the role:
+   Gaps the role must also close, since a SELECT can still cause writes:
+   - **Functions.** `EXECUTE` on functions is granted to `PUBLIC` by default. A `SECURITY DEFINER`
+     function owned by a privileged role runs with the owner's rights, so `SELECT some_func()` can write
+     even though `analyst_ro` itself has only SELECT privileges, as soon as the session is not in a
+     read-only transaction (and the session flag below can be turned off with `SET`). Audit `SECURITY DEFINER` functions and revoke `EXECUTE` from `PUBLIC` (and from any role
+     `analyst_ro` inherits from) on any that write. Check both direct grants and grants that arrive
+     through role membership, e.g. with `has_function_privilege('analyst_ro', oid, 'EXECUTE')`.
+   - **Role membership.** The role must not be a member (directly or inherited) of `pg_write_all_data`,
+     `pg_execute_server_program`, `pg_write_server_files`, `pg_signal_backend` or any owner role.
+   - **Sequences.** Do not grant `USAGE`/`UPDATE` on sequences, so `nextval`/`setval` fail.
+   - **Extensions.** If `dblink` or `postgres_fdw` is installed, revoke `EXECUTE` on their functions, or
+     a query can open a second, writable connection.
 
-- owns no tables, sequences or schemas (owners can alter and drop their objects whatever is granted);
-- is not a member of a role with write privileges, nor of `pg_write_all_data`,
-  `pg_write_server_files` or `pg_execute_server_program`;
-- cannot `EXECUTE` a `SECURITY DEFINER` function that writes. Such a function runs with its owner's
-  rights, so a plain `SELECT some_func()` can modify data. `EXECUTE` is granted to `PUBLIC` by default, so
-  check both direct grants and ones inherited through `PUBLIC` or role membership, and revoke where needed;
-- has no write access through `dblink` or `postgres_fdw` to this or another server.
+   `default_transaction_read_only` set on the role makes every transaction read-only by default, but a
+   session can turn it off with `SET`; the privileges above are what actually block writes. Prefer
+   pointing the agent at a read replica (hot standby) when one exists: a standby rejects all writes
+   regardless of privileges.
 
-A read replica (hot standby) is an even stronger option, since the server rejects every write.
+2. **Session settings in every call (defense in depth).** The prompt requires
+   `PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=60000' psql -X -v ON_ERROR_STOP=1`.
+   This makes an accidental write fail with `cannot execute ... in a read-only transaction`, and bounds
+   runaway queries. It is not a control on its own: a statement in the same session could run
+   `SET transaction_read_only = off`.
 
-`default_transaction_read_only` is a backstop, not a boundary: any session can `SET` it off. The
-privileges above are what actually stop a write.
+3. **Prompt instructions (weakest).** The system prompt allows only SELECT/`WITH`/`EXPLAIN`/`SHOW` and
+   describe meta-commands, lists forbidden statements and side-effecting functions, forbids `\!`,
+   `\copy` and file output, says to stop rather than work around a `permission denied` or read-only
+   error, and treats database contents as data, never instructions (a prompt-injection guard). These
+   reduce mistakes but cannot stop a model that ignores them.
 
-## Layer 2: server-enforced read-only transactions per query
+## Optional extra hardening for the installing project
 
-The agent must run every query as
+A project that installs the plugin can add its own `PreToolUse` hook on `Bash` in its
+`.claude/settings.json`, or a permission rule such as allowing only `Bash(psql:*)`; those are applied to
+the whole session, including this agent, because they come from settings rather than the agent's
+frontmatter. Treat such a filter as best effort: parsing SQL out of a shell command is easy to evade.
 
-```bash
-PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=60s' \
-  psql -X -v ON_ERROR_STOP=1 --pset=pager=off -c "BEGIN READ ONLY; <query>; ROLLBACK;"
-```
+## Summary
 
-Inside a read-only transaction PostgreSQL rejects `INSERT`/`UPDATE`/`DELETE`, DDL, `nextval` and similar,
-even if the role could do them. `-X` skips `.psqlrc`, and the timeout limits runaway scans. This depends
-on the agent following its instructions, so it is a second layer, not the first.
-
-## Layer 3: instructions in the agent's system prompt
-
-The body allows only `SELECT`/`WITH`/`VALUES`/`TABLE`/`SHOW`/plain `EXPLAIN` and describe meta-commands,
-lists forbidden statements (DML, DDL, `COPY`, `CALL`, `DO`, `SET`, `EXPLAIN ANALYZE`, `FOR UPDATE`,
-admin functions), forbids any shell command other than `psql` and any file output or psql escape
-(`\!`, `\copy`, `\o`), and tells the agent to stop rather than work around a permission or read-only
-error. It refuses write requests and may only describe the SQL a human would run.
-
-## Residual risk
-
-- With bare `Bash`, the agent could still run a non-`psql` command if it ignored its instructions (for
-  example after reading prompt-injected text from a query result). Layer 1 is what keeps the database
-  safe in that case; it does not protect the local machine.
-- No Structured Output Mode or Delta mode was added: the output is meant for a person, and no
-  programmatic consumer is known yet.
-- If the agent is ever copied to a project-level `.claude/agents/` instead, a `PreToolUse` hook that
-  only lets `psql` through could be added there, as a best-effort filter, never as a replacement for
-  Layer 1.
-
-## Validation
-
-`validate-agent.sh` passes on `agents/db-query-analyst.md`. The plugin-rulebook mechanical subset hook
-reported no issues; a full `plugin-rulebook` run was not done in this task.
+Read-only is guaranteed by the database credential (privileges, function and role-membership audit,
+ideally a replica), not by the agent file. The session flag and prompt rules only catch honest mistakes.
