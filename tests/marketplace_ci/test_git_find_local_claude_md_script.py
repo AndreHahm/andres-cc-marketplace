@@ -2,7 +2,8 @@
 
 It replaced a bare `**/CLAUDE.local.md` glob whose excluded directories were only filtered out
 after the walk (issue #982). These tests check that the same files are found and the same ones are
-left out, and that a linked worktree resolves to the main worktree's root.
+left out, that symlinks count only when they stay inside the repository, and that the script runs
+only from the main worktree.
 """
 
 import os
@@ -78,11 +79,12 @@ def test_subdirectory_resolves_to_the_root(repo):
     assert sorted(result.stdout.splitlines()) == sorted(INCLUDED)
 
 
-def test_linked_worktree_lists_the_main_worktree_files(repo):
+def test_linked_worktree_refuses_to_guess_the_main_root(repo):
     _git(repo, "worktree", "add", "-q", "-b", "feature/x", ".claude/worktrees/new")
     result = _run(repo / ".claude/worktrees/new")
-    assert result.returncode == 0, result.stderr
-    assert sorted(result.stdout.splitlines()) == sorted(INCLUDED)
+    assert result.returncode == 2
+    assert result.stdout == ""
+    assert "main worktree" in result.stderr
 
 
 def test_a_directory_named_like_a_match_is_not_listed(repo):
@@ -125,7 +127,61 @@ def test_separate_git_dir_linked_worktree_refuses_to_guess(separate_gitdir_repo,
     result = _run(tmp_path / "linked")
     assert result.returncode == 2
     assert result.stdout == ""
-    assert "outside the checkout" in result.stderr
+    assert "main worktree" in result.stderr
+
+
+def test_separate_git_dir_named_dot_git_from_a_linked_worktree_refuses(tmp_path):
+    # PR #984 review: a git directory kept outside the checkout but named .git looks exactly like
+    # <root>/.git, so its parent was searched. From a linked worktree the script now never guesses.
+    holder = tmp_path / "holder"
+    holder.mkdir()
+    (holder / "CLAUDE.local.md").write_text("wrong tree\n", encoding="utf-8")
+    _git(tmp_path, "init", "-q", "-b", "main", "--separate-git-dir", str(holder / ".git"), "work")
+    work = tmp_path / "work"
+    (work / "README.md").write_text("x\n", encoding="utf-8")
+    _git(work, "add", "README.md")
+    _git(work, "commit", "-q", "-m", "init")
+    _git(work, "worktree", "add", "-q", "--detach", str(tmp_path / "linked"))
+    result = _run(tmp_path / "linked")
+    assert result.returncode == 2
+    assert result.stdout == ""
+
+
+def _symlink_or_skip(link, target):
+    try:
+        os.symlink(target, link)
+    except (OSError, NotImplementedError) as exc:
+        pytest.skip(f"cannot create a symlink here: {exc}")
+    if not link.is_symlink():
+        pytest.skip("the platform created a copy, not a symlink")
+
+
+def test_symlink_to_a_file_inside_the_repo_is_listed(repo):
+    (repo / "shared").mkdir()
+    (repo / "shared" / "notes.md").write_text("local\n", encoding="utf-8")
+    (repo / "linkdir").mkdir()
+    _symlink_or_skip(repo / "linkdir" / "CLAUDE.local.md", repo / "shared" / "notes.md")
+    result = _run(repo)
+    assert result.returncode == 0, result.stderr
+    assert "linkdir/CLAUDE.local.md" in result.stdout.splitlines()
+
+
+def test_symlink_outside_the_repo_or_into_a_pruned_dir_is_skipped(repo, tmp_path):
+    outside = tmp_path / "outside.md"
+    outside.write_text("elsewhere\n", encoding="utf-8")
+    (repo / "out").mkdir()
+    _symlink_or_skip(repo / "out" / "CLAUDE.local.md", outside)
+    (repo / "pruned").mkdir()
+    _symlink_or_skip(
+        repo / "pruned" / "CLAUDE.local.md", repo / ".claude/worktrees/other/CLAUDE.local.md"
+    )
+    result = _run(repo)
+    assert result.returncode == 0, result.stderr
+    lines = result.stdout.splitlines()
+    assert "out/CLAUDE.local.md" not in lines
+    assert "pruned/CLAUDE.local.md" not in lines
+    assert sorted(lines) == sorted(INCLUDED)
+    assert result.stderr.count("a symlink that does not resolve") == 2
 
 
 def test_a_failed_walk_keeps_the_matches_and_warns(repo, tmp_path):
