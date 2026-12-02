@@ -48,8 +48,9 @@ exit 0
 
 This script is a best-effort denylist, not a security control. It misses statements such as `COPY`, `GRANT`,
 `VACUUM` and `CALL`, and psql shell escapes (`\!`, `\copy`); it also blocks a `SELECT` that merely contains
-one of the listed words in a column name or string. For real containment use a read-only database
-credential or a read-only MCP tool (on PostgreSQL, also revoke `EXECUTE` on `SECURITY DEFINER` functions that
+one of the listed words in a column name or string. For real containment replace `Bash` with a read-only
+MCP tool, backed by a read-only database credential; the credential alone limits database writes, not
+other shell commands (on PostgreSQL, also revoke `EXECUTE` on `SECURITY DEFINER` functions that
 write from `PUBLIC`, the agent's role and any role it inherits from; a read replica does not replace this,
 since a promoted standby accepts writes and a function can still reach another database, for example through
 `dblink`), and remember that

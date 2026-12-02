@@ -163,12 +163,16 @@ tools: Read, Write, Edit, Bash    # Spaces after commas
 tools: Read, Grep, Glob
 # Code editor
 tools: Read, Write, Edit, Bash
-# Database analyst (needs a query CLI — grant bare Bash, since Bash(psql:*) scoping
-# syntax isn't valid for agents; a prompt rule to run only psql is best effort. A
-# read-only database credential stops database writes, not other shell commands;
-# to contain the agent itself, give it a read-only MCP tool instead of Bash)
+# Database analyst, project-level or user-level agent only: bare Bash plus a
+# PreToolUse hook that limits it to psql (see the note below)
 tools: Bash, Read
 ```
+
+**Database analyst:** `Bash(psql:*)` scoping isn't valid for agents, so this grants bare `Bash`, which
+runs any command; a prompt rule to run only `psql` is best effort, so use it only with that hook. A plugin
+agent ignores `hooks:`, so give it a read-only MCP tool and no `Bash`. A read-only database credential
+limits database writes only (on PostgreSQL, also revoke `EXECUTE` on write-capable `SECURITY DEFINER`
+functions from `PUBLIC`, the agent's role and any role it inherits from).
 
 **Unavailable regardless of `tools`:** `AskUserQuestion`, `EnterPlanMode`, `ScheduleWakeup`, and `WaitForMcpServers` are never available to subagents even if listed. `ExitPlanMode` is unavailable unless the subagent runs with `permissionMode: plan`.
 

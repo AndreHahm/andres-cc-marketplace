@@ -86,6 +86,16 @@
       "rule": "delegation-signal"
     },
     {
+      "disposition": "false_positive",
+      "finding": "codex-21c7b1b7844443f9ba5e9e2a8196a9cc",
+      "line": 393,
+      "note": "Non-blocking; R18 has a recorded-exception pattern in plugin-rulebook size-rules.md, which this note follows",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T15:48:05+00:00",
+      "rule": "plugin-rulebook:R18"
+    },
+    {
       "disposition": "fixed",
       "finding": "codex-2c0a56d39cfa0f2de97f6af030aae069",
       "line": 166,
@@ -97,6 +107,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "codex-2d96e1aa9534a4a795ce10193d999d65",
+      "line": 119,
+      "note": "Bare Bash now only for project/user agents with an enforcing PreToolUse hook; plugin agents get a read-only MCP tool and no Bash; swept Pattern 4, templates, validation table",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/tool-scoping.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T15:48:04+00:00",
+      "rule": "security-guidance"
+    },
+    {
+      "disposition": "fixed",
       "finding": "codex-388e758d90e0c725528794526b0ab5dc",
       "line": 168,
       "note": "Credential now described as stopping database writes, not other shell commands; a read-only MCP tool contains the agent itself; same wording in tool-scoping.md twice",
@@ -104,6 +124,26 @@
       "pr": 986,
       "recorded_at": "2026-12-02T12:51:13+00:00",
       "rule": "security-guidance"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-4632b1042d7303a24881d82dfde57754",
+      "line": 168,
+      "note": "Credential claim qualified with the PostgreSQL SECURITY DEFINER revoke; same caveat added in tool-scoping.md and the templates",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T15:48:04+00:00",
+      "rule": "security-guidance"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "codex-665b41f9d4abf37f1d4ba683d97359fd",
+      "line": 454,
+      "note": "Non-blocking; same as codex-21c7b1b7844443f9ba5e9e2a8196a9cc: size-rules.md defines the recorded-exception pattern",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+      "pr": 986,
+      "recorded_at": "2026-12-02T15:48:05+00:00",
+      "rule": "plugin-rulebook:R18"
     },
     {
       "disposition": "fixed",

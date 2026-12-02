@@ -115,13 +115,14 @@ grant while making the choice visible to a reviewer instead of implicit.
 
 **Not `Bash`** — even for read-only-looking commands (`cat`, `grep`, `ls`), `Bash` can run anything;
 it is not itself a read-only tool. If a read-only agent genuinely needs a specific external command
-(e.g. a query CLI), grant bare `Bash` — an agent's `tools` field has no Bash-scoping syntax, so
-`Bash(psql:*)` is not valid here — and say in the prompt "only ever invoke `psql`, never any other
-command." That instruction is best effort: bare `Bash` can still run any command. A `PreToolUse` hook
-can enforce it for a project-level or user-level agent only, since Claude Code ignores `hooks:` for a
-plugin agent. There, a read-only database credential stops database writes but not other shell
-commands; to contain the agent itself, give it a read-only MCP tool instead of `Bash` (see Pattern 4:
-Database Analyst below).
+(e.g. a query CLI), prefer a read-only MCP tool and leave `Bash` out. An agent's `tools` field has no
+Bash-scoping syntax, so `Bash(psql:*)` is not valid here, and bare `Bash` can run any command. Grant it
+only to a project-level or user-level agent with a `PreToolUse` hook that limits it to that command, and
+also say in the prompt "only ever invoke `psql`, never any other command"; the prompt rule alone is best
+effort. Claude Code ignores `hooks:` for a plugin agent, so a plugin agent gets the read-only MCP tool and
+no `Bash`. A read-only database credential limits database writes only (on PostgreSQL, also revoke
+`EXECUTE` on write-capable `SECURITY DEFINER` functions from `PUBLIC`, the agent's role and any role it
+inherits from). See Pattern 4: Database Analyst below.
 
 **Useful for:**
 - Code analysis
@@ -197,8 +198,9 @@ color: blue
 - `Bash` - Run queries/scripts. **An agent's `tools` field has no Bash-scoping syntax at all** — unlike a
   skill/command's `allowed-tools`, a scoped `Bash(cmd:*)` entry here does not function as scoping and is
   itself a rulebook violation (R6); bare `Bash` is the correct, and only, form for granting Bash to an
-  agent. If narrower containment is genuinely needed, that has to come from the agent's own instructions
-  and judgment, not the tool grant.
+  agent. If narrower containment is genuinely needed, replace `Bash` with a narrower tool such as a
+  read-only MCP tool, or, for a project-level or user-level agent only, add a `PreToolUse` hook; the
+  agent's own instructions alone are best effort.
 - `Agent` - Delegate to other subagents (the tool was renamed from `Task` to `Agent` in Claude Code v2.1.63; `Task(...)` still works as a legacy alias)
 
 **Useful for:**
@@ -319,9 +321,10 @@ color: blue
 - Modify database schema
 
 The hook and its blocks apply to a project-level or user-level agent only. In a plugin's `agents/`
-directory Claude Code ignores `hooks:`, so this agent can run any command through `Bash`. A read-only
-database credential still stops its database writes, but not other shell commands; to contain the agent
-itself, give it a read-only MCP tool instead of `Bash`.
+directory Claude Code ignores `hooks:`, so this agent could run any command through `Bash`: for a plugin,
+replace `Bash` with a read-only MCP tool. A read-only database credential limits database writes only,
+not other shell commands (on PostgreSQL, also revoke `EXECUTE` on write-capable `SECURITY DEFINER`
+functions from `PUBLIC`, the agent's role and any role it inherits from).
 
 ### Pattern 5: Research Assistant
 
