@@ -129,7 +129,9 @@ branch off", "set up a worktree for this feature".
      `.venv` before the matches can be filtered, which took 20-39 s on Windows (issue #982). If the script
      exits non-zero (for example a git directory kept outside the checkout, run from a linked worktree,
      where the main worktree root cannot be found), report its error and skip the `CLAUDE.local.md`
-     copy rather than guessing paths; the worktree itself is already created. If it exits 0 with a
+     copy rather than guessing paths; the worktree itself is already created. One such layout is not
+     caught: a separate git directory that is itself named `.git` is taken to sit in its checkout, as
+     `git worktree list` assumes, and its parent is searched instead. If it exits 0 with a
      warning that part of the tree could not be read, copy the paths it printed and pass the warning on
      in step 5's report.
 5. **Report**: the branch (or worktree path) just created, current location, and — for a worktree —
