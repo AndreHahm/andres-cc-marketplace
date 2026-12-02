@@ -1,0 +1,34 @@
+{
+  "entries": [
+    {
+      "disposition": "accepted",
+      "finding": "ci-codex-bc1f4fee93e342855a44f0bcdddadf0f",
+      "line": 62,
+      "note": "Once-per-run worktree-record snapshot is the documented #965 trade-off, matching the Python twin; user accepted it as a residual.",
+      "path": "plugins/git-kit/scripts/git-review-path.sh",
+      "pr": 980,
+      "recorded_at": "2026-12-02T07:30:35+00:00",
+      "rule": "path-sanitization"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "ci-codex-e8e44572cefd4e13bb00872b64422fe4",
+      "line": 64,
+      "note": "Replaced the quoted case-pattern lookup with string equality in e72cef7da; the earlier refutation stood, but the user chose a code fix over a waiver.",
+      "path": "plugins/git-kit/scripts/git-review-path.sh",
+      "pr": 980,
+      "recorded_at": "2026-12-02T07:17:49+00:00",
+      "rule": "path-sanitization"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "ci-codex-ef96a4a714ceb919cfdcaa5b37e7859e",
+      "line": 54,
+      "note": "Same defect as the path-sanitization snapshot finding; documented #965 trade-off, user accepted it as a residual.",
+      "path": "plugins/git-kit/scripts/git-review-path.sh",
+      "pr": 980,
+      "recorded_at": "2026-12-02T07:30:35+00:00",
+      "rule": "path-filter-integrity"
+    }
+  ]
+}
