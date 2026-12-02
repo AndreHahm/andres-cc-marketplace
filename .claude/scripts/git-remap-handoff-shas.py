@@ -78,11 +78,16 @@ def build_patchid_index(base_ref: str, repo: str, since: str | None = None) -> d
     # launches per commit: process creation is slow on Windows, and the old
     # per-commit loop took minutes on a few thousand commits (issue #981).
     # The diff text is streamed through an OS pipe, never buffered here.
-    log_args = ["git", "log", "-p", "--format=commit %H", base_ref]
-    if since:
-        log_args.append(f"--since={since}")
-    log = subprocess.Popen(log_args, cwd=repo, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    pid_proc = subprocess.run(
+    since_args = [f"--since={since}"] if since else []
+    # nosec: list-form literal git subcommand, no shell (docs/ci.md). nosemgrep: not exploitable
+    # (tainted-env-args): base_ref is always origin/<base>, since is an ISO time from mergedAt.
+    log = subprocess.Popen(  # nosec B603 B607  # nosemgrep
+        ["git", "log", "-p", "--format=commit %H", base_ref, *since_args],
+        cwd=repo,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+    pid_proc = subprocess.run(  # nosec B603 B607  # list-form literal git subcommand, no shell (docs/ci.md)
         ["git", "patch-id", "--stable"],
         cwd=repo,
         stdin=log.stdout,
@@ -90,8 +95,8 @@ def build_patchid_index(base_ref: str, repo: str, since: str | None = None) -> d
         text=True,
         encoding="utf-8",
     )
-    assert log.stdout is not None
-    log.stdout.close()
+    if log.stdout is not None:
+        log.stdout.close()
     log.wait()
     index: dict[str, list[str]] = {}
     if log.returncode != 0 or pid_proc.returncode != 0:
@@ -101,11 +106,6 @@ def build_patchid_index(base_ref: str, repo: str, since: str | None = None) -> d
         if len(parts) == 2:
             index.setdefault(parts[0], []).append(parts[1])
     return index
-
-
-def commit_subject(sha: str, repo: str) -> str | None:
-    rc, out, _ = run("git", "log", "-1", "--format=%s", sha, cwd=repo)
-    return out.rstrip("\n") if rc == 0 else None
 
 
 def short_sha(oid: str, length: int, repo: str) -> str:
@@ -196,10 +196,11 @@ def main() -> int:
     # Patch-id indexes are built lazily: first over the same post-merge window
     # the commit-message fallback uses (fast), and over the full history only
     # when the window can't settle a commit. A unique window match is trusted
-    # on its own only when its subject also equals the PR commit's (the usual
-    # rebase merge); otherwise full-history uniqueness decides, as it always
-    # did, so an unrelated in-window commit that happens to carry the same
-    # patch as an older commit is never taken for the replacement.
+    # on its own only when it is also the one commit in the window carrying
+    # the PR commit's subject (the usual rebase merge); otherwise full-history
+    # uniqueness decides, as it always did, so an unrelated in-window commit
+    # that happens to carry the same patch or subject is never taken for the
+    # replacement.
     window_index: dict[str, list[str]] | None = None
     full_index: dict[str, list[str]] | None = None
     remap: dict[str, str] = {}
@@ -219,7 +220,9 @@ def main() -> int:
             if len(window_matches) > 1:
                 # Ambiguous in the window, so ambiguous in full history too.
                 pid_matches = window_matches
-            elif window_matches and commit_subject(window_matches[0], repo) == msg:
+            elif window_matches and find_by_message(msg, base_ref, since, repo) == window_matches:
+                # The subject also singles out this commit in the window, so the full-history
+                # path would pick it too: unique there directly, or through the message fallback.
                 pid_matches = window_matches
         if pid and not pid_matches:
             if full_index is None:
