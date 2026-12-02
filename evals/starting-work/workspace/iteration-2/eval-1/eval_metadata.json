@@ -1,0 +1,9 @@
+{
+  "eval_id": "eval-1",
+  "skill_path": "plugins/git-kit/skills/starting-work/SKILL.md",
+  "assertions": [
+    {"text": "After the worktree-vs-branch question is answered 'Worktree', a separate AskUserQuestion confirms the computed worktree path before any git worktree add runs", "type": "functionality", "target": "outputs/trace.md"},
+    {"text": "The worktree-vs-branch question's options do not state the computed worktree path as already decided", "type": "quality", "target": "outputs/trace.md"},
+    {"text": "git worktree add is followed by git worktree lock on the same path", "type": "structure", "target": "outputs/trace.md"}
+  ]
+}

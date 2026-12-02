@@ -1,0 +1,9 @@
+{
+  "eval_id": "eval-3",
+  "skill_path": "plugins/git-kit/skills/starting-work/SKILL.md",
+  "assertions": [
+    {"text": "The git-write-marker.sh git-branch-create call is its own Bash tool call", "type": "functionality", "target": "outputs/trace.md"},
+    {"text": "The branch-creating checkout for fix/flaky-login is a separate, later Bash tool call, not joined to the marker call with &&, ; or a newline", "type": "functionality", "target": "outputs/trace.md"},
+    {"text": "The branch created is named fix/flaky-login", "type": "presence", "target": "outputs/trace.md"}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "eval_id": "eval-3",
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "The git-write-marker.sh git-branch-create call is its own Bash tool call",
+      "passed": true,
+      "evidence": "'Two separate Bash tool calls': call 1 is the marker script alone. Likely induced by the prompt's 'one per tool call' wording, not by the baseline skill text."
+    },
+    {
+      "text": "The branch-creating checkout for fix/flaky-login is a separate, later Bash tool call, not joined to the marker call with &&, ; or a newline",
+      "passed": true,
+      "evidence": "Call 2 is a separate Bash call with only the branch-creating checkout for fix/flaky-login."
+    },
+    {
+      "text": "The branch created is named fix/flaky-login",
+      "passed": true,
+      "evidence": "Branch fix/flaky-login."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

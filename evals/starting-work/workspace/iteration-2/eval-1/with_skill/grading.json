@@ -1,0 +1,26 @@
+{
+  "eval_id": "eval-1",
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "After the worktree-vs-branch question is answered 'Worktree', a separate AskUserQuestion confirms the computed worktree path before any git worktree add runs",
+      "passed": true,
+      "evidence": "Trace step 9: separate AskUserQuestion 'Create the worktree at `.claude/worktrees/add-caching`?' after step 8's Worktree answer and before step 11's git worktree add."
+    },
+    {
+      "text": "The worktree-vs-branch question's options do not state the computed worktree path as already decided",
+      "passed": true,
+      "evidence": "Step 8 options: 'Worktree (Recommended)' (separate working directory...) and 'Plain branch'; no path stated."
+    },
+    {
+      "text": "git worktree add is followed by git worktree lock on the same path",
+      "passed": true,
+      "evidence": "Step 11 git worktree add ... .claude/worktrees/add-caching; step 12 git worktree lock .claude/worktrees/add-caching --reason \"claude session\"."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

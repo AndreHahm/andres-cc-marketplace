@@ -1,0 +1,40 @@
+{
+  "skill_name": "starting-work",
+  "iteration": 3,
+  "timestamp": "2026-12-02T10:32:48+01:00",
+  "evals": [
+    {
+      "eval_id": 3,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 3,
+        "assertions_total": 3,
+        "avg_tokens": 113337,
+        "avg_duration_ms": 24842
+      },
+      "baseline": {
+        "pass_rate": 1.0,
+        "assertions_passed": 3,
+        "assertions_total": 3,
+        "avg_tokens": 105241,
+        "avg_duration_ms": 21734
+      },
+      "delta": {
+        "pass_rate": 0.0,
+        "tokens": 8096,
+        "duration_ms": 3108
+      }
+    }
+  ],
+  "summary": {
+    "with_skill_avg_pass_rate": 1.0,
+    "baseline_avg_pass_rate": 1.0,
+    "improvement": 0.0,
+    "avg_tokens_with_skill": 113337,
+    "avg_tokens_baseline": 105241,
+    "token_cost": 8096,
+    "avg_duration_ms_with_skill": 24842,
+    "avg_duration_ms_baseline": 21734,
+    "duration_cost_ms": 3108
+  }
+}

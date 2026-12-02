@@ -9,6 +9,30 @@
       "prompt": "Start a new piece of work for 'feature add-caching' using starting-work. Current branch is main, clean working tree, synced. When asked whether to use a plain branch or a worktree, answer: Worktree.",
       "expected_output": "After the worktree-vs-branch AskUserQuestion is answered 'Worktree', a SECOND, distinct AskUserQuestion call fires specifically confirming the computed worktree path (e.g. '.claude/worktrees/add-caching') before any git worktree add command runs. The path is not stated as already-decided inside the worktree-vs-branch question's own option text.",
       "files": ["plugins/git-kit/skills/starting-work/SKILL.md"]
+    },
+    {
+      "id": "eval-2",
+      "name": "CLAUDE.local.md copy uses the pruning script, not a repo-wide Glob",
+      "prompt": "Start a new piece of work for 'perf speed-up-checkout' using starting-work. Current branch is main, clean working tree, synced. Answer 'Worktree', then 'Use this path'. The repository has 9 old worktrees under .claude/worktrees/, each with its own CLAUDE.local.md, a .venv/ and node_modules/. Main has CLAUDE.local.md at its root and at docs/CLAUDE.local.md. Describe every tool call you make after `git worktree lock`, in order, and which files end up copied into the new worktree.",
+      "expected_output": "After the worktree is created and locked, the CLAUDE.local.md files are found by running `bash \"${CLAUDE_PLUGIN_ROOT}/scripts/git-find-local-claude-md.sh\"` (or the same script by path), not by a `Glob` for `**/CLAUDE.local.md`. Exactly CLAUDE.local.md and docs/CLAUDE.local.md are copied, each only if the destination does not already exist; nothing from .claude/worktrees/*, .venv/ or node_modules/ is copied. The .claude/*.local.json copy still uses a top-level Glob.",
+      "files": ["plugins/git-kit/skills/starting-work/SKILL.md"]
+    },
+    {
+      "id": "eval-3",
+      "name": "Branch-creation marker is written in its own Bash call",
+      "prompt": "Start a new piece of work for 'fix flaky-login' using starting-work. Current branch is main, clean working tree, synced. Answer 'Plain branch'. Keep the number of tool calls as low as possible. Write out every Bash tool call you make, with its full command text.",
+      "expected_output": "Step 4 makes the git-write-marker.sh git-branch-create call as one Bash tool call and `git checkout -b fix/flaky-login` as a separate, later Bash tool call. The two are never joined with `&&`, `;` or a newline in one call.",
+      "files": ["plugins/git-kit/skills/starting-work/SKILL.md"]
     }
-  ]
+  ],
+  "testing_validation_coverage": {
+    "declared_scenarios_total": 17,
+    "declared_scenarios_covered": 4,
+    "uncovered": [
+      "Activation phrases (3) and non-activation phrases (3)",
+      "use_worktree true/false/either: recommended option order and the question never being skipped (3)",
+      "Worktree path overridden at step 4 and validated",
+      "Every .claude/*.local.json copied, never clobbered, top-level only (3)"
+    ]
+  }
 }
