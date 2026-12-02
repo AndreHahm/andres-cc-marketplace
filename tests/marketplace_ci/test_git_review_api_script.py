@@ -328,10 +328,14 @@ def test_a_marker_probe_that_times_out_refuses_the_write(env, capsys):
         ["reply", *COMMON, "--comment-id", "42", "--body-file", "BODY"],
         ["trigger-comment", *COMMON, "--body-file", "BODY"],
         ["issue-create", *REPO, "--title", "t", "--body-file", "BODY"],
+        ["confirm", *COMMON, "--body-file", "BODY"],
+        ["add-waiver", *COMMON, "--body-file", "BODY"],
     ],
 )
 def test_write_subcommands_refuse_without_a_marker(env, argv):
     _, fake, body = env
+    # A line both confirm and add-waiver accept would differ; a valid one for each is not needed
+    # here, since test_git_review_api_review_lines.py checks the marker with valid lines too.
     argv = [str(body) if a == "BODY" else a for a in argv]
     assert _run(fake, argv) != 0
     assert fake.gh_calls == []

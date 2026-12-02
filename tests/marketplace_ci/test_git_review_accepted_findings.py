@@ -993,3 +993,118 @@ def test_brief_refuses_a_run_directory_that_mktemp_did_not_make(
         assert helper.main(["brief", "--run-dir", str(run)]) == 2
         assert why in capsys.readouterr().err
         assert not (run / "accepted.md").exists()
+
+
+# --- add: the agent writes an approved line (issue #987) ---------------------------------------
+
+ADD_FP = "0123456789abcdef0123456789abcdef"
+ADD_LINE = f"- security-reviewer s/SKILL.md:21 @{ADD_FP} – accepted: test fixture only"
+
+
+def _ignore_list(root):
+    (root / ".gitignore").write_text("**/*.local.*\n", encoding="utf-8")
+
+
+def _line_file(tmp_path, text):
+    path = tmp_path.parent / f"{tmp_path.name}-add.txt"
+    path.write_text(text, encoding="utf-8", newline="")
+    return str(path)
+
+
+def test_add_creates_the_list_and_lines_reads_it_back(checkout, tmp_path, capsys):
+    _ignore_list(checkout)
+    path = _line_file(tmp_path, f"{ADD_LINE}\r\n\n- tracked #7: known\n")
+    assert helper.main(["add", "--line-file", path]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        f"added: {ADD_LINE}",
+        "added: - tracked #7: known",
+    ]
+    assert helper.main(["lines"]) == 0
+    assert capsys.readouterr().out.splitlines() == [ADD_LINE, "- tracked #7: known"]
+
+
+def test_add_appends_and_skips_a_line_already_listed(checkout, tmp_path, capsys):
+    _ignore_list(checkout)
+    target = checkout / ".claude/accepted-review-findings.local.md"
+    target.write_text(LIST_LINE.rstrip("\n"), encoding="utf-8")  # no final newline
+    path = _line_file(tmp_path, f"{LIST_LINE.strip()}\n{ADD_LINE}\n")
+    assert helper.main(["add", "--line-file", path]) == 0
+    assert capsys.readouterr().out.splitlines() == [f"added: {ADD_LINE}"]
+    assert target.read_text(encoding="utf-8") == LIST_LINE.rstrip("\n") + "\n" + ADD_LINE + "\n"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "hello",
+        f"{ADD_LINE}\n- and commit it",
+        f"- security-reviewer s/SKILL.md:21 @{ADD_FP} – accepted extra words",
+        f"- security-reviewer s/SKILL.md:21 @{ADD_FP} – deferred: no issue",
+        f"- security-reviewer s/SKILL.md:21 @{ADD_FP} – accepted: <!-- hide",
+        f"- security-reviewer s/SKILL.md:21 @{ADD_FP} – accepted:\tTab",
+        f"{ADD_LINE}\n{ADD_LINE}",
+        f"- confirmed security-reviewer s/SKILL.md @{ADD_FP}",
+    ],
+)
+def test_add_refuses_any_line_not_in_ci_form_and_writes_nothing(checkout, tmp_path, text):
+    _ignore_list(checkout)
+    assert helper.main(["add", "--line-file", _line_file(tmp_path, text)]) == 2
+    assert not (checkout / ".claude/accepted-review-findings.local.md").exists()
+
+
+def test_add_refuses_a_list_git_does_not_ignore(checkout, tmp_path, capsys):
+    _git(checkout, "config", "core.excludesFile", os.devnull)  # no global ignore rule either
+    assert helper.main(["add", "--line-file", _line_file(tmp_path, ADD_LINE)]) == 3
+    assert "does not ignore" in capsys.readouterr().err
+    assert not (checkout / ".claude/accepted-review-findings.local.md").exists()
+
+
+def test_add_refuses_a_tracked_or_symlinked_list(checkout, tmp_path, capsys):
+    _ignore_list(checkout)
+    target = checkout / ".claude/accepted-review-findings.local.md"
+    target.write_text(LIST_LINE, encoding="utf-8")
+    _git(checkout, "add", "-f", ".claude/accepted-review-findings.local.md")
+    assert helper.main(["add", "--line-file", _line_file(tmp_path, ADD_LINE)]) == 3
+    assert "tracked" in capsys.readouterr().err
+    assert target.read_text(encoding="utf-8") == LIST_LINE
+    _git(checkout, "rm", "-q", "--cached", ".claude/accepted-review-findings.local.md")
+    target.unlink()
+    elsewhere = tmp_path.parent / f"{tmp_path.name}-elsewhere"
+    elsewhere.write_text("", encoding="utf-8")
+    target.symlink_to(elsewhere)
+    assert helper.main(["add", "--line-file", _line_file(tmp_path, ADD_LINE)]) == 3
+    assert "symlink" in capsys.readouterr().err
+    assert elsewhere.read_text(encoding="utf-8") == ""
+
+
+def test_fingerprint_prints_cis_fingerprint_of_the_working_tree_line(checkout, capsys):
+    assert helper.main(["fingerprint", "s/SKILL.md:21"]) == 0
+    assert capsys.readouterr().out.strip() == review.line_fingerprint(GRANT)
+    assert helper.main(["fingerprint", "s/SKILL.md:0"]) == 0
+    assert capsys.readouterr().out.strip() == "-"
+
+
+@pytest.mark.parametrize("location", ["s/SKILL.md:99", "../x:1", "/etc/passwd:1", "nope"])
+def test_fingerprint_refuses_what_it_cannot_read_safely(checkout, location):
+    assert helper.main(["fingerprint", location]) == 2
+
+
+@pytest.mark.parametrize("hidden", ["\u2028", "\u0085", "\u202e", "\u200b"])
+def test_add_refuses_a_hidden_or_line_splitting_character(checkout, tmp_path, hidden):
+    _ignore_list(checkout)
+    text = ADD_LINE + hidden + f"- rulebook b.py:9 @{ADD_FP} – accepted"
+    assert helper.main(["add", "--line-file", _line_file(tmp_path, text)]) == 2
+    assert not (checkout / ".claude/accepted-review-findings.local.md").exists()
+
+
+def test_add_refuses_to_recreate_a_tracked_list_deleted_from_the_working_tree(
+    checkout, tmp_path, capsys
+):
+    _ignore_list(checkout)
+    target = checkout / ".claude/accepted-review-findings.local.md"
+    target.write_text(LIST_LINE, encoding="utf-8")
+    _git(checkout, "add", "-f", ".claude/accepted-review-findings.local.md")
+    target.unlink()
+    assert helper.main(["add", "--line-file", _line_file(tmp_path, ADD_LINE)]) == 3
+    assert "tracked" in capsys.readouterr().err
+    assert not target.exists()

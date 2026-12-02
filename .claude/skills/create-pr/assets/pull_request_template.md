@@ -53,7 +53,8 @@
      For another reviewer's finding, name the reviewer and leave out the fingerprint. A path with
      spaces cannot be matched. A line `- tracked #<issue>: <reason>` names an open issue that
      tracks a known defect: reviewers that read this section treat a finding that is that defect
-     as tracked, not new. Use "None" if none. -->
+     as tracked, not new. A person never writes or edits these lines: the agent shows each exact
+     line, asks for approval and adds it only after the user approves. Use "None" if none. -->
 
 ## Open Items (disclosed, not blocking)
 

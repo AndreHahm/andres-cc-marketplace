@@ -16,7 +16,7 @@ stderr. `lines` always reads the local list: create-pr copies it into a new pull
 A `tracked` line (R18, issue #832) names an open issue that tracks a known defect. It applies only
 when `gh` can read the issue and it is open; otherwise it is reported as not applied.
 
-Three commands, all run from the repository root:
+Five commands, all run from the repository root (`add` is the only one that writes the list):
 
 - `brief --run-dir DIR` writes `DIR/accepted.md`, and `DIR/accepted.codex.md` for Codex without
   the sensitive lines and any issue: the valid lines whose flagged line is still in
@@ -32,6 +32,10 @@ Three commands, all run from the repository root:
   waiver line that matches it (or null): `tracked #<issue>` for a finding whose title is marked with
   an open tracked issue of the list. `tracked_note` says why a mark did not apply. `unconfirmed`
   is true for a match from a pull request body, which lacks CI's maintainer confirmation.
+- `add --line-file FILE` appends the file's lines to the local list (issue #987): the agent
+  writes there only the exact lines the user approved, never a person by hand. Each line must be a
+  full waiver or `tracked` line; the list is refused like a read is, and also when git does not
+  ignore it.
 
 The match key, fingerprint and line format are the same as this marketplace's CI
 (`scripts/marketplace_ci/review.py`: `line_fingerprint`, `read_waiver_section`, `waiver_matches`,
@@ -50,6 +54,7 @@ import re
 import stat
 import subprocess
 import sys
+import unicodedata
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 from types import CodeType, ModuleType
@@ -633,6 +638,118 @@ def cmd_lines() -> int:
     return 0
 
 
+_MAX_ADD_LINES = 20
+_MAX_ADD_LINE_CHARS = 500
+_ADD_FORBIDDEN = re.compile(r"[\x00-\x1f\x7f<`~]")
+
+
+def _addable(line: str) -> bool:
+    """A waiver line CI reads in full (the form, then nothing or `: <reason>`; a `deferred` one
+    names its issue), or a `tracked` line; never one that could open a comment, tag or fence."""
+    # Cc/Cf/Zl/Zp: U+2028, NEL and the like split a line where splitlines() does (as this file's
+    # own readers and CI's do), and format characters such as U+202E hide or reorder text.
+    if (
+        len(line) > _MAX_ADD_LINE_CHARS
+        or _ADD_FORBIDDEN.search(line)
+        or "-->" in line
+        or any(unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") for c in line)
+    ):
+        return False
+    if _TRACKED_LINE.match(line):
+        return True
+    m = _WAIVER_LINE.match(line)
+    if m is None or (m["kind"].lower() == "deferred" and not m["issue"]):
+        return False
+    rest = line[m.end() :]
+    return rest == "" or rest.startswith(":")
+
+
+def _ignored_by_git() -> bool | None:
+    """Whether git ignores the local list's path (None: git cannot tell)."""
+    done = _git("check-ignore", "-q", "--no-index", "--", LOCAL_LIST.as_posix())
+    if done is None or done[0] not in (0, 1):
+        return None
+    return done[0] == 0
+
+
+def cmd_fingerprint(location: str) -> int:
+    """Print the fingerprint of the working tree's line at `location` (`<path>:<line>`, line 0
+    for a finding without one), for a waiver or confirmation line the agent proposes; exit 2 when
+    it cannot be read safely. Read-only."""
+    path, sep, line = location.rpartition(":")
+    explicit = bool(sep and path) and line.isdigit() and len(line) <= 9
+    fp = working_tree_fingerprint(path, int(line)) if explicit else None
+    if fp is None:
+        print(f"git-review-accepted-findings: no fingerprint for {location!r}", file=sys.stderr)
+        return 2
+    print(fp)
+    return 0
+
+
+def cmd_add(line_file: str) -> int:
+    """Append the lines of `line_file` (written by the agent after the user approved each exact
+    line, issue #987) to the local list, creating it if needed. Every line must be a full waiver
+    or `tracked` line, or nothing is written (exit 2). Exit 3 when the list must not be written:
+    the same refusals as reading it, or git not ignoring it, so a waiver never lands in a commit.
+    A line already in the list is skipped. Prints `added: <line>` for each line written."""
+    raw = _read_regular(Path(line_file), 64 * 1024)
+    if raw is None:
+        print(f"git-review-accepted-findings: cannot read {line_file}", file=sys.stderr)
+        return 2
+    lines = [line.rstrip("\r") for line in raw.split("\n") if line.strip()]
+    bad = [line for line in lines if not _addable(line)]
+    if not lines or len(lines) > _MAX_ADD_LINES or bad or len(set(lines)) != len(lines):
+        why = f"not in the required form: {bad[0][:120]!r}" if bad else "1-20 distinct lines"
+        print(f"git-review-accepted-findings: nothing added, {why}", file=sys.stderr)
+        return 2
+    refusal = _list_refusal()
+    if refusal is None and not LOCAL_LIST.exists():
+        # _list_refusal checks tracking only for a file on disk; a path tracked in the index or HEAD
+        # but deleted from the working tree must not be recreated either.
+        names = _tracked_names()
+        target = LOCAL_LIST.as_posix().casefold()
+        if names is None:
+            refusal = "git could not tell whether it is tracked"
+        elif any(name.casefold() == target for name in names):
+            refusal = "it is tracked by git"
+    if refusal is None:
+        ignored = _ignored_by_git()
+        if ignored is None:
+            refusal = "git could not tell whether it is ignored"
+        elif not ignored:
+            refusal = "git does not ignore it, so it could be committed"
+    if refusal is not None:
+        print(f"git-review-accepted-findings: {LOCAL_LIST} not written: {refusal}", file=sys.stderr)
+        return 3
+    existing = ""
+    if LOCAL_LIST.exists():
+        existing = _read_regular(LOCAL_LIST, _MAX_LIST_BYTES)
+        if existing is None:
+            print(f"git-review-accepted-findings: {LOCAL_LIST} could not be read", file=sys.stderr)
+            return 3
+    present = {line.strip() for line in existing.splitlines()}
+    added = [line for line in lines if line.strip() not in present]
+    if not added:
+        print("every line is already in the list; nothing written")
+        return 0
+    text = ("\n" if existing and not existing.endswith("\n") else "") + "\n".join(added) + "\n"
+    LOCAL_LIST.parent.mkdir(exist_ok=True)
+    if LOCAL_LIST.parent.is_symlink():
+        print(f"git-review-accepted-findings: {LOCAL_LIST.parent} is a symlink", file=sys.stderr)
+        return 3
+    flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(LOCAL_LIST, flags, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
+            handle.write(text)
+    except OSError as exc:
+        print(f"git-review-accepted-findings: {LOCAL_LIST} not written: {exc}", file=sys.stderr)
+        return 3
+    for line in added:
+        print(f"added: {line}")
+    return 0
+
+
 def _names_sensitive(text: str) -> bool:
     """Whether a word of the text is a sensitive name, or the text has a value in a common
     credential format or an email address (#697)."""
@@ -860,11 +977,19 @@ def main(argv: list[str] | None = None) -> int:
     match = sub.add_parser("match")
     match.add_argument("envelopes", nargs="+")
     sub.add_parser("lines")
+    add = sub.add_parser("add")
+    add.add_argument("--line-file", required=True)
+    fingerprint = sub.add_parser("fingerprint")
+    fingerprint.add_argument("location")
     args = parser.parse_args(argv)
     if args.command == "brief":
         return cmd_brief(args.run_dir)
     if args.command == "lines":
         return cmd_lines()
+    if args.command == "add":
+        return cmd_add(args.line_file)
+    if args.command == "fingerprint":
+        return cmd_fingerprint(args.location)
     return cmd_match(args.envelopes)
 
 

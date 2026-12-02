@@ -31,14 +31,30 @@ Subcommands:
                      --body-file)                                                      marker
   trigger-comment    top-level PR comment (--owner --repo --pr --body-file)            marker
   issue-create       file an issue (--owner --repo --title --body-file)                marker
+  confirm            top-level PR comment of CI confirmation lines only (--owner
+                     --repo --pr --body-file)                                          marker
+  add-waiver         add waiver or tracked lines to the PR body's
+                     `## Accepted Review Findings` section (--owner --repo --pr
+                     --body-file)                                                      marker
   list-comments      all inline comments, paginated (--owner --repo --pr)              read-only
   whoami             login of the authenticated account                                read-only
   push-destinations  origin's push URLs as owner/repo, one per line                    read-only
+
+`confirm` and `add-waiver` exist so the agent, not a person, adds a review confirmation or waiver
+line, and only the exact line the user approved (issue #987). Their body file holds only those
+lines: every line must be in the form CI reads (copied below from scripts/marketplace_ci/review.py),
+or nothing is sent. `add-waiver` reads the live body, changes only that section (it drops a lone
+`None` line there and appends the new lines), checks that CI would read exactly the old lines plus
+the new ones, re-reads the body right before the write and stops if it changed, and re-reads it
+after the write. GitHub has no conditional body update, so an edit landing between that last read
+and the write is overwritten: a residual this narrows but does not close. Neither subcommand can
+prove that a person approved the line; the skill's AskUserQuestion step is that approval.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import stat
@@ -46,6 +62,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 from pathlib import Path
 
 GUARD = "gh-pr-review-wrapper"
@@ -101,7 +118,43 @@ RESOLVE_MUTATION = (
     "{ thread { id isResolved } } }"
 )
 
-WRITE_COMMANDS = {"threads", "resolve", "reply", "trigger-comment", "issue-create"}
+WRITE_COMMANDS = {
+    "threads", "resolve", "reply", "trigger-comment", "issue-create", "confirm", "add-waiver",
+}  # fmt: skip
+
+# Copied from scripts/marketplace_ci/review.py (_WAIVER_LINE, _TRACKED_LINE, _CONFIRMATION_LINE,
+# _TRACKED_CONFIRMATION_LINE, _HTML_COMMENT, _WAIVER_SECTION and _section_text's end rule);
+# tests/marketplace_ci/test_git_review_api_script.py fails when they drift.
+WAIVER_LINE = re.compile(
+    r"^\s*[-*]\s+(?P<rule>\S(?:.*?\S)?)\s+(?P<path>\S+?):(?P<line>[0-9]{1,9})"
+    r"(?:\s+@(?P<fp>[0-9a-f]{32}|-))?\s+[-–—]+\s+"
+    r"(?P<kind>accepted|residual|deferred|refuted)(?![\w-])"
+    r"(?:\s+#(?P<issue>[0-9]{1,9})(?![\w-]))?",
+    re.IGNORECASE,
+)
+TRACKED_LINE = re.compile(
+    r"^\s*[-*]\s+tracked\s+#(?P<issue>[0-9]{1,9})(?![\w-])\s*(?::.*)?$", re.IGNORECASE
+)
+CONFIRMATION_LINE = re.compile(
+    r"^ {0,3}[-*]\s+confirmed\s+(?P<rule>\S(?:.*?\S)?)\s+(?P<path>\S+)\s+"
+    r"@(?P<fp>[0-9a-f]{32}|-)\s*$",
+    re.IGNORECASE,
+)
+TRACKED_CONFIRMATION_LINE = re.compile(
+    r"^ {0,3}[-*]\s+confirmed\s+tracked\s+#(?P<issue>[1-9][0-9]{0,8})\s+(?P<path>\S+)\s*$",
+    re.IGNORECASE,
+)
+HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
+WAIVER_SECTION = re.compile(r"^##\s+Accepted Review Findings\s*$", re.IGNORECASE | re.MULTILINE)
+SECTION_END = re.compile(r"^#{1,2}\s", re.MULTILINE)
+MAX_REVIEW_LINES = 20
+MAX_REVIEW_LINE_CHARS = 500
+MAX_PR_BODY_CHARS = 65536  # GitHub's limit for a pull request body
+CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+
+
+class BodyChanged(Exception):
+    """The live pull request body changed, or a write did not land as sent."""
 
 
 class UsageError(Exception):
@@ -305,6 +358,126 @@ def _title(raw: str) -> str:
     return raw
 
 
+def _is_waiver_line(line: str) -> bool:
+    """A waiver line CI reads in full: the form, then nothing or a `: <reason>`."""
+    m = WAIVER_LINE.match(line)
+    return m is not None and (line[m.end() :] == "" or line[m.end() :].startswith(":"))
+
+
+def review_lines(data: bytes, allowed) -> list[str]:
+    """The body file's lines when every one is a line `allowed` accepts, else UsageError.
+
+    Line ends are LF or CRLF; blank lines are dropped. At most MAX_REVIEW_LINES lines of at most
+    MAX_REVIEW_LINE_CHARS characters, no control, format or line-separator character
+    (`_hidden_char`, so CI cannot split one approved line into two), and no `<`, `` ` ``, `~` or
+    `-->`, so a line can never open or close an HTML comment, a tag or a fence that hides or
+    reshapes others.
+    """
+    lines = [line.rstrip("\r") for line in data.decode("utf-8").split("\n")]
+    lines = [line for line in lines if line.strip()]
+    if not lines or len(lines) > MAX_REVIEW_LINES:
+        raise UsageError(f"--body-file must hold 1-{MAX_REVIEW_LINES} lines")
+    for line in lines:
+        if (
+            len(line) > MAX_REVIEW_LINE_CHARS
+            or CONTROL_CHARS.search(line)
+            or _hidden_char(line)
+            or any(c in line for c in "<`~")
+            or "-->" in line
+            or not allowed(line)
+        ):
+            raise UsageError(f"--body-file line is not in the required form: {line[:120]!r}")
+    if len(set(lines)) != len(lines):
+        raise UsageError("--body-file repeats a line")
+    return lines
+
+
+def _hidden_char(line: str) -> bool:
+    """A character that splits a line where CI's `splitlines()` does (U+2028, U+2029, NEL and the
+    other C0/C1 controls, a tab included) or that renders invisibly or reorders text (format
+    characters such as U+200B or U+202E): categories Cc, Cf, Zl and Zp."""
+    return any(unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") for c in line)
+
+
+def _confirmation_allowed(line: str) -> bool:
+    return bool(CONFIRMATION_LINE.match(line) or TRACKED_CONFIRMATION_LINE.match(line))
+
+
+def _waiver_allowed(line: str) -> bool:
+    return _is_waiver_line(line) or bool(TRACKED_LINE.match(line))
+
+
+def _is_none(text: str) -> bool:
+    return text.strip().lower().strip("-* .") == "none"
+
+
+def section_lines(body: str) -> list[str] | None:
+    """The section's lines as CI reads them (comments removed, blank and `None` lines dropped,
+    each stripped), or None when the body has no such section."""
+    stripped = HTML_COMMENT.sub("", body.replace("\r\n", "\n"))
+    match = WAIVER_SECTION.search(stripped)
+    if match is None:
+        return None
+    rest = stripped[match.end() :]
+    end = SECTION_END.search(rest)
+    section = rest[: end.start()] if end else rest
+    # splitlines(), as CI's read_waiver_section does, so this check reads lines where CI does.
+    return [t.strip() for t in section.splitlines() if t.strip() and not _is_none(t)]
+
+
+def insert_waivers(body: str, lines: list[str]) -> tuple[str, list[str]]:
+    """The body with `lines` appended to its `## Accepted Review Findings` section, and the lines
+    actually added (a line already in the section is skipped). A lone `None` line outside a
+    comment is removed there; nothing else in the body changes. Without a section, one is
+    appended at the end. Raises UsageError when CI would not read the result as the old lines
+    plus the new ones (a heading or `None` hidden in a comment, an unclosed comment)."""
+    before = section_lines(body)
+    present = set(before or [])
+    added = [line for line in lines if line.strip() not in present]
+    if not added:
+        return body, []
+    joined = "\n".join(added)
+    spans = [m.span() for m in HTML_COMMENT.finditer(body)]
+
+    def in_comment(start: int, end: int) -> bool:
+        return any(s < end and start < e for s, e in spans)
+
+    heading = next(
+        (
+            m
+            for m in WAIVER_SECTION.finditer(body)
+            if not in_comment(body.rfind("\n", 0, m.start()) + 1, m.end())
+        ),
+        None,
+    )
+    if heading is None:
+        new = body.rstrip() + ("\n\n" if body.strip() else "") + "## Accepted Review Findings\n\n"
+        new += joined + "\n"
+    else:
+        end = next(
+            (m.start() for m in SECTION_END.finditer(body, heading.end())
+             if not in_comment(m.start(), m.start() + 1)),
+            len(body),
+        )  # fmt: skip
+        kept, offset = [], heading.end()
+        for raw in body[heading.end() : end].splitlines(keepends=True):
+            if not (_is_none(raw) and not in_comment(offset, offset + len(raw))):
+                kept.append(raw)
+            offset += len(raw)
+        section = ("".join(kept).rstrip() or "\n") + "\n" + joined + "\n"
+        if end < len(body):
+            section += "\n"
+        new = body[: heading.end()] + section + body[end:]
+    if section_lines(new) != [*(before or []), *(t.strip() for t in added)]:
+        raise UsageError(
+            "the body's `## Accepted Review Findings` section cannot be edited safely "
+            "(a comment hides part of it); edit it through the PR page instead"
+        )
+    if len(new) > MAX_PR_BODY_CHARS:
+        raise UsageError(f"the new body would be longer than {MAX_PR_BODY_CHARS} characters")
+    return new, added
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = _Parser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True, parser_class=_Parser)
@@ -331,6 +504,10 @@ def build_parser() -> argparse.ArgumentParser:
     repo_flags(issue, pr=False)
     issue.add_argument("--title", required=True)
     issue.add_argument("--body-file", required=True)
+    for name in ("confirm", "add-waiver"):
+        lines = sub.add_parser(name)
+        repo_flags(lines)
+        lines.add_argument("--body-file", required=True)
     repo_flags(sub.add_parser("list-comments"))
     sub.add_parser("whoami")
     sub.add_parser("push-destinations")
@@ -376,6 +553,14 @@ def build_call(args) -> tuple[list[str], bytes | None]:
     if command == "trigger-comment":
         body = read_body(args.body_file)
         return ["gh", "pr", "comment", pr, "-R", f"{owner}/{repo}", "--body-file", "-"], body
+    if command == "confirm":
+        lines = review_lines(read_body(args.body_file), _confirmation_allowed)
+        body = ("\n".join(lines) + "\n").encode("utf-8")
+        return ["gh", "pr", "comment", pr, "-R", f"{owner}/{repo}", "--body-file", "-"], body
+    if command == "add-waiver":
+        lines = review_lines(read_body(args.body_file), _waiver_allowed)
+        # The argv here is the read; main runs the rest of the sequence (add_waiver).
+        return ["gh", "api", f"repos/{owner}/{repo}/pulls/{pr}"], "\n".join(lines).encode("utf-8")
     endpoint = f"repos/{owner}/{repo}/pulls/{pr}/comments"
     return ["gh", "api", endpoint, "--paginate", "--jq", COMMENT_PROJECTION], None
 
@@ -462,6 +647,52 @@ def _print_push_destinations(output: str) -> bool:
     return bool(slugs) and all(slugs)
 
 
+def _read_pr(run, read_argv: list[str]) -> dict:
+    """The pull request's JSON, read live; raises BodyChanged when it cannot be read."""
+    result = run(read_argv, capture_output=True, text=True, check=False, timeout=CALL_TIMEOUT)
+    if result.returncode != 0:
+        sys.stderr.write(result.stderr)
+        raise BodyChanged("could not read the pull request")
+    try:
+        pr = json.loads(result.stdout)
+    except ValueError as exc:
+        raise BodyChanged("the pull request read was not JSON") from exc
+    if not isinstance(pr, dict) or not isinstance(pr.get("body") or "", str):
+        raise BodyChanged("the pull request read has no body field")
+    return pr
+
+
+def add_waiver(run, read_argv: list[str], payload: bytes) -> int:
+    """Read the body, add the lines, re-read, write, re-read (see the module docstring)."""
+    lines = payload.decode("utf-8").split("\n")
+    pr = _read_pr(run, read_argv)
+    if pr.get("state") != "open":
+        raise BodyChanged(f"the pull request is not open (state {pr.get('state')!r})")
+    body = pr.get("body") or ""
+    new, added = insert_waivers(body, lines)
+    if not added:
+        print("every line is already in the section; nothing sent")
+        return 0
+    again = _read_pr(run, read_argv)
+    if again.get("state") != "open":
+        raise BodyChanged(f"the pull request is no longer open (state {again.get('state')!r})")
+    if (again.get("body") or "") != body:
+        raise BodyChanged("the body changed while the edit was prepared; nothing sent, run again")
+    write = run(
+        ["gh", "api", "-X", "PATCH", read_argv[2], "-F", "body=@-", "--silent"],
+        input=new.encode("utf-8"),
+        check=False,
+        timeout=CALL_TIMEOUT,
+    )
+    if write.returncode != 0:
+        return write.returncode
+    if (_read_pr(run, read_argv).get("body") or "") != new:
+        raise BodyChanged("the body read after the write differs from the one sent; check it")
+    for line in added:
+        print(f"added: {line}")
+    return 0
+
+
 def main(argv=None, *, run=subprocess.run, now=time.time) -> int:
     try:
         args = build_parser().parse_args(argv)
@@ -474,6 +705,14 @@ def main(argv=None, *, run=subprocess.run, now=time.time) -> int:
     except SystemExit as exc:
         return exc.code if isinstance(exc.code, int) else 2
     try:
+        if args.command == "add-waiver":
+            try:
+                if stdin is None:  # build_call always returns the validated lines for add-waiver
+                    raise UsageError("add-waiver received no lines")
+                return add_waiver(run, gh_argv, stdin)
+            except (BodyChanged, UsageError) as exc:
+                print(f"git-review-api.py: {exc}", file=sys.stderr)
+                return 1
         if args.command == "push-destinations":
             result = run(gh_argv, capture_output=True, text=True, check=False, timeout=CALL_TIMEOUT)
             sys.stderr.write(result.stderr)

@@ -229,14 +229,14 @@ compliance are already enforced in CI.
   text, so it may have moved): keep reporting a finding with the same rule on another line of the same
   path (issue #814). A line there is the author's claim, not proof. Keep reporting a
   security finding, or any finding on a gate-critical path (R3 in
-  `docs/ci-codex-review-user-requirements.md`), until a maintainer has posted a
+  `docs/ci-codex-review-user-requirements.md`), until a maintainer's account has posted a
   `- confirmed <rule> <path> @<fingerprint>` comment for that line: CI does not accept those without
-  it either. If you cannot tell that a maintainer posted it, keep reporting. A line `- tracked #<issue>`
+  it either. If you cannot tell that a maintainer's account posted it, keep reporting. The agent posts such a comment, and writes a waiver line, from the maintainer's own login only after the maintainer approved that exact line; a person never writes one by hand (issue #987). A line `- tracked #<issue>`
   in the same section names an open issue that already tracks a known defect (issue #832): a finding
   that is that defect, even reworded, on another line or under another rule, is tracked, not new; don't
   raise it as a new finding, and if you mention it, say in one line that #<issue> tracks it. A different
   defect on the same path is still new. Keep reporting it on a gate-critical path, or as a security
-  finding, until a maintainer has posted a `- confirmed tracked #<issue> <path>` comment for that path.
+  finding, until a maintainer's account has posted a `- confirmed tracked #<issue> <path>` comment for that path.
 - Don't review issue drafts under the root `issues/` folder (issue #653). Each is a historical, read-only
   record of a GitHub issue as it was filed, so a draft that no longer matches the current code is
   expected, not a defect.
