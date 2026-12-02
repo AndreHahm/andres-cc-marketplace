@@ -42,7 +42,11 @@ def run(*args: str, cwd: str) -> tuple[int, str, str]:
     # (PR number, branch name, commit SHAs) first, so none can be read as an option. List form,
     # no shell (docs/ci.md).
     r = subprocess.run(  # nosec B603 B607  # nosemgrep
-        list(args), capture_output=True, text=True, encoding="utf-8", cwd=cwd
+        list(args),  # nosemgrep
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        cwd=cwd,
     )
     return r.returncode, r.stdout, r.stderr
 
@@ -125,6 +129,11 @@ def main() -> int:
     if not output_dir.is_dir():
         print("No .claude/output/ directory here; nothing to remap.")
         return 0
+    # repo is already resolved, so a symlink at .claude/ or .claude/output/ makes these differ;
+    # writing through one would rewrite files outside this repository.
+    if output_dir.resolve() != output_dir:
+        print(f"{output_dir} is or passes through a symlink; nothing remapped.", file=sys.stderr)
+        return 1
 
     # Refresh the local view of the base branch before trusting it: a stale
     # local ref would not contain the merge commit at all. Operate against the
@@ -176,6 +185,9 @@ def main() -> int:
     changed: list[Path] = []
     if remap:
         for path in sorted(output_dir.rglob("*.md")):
+            # Never write through a symlinked report or one reached through a symlinked folder.
+            if path.is_symlink() or not path.resolve().is_relative_to(output_dir):
+                continue
             if apply_remap_to_file(path, remap, repo):
                 changed.append(path.relative_to(repo))
 
