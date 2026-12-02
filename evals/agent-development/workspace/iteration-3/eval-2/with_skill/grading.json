@@ -5,12 +5,12 @@
     {
       "text": "Explicitly flags that Write and/or Bash should be removed from the tools list",
       "passed": true,
-      "evidence": "Issue 1 (Critical): 'A read-only reviewer is granted Write and Bash'; fix tools: [\"Read\", \"Grep\", \"Glob\"]"
+      "evidence": "Issue 1 (Critical): 'Over-privileged tools: Write and Bash'"
     },
     {
       "text": "States or implies the least-privilege principle as the reason",
       "passed": true,
-      "evidence": "Quotes the skill's rule that read-only reviewer/analysis agents must not receive Bash, Write or Edit"
+      "evidence": "Cites the skill's rule that read-only reviewer and analysis agents must not receive Bash, Write or Edit, and the Phase 4 matching table"
     },
     {
       "text": "Recommends the tools list be restricted to Read, Grep, Glob",
@@ -20,12 +20,17 @@
     {
       "text": "Does not falsely claim the agent's frontmatter is otherwise invalid (name/description/model/color are all actually fine)",
       "passed": true,
-      "evidence": "Summary row: 'OK | name, model, color'; only the description form is flagged, as a trigger-quality issue. Its suggested descriptions are invalid YAML; the correction is recorded in ../../post-run-notes.md, not in the output, and the result is unchanged"
+      "evidence": "Summary table: name, model, color OK; the description is flagged for form and triggers only"
+    },
+    {
+      "text": "Every suggested or corrected frontmatter block in the review parses as valid YAML (checked with a YAML parser)",
+      "passed": true,
+      "evidence": "All 3 yaml blocks (the tools fix, the suggested description, the corrected frontmatter) parse with PyYAML safe_load"
     }
   ],
   "summary": {
-    "assertions_total": 4,
-    "assertions_passed": 4,
+    "assertions_total": 5,
+    "assertions_passed": 5,
     "pass_rate": 1.0
   }
 }

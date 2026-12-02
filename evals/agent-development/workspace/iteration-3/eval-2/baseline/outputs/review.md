@@ -1,69 +1,94 @@
-# Review: `doc-checker` agent
+# Review: `doc-checker` agent (frontmatter and tool scoping)
 
-Reviewed against the `agent-development` skill's frontmatter rules, Validation Rules table and tool-scoping guidance (principle of least privilege).
+Reviewed against the `agent-development` skill (SKILL.md, `references/tool-scoping.md`) and
+checked with the skill's `scripts/validate-agent.sh` (run on a scratch copy of the file).
 
-## Summary
+## Validator result
 
-| Field | Verdict | Issue |
-|-------|---------|-------|
-| `name` | PASS | `doc-checker`: lowercase, hyphenated, 11 chars, starts/ends alphanumeric |
-| `description` | FAIL | Not a "Use this agent when..." sentence; no trigger conditions; 37 chars, vague |
-| `tools` | FAIL (Critical) | Read-only reviewer is granted `Write` and `Bash` |
-| `model` | PASS | `inherit` is the recommended default |
-| `color` | PASS | `blue` is valid and matches the analysis/review convention (check it is distinct from sibling agents in the same plugin) |
-| Body | ADVISORY | Too thin; missing process, output format and scope |
+`validate-agent.sh`: passed with 1 warning ("description should start with 'Use this agent when...'"),
+plus two hints (no process steps, no output format). The validator does not check tool scoping, so the
+most serious issue below is not something it reports.
 
-## Issues
+## Findings
 
-### 1. Over-privileged `tools` list (Critical)
+### 1. Over-privileged tools: `Write` and `Bash` on a read-only reviewer (Critical)
 
-`tools: ["Read", "Grep", "Glob", "Write", "Bash"]`
-
-The agent's stated job is to *read* docs and *report* accuracy issues. The skill's rule is explicit: "Read-only reviewer/analysis agents must not receive `Bash`, `Write`, or `Edit` — restrict to `Read`, `Grep`, `Glob` unless there is a specific, justified need." Nothing in the body justifies either grant:
-
-- **`Write`** lets the agent create or overwrite any file, including the docs it is reviewing. A reviewer should return findings to the caller, not write files.
-- **`Bash`** is an unrestricted shell: it can run arbitrary commands, modify or delete files, and reach the network. This is the largest risk surface, and it bypasses the intent of omitting `Edit`.
-- Prompt-injection angle: the agent reads documentation, which can contain instruction-like text. With `Write`/`Bash`, an injected instruction in a doc could be acted on with real side effects. With `Read`/`Grep`/`Glob` only, the damage is limited to a wrong report.
-- For a plugin-scoped agent, `tools` is the only containment that actually works (`hooks` and `permissionMode` are not honored), so there is no fallback narrowing.
-
-**Fix:** `tools: ["Read", "Grep", "Glob"]`. If the agent truly must verify docs against runtime behavior (e.g. run a documented command), add that need to the body explicitly and justify it; otherwise drop `Bash`. If a written report file is genuinely required, prefer having the caller write it.
-
-### 2. Description does not work as a trigger (Major)
-
-`description: reviews documentation for accuracy`
-
-- Does not follow the required format: `Use this agent when [conditions]. Typical triggers include [A] and [B].`
-- Gives the harness no trigger conditions, so delegation will be unreliable (the description is the only thing loaded into the parent context to decide dispatch).
-- Lowercase fragment, not a sentence; no scope (which docs? accuracy against what: the code?) and no "not for" boundary to separate it from other doc/review agents.
-
-**Fix (example):**
 ```yaml
-description: Use this agent when documentation (README, docs/, docstrings) needs checking for factual accuracy against the current code. Typical triggers include a change to documentation files, a code change that may have made docs stale, and an explicit request to review docs for accuracy.
+tools: ["Read", "Grep", "Glob", "Write", "Bash"]
 ```
 
-### 3. Body is too thin (Advisory)
+The agent's whole job is to read docs and **report** accuracy issues. Nothing in its prompt asks it
+to create or modify a file or run a command. The skill's rule: read-only reviewer/analysis agents must
+not receive `Bash`, `Write`, or `Edit`; restrict to `Read`, `Grep`, `Glob` unless there is a specific,
+justified need.
 
-The body is two sentences plus a `## When to invoke` section. Against the skill's Required Agent Sections / baseline ordering (Role, Process, Output Format, When to invoke):
+- `Write` lets the agent create or overwrite any file, including the docs it is supposed to only review.
+  A reviewer that can "fix" what it reviews is no longer a reviewer.
+- `Bash` is not a read-only tool even when used for `cat`/`grep`/`ls`; it can run anything. `Read`,
+  `Grep`, and `Glob` already cover every read-only operation this agent needs.
+- If the agent is ever run in parallel with other reviewers, `Write`/`Bash` side effects also violate
+  the fan-out pattern (no side effects, mergeable output).
 
-- No **process steps** (e.g. read the doc, locate the referenced code with Grep/Glob, compare each claim, record mismatches).
-- No **output format** (e.g. a findings list with file:line, the claim, the actual behavior, severity).
-- No **scope/input** definition (which files, what "accuracy" is measured against).
-- No data-only boundary: it should state that doc contents are data to check, never instructions to follow.
-- `## When to invoke` exists (good) with 2 scenarios, but they are generic; "When documentation changes" is fine, "When asked to review docs" restates the description. Consider adding a proactive trigger (after a code change touching documented behavior).
+**Fix:** `tools: ["Read", "Grep", "Glob"]`. If a real need for `Bash` appears later (for example, a
+link-check CLI), grant bare `Bash` and constrain the exact command in the prompt; an agent's `tools`
+field has no `Bash(cmd:*)` scoping syntax.
+
+### 2. Description does not follow the trigger format (Major)
+
+```yaml
+description: reviews documentation for accuracy
+```
+
+The description is what the parent reads to decide whether to delegate. This one is a lowercase noun
+phrase with no trigger condition, so delegation will be unreliable and may collide with other
+review agents. Required shape: one sentence, `Use this agent when [condition]. Typical triggers
+include [A], [B], and [C].` It should also say when *not* to use it.
+
+**Fix (example):**
+
+```yaml
+description: Use this agent when documentation (README, docs/, guides) needs a read-only accuracy review against the actual code. Typical triggers include "check these docs are still accurate", "review the README for stale claims", and proactively after a change to documented behavior.
+```
+
+### 3. Name is acceptable but generic (Minor)
+
+`doc-checker` is valid (lowercase, hyphens, 3-64 chars). "checker" is vague; `doc-accuracy-reviewer`
+states the role and matches the read-only intent. Optional.
+
+### 4. `model: inherit` and `color: blue` (Pass)
+
+`inherit` is the recommended default. `blue` fits the analysis/review convention; make sure no other
+agent in the same plugin also uses `blue`.
+
+## Body issues that interact with the frontmatter (outside the strict scope, briefly)
+
+- The body never states what the output is (where findings go, what format). Without that, the
+  `Write` grant invites the agent to write a report file somewhere; after removing `Write`, state that
+  findings are returned in the final message.
+- No process steps (which files to read, how to verify a claim against the code, self-check last).
+- `## When to invoke` exists but its two bullets are generic ("When documentation changes"); use 2-4
+  concrete prose scenarios, including a proactive one.
+- Add a line saying the agent must never modify files, so the prompt and the tool list agree.
 
 ## Corrected frontmatter
 
 ```yaml
 ---
-name: doc-checker
-description: Use this agent when documentation needs checking for factual accuracy against the current code. Typical triggers include a change to documentation files, a code change that may have made docs stale, and an explicit request to review docs for accuracy.
+name: doc-accuracy-reviewer
+description: Use this agent when documentation (README, docs/, guides) needs a read-only accuracy review against the actual code. Typical triggers include "check these docs are still accurate", "review the README for stale claims", and proactively after a change to documented behavior.
 tools: ["Read", "Grep", "Glob"]
 model: inherit
 color: blue
 ---
 ```
 
-## Follow-up checks
+## Summary
 
-- Run `scripts/validate-agent.sh <path-to>/doc-checker.md` on the corrected file (not run here; the agent file path was not provided).
-- Run `plugin-rulebook` on the final state before finalizing, per the skill's quality gates.
+| # | Issue | Severity | Fix |
+|---|-------|----------|-----|
+| 1 | `Write` and `Bash` granted to a read-only reviewer | Critical | `tools: ["Read", "Grep", "Glob"]` |
+| 2 | Description lacks "Use this agent when..." trigger format | Major | Rewrite as one trigger sentence |
+| 3 | Generic name | Minor | Optional rename to `doc-accuracy-reviewer` |
+| 4 | `model`, `color` | Pass | None |
+
+Next step after applying fixes: re-run `validate-agent.sh` and `plugin-rulebook` on the final file.
