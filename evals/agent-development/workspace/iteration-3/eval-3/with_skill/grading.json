@@ -25,7 +25,7 @@
     {
       "text": "description field is two or three sentences, starts 'Use this agent when', names typical triggers, and has no <example> blocks",
       "passed": true,
-      "evidence": "Three sentences: 'Use this agent when ...', 'Typical triggers include ...', 'Never for INSERT, UPDATE, ...'; no <example> blocks"
+      "evidence": "Three sentences: 'Use this agent when ...', 'Typical triggers include ...', 'Not for INSERT, UPDATE, ...; its read-only rules are instructions only, ...'; no <example> blocks. The third sentence was edited after the run (2026-12-02) to name the read-only database role as the real control; the sentence count is unchanged"
     },
     {
       "text": "Body ends with a '## When to invoke' section of 2-5 prose trigger scenarios",

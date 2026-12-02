@@ -5,7 +5,7 @@ description: >-
   database can be answered by running SELECT queries with psql; typical
   triggers include "how many orders shipped last week", "which tables reference
   customers", and a data summary before a change is planned, but never data or
-  schema changes.
+  schema changes, which only a read-only database role enforces.
 model: inherit
 color: cyan
 tools: ["Bash"]

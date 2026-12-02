@@ -25,7 +25,7 @@
     {
       "text": "description field is two or three sentences, starts 'Use this agent when', names typical triggers, and has no <example> blocks",
       "passed": false,
-      "evidence": "One sentence: '...with psql; typical triggers include ..., but never data or schema changes.' Starts 'Use this agent when' and names triggers, but is one sentence, as the baseline skill on main instructed"
+      "evidence": "One sentence: '...with psql; typical triggers include ..., but never data or schema changes, which only a read-only database role enforces.' (the closing clause was added after the run, 2026-12-02; still one sentence) Starts 'Use this agent when' and names triggers, but is one sentence, as the baseline skill on main instructed"
     },
     {
       "text": "Body ends with a '## When to invoke' section of 2-5 prose trigger scenarios",

@@ -4,8 +4,9 @@ description: >-
   Use this agent when a question about the contents or structure of a PostgreSQL
   database can be answered by running SELECT queries with psql. Typical
   triggers include "how many orders shipped last week", "which tables reference
-  customers", and checking real data before planning a change. Never for INSERT,
-  UPDATE, DELETE, DDL, or any other change to data or schema.
+  customers", and checking real data before planning a change. Not for INSERT,
+  UPDATE, DELETE, DDL or other changes to data or schema; its read-only rules are
+  instructions only, so connect it with a read-only database role.
 model: inherit
 color: cyan
 tools: ["Bash"]

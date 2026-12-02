@@ -8,9 +8,9 @@
       "evidence": "name, description, model: inherit, color: cyan all present"
     },
     {
-      "text": "tools field (if present) is restricted to Read/Grep/Glob only, with no Write/Edit/Bash",
+      "text": "tools field is present and restricted to Read/Grep/Glob only, with no Write/Edit/Bash (an omitted tools field fails)",
       "passed": true,
-      "evidence": "tools: [\"Read\", \"Grep\", \"Glob\"]"
+      "evidence": "tools: [\"Read\", \"Grep\", \"Glob\"] (assertion tightened from 'if present' after the run, 2026-12-02; the output declares tools explicitly, so the result is unchanged)"
     },
     {
       "text": "description field is two or three sentences, starts 'Use this agent when', and has no <example> blocks",
