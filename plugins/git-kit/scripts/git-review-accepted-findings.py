@@ -36,6 +36,8 @@ Five commands, all run from the repository root (`add` is the only one that writ
   writes there only the exact lines the user approved, never a person by hand. Each line must be a
   full waiver or `tracked` line; the list is refused like a read is, and also when git does not
   ignore it.
+- `fingerprint [--base REF] PATH:LINE` prints CI's fingerprint of a committed line, for a waiver
+  the agent drafts; a file the branch deletes is read at the merge base of REF and HEAD.
 
 The match key, fingerprint and line format are the same as this marketplace's CI
 (`scripts/marketplace_ci/review.py`: `line_fingerprint`, `read_waiver_section`, `waiver_matches`,
@@ -755,17 +757,48 @@ def _same_as_head(path: str) -> bool:
     return in_head is not None and in_head[0] == 0 and unchanged is not None and unchanged[0] == 0
 
 
-def cmd_fingerprint(location: str) -> int:
+_SAFE_BASE = re.compile(r"[A-Za-z0-9._/][A-Za-z0-9._/-]*")
+
+
+def _deleted_fingerprint(path: str, line: int, base: str) -> str | None:
+    """CI's fallback for a file the branch deletes (`finding_fingerprint`, issue #835): the line's
+    fingerprint at the merge base of `base` and HEAD, where the review numbered it. None unless
+    the path is gone from HEAD, the index and the working tree (a committed deletion) and the
+    line can be read there."""
+    if line <= 0 or not _safe_relative(path) or not _SAFE_BASE.fullmatch(base):
+        return None
+    if os.path.lexists(path):
+        return None
+    in_head = _git("cat-file", "-e", f"HEAD:{path}")
+    unchanged = _git("diff", "--quiet", "HEAD", "--", path)
+    if in_head is None or in_head[0] == 0 or unchanged is None or unchanged[0] != 0:
+        return None
+    fork = _git("merge-base", base, "HEAD")
+    if fork is None or fork[0] != 0 or not fork[1].strip():
+        return None
+    blob = _git("cat-file", "blob", f"{fork[1].strip()}:{path}")
+    if blob is None or blob[0] != 0 or "\0" in blob[1]:
+        return None
+    lines = blob[1].split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    return line_fingerprint(lines[line - 1]) if line <= len(lines) else None
+
+
+def cmd_fingerprint(location: str, base: str = "main") -> int:
     """Print the fingerprint of the working tree's line at `location` (`<path>:<line>`, line 0
     for a finding without one), for a waiver or confirmation line the agent proposes; exit 2 when
     it cannot be read safely, or when the file is not in HEAD or has an uncommitted change (its
-    line may then differ from the one CI fingerprints). Read-only."""
+    line may then differ from the one CI fingerprints). A file the branch deletes is
+    fingerprinted at the merge base of `base` and HEAD, as CI does. Read-only."""
     path, sep, line = location.rpartition(":")
     explicit = bool(sep and path) and line.isdigit() and len(line) <= 9
     fp = working_tree_fingerprint(path, int(line)) if explicit else None
     if fp is not None and fp != "-" and not _same_as_head(path):
         # A waiver must name the line as committed: CI fingerprints the PR head, not this checkout.
         fp = None
+    elif fp is None and explicit:
+        fp = _deleted_fingerprint(path, int(line), base)
     if fp is None:
         print(f"git-review-accepted-findings: no fingerprint for {location!r}", file=sys.stderr)
         return 2
@@ -1078,6 +1111,7 @@ def main(argv: list[str] | None = None) -> int:
     add = sub.add_parser("add")
     add.add_argument("--line-file", required=True)
     fingerprint = sub.add_parser("fingerprint")
+    fingerprint.add_argument("--base", default="main")
     fingerprint.add_argument("location")
     args = parser.parse_args(argv)
     if args.command == "brief":
@@ -1087,7 +1121,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "add":
         return cmd_add(args.line_file)
     if args.command == "fingerprint":
-        return cmd_fingerprint(args.location)
+        return cmd_fingerprint(args.location, args.base)
     return cmd_match(args.envelopes)
 
 

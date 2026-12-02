@@ -1121,6 +1121,32 @@ def test_fingerprint_refuses_a_file_not_in_head(checkout):
     assert helper.main(["fingerprint", "s/NEW.md:1"]) == 2
 
 
+def _delete_on_a_branch(root):
+    _commit_all(root)
+    _git(root, "branch", "base")
+    _git(root, "checkout", "-q", "-b", "feature")
+    _git(root, "rm", "-q", "s/SKILL.md")
+
+
+def test_fingerprint_of_a_deleted_file_is_cis_merge_base_fingerprint(checkout, capsys):
+    # CI fingerprints a file the PR deletes at the merge base (finding_fingerprint, #835).
+    _delete_on_a_branch(checkout)
+    _commit_all(checkout)
+    assert helper.main(["fingerprint", "--base", "base", "s/SKILL.md:21"]) == 0
+    want = review.finding_fingerprint(checkout, "HEAD", "base", "s/SKILL.md", 21)
+    assert capsys.readouterr().out.strip() == want == review.line_fingerprint(GRANT)
+    assert helper.main(["fingerprint", "--base", "base", "s/SKILL.md:99"]) == 2
+
+
+def test_fingerprint_of_a_deleted_file_needs_a_committed_deletion_and_a_safe_base(checkout):
+    _delete_on_a_branch(checkout)
+    assert helper.main(["fingerprint", "--base", "base", "s/SKILL.md:21"]) == 2  # only staged
+    _commit_all(checkout)
+    # `--base=-p` reaches the check; `--base -p` would not even parse.
+    for base in ("-p", "base;x", "nope"):
+        assert helper.main(["fingerprint", f"--base={base}", "s/SKILL.md:21"]) == 2
+
+
 @pytest.mark.parametrize("hidden", ["\u2028", "\u0085", "\u202e", "\u200b"])
 def test_add_refuses_a_hidden_or_line_splitting_character(checkout, tmp_path, hidden):
     _ignore_list(checkout)
