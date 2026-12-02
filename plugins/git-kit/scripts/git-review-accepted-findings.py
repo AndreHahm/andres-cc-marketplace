@@ -824,6 +824,14 @@ def cmd_add(line_file: str) -> int:
         print("every line is already in the list; nothing written")
         return 0
     text = ("\n" if existing and not existing.endswith("\n") else "") + "\n".join(added) + "\n"
+    if len((existing + text).encode("utf-8")) > _MAX_LIST_BYTES:
+        # Every reader refuses a list over this size: writing past it would disable the whole list.
+        print(
+            f"git-review-accepted-findings: {LOCAL_LIST} not written: it would grow past "
+            f"{_MAX_LIST_BYTES} bytes, which every read of it refuses",
+            file=sys.stderr,
+        )
+        return 3
     LOCAL_LIST.parent.mkdir(exist_ok=True)
     if LOCAL_LIST.parent.is_symlink():
         print(f"git-review-accepted-findings: {LOCAL_LIST.parent} is a symlink", file=sys.stderr)
