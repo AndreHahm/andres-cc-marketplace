@@ -2,7 +2,7 @@
 
 Complete reference for all YAML frontmatter fields available when creating subagents. Use this to understand each field, its valid values, defaults, and effects on subagent behavior.
 
-**R18 exception (recorded):** several examples below intentionally exceed the rulebook's 30-line code-block threshold — each is a complete, coherent agent configuration or field-combination example; splitting one would leave a non-functional fragment.
+**R18 exception (recorded):** two examples below intentionally exceed the rulebook's 20-line code-block threshold: "Valid Combinations" (40 lines, also over the 30-line threshold) and "Complete Example" (24 lines). Each is a complete, coherent agent configuration or set of field combinations; splitting one would leave a non-functional fragment. Every other block is 10 lines or fewer.
 
 ## Table of Contents
 
@@ -29,17 +29,11 @@ tools: Read, Write, Bash
 permissionMode: default
 disallowedTools: Edit
 skills: skill-name-1, skill-name-2
-hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "./validate.sh"
 color: blue
 ---
-
-[System prompt body follows below]
 ```
+
+The system prompt body follows the closing `---`. A `hooks:` block can also sit in the frontmatter; see `hooks` below for its format.
 
 **Field-ordering rule:** every configuration field MUST appear between the opening and closing `---` delimiters, as valid YAML. Content placed after the closing `---` is the system prompt body — it is never parsed as frontmatter, no matter how field-like it looks. This plugin's own convention doesn't use `<example>` blocks inside frontmatter (trigger scenarios go in the body's `## When to invoke` section instead — see `references/delegation.md`), which sidesteps the specific upstream gotcha where fields placed after an `<example>` block silently stop being parsed as YAML. If you're porting an agent authored against the upstream `<example>`-in-frontmatter convention, watch for exactly this: any field appearing after an `<example>` block in the original file was likely never actually taking effect.
 
@@ -165,18 +159,13 @@ tools: Read, Write, Edit, Bash    # Spaces after commas
 **Examples:**
 
 ```yaml
-# Read-only analysis
+# Read-only analysis, or a background researcher
 tools: Read, Grep, Glob
-
 # Code editor
 tools: Read, Write, Edit, Bash
-
 # Database analyst (needs a query CLI — grant bare Bash, since Bash(psql:*) scoping
 # syntax isn't valid for agents; constrain to psql at the instruction level instead)
 tools: Bash, Read
-
-# Background researcher
-tools: Read, Grep, Glob
 ```
 
 **Unavailable regardless of `tools`:** `AskUserQuestion`, `EnterPlanMode`, `ScheduleWakeup`, and `WaitForMcpServers` are never available to subagents even if listed. `ExitPlanMode` is unavailable unless the subagent runs with `permissionMode: plan`.
@@ -241,16 +230,12 @@ disallowedTools: Bash, Agent
 ```yaml
 # Interactive; user approves everything
 permissionMode: default
-
 # Auto-approve file edits; ask for other permissions
 permissionMode: acceptEdits
-
 # Background execution; no interactive prompts
 permissionMode: dontAsk
-
 # Read-only research
 permissionMode: plan
-
 # Complete trust (production subagents only)
 permissionMode: bypassPermissions
 ```
@@ -311,18 +296,15 @@ skills: security-analysis, performance-optimization
 hooks:
   PreToolUse:
     - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "./scripts/validate-command.sh"
+      hooks: [{ type: command, command: "./scripts/validate-command.sh" }]
   PostToolUse:
     - matcher: "Edit|Write"
-      hooks:
-        - type: command
-          command: "./scripts/run-linter.sh"
+      hooks: [{ type: command, command: "./scripts/run-linter.sh" }]
   Stop:
-    - type: command
-      command: "./scripts/cleanup.sh"
+    - hooks: [{ type: command, command: "./scripts/cleanup.sh" }]
 ```
+
+Each event holds a list of entries, and each entry holds a `hooks:` list, even for `Stop`, which takes no matcher.
 
 **Matcher syntax:**
 - Single tool: `"Bash"`, `"Edit"`
@@ -332,27 +314,15 @@ hooks:
 **Examples:**
 
 ```yaml
-# Validate SQL queries before execution
 hooks:
-  PreToolUse:
+  PreToolUse:   # validate SQL queries before execution
     - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "./scripts/validate-readonly-query.sh"
-
-# Run linter after code edits
-hooks:
-  PostToolUse:
+      hooks: [{ type: command, command: "./scripts/validate-readonly-query.sh" }]
+  PostToolUse:  # run the linter after code edits
     - matcher: "Edit"
-      hooks:
-        - type: command
-          command: "eslint --fix"
-
-# Cleanup database connection
-hooks:
-  Stop:
-    - type: command
-      command: "./scripts/cleanup-db.sh"
+      hooks: [{ type: command, command: "eslint --fix" }]
+  Stop:         # clean up the database connection
+    - hooks: [{ type: command, command: "./scripts/cleanup-db.sh" }]
 ```
 
 For detailed hook implementation, see `advanced-patterns.md` and `tool-scoping.md`.
@@ -466,22 +436,14 @@ color: blue
 ```yaml
 # ❌ Invalid tool name (case-sensitive)
 tools: read, write, edit         # Should be: Read, Write, Edit
-
 # ❌ Conflicting modes (if parent uses bypassPermissions)
 permissionMode: plan             # Cannot override parent bypass
-
-# ❌ Inconsistent constraints
-tools: Bash
-hooks:
-  PreToolUse:
-    - matcher: "Edit"            # Edit not in tools list
-      hooks: [...]
-# This is OK actually (hook won't apply but no error)
-
 # ❌ Invalid field names
 permssion_mode: default          # Typo in field name
 toolss: Read                     # Typo in field name
 ```
+
+Not an error: a hook whose matcher names a tool missing from `tools` (for example `matcher: "Edit"` with `tools: Bash`) is accepted, but it never fires.
 
 ## Complete Example
 

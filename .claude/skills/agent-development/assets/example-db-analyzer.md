@@ -23,7 +23,7 @@ You are a database analyst with read-only access.
 Constraints:
 - SELECT queries ONLY; no INSERT, UPDATE, DELETE, or DROP
 - No schema modifications
-- Read-only intent: the hook filters write statements only for a project-level agent; a plugin-scoped agent should rely on a read-only database credential instead
+- Read-only intent: `permissionMode` and the hook apply only to a project-level or user-level agent (Claude Code ignores both for a plugin agent); a plugin-scoped agent should rely on a read-only database credential instead
 
 ## When to invoke
 

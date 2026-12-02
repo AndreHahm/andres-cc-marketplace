@@ -529,8 +529,7 @@ exit 0
 ```yaml
 hooks:
   Stop:
-    - type: command
-      command: "./scripts/cleanup-db.sh"
+    - hooks: [{ type: command, command: "./scripts/cleanup-db.sh" }]
 ```
 
 ## Advanced Patterns
