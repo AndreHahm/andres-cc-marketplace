@@ -3506,6 +3506,24 @@ _EXAMPLE_HOOK_DOCUMENT = re.compile(
 # grading records), a skill's own `evals/`, and a SKILL.md for its Testing & Validation claims.
 _EVAL_DOCUMENT = re.compile(r"evals/.+|" + _SKILL_DIR + r"(?:SKILL\.md|evals/.+)")
 
+# A backstop for `secret-or-pii` precedence over `eval` (issue #988 security review, m3): an eval
+# finding whose own text speaks of a secret or personal data is never capped, so one mislabelled
+# copy cannot downgrade it. It errs toward blocking: an eval finding about a "token count" blocks.
+# Not applied to `example-hook` (the maintainer's choice): those findings never block, as issue
+# #988's first rule says, and an example's fix often names a credential (PR #986 round 5); only an
+# explicit `secret-or-pii` label from a reviewer keeps an example-hook finding blocking.
+_SECRET_OR_PII_WORDS = re.compile(
+    r"\b(?:secrets?|credentials?|passwords?|passwd|tokens?|api[ _-]?keys?|private[ _-]?keys?"
+    r"|pii|personal(?:ly identifiable)?[ _-](?:data|information))\b",
+    re.IGNORECASE,
+)
+
+
+def _mentions_secret_or_pii(finding: Finding) -> bool:
+    text = f"{finding.rule} {finding.evidence} {finding.remediation}"
+    return _SECRET_OR_PII_WORDS.search(text) is not None
+
+
 # The label each capped category needs, the documents every path it names must be in, and the
 # SKILL.md sections its own location may sit in (a SKILL.md's frontmatter holds real hooks).
 _LABEL_CAPS = (
@@ -3522,12 +3540,15 @@ def _is_capped_label_finding(finding: Finding) -> bool:
     SKILL.md component is never accepted (its line is not checked). Otherwise the guards of
     `_is_capped_grant_finding`: the label is the model's own (the accepted residual), copies that
     disagree carry no category, so a `secret-or-pii` copy keeps the merged finding blocking, and a
-    symlink or a path outside the plain-name characters is never capped."""
+    symlink or a path outside the plain-name characters is never capped. Nor is an `eval` finding
+    whose rule, evidence or fix speaks of a secret or personal data (`_mentions_secret_or_pii`)."""
     if finding.source != "model" or finding.via_symlink:
         return False
     for category, documents, sections in _LABEL_CAPS:
         if finding.category != category:
             continue
+        if category == CATEGORY_EVAL and _mentions_secret_or_pii(finding):
+            return False
         for index, path in enumerate(_cap_paths(finding)):
             normalized = posixpath.normpath(path)
             if not (_PLAIN_PATH.fullmatch(path) and documents.fullmatch(normalized)):
