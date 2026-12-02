@@ -101,6 +101,56 @@ def test_no_match_exits_zero_with_no_output(tmp_path):
     assert result.stdout == ""
 
 
+@pytest.fixture
+def separate_gitdir_repo(tmp_path):
+    work = tmp_path / "work"
+    _git(
+        tmp_path, "init", "-q", "-b", "main", "--separate-git-dir", str(tmp_path / "gitdir"), "work"
+    )
+    (work / "README.md").write_text("x\n", encoding="utf-8")
+    _git(work, "add", "README.md")
+    _git(work, "commit", "-q", "-m", "init")
+    (work / "CLAUDE.local.md").write_text("local\n", encoding="utf-8")
+    return work
+
+
+def test_separate_git_dir_main_worktree_uses_the_checkout_root(separate_gitdir_repo):
+    result = _run(separate_gitdir_repo)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == ["CLAUDE.local.md"]
+
+
+def test_separate_git_dir_linked_worktree_refuses_to_guess(separate_gitdir_repo, tmp_path):
+    _git(separate_gitdir_repo, "worktree", "add", "-q", "--detach", str(tmp_path / "linked"))
+    result = _run(tmp_path / "linked")
+    assert result.returncode == 2
+    assert result.stdout == ""
+    assert "outside the checkout" in result.stderr
+
+
+def test_a_failed_walk_keeps_the_matches_and_warns(repo, tmp_path):
+    # A stub `find` stands in for one that could not read part of the tree: it prints a match and
+    # exits 1, as find does after an unreadable directory. Permissions cannot do this on Windows.
+    stub_dir = tmp_path / "stub-bin"
+    stub_dir.mkdir()
+    stub = stub_dir / "find"
+    stub.write_text(
+        "#!/usr/bin/env bash\nprintf './CLAUDE.local.md\\0'\nexit 1\n", encoding="utf-8"
+    )
+    stub.chmod(0o755)
+    env_path = f"{stub_dir}{os.pathsep}{os.environ.get('PATH', '/usr/bin:/bin')}"
+    result = subprocess.run(
+        ["bash", str(SCRIPT)],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        env={**_env(repo), "PATH": env_path},
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == ["CLAUDE.local.md"]
+    assert "may be incomplete" in result.stderr
+
+
 def test_rejects_arguments(repo):
     result = _run(repo, "extra")
     assert result.returncode == 2

@@ -127,8 +127,11 @@ branch off", "set up a worktree for this feature".
      so a `CLAUDE.local.md` belonging to an unrelated worktree would otherwise be copied in. Don't use a
      `**/CLAUDE.local.md` `Glob` instead: `Glob` has no exclude syntax, so it walks every old worktree and
      `.venv` before the matches can be filtered, which took 20-39 s on Windows (issue #982). If the script
-     exits non-zero, report its error and skip the `CLAUDE.local.md` copy rather than guessing paths;
-     the worktree itself is already created.
+     exits non-zero (for example a git directory kept outside the checkout, run from a linked worktree,
+     where the main worktree root cannot be found), report its error and skip the `CLAUDE.local.md`
+     copy rather than guessing paths; the worktree itself is already created. If it exits 0 with a
+     warning that part of the tree could not be read, copy the paths it printed and pass the warning on
+     in step 5's report.
 5. **Report**: the branch (or worktree path) just created, current location, and — for a worktree —
    that `cd`-ing into the worktree path is needed before working there, and that it's now locked to this
    session: when the work here is done, `finishing-work`/`/git-cleanup` handles unlocking and removal —
@@ -206,8 +209,10 @@ state unchecked at Stop time, even though it's still locked and still at risk.
   still copied normally
 
 **Verified 2026-12-02 (issue #982):** `git-find-local-claude-md.sh` is covered by
-`tests/marketplace_ci/test_git_find_local_claude_md_script.py` (7 tests: the included and excluded
-paths above, a run from a subdirectory and from a linked worktree, no match, and the two error exits).
+`tests/marketplace_ci/test_git_find_local_claude_md_script.py` (10 tests: the included and excluded
+paths above, a run from a subdirectory and from a linked worktree, no match, the two error exits, a
+separate git directory from its main worktree and from a linked one (exit 2), and a walk that fails
+partway, which keeps its matches and warns).
 Against this repo's main checkout, with 9 worktrees present, it found only the root `CLAUDE.local.md` in
 4-10 s, against 20-39 s for the unpruned walk the issue measured.
 
