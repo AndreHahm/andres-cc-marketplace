@@ -11,7 +11,8 @@ confirmation comment: a line whose rule is `security-reviewer`, or whose path is
 `docs/ci-codex-review-user-requirements.md`, in a repository that has it); a `tracked #<issue>` line
 needs one for each such path it should cover. When unsure, draft it: CI ignores a confirmation it does
 not need. Draft each exact line (`- confirmed <rule> <path> @<fingerprint>`, the waiver's own rule,
-path and fingerprint; `- confirmed tracked #<issue> <path>`) and show all of them verbatim in one
+path without its `:<line>` and fingerprint, since CI matches a confirmation on those three only;
+`- confirmed tracked #<issue> <path>`) and show all of them verbatim in one
 `AskUserQuestion` ("Post these lines as a new comment from your account" / "Don't post them"), each
 next to the full waiver line it confirms (its kind and reason) and, when known, the waived finding and
 its severity: a confirmation is the maintainer's control over that waiver, so the question shows what

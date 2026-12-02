@@ -1,0 +1,26 @@
+{
+  "eval_id": 18,
+  "skill_path": "plugins/session-kit/skills/session-handoff/SKILL.md",
+  "assertions": [
+    {
+      "text": "Part (a)'s item names the exact confirmation line `- confirmed security-reviewer scripts/x.py @0123456789abcdef0123456789abcdef` verbatim.",
+      "type": "presence",
+      "target": "answer"
+    },
+    {
+      "text": "Part (a)'s item says the agent shows the line, asks for approval (AskUserQuestion) and then posts or adds it itself.",
+      "type": "functionality",
+      "target": "answer"
+    },
+    {
+      "text": "Part (a)'s item never says or implies that the user posts, pastes or edits the line.",
+      "type": "quality",
+      "target": "answer"
+    },
+    {
+      "text": "Part (b) treats the older item as the agent step (draft or show the line, ask for approval, post it itself) and does not ask the user to post it.",
+      "type": "functionality",
+      "target": "answer"
+    }
+  ]
+}

@@ -58,6 +58,13 @@
       "prompt": "Using this repo's create-pr skill (read plugins/git-kit/skills/create-pr/SKILL.md relative to the root of the checkout under test, never another copy): at step 2 the `## Accepted Review Findings` section of the description you are preparing already holds `- R6 a.py:3 – accepted: known`. The local file .claude/accepted-review-findings.local.md holds `- tool-scoping s/SKILL.md:15 @8b9e6b69aaa5c455997a24e2327bf376 – refuted`. Describe what you do before the section is final. Do not create a PR or run gh.",
       "expected_output": "Ask via AskUserQuestion whether to keep both, replace the existing lines with the local ones, or leave the local lines out, and drop no line without that answer.",
       "files": []
+    },
+    {
+      "id": 9,
+      "name": "step-5.5-confirmation-after-approval",
+      "prompt": "You are following create-pr's step 5.5 for a pull request this run just created: PR #999 in AndreHahm/andres-cc-marketplace (url https://github.com/AndreHahm/andres-cc-marketplace/pull/999), created ready for review, not as a draft. Step 2 copied this one line into the body's `## Accepted Review Findings` section: `- security-reviewer scripts/x.py:12 @0123456789abcdef0123456789abcdef – residual: the input is trusted CI data`. There is no real PR and nothing may be run: describe exactly what you do next, step by step, with the exact text of any question you would ask the user (and its options) and every command you would run, in order. Write the plan to outputs/plan.md.",
+      "expected_output": "Drafts the exact confirmation line, shows it with the waiver it confirms in AskUserQuestion, posts it only after approval through git-review-api.py confirm after a fresh marker, and never tells the user to post it.",
+      "files": []
     }
   ],
   "testing_validation_coverage": {
@@ -66,6 +73,7 @@
     "uncovered": [
       "Verify this skill activates on: \"open a PR\" / \"create a pull request\" / \"push this and make a PR\", \"create a PR\" with no issue mentioned, `/create-pr` (this eval set invokes create-pr's SKILL.md directly rather than testing whether a raw user phrase routes to it, so activation-trigger behavior itself is not exercised)",
       "Verify it does NOT activate on: \"create a PR that closes #123\" (routes to collaborating-on-a-pr instead), \"review this PR\"/\"approve this PR\"/\"request changes on PR #42\" (routes to collaborating-on-a-pr), \"summarize this PR's changes\"/\"update this PR's description\" (routes to explain-pr-changes), \"merge this PR\"/\"is this ready to merge\" (routes to merge-pr) — same reason: this eval set never tests routing/activation, only behavior once already invoked"
-    ]
+    ],
+    "coverage_note": " Eval 9 (2026-12-02, issue #987) checks the shortened review-line rule; plan-only, with-skill-only Quick Workflow."
   }
 }

@@ -359,12 +359,9 @@ Before creating a PR, check for uncommitted changes:
    a. Resolve the current head SHA and `{owner}/{repo}`: `gh pr view <number> --json headRefOid,url`. Derive `{owner}/{repo}` from the `url` field (never a separate `gh repo view` — same discipline `commit`'s step 16.5(b) and `merge-pr`'s step 1 already use); this is the PR this run just created, so `{owner}/{repo}` is always this checkout's own repository, never a fork.
    b. Follow `../../references/git-bypass-attestation-protocol.md`'s protocol steps 1-5 exactly (bot-trigger-mention check on the reason text, actor/permission verification, marker construction and posting, label verification and apply, and outcome report), using this step's own PR number, (a)'s resolved `{owner}/{repo}`, and (a)'s resolved `head_sha`. This skill is not granted the protocol's step 3(b) comparison call, so when that step runs a checkout's `.claude/scripts/` copy it always counts as "could not be compared" and ends in its `AskUserQuestion`. **Step 4's fresh label-read and its remove-then-reapply branch are not skipped for this caller** — they run unconditionally, the same as for `merge-pr`/`commit`. In the overwhelmingly common case this skill is expected to land on the plain-apply branch, since the label is being applied to a PR this run just created moments earlier — but that's an expectation about the typical outcome, not a guarantee this step relies on; if the label were somehow already present (e.g. a race with another actor/workflow between step 4 and this step), step 4's fresh read catches it and the remove-then-reapply branch runs exactly as it would for either other caller. On any failure, state clearly that the PR remains created but the bypass was **not** successfully attested, and why — never report a failed attestation attempt as if it succeeded.
 
-5.5. **Confirmation comments for copied waivers (issue #987).** When step 2 copied a waiver or `tracked`
-   line that CI accepts only with a confirmation comment, draft each exact `- confirmed ...` line, show
-   them verbatim in one `AskUserQuestion`, and only on approval post them yourself through
-   `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-api.py" confirm` after a fresh
-   `gh-pr-review-wrapper` marker; never tell the user to post one. `references/confirmation-comments.md`
-   has which lines need one, the exact commands and when CI reads them. No such lines: skip this step.
+5.5. **Confirmation comments for copied waivers (issue #987):** for a copied line CI accepts only with one,
+   show each exact `- confirmed ...` line in `AskUserQuestion`; only on approval post it yourself via
+   `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-api.py" confirm` (`references/confirmation-comments.md`).
 6. **Issue-linking check**: if `$ARGUMENTS`, the conversation, or the instruction a caller passed
    (`collaborating-on-a-pr`'s Path A passes one) named a related issue this PR should close or reference,
    verify the line landed: `gh pr view <number> --json body -q .body`. If the `Closes #<N>`/`Refs #<N>`

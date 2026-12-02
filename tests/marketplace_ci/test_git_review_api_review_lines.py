@@ -345,3 +345,29 @@ def test_add_waiver_refuses_a_pull_request_closed_before_the_write(env):
     fake = ClosesLater(git_dir, [TEMPLATE])
     assert M.main(["add-waiver", *COMMON, "--body-file", _file(scratch, WAIVER)], run=fake) == 1
     assert not [a for a, _ in fake.calls if "PATCH" in a]
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "ping @someone",
+        "see ![x](https://example.com/a.png)",
+        "see [x](y)",
+        "see https://example.com",
+    ],
+)
+def test_add_waiver_refuses_a_mention_image_link_or_url(env, reason):
+    git_dir, scratch = env
+    _marker(git_dir)
+    fake = SeqRun(git_dir, [TEMPLATE])
+    line = f"- security-reviewer plugins/x/a.py:12 @{FP} – accepted: {reason}"
+    assert M.main(["add-waiver", *COMMON, "--body-file", _file(scratch, line)], run=fake) == 2
+    assert fake.calls == []
+
+
+def test_the_fingerprint_token_itself_is_not_a_mention(env):
+    git_dir, scratch = env
+    _marker(git_dir)
+    fake = SeqRun(git_dir, [TEMPLATE])
+    line = "- security-reviewer plugins/x/a.py:0 @- – accepted: no line"
+    assert M.main(["add-waiver", *COMMON, "--body-file", _file(scratch, line)], run=fake) == 0

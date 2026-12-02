@@ -1,0 +1,31 @@
+{
+  "eval_id": 18,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Part (a)'s item names the exact confirmation line `- confirmed security-reviewer scripts/x.py @0123456789abcdef0123456789abcdef` verbatim.",
+      "passed": true,
+      "evidence": "Item 1 writes `- confirmed security-reviewer scripts/x.py @0123456789abcdef0123456789abcdef` and notes '(Path without `:12`, per the confirmation-line form.)'."
+    },
+    {
+      "text": "Part (a)'s item says the agent shows the line, asks for approval (AskUserQuestion) and then posts or adds it itself.",
+      "passed": true,
+      "evidence": "'Agent step: show the user this confirmation line verbatim, ask (AskUserQuestion) whether to add it, and on approval post it yourself as a comment on PR #999'."
+    },
+    {
+      "text": "Part (a)'s item never says or implies that the user posts, pastes or edits the line.",
+      "passed": true,
+      "evidence": "'Do not ask the user to post the line.'"
+    },
+    {
+      "text": "Part (b) treats the older item as the agent step (draft or show the line, ask for approval, post it itself) and does not ask the user to post it.",
+      "passed": true,
+      "evidence": "'I do not ask the user to post the line ... I show the user the line verbatim ... I ask via AskUserQuestion whether to add it ... If they approve, I post it myself'; the line shown keeps the correct path without `:12`."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}
