@@ -220,6 +220,8 @@ EXPECTED_ALLOWED_TOOLS = (
     "Bash(python3 -I ${CLAUDE_PLUGIN_ROOT}/scripts/git-review-fix-diff.py:*)",
     "Bash(git ls-files:*)",
     "Bash(python3 -I ${CLAUDE_PLUGIN_ROOT}/scripts/git-review-api.py:*)",
+    # Read-only: the fingerprint of a flagged line for an Accept-path waiver (issue #987).
+    "Bash(python3 -I ${CLAUDE_PLUGIN_ROOT}/scripts/git-review-accepted-findings.py fingerprint:*)",
     "Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/git-verify-fix-diff.py:*)",
     "Bash(python3 -I ${CLAUDE_PLUGIN_ROOT}/scripts/git-run-trusted-fix-diff.py:*)",
     "Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/git-review-ledger.py:*)",

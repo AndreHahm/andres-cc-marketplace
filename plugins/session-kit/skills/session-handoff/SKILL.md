@@ -97,7 +97,12 @@ Open the generated file and fill in all `[TODO: ...]` sections. Prioritize:
 
 1. **Current State Summary** — what's happening right now
 2. **Important Context** — critical info the next agent MUST know
-3. **Immediate Next Steps** — clear, actionable first steps
+3. **Immediate Next Steps** — clear, actionable first steps. Never record that the user posts, pastes
+   or edits a review confirmation line (`- confirmed ...`) or waiver line (`## Accepted Review
+   Findings`, `.claude/accepted-review-findings.local.md`): the agent drafts the exact line, asks for
+   approval with `AskUserQuestion` and adds it itself (git-kit's `handling-review-findings` Accept path,
+   where git-kit is installed; issue #987). Write the step that way, with the line verbatim. When
+   loading an older handoff that says the user posts one, treat it as that agent step.
 4. **Decisions Made** — choices with rationale, not just outcomes, and who decided (`user` or
    `agent`): a user decision is not overridden later without asking
 5. **State and context mode** — set the frontmatter's `state` to where the work stands, judged from

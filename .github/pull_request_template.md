@@ -50,17 +50,20 @@
        - <rule or reviewer> <path>:<line> @<fingerprint> – accepted|residual|deferred #<issue>|refuted: <reason or link>
      accepted = an accepted risk; residual = a disclosed limitation; deferred = filed as an open
      issue (the #<issue> is required); refuted = shown not to be a defect. For a CI Codex delta
-     review finding, copy the line the job summary prints, rule (`-` when it has none), line (`0`
+     review finding, use the line the job summary prints, rule (`-` when it has none), line (`0`
      when it has none) and `@<fingerprint>` (`@-` without a line) included: CI then stops blocking
      on it, also when it is reported again after the file changes, until the flagged line itself
      changes (docs/ci.md, "CI review delta"; R7). A finding on a gate-critical path or from
-     security-reviewer also needs a maintainer's comment `- confirmed <rule> <path> @<fingerprint>`.
+     security-reviewer also needs a comment `- confirmed <rule> <path> @<fingerprint>` from a
+     maintainer's account.
      Lines that are not applied are listed in the job summary. Every reviewer reads this section
      (R17). A path with spaces cannot be matched. An open issue that tracks a known defect gets a
      line of its own, `- tracked #<issue>: <reason>` (at most 10): reviewers mark a finding that is
      that defect `[tracked #<issue>]`, and CI shows it as tracked instead of blocking (R18); on a
      gate-critical path or from security-reviewer only after a maintainer's comment
-     `- confirmed tracked #<issue> <path>`. Use "None" if none. -->
+     `- confirmed tracked #<issue> <path>`. A person never writes or edits these lines or the
+     confirmation comments: the agent shows each exact line, asks for approval and adds it only
+     after the user approves (issue #987). Use "None" if none. -->
 
 ## Open Items (disclosed, not blocking)
 

@@ -497,7 +497,8 @@ review` is the gate after the PR exists and reviews only the delta, to cut OpenA
   `parse_confirmations`; the line is a top-level bullet above the comment's first fence run, `<!--`,
   `-->` or line starting with an HTML tag, since anything below one may render as an example; a block
   quote never counts); without it the finding keeps blocking and the summary says the confirmation is
-  missing. A confirmation names the fingerprint, so it lapses when the flagged line's text changes (not on a
+  missing. The agent posts that comment from the maintainer's login after the maintainer approves the exact
+  line ("Who adds waiver and confirmation lines" below). A confirmation names the fingerprint, so it lapses when the flagged line's text changes (not on a
   whitespace-only edit), and an
   earlier-format line cannot be confirmed. Every anchor carries (R10). A blocking entry the
   step cannot read, or more than 500 findings, reports `error`. The PR
@@ -579,7 +580,7 @@ review` is the gate after the PR exists and reviews only the delta, to cut OpenA
   `validate_review_output` reads that mark into `Finding.tracked_issue` (`tracked_issue` in the result).
   A blocking finding no waiver matches is waived with the line `tracked #<issue>` when `find_tracked`
   holds: the issue is declared and open, and on a path that needs a confirmation (as for a waiver) a
-  maintainer posted `- confirmed tracked #<issue> <path>` for that path (`tracked_confirmation_key`).
+  maintainer's account posted `- confirmed tracked #<issue> <path>` for that path (`tracked_confirmation_key`).
   Otherwise the job summary says why the mark did not apply. `aggregate_findings` keeps a mark only when
   every copy of a finding carries it (`claude_review.apply_waivers`, the local helper's `match` and, for
   carried copies, `merge_carried_findings` and `carry_findings` apply the same rule), `briefable_tracked` drops an issue whose text could not be read
@@ -686,6 +687,31 @@ review` is the gate after the PR exists and reviews only the delta, to cut OpenA
     the three is part of CI's gate, and whether each one actually reads the PR body's section and holds
     back a listed finding has not been checked live yet; a bot that raises one again blocks nothing and
     is answered through `handling-review-findings`.
+- **Who adds waiver and confirmation lines (issue #987).** A person never writes or edits a waiver line
+  (the body's section or the local list) or a confirmation comment by hand. The agent drafts each exact
+  line, shows it verbatim in an `AskUserQuestion`, and adds it itself only after the user approves that
+  line: git-kit's `handling-review-findings` Accept path (`git-review-api.py add-waiver` for the body,
+  `confirm` for the comment), `cross-model-review` before a pull request exists
+  (`git-review-accepted-findings.py add`, which refuses a list git does not ignore), `create-pr` step 5.5
+  and `merge-pr` step 2 (a confirmation for a waiver already in the body). `session-handoff` never
+  records that the user posts one. The agent posts through the maintainer's own `gh` login, so the
+  comment's author is the maintainer and the check above (`maintain` or `admin` role, never edited) is
+  unchanged; CI needed no change. Order: the confirmation first, then the body edit, since a comment
+  starts no run and the `edited` event does; a confirmation for a waiver already in the body applies from
+  the next run. `add-waiver` and `confirm` send nothing unless every line is in the form `review.py`
+  reads (their patterns are copies, kept equal by `tests/marketplace_ci/test_git_review_api_review_lines.py`),
+  and `add-waiver` changes only that section and re-reads the body before and after its write.
+  **Mechanical enforcement, evaluated and not added.** (a) A CI check that the line came from an approved
+  agent action would need a marker in the comment or body, and a marker is text any account that can
+  comment can type, so it cannot show that a person approved anything. (b) A hook that refuses such text
+  outside these subcommands covers only an agent's own tool calls, never a person editing the PR page;
+  git-kit's existing `git-guard-raw-pr-review.sh` already refuses a raw `gh pr comment` without a marker,
+  and a marker can be written by hand (issue #406, the same limit). (c) Posting from a bot account would
+  change CI's author check and drop the maintainer's own attribution. So the approval is the skill's
+  `AskUserQuestion` step, the subcommands check the line's form, and CI's author and unedited-comment
+  check stays the only server-side control. Accepted residual: an agent that skips the skill, or a
+  person who edits the PR page, can still add a line; CI applies a confirmation-needing one only with a
+  maintainer's unedited comment, and every other waiver is visible in the body.
 - **Drafts (R14).** On a draft PR, `compute-scope` reports `bypass_eligible=true` without a lookup, no
   Codex call is made, and `publish` passes as skipped. The workflow listens to `ready_for_review`; that
   event has no anchor, so the whole PR delta minus the exclusions is reviewed, on every move to ready

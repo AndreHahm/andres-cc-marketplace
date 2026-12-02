@@ -32,6 +32,8 @@ resolved values from Workflow step 1, never `-R`.
 | `reply` | `--owner --repo --pr --comment-id --body-file` | yes |
 | `trigger-comment` | `--owner --repo --pr --body-file` | yes |
 | `issue-create` | `--owner --repo --title --body-file` | yes |
+| `confirm` | `--owner --repo --pr --body-file` (only `- confirmed ...` lines) | yes |
+| `add-waiver` | `--owner --repo --pr --body-file` (only waiver or `tracked` lines) | yes |
 | `list-comments` | `--owner --repo --pr` | no (read-only) |
 | `whoami` | none | no (read-only) |
 | `push-destinations` | none | no (read-only) |

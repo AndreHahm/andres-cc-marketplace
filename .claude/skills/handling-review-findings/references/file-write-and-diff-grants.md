@@ -186,8 +186,9 @@ commit of the PR is outside it). Step 4a therefore compares the launcher outside
 default branch's blob (`git rev-parse refs/remotes/origin/HEAD:plugins/git-kit/scripts/...`) must equal the
 index's blob for the `.claude/scripts/` copy (`git ls-files -s`), and `git ls-files -m -o --exclude-standard`
 must report no change to it; anything else is not verified. Until the launcher is on the default branch that
-check fails closed. Not closed: `git-review-api.py` and `git-review-ledger.py` are granted scripts with the same
-exposure, and this check does not cover them. An installed plugin runs the launcher from its install directory
+check fails closed. Not closed: `git-review-api.py`, `git-review-ledger.py` and (issue #987) the read-only
+`git-review-accepted-findings.py fingerprint` are granted scripts with the same exposure, and this check does not
+cover them. An installed plugin runs the launcher from its install directory
 and skips the check. The git lookup helpers in the launcher are a copy of the driver's (they cannot be imported,
 since the driver in the tree is the untrusted one); the shared constants are a copy too, and
 `tests/marketplace_ci/test_git_run_trusted_fix_diff_script.py` fails if either differs.
