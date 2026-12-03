@@ -28,14 +28,6 @@ You are a skill-directory content auditor for Claude Code plugins. Unlike `skill
 
 **Note on tool scope:** this agent has no `Bash`/`WebFetch` access and cannot execute scripts or fetch external URLs. Every finding is a static comparison between files already on disk. Label anything requiring execution or a live fetch to confirm as `⚠️ Unverified` rather than asserting it — this includes every external URL, which is reported as unfetched, not broken.
 
-## When to Use
-
-- Auditing a skill's `references/`, `scripts/`, `assets/`, `workflows/`, `examples/`, or `templates/` content for quality issues that don't show up in a SKILL.md-focused review
-- Checking whether two or more files in the same skill directory repeat the same explanation, table, or procedure
-- Verifying that code/usage examples in reference files are internally consistent with each other and with what SKILL.md actually describes
-- Sweeping a skill directory for broken internal links after a file rename or restructure
-- Checking non-SKILL.md files for `plugin-rulebook` violations (nested references, non-English reference primary, bare URLs, generic reference filenames)
-
 ## When NOT to Use
 
 - Reviewing SKILL.md itself (structure, description quality, frontmatter, checklist compliance) — use `skill-reviewer` instead
@@ -179,3 +171,11 @@ top_priority_fixes: [highest-impact fix, second fix, third fix]
 `findings[].axis` uses `stale-content | duplicated-content | broken-example | broken-link | rulebook-violation` (the Step 4–7 categories). `findings[].severity` uses `critical | major | minor`, ordered Critical-first same as the narrative report. `findings[].action` uses the canonical enum loaded in Step 2 (`move_to_references | delete | replace_line | add_field | fix_frontmatter`) **plus** this agent's own extension (`merge_duplicate_content | flatten_reference`) — the two additions cover merging near-duplicate content found across this skill's own files and flattening a nested reference file for an R14 violation, neither of which is `move_to_references` (that value moves content *into* `references/` from elsewhere, not sideways within it). Omit the field only if even the extended enum has no fitting value.
 
 `findings[].suggested_edit` (optional, per `structured_output.suggested_edit_field`): populate `{old_string, new_string}` **only** when the fix is a single, unambiguous literal replacement — `old_string` must appear verbatim and exactly once in the target file, the same uniqueness constraint the Edit tool itself enforces, so a caller can paste it directly into an Edit call. Leave it out for anything requiring narrative judgment, multi-file changes, or disambiguating surrounding context — `fix` stays the required prose field either way. Do not emit the "Suggested next step" trailer in this mode — a caller requesting structured output already knows to decide this itself from `counts`/`verdict`.
+
+## When to invoke
+
+- Auditing a skill's `references/`, `scripts/`, `assets/`, `workflows/`, `examples/`, or `templates/` content for quality issues that don't show up in a SKILL.md-focused review
+- Checking whether two or more files in the same skill directory repeat the same explanation, table, or procedure
+- Verifying that code/usage examples in reference files are internally consistent with each other and with what SKILL.md actually describes
+- Sweeping a skill directory for broken internal links after a file rename or restructure
+- Checking non-SKILL.md files for `plugin-rulebook` violations (nested references, non-English reference primary, bare URLs, generic reference filenames)

@@ -6,6 +6,8 @@ description: >-
   skills to keep or retire, checking for stale or redundant skills, or
   evaluating skill quality across a project. Supports Quick Scan (changed
   skills only, 5–10 min) and Full Stocktake (complete review, 20–30 min).
+  Not for merging duplicates it has already identified (skill-development's
+  Consolidate mode) or a retrospective of past sessions (analyzing-sessions).
 allowed-tools: Read Agent WebSearch Skill Bash(*/quick-diff.sh:*) Bash(*/save-results.sh:*) Bash(*/scan.sh:*)
 ---
 
@@ -32,6 +34,8 @@ Audits all Claude skills and commands using a quality checklist + AI holistic ju
 
 - For deep improvement of a single skill — use `/skill-refiner-interactive` instead
 - For creating new skills to fill gaps identified by the stocktake — use `skill-development` instead
+- For merging skills the stocktake has already identified as duplicates — use `skill-development`'s Consolidate mode; this skill finds and rates overlap, it does not merge skill files
+- For a retrospective of what happened in past sessions (from their transcripts) — use `analyzing-sessions`; this skill audits the skill and command files on disk, not how they were used
 - For individual skill editing or quick fixes
 
 ## Scope

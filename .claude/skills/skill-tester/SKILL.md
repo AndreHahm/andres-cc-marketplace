@@ -7,7 +7,8 @@ description: >-
   based on empirical data. Supports both a fast pass/fail check and a full baseline-comparison
   benchmark with timing/token metrics. Not for creating or rewriting skills (skill-development),
   a single-pass structural review (skill-reviewer), a static audit of evals.json
-  (reviewing-evals), or operator-approved refinement (skill-refiner-interactive).
+  (reviewing-evals), operator-approved refinement (skill-refiner-interactive), or a
+  retrospective of how a skill behaved in past sessions (analyzing-sessions).
 allowed-tools: Read Write Edit Agent Bash(python:*) Skill
 ---
 
@@ -42,6 +43,8 @@ Skills must be **measured, not assumed**. This pipeline provides systematic evid
 - **Statically auditing an existing skill's `evals.json` / `smoke_test.*` for defect classes** (vacuous assertions, coverage-claim mismatches, missing run records) before review — use `reviewing-evals`; this skill executes evals and benchmarks, it does not statically audit eval artifacts.
 - **Interactive, operator-approved refinement of an existing skill** (consolidating references, tool-scoping audit, fixing reviewer findings) — use `skill-refiner-interactive`; this skill measures with_skill vs. baseline and proposes next steps, and its Step 7.2 applies only the edits the operator chooses at Iterate, directly or by handing them to that skill.
 - **Testing during initial skill authoring (Phase 3 of skill creation, before the skill is finalized)** — use `skill-development`'s own Phase 3 workflow; switch to this skill once the skill exists and you need a dedicated with/baseline benchmark or a multi-iteration comparison.
+- **Pressure or compliance testing** (does the skill hold up when the user pushes against its rules) — use `skill-development`'s Phase 3.5; this skill measures pass rates against a baseline. Step 2.1 Question 4 below points to Phase 3.5 when both are needed.
+- **A retrospective of how a skill behaved in past real sessions** (from their transcripts) — use `analyzing-sessions`; this skill runs fresh eval sessions and measures them, it does not analyze sessions that already happened.
 - **Automated structural fix-review loops until skill-reviewer passes** — use `skill-improver-loop` instead; this skill iterates on empirical eval/benchmark data, not skill-reviewer's structural findings.
 - **Sweeping a batch of skills' persisted smoke-test scripts in one pass** — use the `smoke-tester` agent instead (Structured Output Mode available) when more than a small handful of skills need a quick pass/fail/skipped/error check; this skill's Quick Workflow is for one skill's eval-based validation, not a multi-skill persisted-script sweep.
 

@@ -17,13 +17,6 @@ This agent is designed to:
 - Make decisions based on intermediate results
 - Handle errors and retry logic automatically
 
-## When to Use
-
-Invoke this agent when you need to:
-- Perform exploratory tasks
-- Execute workflows with multiple decision points
-- Handle tasks that require adaptive behavior
-
 ## Capabilities
 
 The agent has access to:
@@ -67,3 +60,9 @@ prompt: "Refactor all components to use new API pattern"
 - Provide clear, specific task descriptions
 - Set appropriate scope boundaries
 - Review agent output before applying changes
+
+## When to invoke
+
+- Perform exploratory tasks
+- Execute workflows with multiple decision points
+- Handle tasks that require adaptive behavior

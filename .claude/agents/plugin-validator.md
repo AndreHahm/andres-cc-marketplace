@@ -205,3 +205,10 @@ recommendations: [highest-priority recommendation, second recommendation]
 - Multiple validation errors: Group by file, prioritize critical
 - Plugin not found: Clear error message with guidance
 - Corrupted files: Skip and report, continue validation
+
+## When to invoke
+
+- A user asks to check a plugin's structure, such as "validate my plugin", "check plugin structure" or "validate plugin.json"
+- Proactively, after plugin components are created or modified
+- Checking that a plugin's manifest, directory layout and component wiring are correct before it is installed or released
+- Not for creating or restructuring a plugin (`plugin-development`), R1-R37 rule compliance (`plugin-rulebook`) or the full Validate, Audit and Report pipeline (`plugin-lifecycle-downstream`)

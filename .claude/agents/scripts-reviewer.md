@@ -137,3 +137,10 @@ top_priority_fixes: [highest-impact fix, second fix, third fix]
 ```
 
 `findings[].check` is the numeric check ID (`1`–`8`, per Step 3's eight named checks). `findings[].severity` uses `critical | major | minor`, ordered Critical-first same as the narrative report. This agent's fixes are code-level (e.g. `var=$((var+1))`, append `|| true`, anchor a regex) rather than file/frontmatter-structural, so the standard `action` enum (`move_to_references | delete | replace_line | add_field | fix_frontmatter`) rarely fits — omit `action` for nearly every finding and rely on the free-text `fix` field instead; include `action: replace_line` only for the rare finding that is genuinely a single-line swap. Do not emit the "Suggested next step" trailer in this mode — a caller requesting structured output already knows to decide this itself from `counts`/`verdict`.
+
+## When to invoke
+
+- A user asks for a bug review of a plugin's shell or Python scripts, such as "review this script for bugs" or "check scripts for code smells"
+- Proactively, after scripts in a plugin's `scripts/` or `hooks/` directory are added or modified
+- Auditing a `scripts/` or `hooks/` directory before a release
+- Not for a script's staleness, duplication or usage examples (`skilldir-reviewer`, which may run alongside) or code in a repository's own `scripts/` or `.github/` (`correctness-reviewer`); this agent only reviews and never edits
