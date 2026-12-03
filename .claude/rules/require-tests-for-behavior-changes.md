@@ -21,11 +21,19 @@ tests and takes minutes, and CI's `Python quality (ruff, ty, pytest)` job runs i
 
 - **Affected tests:** for each changed file, grep the test locations for its file name, its Python module name
   (`git-required-checks.py` is also `git_required_checks`) and its `.claude/` mirror path. The test locations
-  are `pyproject.toml`'s `testpaths` plus the `test_*.py` files beside a skill's own scripts
-  (`plugins/*/skills/*/scripts/test_*.py`), which `testpaths` doesn't list. Add the changed component's own
-  `scripts/smoke_test.py`. Run them by path, e.g. `uv run pytest tests/marketplace_ci/test_git_required_checks.py`.
+  are:
+  - `pyproject.toml`'s `testpaths`
+  - the `test_*.py` files beside a skill's own scripts (`plugins/*/skills/*/scripts/test_*.py`), which
+    `testpaths` doesn't list
+  - every skill's `scripts/smoke_test.py` (`plugins/*/skills/*/scripts/smoke_test.py`), since one skill's
+    smoke test can check another component's script
+  - the Node tests in `plugins/*/tests/*.test.mjs`
+
+  Add the changed component's own `scripts/smoke_test.py`. Run each match by path, e.g.
+  `uv run pytest tests/marketplace_ci/test_git_required_checks.py` or `node --test <file>.test.mjs`.
 - **Full suite** only when grepping for file names can't find what is affected, or the user asks for it:
-  - a module under `scripts/marketplace_ci/` that other modules import
+  - a module under `scripts/marketplace_ci/` that another module there imports, other than the
+    `__main__.py` command-line entry point (which imports nearly every module, so it doesn't count)
   - any `conftest.py`
   - `pyproject.toml` (the pytest settings and dependencies) or `uv.lock`
   - the mirror-sync tooling or its config, `.claude/marketplace-sync.json`
