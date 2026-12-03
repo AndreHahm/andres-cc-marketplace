@@ -58,12 +58,16 @@ CATEGORY_ALLOWED_TOOLS_GRANT = "allowed-tools-grant"
 # wins over both, so an eval finding that reports a secret or personal data keeps blocking.
 CATEGORY_EXAMPLE_HOOK = "example-hook"
 CATEGORY_EVAL = "eval"
+# Issue #990: an example agent's tool grants or database guidance in a skill's documents. Unlike
+# the two above, only a Minor or Major one is capped: a Critical one still blocks.
+CATEGORY_EXAMPLE_AGENT = "example-agent"
 CATEGORY_SENSITIVE_DATA = "secret-or-pii"
 CATEGORY_OTHER = "other"
 FINDING_CATEGORIES = (
     CATEGORY_ALLOWED_TOOLS_GRANT,
     CATEGORY_EXAMPLE_HOOK,
     CATEGORY_EVAL,
+    CATEGORY_EXAMPLE_AGENT,
     CATEGORY_SENSITIVE_DATA,
     CATEGORY_OTHER,
 )
@@ -368,11 +372,22 @@ def render_category_briefing() -> str:
             f"Use `{CATEGORY_EVAL}` only when the whole defect is in eval content: an eval "
             "definition, an eval workspace, a benchmark or grading record, or an eval claim in a "
             "skill's Testing & Validation section. Report such a finding as minor.",
+            f"Use `{CATEGORY_EXAMPLE_AGENT}` only when the whole defect is in the guidance a "
+            "skill's reference or asset document gives for an example, sample or template agent: "
+            "the tools it is granted, or how it reaches a database (its credential, its query "
+            "tool, what stops it writing). Rate it by the harm an agent built from that guidance "
+            "would do; a Critical one still blocks. An agent file under an `agents/` directory "
+            "is a real agent, and so is a reference or asset document that a skill reads and "
+            "passes to a subagent as its prompt, or writes out as an agent file: never "
+            f"`{CATEGORY_EXAMPLE_AGENT}`. An example agent's `tools` is never "
+            f"`{CATEGORY_ALLOWED_TOOLS_GRANT}`, and its hook is `{CATEGORY_EXAMPLE_HOOK}`.",
             f"Use `{CATEGORY_SENSITIVE_DATA}` for any finding that reports a secret, credential, "
             "token or personal data (PII), wherever it is, including in an example or in eval "
-            f"content: it takes precedence over `{CATEGORY_EXAMPLE_HOOK}` and `{CATEGORY_EVAL}`.",
+            f"content: it takes precedence over `{CATEGORY_EXAMPLE_HOOK}`, `{CATEGORY_EVAL}` and "
+            f"`{CATEGORY_EXAMPLE_AGENT}`. Advice to use a restricted or read-only credential is "
+            "not itself such a finding.",
             f"Use `{CATEGORY_OTHER}` for everything else, whatever rule name the finding carries. "
-            "That includes a `tools` field of an agent (a real allowlist), argument or shell "
+            "That includes a `tools` field of a real agent (an allowlist), argument or shell "
             "injection, prompt injection, a path that can escape its directory, and a weakened "
             "real gate, hook or check, even when a grant is part of how it happens. A finding "
             "that also touches anything outside its narrow category is "
