@@ -110,3 +110,10 @@ top_priority_fixes: [highest-impact fix, second fix, third fix]
 ```
 
 `findings[].check` uses `structural-completeness | stated-counts | self-contradiction | internal-links | version-badge | doc-to-doc` (Steps 2–4's check categories). `findings[].severity` uses `critical | major | minor`, ordered Critical-first same as the narrative report. `findings[].action` uses the standard plugin-devkit action enum (`move_to_references | delete | replace_line | add_field | fix_frontmatter`) — hardcoded here rather than loaded from `plugin-rulebook/assets/settings.json`, since this agent explicitly never loads `plugin-rulebook` (see "Note on scope vs. `plugin-rulebook`" above); if the canonical list changes, this copy must be updated too (R20). Omit the field only if no enum value fits. Do not emit the "Suggested next step" trailer in this mode — a caller requesting structured output already knows to decide this itself from `counts`/`verdict`.
+
+## When to invoke
+
+- A user asks for a review of human-facing documentation, such as "review the README", "check CONTRIBUTING.md" or "is the README up to date"
+- Proactively, after a README.md, CONTRIBUTING.md or similar human-facing doc is created or modified, unless `plugin-documentation` or `marketplace-documentation` already ran this review on the same files
+- Checking a plugin's or the marketplace's human-facing docs before a release
+- Not for writing or updating the docs (`plugin-documentation`, `marketplace-documentation`); this agent only reviews and never edits

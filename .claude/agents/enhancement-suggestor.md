@@ -131,3 +131,10 @@ End the report with a labeled `## Suggested Order of Operations` heading — a d
 - Source is ambiguous or unparseable (not recognizable as any of the shapes in Step 1's table): say so and ask the caller to clarify or paste the findings directly rather than guessing at structure.
 - A finding in the source is itself already `⚠️ Unverified` (common in this plugin's reviewer-agent convention): still produce a candidate, but note the uncertainty in WHY and consider it when scoring Risk (an unverified finding acted on incorrectly is itself a risk).
 - Two sources given at once (e.g. a comparison report plus a reviewer report on the same target): process both, and deduplicate a candidate that both sources point at into a single entry citing both origins.
+
+## When to invoke
+
+- A user asks what to do with a set of findings, such as "turn this review into an action plan", "prioritize these issues" or "what's the next step here"
+- A plugin-devkit reviewer agent, `plugin-validator`, `plugin-comparison`, `skill-tester`, `plugin-grader` or a similar run has produced findings with at least one Critical or Major item
+- Two finding reports on the same target need one merged, deduplicated plan
+- Not for producing the findings themselves (the reviewer agents) or applying the fixes; this agent only reads findings and writes a plan

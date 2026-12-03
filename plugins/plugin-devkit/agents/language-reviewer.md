@@ -124,3 +124,10 @@ top_priority_fixes: [highest-impact fix, second fix, third fix]
 ```
 
 `findings[].scope` uses `plugin | cwd` (Plugin scope = Critical/blocking, CWD scope = Major/non-blocking, per Step 5 — `severity` is fully determined by `scope`, not assessed independently). `findings[].kind` uses `non-english-content | missing-primary | never-variant | replacement-character | mojibake-digraph | invisible-character | homoglyph` (Steps 3–4's finding types). `id` uses a `C`-prefix for plugin-scope findings and `W`-prefix for cwd-scope findings, matching the narrative report's numbering. `findings[].action` uses the canonical enum loaded in Step 1 (`move_to_references | delete | replace_line | add_field | fix_frontmatter`); omit the field only if no enum value fits (common for "translate" or "restore from context/history" fixes, which aren't a single mechanical action). Do not emit the "Suggested next step" trailer in this mode — a caller requesting structured output already knows to decide this itself from `counts`/`status`.
+
+## When to invoke
+
+- A user asks for an English-language compliance check, such as "check language compliance", "find non-English content" or "run a language review"
+- Proactively, after content in a language other than English is added to a plugin or its surrounding project
+- Before a plugin is finalized for release
+- Not for other rule checks (`plugin-rulebook`); this agent checks only the R1-R3 language rules and never edits

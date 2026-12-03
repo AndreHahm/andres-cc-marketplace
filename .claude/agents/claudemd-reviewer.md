@@ -128,3 +128,10 @@ issues:
 ```
 
 `issues` empty = pass. Map each finding from Steps 1–6 to the closest `rule` enum value; the enum has no separate unverified state, so record a `⚠️ Unverified` finding under its closest matching `rule` value with the uncertainty noted in `finding`. Do not emit the "Suggested next step" trailer in this mode — it's a narrative-report convention.
+
+## When to invoke
+
+- A user asks for a review of a CLAUDE.md file, such as "review my CLAUDE.md", "check CLAUDE.md quality" or "audit CLAUDE.md"
+- Proactively, right after a project's CLAUDE.md is created or modified, before the work is reported as done
+- A CLAUDE.md needs checking against its size budget, or for content that belongs in a rule, a skill or the README instead
+- Not for reviewing a `.claude/rules/` file (`rule-reviewer`) or a skill (`skill-reviewer`); this agent only reviews and never edits

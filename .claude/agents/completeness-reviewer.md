@@ -115,3 +115,10 @@ top_priority_fixes: [highest-impact fix, second fix, third fix]
 ```
 
 `findings[].axis` uses `open-items | missing-documentation | missing-evidence | stale-information` (the four axes from Steps 2–5). `findings[].severity` uses `critical | major | minor`, ordered Critical-first same as the narrative report. `findings[].action` uses the canonical enum loaded in Step 1 (`move_to_references | delete | replace_line | add_field | fix_frontmatter`); omit the field only if no enum value fits (common for this agent's "resolve or remove the marker" / "update to match actual count" style fixes). Do not emit the "Suggested next step" trailer in this mode — a caller requesting structured output already knows to decide this itself from `counts`/`verdict`.
+
+## When to invoke
+
+- A user asks what is left to do in a component or plugin, such as "find open items", "find TODOs" or "is this skill actually finished"
+- A user asks for missing documentation, missing test or eval evidence, or stale claims, such as "check for missing docs" or "audit for stale information"
+- Proactively, before a plugin component is packaged or released
+- Not for drift between two or more components (`consistency-reviewer`) or rule compliance (`plugin-rulebook`); this agent only reviews and never edits

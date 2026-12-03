@@ -127,4 +127,11 @@ findings:
 top_priority_fixes: [highest-impact fix, second fix, third fix]
 ```
 
-`findings[].check` is free-text naming the failing checklist item (frontmatter field, glob validity/coverage/breadth, template structure, contrastive quality, imperative language, procedural content, compactness, session budget, one-topic-per-file, security self-check pattern, directory placement). `findings[].severity` uses `critical | major | minor`, ordered Critical-first same as the narrative report. `findings[].action` uses the canonical enum loaded in Step 1 (`move_to_references | delete | replace_line | add_field | fix_frontmatter`) **plus** this agent's own extension (`split_rule | move_to_skill`) — the two additions mirror the literal recommendation terms Steps 5 already uses in prose (\"recommend `move_to_skill`\", \"recommend `split_rule`\"). Omit the field only if no enum value fits. Do not emit the \"Suggested next step\" trailer in this mode — a caller requesting structured output already knows to decide this itself from `counts`/`verdict`."""
+`findings[].check` is free-text naming the failing checklist item (frontmatter field, glob validity/coverage/breadth, template structure, contrastive quality, imperative language, procedural content, compactness, session budget, one-topic-per-file, security self-check pattern, directory placement). `findings[].severity` uses `critical | major | minor`, ordered Critical-first same as the narrative report. `findings[].action` uses the canonical enum loaded in Step 1 (`move_to_references | delete | replace_line | add_field | fix_frontmatter`) **plus** this agent's own extension (`split_rule | move_to_skill`) — the two additions mirror the literal recommendation terms Steps 5 already uses in prose (\"recommend `move_to_skill`\", \"recommend `split_rule`\"). Omit the field only if no enum value fits. Do not emit the \"Suggested next step\" trailer in this mode — a caller requesting structured output already knows to decide this itself from `counts`/`verdict`.
+
+## When to invoke
+
+- A user asks for a quality review of a `.claude/rules/` file, such as \"review my rule\" or \"validate this rule\"
+- Proactively, right after a rule file is created or modified, before it loads into every session
+- Auditing a whole rules directory
+- Not for checking whether code changes comply with existing rules (`rules-review`), authoring a new rule (`rule-development`) or reviewing a CLAUDE.md file (`claudemd-reviewer`); this agent only reviews and never edits"""
