@@ -343,6 +343,8 @@ a fresh `gh repo view` (skill-reviewer M1, 2026-08-31):**
 - The base branch's rules name an app and only another app reports the context → **missing**
 - A newer run of the required workflow is still running and has not created the job yet → **pending**,
   not the older run's success
+- GitHub left attempt 1's job of a run in progress, and attempt 2 of that run completed it with success
+  → **passing** (issue #994); while attempt 2's job is unfinished → **pending**
 - Only a token-created check run carries the required name → **missing**
 - The PR changes `git-required-checks.py` → the run is disclosed and needs the user's approval first
 - The PR changes neither script, but the checked-out branch's commits do → disclosed and needs approval the same way
