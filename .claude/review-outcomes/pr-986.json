@@ -127,6 +127,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "codex-4298c352544f44c420feb6d043380c01",
+      "line": 323,
+      "note": "Pattern 4 lists now say the hook blocks only on a best-effort keyword denylist, not a guarantee",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/tool-scoping.md",
+      "pr": 986,
+      "recorded_at": "2026-12-03T19:26:45+00:00",
+      "rule": "tool-scoping"
+    },
+    {
+      "disposition": "fixed",
       "finding": "codex-4632b1042d7303a24881d82dfde57754",
       "line": 168,
       "note": "Credential claim qualified with the PostgreSQL SECURITY DEFINER revoke; same caveat added in tool-scoping.md and the templates",
@@ -174,6 +184,16 @@
       "pr": 986,
       "recorded_at": "2026-12-02T12:33:58+00:00",
       "rule": "delegation-signal"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-8416df7d49dbea8ed456e55b358e5c84",
+      "line": 167,
+      "note": "Comment now calls the hook a best-effort query screen instead of saying it limits Bash to psql",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+      "pr": 986,
+      "recorded_at": "2026-12-03T19:26:46+00:00",
+      "rule": "security-guidance"
     },
     {
       "disposition": "fixed",

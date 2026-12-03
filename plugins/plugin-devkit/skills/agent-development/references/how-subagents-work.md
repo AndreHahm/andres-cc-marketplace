@@ -237,7 +237,8 @@ hooks:
         - type: command
           command: "./validate-query.sh"
 ```
-Bash access allowed but validated by hook script (e.g., read-only SQL).
+Bash access allowed, with each command screened first by a hook script (e.g., a best-effort check for
+read-only SQL; it is not a guarantee).
 
 ## Scope Storage & Priority
 

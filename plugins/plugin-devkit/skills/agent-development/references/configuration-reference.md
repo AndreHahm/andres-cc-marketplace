@@ -164,7 +164,7 @@ tools: Read, Grep, Glob
 # Code editor
 tools: Read, Write, Edit, Bash
 # Database analyst, project-level or user-level agent only: bare Bash plus a
-# PreToolUse hook that limits it to psql (see the note below)
+# best-effort PreToolUse query-screening hook (see the note below)
 tools: Bash, Read
 ```
 
