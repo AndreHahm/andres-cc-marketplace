@@ -23,7 +23,7 @@ from scripts.marketplace_ci.review import (
 
 HOOK = rc.CATEGORY_EXAMPLE_HOOK
 EVAL = rc.CATEGORY_EVAL
-SECRET = rc.CATEGORY_SECRET_OR_PII
+SECRET = rc.CATEGORY_SENSITIVE_DATA
 SKILL_DIR = "plugins/demo-kit/skills/x"
 
 
