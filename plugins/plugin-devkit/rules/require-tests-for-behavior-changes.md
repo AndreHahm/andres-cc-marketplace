@@ -28,12 +28,15 @@ tests and takes minutes, and CI's `Python quality (ruff, ty, pytest)` job runs i
   - every skill's `scripts/smoke_test.py` (`plugins/*/skills/*/scripts/smoke_test.py`), since one skill's
     smoke test can check another component's script
   - the Node tests in `plugins/*/tests/*.test.mjs`
+  - the shell test suites in `plugins/*/scripts/tests/*.sh`, `plugins/*/hooks/scripts/tests/*.sh` and
+    `plugins/*/skills/*/scripts/test-*.sh`
 
   Do the same search for every file that imports or sources a changed file (a Python module importing it, a
   shell script sourcing it), one level up, since a test can reach a changed file only through such a consumer
   (`tests/reviewer_eval/test_ab_workflow.py` imports `ab.py`, which imports `score.py`). Add the changed
   component's own `scripts/smoke_test.py`. Run each match by path, e.g.
-  `uv run pytest tests/marketplace_ci/test_git_required_checks.py` or `node --test <file>.test.mjs`.
+  `uv run pytest tests/marketplace_ci/test_git_required_checks.py`, `node --test <file>.test.mjs` or
+  `bash <suite>.sh`.
 - **Full suite** only when grepping for file names can't find what is affected, or the user asks for it:
   - a module under `scripts/marketplace_ci/` that another module there imports, other than the
     `__main__.py` command-line entry point (which imports nearly every module, so it doesn't count)
