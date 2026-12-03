@@ -52,6 +52,26 @@
     },
     {
       "disposition": "fixed",
+      "finding": "804c5e09848e56958ec6365f8063f6fc",
+      "line": 60,
+      "note": "Fixed in the round-4 commit: the re-read-only case now points skill and agent behavior changes to their own test mechanism",
+      "path": "plugins/plugin-devkit/rules/require-tests-for-behavior-changes.md",
+      "pr": 999,
+      "recorded_at": "2026-12-03T21:28:42+00:00",
+      "rule": "plugin-rulebook:R28"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "a6be93169bd65eea24f7651e7aab8334",
+      "line": 25,
+      "note": "Fixed in the round-4 commit: dropped the implied claim that CI is a safe place to run the code; the rule now says not to run a contributed branch locally unless isolated",
+      "path": "plugins/plugin-devkit/rules/require-tests-for-behavior-changes.md",
+      "pr": 999,
+      "recorded_at": "2026-12-03T21:28:42+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
       "finding": "b13d928224fb34418aafed9629824db2",
       "line": 32,
       "note": "Fixed in e5476f042: test locations now cover every test_*.py and *_test.py under a skill (scripts/, hooks/, tests/)",
