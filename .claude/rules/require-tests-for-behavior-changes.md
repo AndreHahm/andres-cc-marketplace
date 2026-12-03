@@ -20,9 +20,10 @@ by default and leave the full suite to CI. In this repository the full `pytest` 
 tests and takes minutes, and CI's `Python quality (ruff, ty, pytest)` job runs it on every push to a pull request anyway.
 This section scopes test runs for scripts and code; a skill or agent behavior change still needs its own
 mechanism from "What counts as a test" above (a `skill-tester` eval, the Testing & Validation section or the
-trigger-phrase battery). Every run below executes the branch's own code with your credentials: on a branch you
-did not write (a contributed pull request), read every test file and script the branch adds or changes before
-running it, and leave the run to CI when you can't vouch for it.
+trigger-phrase battery). Every run below executes the branch's own code. On a branch you did not write (a
+contributed pull request), read every test file and script the branch adds or changes, then run them only
+where neither your credentials nor unneeded network access are available (a container, for example), or
+leave the run to CI. Reading alone never makes a run with your credentials safe.
 
 - **Affected tests:** a changed test file or suite is always one of them; run it with its own runner. Then,
   for each changed file, grep the test locations for its file name, its Python module name
@@ -40,8 +41,10 @@ running it, and leave the run to CI when you can't vouch for it.
     `test-hook.sh`: those are authoring tools that need arguments, and the first makes model calls)
 
   Do the same search for every file that imports or sources a changed file (a Python module importing it, a
-  shell script sourcing it), one level up, since a test can reach a changed file only through such a consumer
-  (`tests/reviewer_eval/test_ab_workflow.py` imports `ab.py`, which imports `score.py`). Add the changed
+  shell script sourcing it), since a test can reach a changed file only through such a consumer
+  (`tests/reviewer_eval/test_ab_workflow.py` imports `ab.py`, which imports `score.py`). Repeat it for each
+  consumer found, up the chain, until a search turns up no new file; skip `scripts/marketplace_ci/__main__.py`,
+  which imports nearly every module. Add the changed
   component's own `scripts/smoke_test.py`. Run each match by path, e.g.
   `uv run pytest tests/marketplace_ci/test_git_required_checks.py`, `python3 <file>.py` for a test file with its
   own `if __name__ == "__main__":` entry point, `node --test <file>.test.mjs` or `bash <suite>.sh`.
