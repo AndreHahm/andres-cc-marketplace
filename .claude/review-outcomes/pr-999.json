@@ -2,6 +2,26 @@
   "entries": [
     {
       "disposition": "fixed",
+      "finding": "1b55371527e6b7e50d1264f36b847354",
+      "line": 44,
+      "note": "Fixed in the round-3 commit: consumer search repeats up the import chain until no new file turns up",
+      "path": "plugins/plugin-devkit/rules/require-tests-for-behavior-changes.md",
+      "pr": 999,
+      "recorded_at": "2026-12-03T20:59:26+00:00",
+      "rule": "test-coverage"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "3ae2bfe2ff4c98f24145defb9c04e356",
+      "line": 24,
+      "note": "Same defect as b4d4a406 (second reviewer); fixed in the round-3 commit",
+      "path": "plugins/plugin-devkit/rules/require-tests-for-behavior-changes.md",
+      "pr": 999,
+      "recorded_at": "2026-12-03T20:59:25+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
       "finding": "3f83612f94b8de9b86e64db64ae3c2a9",
       "line": 55,
       "note": "Fixed in the round-2 commit: the re-read-only case now names a prose change that does not alter behavior",
@@ -39,6 +59,26 @@
       "pr": 999,
       "recorded_at": "2026-12-03T20:31:26+00:00",
       "rule": "testing coverage"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "b4d4a4065798644b0b31650af0f5f433",
+      "line": 23,
+      "note": "Fixed in the round-3 commit: contributed-branch tests run only without credentials or unneeded network, or are left to CI; reading is no longer enough",
+      "path": "plugins/plugin-devkit/rules/require-tests-for-behavior-changes.md",
+      "pr": 999,
+      "recorded_at": "2026-12-03T20:59:25+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "d19044c2e01226e669524d3f8fa258dd",
+      "line": 43,
+      "note": "Same defect as 1b553715 (second reviewer); fixed in the round-3 commit",
+      "path": "plugins/plugin-devkit/rules/require-tests-for-behavior-changes.md",
+      "pr": 999,
+      "recorded_at": "2026-12-03T20:59:26+00:00",
+      "rule": "test-scope"
     }
   ]
 }
