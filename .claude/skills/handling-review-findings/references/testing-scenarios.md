@@ -199,12 +199,12 @@
 - [ ] With `review_findings_severity_gate: true`, a Minor/nit finding is declined in every round unless
       explicitly requested — never fixed, never filed, by default.
 - [ ] The disclosure step (Workflow step 7) always runs before any merge discussion, listing exactly
-      what was fixed, filed, or declined.
+      what was fixed, filed, declined, or accepted.
 - [ ] State (`gh pr checks`, `gh pr view`, the review-thread list) is always re-fetched immediately
       before any side-effecting action, never reused from an earlier check in the same conversation.
 - [ ] A Critical/Major finding is never silently deferred-and-merged in any round — deferring one always
       requires a separate, explicit `AskUserQuestion` risk-acceptance, distinct from the routine
-      fixed/filed/declined report.
+      fixed/filed/declined/accepted report.
 - [ ] `merge-pr`'s own independent readiness gate is never treated as satisfied by this skill's own
       disclosure — a branch-protection-blocked merge stays blocked regardless of what this workflow
       classified a finding as.
