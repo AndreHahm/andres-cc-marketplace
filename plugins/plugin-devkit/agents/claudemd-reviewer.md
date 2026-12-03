@@ -1,12 +1,11 @@
 ---
 name: claudemd-reviewer
 description: >-
-  Review CLAUDE.md quality and adherence to standards. Use this agent when
-  the user has created or modified a project's CLAUDE.md file and needs
-  quality review, asks to 'review my CLAUDE.md', 'check CLAUDE.md quality',
-  'validate this CLAUDE.md', 'audit CLAUDE.md', or wants to ensure it stays
-  within budget and contains only actionable, non-obvious instructions.
-  Trigger proactively after CLAUDE.md creation or modification.
+  Use this agent when a project's CLAUDE.md needs a quality review against
+  standards, so that it stays within budget and holds only actionable,
+  non-obvious instructions. Typical triggers include 'review my CLAUDE.md',
+  'check CLAUDE.md quality', 'validate this CLAUDE.md', 'audit CLAUDE.md', and
+  proactively after a CLAUDE.md is created or modified.
 model: sonnet
 color: red
 tools: ["Read", "Grep", "Glob", "Bash"]

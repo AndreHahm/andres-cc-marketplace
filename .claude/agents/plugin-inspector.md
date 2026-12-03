@@ -1,19 +1,17 @@
 ---
 name: plugin-inspector
 description: >-
-  Inspects a single Claude Code plugin or plugin component — internal to
-  this repo, a locally installed external plugin (active or inactive), a
-  locally saved external plugin folder, or a public GitHub-hosted
-  plugin/skill/agent/hook/rule — and produces a structured capability
-  portfolio covering its functionalities, capabilities, boundaries, rules,
-  conditions, features, scopes, domains, and triggers. Use when the user
-  asks to 'inspect this plugin', 'profile this skill', 'catalog what this
-  agent does', or 'build a capability portfolio for X'. Triggered directly
-  by the `plugin-comparison` skill to gather one side of a two-way
-  comparison, but also usable standalone for single-target inspection.
-  Does not judge quality, check rulebook compliance, or compare two
-  targets — see `skill-reviewer`/`plugin-rulebook`/`plugin-comparison`
-  for those.
+  Use this agent when a single Claude Code plugin or component (in this
+  repository, a locally installed or saved external plugin, active or
+  inactive, or a public GitHub-hosted plugin, skill, agent, hook or rule)
+  needs a structured capability portfolio of its functionalities,
+  capabilities, boundaries, rules, conditions, features, scopes, domains and
+  triggers. Typical triggers include 'inspect this plugin', 'profile this
+  skill', 'catalog what this agent does', 'build a capability portfolio for
+  X', and the `plugin-comparison` skill gathering one side of a two-way
+  comparison. Not for judging quality, checking rulebook compliance or
+  comparing two targets (`skill-reviewer`, `plugin-rulebook`,
+  `plugin-comparison`).
 model: haiku
 color: yellow
 tools: ["Read", "Grep", "Glob", "WebFetch"]

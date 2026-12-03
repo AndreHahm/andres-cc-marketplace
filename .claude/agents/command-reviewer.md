@@ -1,12 +1,11 @@
 ---
 name: command-reviewer
 description: >-
-  Review Claude Code slash-command quality and adherence to standards. Use
-  this agent when the user has created or modified a command file and needs
-  quality review, asks to 'review my command', 'check command quality',
-  'validate this slash command', 'audit commands directory', or wants to
-  ensure a command follows best practices before it ships. Trigger
-  proactively after command creation or modification.
+  Use this agent when a Claude Code slash-command file needs a quality review
+  against standards and best practices before it ships. Typical triggers
+  include 'review my command', 'check command quality', 'validate this slash
+  command', 'audit commands directory', and proactively after a command file
+  is created or modified.
 model: sonnet
 color: pink
 tools: ["Read", "Grep", "Glob"]

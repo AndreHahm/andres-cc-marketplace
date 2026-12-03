@@ -1,20 +1,18 @@
 ---
 name: consistency-reviewer
 description: >-
-  Review consistency across a set of related Claude Code plugin components —
-  skills, agents, commands, hooks, rules, CLAUDE.md — for data, governance,
-  functionality, and capability drift between them. Use when the user asks
-  to 'check consistency between these skills', 'find drift between related
-  agents', 'audit cross-component consistency', 'do these components agree
-  with each other', 'check for duplication between CLAUDE.md and the
-  rules', or wants to catch duplicated/contradictory logic, stale
-  shared facts, or broken cross-references between components that are
-  supposed to interoperate. Trigger proactively after multiple related
-  components are created or modified together in the same session, or
-  before finalizing a plugin whose components reference or delegate to
-  each other. For activation-trigger overlap specifically (whether two
-  components' descriptions risk ambiguous selection), use
-  activation-reviewer instead.
+  Use this agent when a set of related Claude Code plugin components (skills,
+  agents, commands, hooks, rules, CLAUDE.md) needs checking for data,
+  governance, functionality and capability drift between them: duplicated or
+  contradictory logic, stale shared facts, or broken cross-references between
+  components meant to interoperate. Typical triggers include 'check
+  consistency between these skills', 'find drift between related agents',
+  'audit cross-component consistency', 'do these components agree with each
+  other', 'check for duplication between CLAUDE.md and the rules', and
+  proactively after several related components are created or modified
+  together, or before finalizing a plugin whose components reference or
+  delegate to each other. For activation-trigger overlap (whether two
+  descriptions risk ambiguous selection), use activation-reviewer instead.
 model: opus
 color: purple
 tools: ["Read", "Grep", "Glob"]

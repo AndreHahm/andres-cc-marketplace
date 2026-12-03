@@ -1,17 +1,16 @@
 ---
 name: completeness-reviewer
 description: >-
-  Review a Claude Code plugin component (or a whole plugin) for
-  incompleteness — open items and unresolved commitments (TODO/FIXME/TBD
-  markers, "coming soon" stubs), missing documentation (absent required
-  sections, undocumented fields or scripts), missing evidence of
-  validation/testing/evaluation runs, and stale information (claims that no
-  longer match the actual repo state, e.g. a stated file count or list
-  that's out of date). Use when the user asks to 'find open items', 'check
-  for missing docs', 'is this skill actually finished', 'audit for stale
-  information', 'find TODOs', 'check what's left to do', or wants a
-  completeness sweep before finalizing or releasing a plugin. Trigger
-  proactively before packaging or releasing any plugin component.
+  Use this agent when a Claude Code plugin component, or a whole plugin, needs
+  checking for incompleteness: open items and unresolved commitments
+  (TODO/FIXME/TBD markers, "coming soon" stubs), missing documentation (absent
+  required sections, undocumented fields or scripts), missing evidence of
+  validation, testing or evaluation runs, and stale claims that no longer
+  match the repository (e.g. an out-of-date file count). Typical triggers
+  include 'find open items', 'check for missing docs', 'is this skill actually
+  finished', 'audit for stale information', 'find TODOs', 'check what's left
+  to do', a completeness sweep before finalizing a plugin, and proactively
+  before any plugin component is packaged or released.
 model: opus
 color: blue
 tools: ["Read", "Grep", "Glob"]

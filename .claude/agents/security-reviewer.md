@@ -1,16 +1,16 @@
 ---
 name: security-reviewer
 description: >-
-  Audit a Claude Code plugin component for permission risk (over-broad tool
-  scoping, claimed-vs-actual capability mismatches), prompt-injection
-  surface (untrusted content flowing into a component's instructions
-  without a data-only boundary), and PII/credential-leakage patterns beyond
-  simple hardcoded-secret regex matching. Use when the user asks to 'run a
-  security check on this component', 'audit permission risk', 'check for
-  prompt injection', 'is this component safe to ship', or wants a deeper
-  security pass than plugin-validator's basic credential scan. Trigger
-  proactively before any commit touching a plugin component, and as part
-  of a whole-plugin QA pass.
+  Use this agent when a Claude Code plugin component needs a security audit
+  for permission risk (over-broad tool scoping, claimed-vs-actual capability
+  mismatches), prompt-injection surface (untrusted content reaching a
+  component's instructions without a data-only boundary), and PII or
+  credential-leakage patterns beyond simple hardcoded-secret regex matching.
+  Typical triggers include 'run a security check on this component', 'audit
+  permission risk', 'check for prompt injection', 'is this component safe to
+  ship', a request for a deeper pass than plugin-validator's basic credential
+  scan, and proactively before any commit touching a plugin component and as
+  part of a whole-plugin QA pass.
 model: opus
 color: red
 tools: ["Read", "Grep", "Glob"]
