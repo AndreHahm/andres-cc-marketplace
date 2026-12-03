@@ -1044,6 +1044,44 @@ def test_add_appends_and_skips_a_line_already_listed(checkout, tmp_path, capsys)
 
 
 @pytest.mark.parametrize(
+    "existing",
+    [
+        f"## Accepted Review Findings\n\n{LIST_LINE.strip()}\n\n## Notes\n\nfree text\n",
+        f"## Accepted Review Findings\n\n{LIST_LINE.strip()}\n\n# Other\n",
+        f"## Accepted Review Findings\n\n{LIST_LINE.strip()}\n<!-- open comment\n",
+    ],
+)
+def test_add_refuses_lines_that_would_land_outside_the_section(
+    checkout, tmp_path, capsys, existing
+):
+    _ignore_list(checkout)
+    target = checkout / ".claude/accepted-review-findings.local.md"
+    target.write_text(existing, encoding="utf-8")
+    assert helper.main(["add", "--line-file", _line_file(tmp_path, ADD_LINE + "\n")]) == 3
+    assert "outside its `## Accepted Review Findings` section" in capsys.readouterr().err
+    assert target.read_text(encoding="utf-8") == existing
+
+
+def test_add_does_not_count_a_line_outside_the_section_as_present(checkout, tmp_path, capsys):
+    _ignore_list(checkout)
+    target = checkout / ".claude/accepted-review-findings.local.md"
+    existing = f"## Accepted Review Findings\n\nNone\n\n## Notes\n\n{ADD_LINE}\n"
+    target.write_text(existing, encoding="utf-8")
+    assert helper.main(["add", "--line-file", _line_file(tmp_path, ADD_LINE + "\n")]) == 3
+    assert "nothing written" not in capsys.readouterr().out
+    assert target.read_text(encoding="utf-8") == existing
+
+
+def test_add_refuses_a_dangling_symlinked_directory_cleanly(checkout, tmp_path, capsys):
+    _ignore_list(checkout)
+    (checkout / ".claude").rmdir()
+    (checkout / ".claude").symlink_to(tmp_path.parent / f"{tmp_path.name}-missing")
+    assert helper.main(["add", "--line-file", _line_file(tmp_path, ADD_LINE + "\n")]) == 3
+    assert "symlink" in capsys.readouterr().err
+    assert not (tmp_path.parent / f"{tmp_path.name}-missing").exists()
+
+
+@pytest.mark.parametrize(
     "text",
     [
         "hello",

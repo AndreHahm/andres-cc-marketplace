@@ -247,7 +247,26 @@ def test_add_waiver_reports_a_body_that_did_not_land_as_sent(env, capsys):
     _marker(git_dir)
     fake = SeqRun(git_dir, [TEMPLATE], write_lands=False)
     assert M.main(["add-waiver", *COMMON, "--body-file", _file(scratch, WAIVER)], run=fake) == 1
-    assert "differs from the one sent" in capsys.readouterr().err
+    assert "lacks an added line" in capsys.readouterr().err
+
+
+class _StoresCrlf(SeqRun):
+    """GitHub stores the sent body with CRLF line endings: same lines, different bytes."""
+
+    def __call__(self, argv, **kwargs):
+        result = super().__call__(argv, **kwargs)
+        if "PATCH" in argv and self.written is not None:
+            self.written = self.written.replace("\n", "\r\n")
+        return result
+
+
+def test_add_waiver_accepts_a_stored_body_that_differs_only_outside_the_lines(env, capsys):
+    git_dir, scratch = env
+    _marker(git_dir)
+    fake = _StoresCrlf(git_dir, [TEMPLATE])
+    assert M.main(["add-waiver", *COMMON, "--body-file", _file(scratch, WAIVER)], run=fake) == 0
+    out = capsys.readouterr().out
+    assert "added: " + WAIVER in out and "differs from the one sent" in out
 
 
 def test_add_waiver_refuses_a_closed_pull_request(env):

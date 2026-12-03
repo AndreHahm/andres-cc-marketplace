@@ -711,7 +711,9 @@ review` is the gate after the PR exists and reviews only the delta, to cut OpenA
   `AskUserQuestion` step, the subcommands check the line's form, and CI's author and unedited-comment
   check stays the only server-side control. Accepted residual: an agent that skips the skill, or a
   person who edits the PR page, can still add a line; CI applies a confirmation-needing one only with a
-  maintainer's unedited comment, and every other waiver is visible in the body.
+  maintainer's unedited comment, and every other waiver is visible in the body. Also accepted (PR #995):
+  the skill's wildcard grant covers `add-waiver` and `confirm`, so the user's approval is the only
+  in-skill control; every line stays visible on the PR.
 - **Drafts (R14).** On a draft PR, `compute-scope` reports `bypass_eligible=true` without a lookup, no
   Codex call is made, and `publish` passes as skipped. The workflow listens to `ready_for_review`; that
   event has no anchor, so the whole PR delta minus the exclusions is reviewed, on every move to ready
