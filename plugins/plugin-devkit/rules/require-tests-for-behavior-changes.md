@@ -18,6 +18,9 @@ Mandatory for any change that alters what a component actually does when followe
 When a change is verified locally (a fix, a review-fix loop, a pre-commit check), run only the affected tests
 by default and leave the full suite to CI. In this repository the full `pytest` run is several thousand
 tests and takes minutes, and CI's `Python quality (ruff, ty, pytest)` job runs it on every push to a pull request anyway.
+This section scopes test runs for scripts and code; a skill or agent behavior change still needs its own
+mechanism from "What counts as a test" above (a `skill-tester` eval, the Testing & Validation section or the
+trigger-phrase battery).
 
 - **Affected tests:** a changed test file or suite is always one of them; run it with its own runner. Then,
   for each changed file, grep the test locations for its file name, its Python module name
