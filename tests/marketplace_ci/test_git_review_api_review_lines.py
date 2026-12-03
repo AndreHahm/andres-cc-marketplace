@@ -293,6 +293,9 @@ def test_add_waiver_refuses_a_section_a_comment_hides_or_reshapes(env, body):
         f"- security-reviewer a.py:1 @{FP} – accepted: `code`",
         "- security-reviewer a.py:1 @" + FP + " – accepted:\tTab",
         "## Accepted Review Findings",
+        # CI refuses a deferred line without its issue (read_waiver_section).
+        f"- security-reviewer a.py:1 @{FP} – deferred: pending",
+        f"- security-reviewer a.py:1 @{FP} – deferred",
     ],
 )
 def test_add_waiver_refuses_any_line_not_in_ci_form_and_sends_nothing(env, text):
