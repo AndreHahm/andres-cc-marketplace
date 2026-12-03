@@ -245,7 +245,18 @@ def counted_entries(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     groups: dict[tuple[int, int], list[dict[str, Any]]] = {}
     for item in items:
         groups.setdefault((item["run"], item["attempt"]), []).append(item)
-    newest_first = [groups[key] for key in sorted(groups, reverse=True)]
+    # Attempts replace each other within their run first, so an older run with more same-name jobs
+    # cannot bring back an attempt its own run already replaced (review of #996). A replaced attempt
+    # is never larger than the one that replaced it, so dropping it changes no other comparison.
+    kept: set[tuple[int, int]] = set()
+    for run_id in {run_id for run_id, _ in groups}:
+        attempts = sorted((key for key in groups if key[0] == run_id), reverse=True)
+        kept.update((e["run"], e["attempt"]) for e in newest_groups([groups[k] for k in attempts]))
+    return newest_groups([groups[key] for key in sorted(kept, reverse=True)])
+
+
+def newest_groups(newest_first: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    """Groups from the newest on, until one no older group outnumbers and none is skipped."""
     counted: list[dict[str, Any]] = []
     for index, group in enumerate(newest_first):
         counted += group
@@ -292,7 +303,8 @@ def classify(
     worst, why = "passing", ""
     current = {r["id"]: r["run_attempt"] for r in runs}
     finished = {r["id"] for r in runs if r["status"] == "completed"}
-    for app in apps:
+    # A fixed order, so the reason does not depend on how the set iterates (review of #996).
+    for app in sorted(apps, key=lambda a: (a is not None, a or 0)):
         counted = [e for e in entries if app is None or e["app"] == app]
         if not counted:
             return "missing", "no entry" if not entries else f"no entry from the required app {app}"

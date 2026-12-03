@@ -220,6 +220,26 @@ def test_a_stuck_entry_of_a_replaced_attempt_does_not_stay_pending(monkeypatch):
     assert state(monkeypatch, checks=checks, runs=[run(10, attempt=2)], jobs=found) == "failing"
 
 
+def test_a_replaced_attempt_stays_replaced_beside_an_older_larger_run(monkeypatch):
+    # An older run with more same-name jobs must not bring a replaced attempt back (review of #996).
+    checks = [check(1, status="in_progress"), check(2), check(3), check(4)]
+    checks += [check(5, suite=2), check(6, suite=3), check(7, suite=3), check(8, suite=3)]
+    runs = [run(5, suite=3), run(10, attempt=2), run(20, suite=2)]
+    found = {5: jobs(6, 7, 8), 10: jobs(1, 2) + jobs(3, 4, attempt=2), 20: jobs(5)}
+    assert state(monkeypatch, checks=checks, runs=runs, jobs=found) == "passing"
+    checks[3]["conclusion"] = "failure"
+    assert state(monkeypatch, checks=checks, runs=runs, jobs=found) == "failing"
+
+
+def test_a_partial_rerun_does_not_outnumber_a_newer_full_run(monkeypatch):
+    # Attempt 2 re-ran one of two jobs, so run 10 keeps both attempts; a newer full run still wins.
+    checks = [check(1), check(2, conclusion="failure"), check(3)]
+    checks += [check(4, suite=2), check(5, suite=2)]
+    runs = [run(10, attempt=2), run(20, suite=2)]
+    found = {10: jobs(1, 2) + jobs(3, attempt=2), 20: jobs(4, 5)}
+    assert state(monkeypatch, checks=checks, runs=runs, jobs=found) == "passing"
+
+
 def test_an_unfinished_newest_attempt_stays_pending(monkeypatch):
     checks = [check(1), check(2, status="in_progress")]
     runs = [run(10, attempt=2, status="in_progress", conclusion=None)]
