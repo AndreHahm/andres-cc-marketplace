@@ -37,6 +37,7 @@ from scripts.marketplace_ci.registry import Registry
 from scripts.marketplace_ci.review_contract import (
     CATEGORY_ALLOWED_TOOLS_GRANT,
     CATEGORY_EVAL,
+    CATEGORY_EXAMPLE_AGENT,
     CATEGORY_EXAMPLE_HOOK,
     CATEGORY_SENSITIVE_DATA,
     FINDING_CATEGORIES,
@@ -3516,6 +3517,13 @@ _EXAMPLE_HOOK_DOCUMENT = re.compile(
 # Eval content (issue #988): the repository's `evals/` tree (definitions, workspaces, benchmark and
 # grading records), a skill's own `evals/`, and a SKILL.md for its Testing & Validation claims.
 _EVAL_DOCUMENT = re.compile(r"evals/.+|" + _SKILL_DIR + r"(?:SKILL\.md|evals/.+)")
+# Where an example agent's tool grants or database guidance is documented (issue #990): Markdown
+# in a skill's `references/` or `assets/`, as the issue decided. Not a SKILL.md, nor an agent file
+# under `agents/` (a real agent), nor anything under a nested `agents`, `scripts` or `hooks`
+# directory (as `_GRANT_DOCUMENT`); a skill's `examples/` files are #890's.
+_EXAMPLE_AGENT_DOCUMENT = re.compile(
+    _SKILL_DIR + r"(?:references|assets)/(?!(?:.*/)?(?:agents|scripts|hooks)/).+\.md"
+)
 
 # A backstop for `secret-or-pii` precedence over `eval` (issue #988 security review, m3): an eval
 # finding whose own text speaks of a secret or personal data is never capped, so one mislabelled
@@ -3540,11 +3548,13 @@ def _mentions_secret_or_pii(finding: Finding) -> bool:
 _LABEL_CAPS = (
     (CATEGORY_EXAMPLE_HOOK, _EXAMPLE_HOOK_DOCUMENT, {SKILL_SECTION_BODY, SKILL_SECTION_TESTING}),
     (CATEGORY_EVAL, _EVAL_DOCUMENT, {SKILL_SECTION_TESTING}),
+    (CATEGORY_EXAMPLE_AGENT, _EXAMPLE_AGENT_DOCUMENT, set()),
 )
 
 
 def _is_capped_label_finding(finding: Finding) -> bool:
-    """True for a MODEL finding every reviewer labelled `example-hook` or `eval` (issue #988),
+    """True for a MODEL finding every reviewer labelled `example-hook` or `eval` (issue #988), or
+    a Minor or Major one labelled `example-agent` (issue #990: a Critical one keeps blocking),
     located (with all its components) in the documents that category allows. A SKILL.md counts
     only as the finding's own location, on a line `mark_skill_sections` placed in an allowed
     section: past the frontmatter for `example-hook`, inside Testing & Validation for `eval`. A
@@ -3560,6 +3570,8 @@ def _is_capped_label_finding(finding: Finding) -> bool:
         if finding.category != category:
             continue
         if category == CATEGORY_EVAL and _mentions_secret_or_pii(finding):
+            return False
+        if category == CATEGORY_EXAMPLE_AGENT and finding.severity == "Critical":
             return False
         for index, path in enumerate(_cap_paths(finding)):
             normalized = posixpath.normpath(path)
@@ -3603,7 +3615,8 @@ def gate_decision(
       notice (`_is_capped_grant_finding`, issue #862), and so is an R18 size finding in a skill's
       references or examples (`_is_capped_size_finding`).
     - A MODEL finding labelled `example-hook` or `eval`, in the documents that label allows, is a
-      notice (`_is_capped_label_finding`, issue #988).
+      notice (`_is_capped_label_finding`, issue #988), and so is a Major one labelled
+      `example-agent` in a skill's references or assets (issue #990; a Critical one blocks).
     - A MODEL `measurement` finding is a notice until the Phase 2 verifiers can confirm the
       measurement; a script's own measurement blocks like any other script finding. This lets a
       model's own label downgrade its finding, which is safe only while the bridge's output schema

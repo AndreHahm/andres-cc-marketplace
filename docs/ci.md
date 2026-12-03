@@ -941,6 +941,29 @@ stop blocking. `evals/` directories
 are left out of the review scope already (`_CI_EXCLUDED_DIR_SEGMENTS`), so the `eval` cap mostly applies to a
 `SKILL.md` finding and to components citing eval records. The same "Not covered" list as above applies.
 
+**Example-agent findings block only when Critical (issue #990).** A Major model finding labelled
+`example-agent` (the defect is in the guidance a skill's documents give for an example, sample or template
+agent: the tools it is granted, or how it reaches a database, such as its credential, its query tool or what
+stops it writing) is a notice when the finding and all its `components` are Markdown files in a skill's
+`references/` or `assets/` (under `plugins/<plugin>/skills/`, `.claude/skills/` or `.agents/skills/`). A
+Critical one keeps blocking: readers copy this guidance into real agents. A `SKILL.md`, a skill's `examples/`
+(issue #890) or `templates/`, a non-Markdown file, an agent file under `agents/` (a real agent) and anything
+under a nested `agents/`, `scripts/` or `hooks/` directory keep blocking. The briefing also tells reviewers that
+a reference or asset document a skill passes to a subagent as its prompt, or writes out as an agent file, is a
+real agent, never `example-agent`; that wording is the only guard for it (a template such as `rules-review`'s
+`references/reviewer-prompt-template.md` matches the path rule). An example agent's `tools` is never
+`allowed-tools-grant`, and its hook is `example-hook`, which follows #988's rule: the Critical exception here
+does not cover it, nor a finding a reviewer labels `allowed-tools-grant` against the briefing (that cap has no
+Critical exception either). Every guard of the caps above applies (model findings
+only, every reviewer must agree on the label, no symlink, plain path characters only); merged copies keep the
+highest severity, so one reviewer rating it Critical makes it block. `secret-or-pii` takes precedence. There is
+no keyword backstop, as for `example-hook`: the fix for an example database agent names its credential
+(PR #986's rounds 2-4), so only an explicit `secret-or-pii` label keeps such a finding blocking. With these labels,
+the four findings on the example database-analyst agent's guidance that blocked PR #986's rounds 2-4 become
+notices (`tests/marketplace_ci/test_review_example_agent_category.py` replays them). The accepted residual is
+the label one: a mislabelled real defect in those documents, rated Major, becomes a notice. The same "Not
+covered" list as above applies.
+
 A model finding is also a notice when a script contradicts it (`_SCRIPT_OWNED_RULES`, `ScriptCoverage`). All
 of these must hold: only `plugin-rulebook-checker` reported it; its `rule` field (the axis) itself names exactly
 one of R18, R33, R35 or R37 (`plugin-rulebook-checker` splits a finding per rule); every rulebook rule id its whole text names (axis, evidence, fix; read case-insensitively) is
