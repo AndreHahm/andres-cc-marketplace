@@ -344,9 +344,10 @@ a fresh `gh repo view` (skill-reviewer M1, 2026-08-31):**
 - A newer run of the required workflow is still running and has not created the job yet → **pending**,
   not the older run's success
 - GitHub left attempt 1's job of a run in progress, and attempt 2 of that run completed it with success
-  → **passing** (issue #994); while attempt 2's job is unfinished → **pending**
+  → **passing** (issue #994), also beside an older run with more jobs of that name; while attempt 2's
+  job is unfinished → **pending**
 - The same stuck attempt-1 job, but attempt 2 has fewer jobs of that name or skips one, even with a
-  newer passing run → **pending**, reason ending in `needs a full re-run or a new commit`, reported as
+  newer passing run → **pending**, reason containing `needs a full re-run or a new commit`, reported as
   such rather than waited on; while attempt 2 is still running → **pending** with the ordinary
   "not finished" reason, waited on
 - Only a token-created check run carries the required name → **missing**
