@@ -1195,6 +1195,21 @@ def test_fingerprint_of_a_deleted_file_numbers_lines_as_ci(checkout, capsys, dat
         assert code == (0 if want else 2)
 
 
+def test_fingerprint_of_a_deleted_file_over_the_size_cap_is_not_read(checkout, monkeypatch):
+    _delete_on_a_branch(checkout)
+    _commit_all(checkout)
+    assert helper.main(["fingerprint", "--base", "base", "s/SKILL.md:21"]) == 0
+    monkeypatch.setattr(helper, "_MAX_FILE_BYTES", 10)  # the fixture's blob is larger
+    real_run = helper.subprocess.run
+
+    def no_blob_read(argv, *args, **kwargs):
+        assert argv[1:3] != ["cat-file", "blob"], "the blob was read despite its size"
+        return real_run(argv, *args, **kwargs)
+
+    monkeypatch.setattr(helper.subprocess, "run", no_blob_read)
+    assert helper.main(["fingerprint", "--base", "base", "s/SKILL.md:21"]) == 2
+
+
 def test_fingerprint_of_a_deleted_file_needs_a_committed_deletion_and_a_safe_base(checkout):
     _delete_on_a_branch(checkout)
     assert helper.main(["fingerprint", "--base", "base", "s/SKILL.md:21"]) == 2  # only staged

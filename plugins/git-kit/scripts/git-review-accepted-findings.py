@@ -421,7 +421,13 @@ def _git_blob(rev: str, path: str) -> bytes | None:
     """The blob of `path` at `rev` as raw bytes (None when it cannot be read): no text mode, which
     would decode with the locale's encoding and turn a lone `\\r` into a line break. A
     `<commit>:<path>` lookup reads the object store, never the index, so unlike `_git` it needs no
-    `GIT_INDEX_FILE` override."""
+    `GIT_INDEX_FILE` override. A blob over `_MAX_FILE_BYTES`, the working-tree readers' cap, is
+    not read (None), so a huge file cannot exhaust memory."""
+    size = _git("cat-file", "-s", f"{rev}:{path}")
+    if size is None or size[0] != 0 or not size[1].strip().isdigit():
+        return None
+    if int(size[1].strip()) > _MAX_FILE_BYTES:
+        return None
     try:
         done = subprocess.run(
             [_tool("git"), "cat-file", "blob", f"{rev}:{path}"],
