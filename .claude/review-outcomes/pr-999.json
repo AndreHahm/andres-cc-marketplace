@@ -99,6 +99,16 @@
       "pr": 999,
       "recorded_at": "2026-12-03T20:59:26+00:00",
       "rule": "test-scope"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "f6b86a90a60bb0d59be50e68bd50e1b6",
+      "line": 20,
+      "note": "Deferred to issue 1001 with user risk acceptance: CI egress hardening is a workflow change outside this rule's scope",
+      "path": "plugins/plugin-devkit/rules/require-tests-for-behavior-changes.md",
+      "pr": 999,
+      "recorded_at": "2026-12-03T21:41:45+00:00",
+      "rule": "security"
     }
   ]
 }
