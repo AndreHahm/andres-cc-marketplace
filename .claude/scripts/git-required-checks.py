@@ -40,8 +40,8 @@ A failing token-created entry is never superseded (fails closed). An unfinished 
 an older one, keeps the context pending until it ends (fails closed), except a job of an earlier
 attempt of its run, which keeps it pending only while no newer attempt of that run replaces it (a
 newer run does not): GitHub can leave such a job unfinished after its attempt ended (issue #994).
-That pending state never clears by waiting, so its reason says a new commit is needed. `gh` is
-resolved through PATH.
+Once that run's current attempt has finished without replacing it, waiting no longer clears it, so
+its reason asks for a full re-run of the workflow or a new commit. `gh` is resolved through PATH.
 
 Prints one JSON object. Exit 0 when every required context passes, 1 when one does not, 2 when the
 answer could not be determined (nothing on stdout then). Every request is a GET against github.com
@@ -66,7 +66,8 @@ ACTIONS_SLUG = "github-actions"
 MAX_SUITES = 1000  # GitHub lists check runs of at most this many suites per commit
 PASSING_CONCLUSIONS = {"success", "neutral", "skipped"}
 STUCK = (
-    "a job of an earlier attempt is unfinished and no newer attempt replaces it; needs a new commit"
+    "a job of an earlier attempt is unfinished and its run's finished current attempt did not "
+    "replace it; waiting will not clear it, needs a full re-run or a new commit"
 )
 
 CHECK_RUNS = (
@@ -290,6 +291,7 @@ def classify(
     """State and reason of one required context; `apps` are the apps that must report it."""
     worst, why = "passing", ""
     current = {r["id"]: r["run_attempt"] for r in runs}
+    finished = {r["id"] for r in runs if r["status"] == "completed"}
     for app in apps:
         counted = [e for e in entries if app is None or e["app"] == app]
         if not counted:
@@ -297,7 +299,8 @@ def classify(
         if all(e["kind"] == "token" for e in counted):
             return "missing", "only entries made with a workflow token, no job"
         # GitHub can leave a job of an earlier attempt unfinished after a re-run (issue #994). It
-        # blocks only while no newer attempt of its own run replaces it, and then never clears.
+        # blocks only while no newer attempt of its own run replaces it; once that run's current
+        # attempt has finished without replacing it, waiting no longer clears it (STUCK).
         pending = [e for e in counted if e["state"] == "pending"]
         stale = [
             e for e in pending if e["kind"] == "job" and e["attempt"] < current.get(e["run"], 0)
@@ -305,7 +308,10 @@ def classify(
         blocking = [e for e in pending if e not in stale or not replaced_in_run(e, counted)]
         if blocking:
             worst = "pending"
-            why = STUCK if all(e in stale for e in blocking) else "an entry is not finished"
+            if all(e in stale and e["run"] in finished for e in blocking):
+                why = STUCK
+            elif not why.startswith(STUCK):
+                why = "an entry is not finished"
             continue
         groups: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
         for item in counted:

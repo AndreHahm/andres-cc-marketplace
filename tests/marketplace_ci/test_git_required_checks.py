@@ -262,6 +262,27 @@ def test_an_unreplaced_stuck_attempt_says_it_needs_a_new_commit(monkeypatch):
     assert M.evaluate("o/r", "main", SHA)["contexts"][0]["reason"] == "an entry is not finished"
 
 
+def test_a_stuck_attempt_is_not_named_stuck_while_its_rerun_runs(monkeypatch):
+    # The re-run may still create the replacing job, so waiting can still clear it (review of #994).
+    runs = [run(10, attempt=2, status="in_progress", conclusion=None)]
+    gh = Gh(checks=[check(1, status="in_progress")], runs=runs, jobs={10: jobs(1)})
+    monkeypatch.setattr(M.subprocess, "run", gh)
+    context = M.evaluate("o/r", "main", SHA)["contexts"][0]
+    assert (context["state"], context["reason"]) == ("pending", "an entry is not finished")
+
+
+def test_another_apps_unfinished_entry_keeps_the_stuck_reason(monkeypatch):
+    checks = [check(1, status="in_progress"), check(2), check(3)]
+    checks.append(check(4, app=CODACY, status="in_progress"))
+    found = {10: jobs(1, 2) + jobs(3, attempt=2)}
+    rules = [{"context": "ci", "app_id": CODACY}]
+    gh = Gh(
+        checks=checks, runs=[run(10, attempt=2)], jobs=found, protect=need(ACTIONS), rules=rules
+    )
+    monkeypatch.setattr(M.subprocess, "run", gh)
+    assert M.evaluate("o/r", "main", SHA)["contexts"][0]["reason"] == M.STUCK
+
+
 def test_an_app_entry_its_next_one_replaced_does_not_stay_pending(monkeypatch):
     checks = [check(1, app=CODACY, status="in_progress"), check(2, app=CODACY)]
     assert state(monkeypatch, checks=checks) == "passing"
