@@ -27,8 +27,9 @@ trigger-phrase battery).
   (`git-required-checks.py` is also `git_required_checks`) and its `.claude/` mirror path. The test locations
   are:
   - `pyproject.toml`'s `testpaths`
-  - the `test_*.py` files beside a skill's own scripts (`plugins/*/skills/*/scripts/test_*.py`), which
-    `testpaths` doesn't list
+  - the Python test files inside a skill, which `testpaths` doesn't list: every `test_*.py` and `*_test.py`
+    under `plugins/*/skills/*/` other than `smoke_test.py` (next item), whether beside its scripts, in its
+    `hooks/` or in its `tests/` directory
   - every skill's `scripts/smoke_test.py` (`plugins/*/skills/*/scripts/smoke_test.py`), since one skill's
     smoke test can check another component's script
   - the Node tests in `plugins/*/tests/*.test.mjs`
@@ -40,9 +41,10 @@ trigger-phrase battery).
   shell script sourcing it), one level up, since a test can reach a changed file only through such a consumer
   (`tests/reviewer_eval/test_ab_workflow.py` imports `ab.py`, which imports `score.py`). Add the changed
   component's own `scripts/smoke_test.py`. Run each match by path, e.g.
-  `uv run pytest tests/marketplace_ci/test_git_required_checks.py`, `node --test <file>.test.mjs` or
-  `bash <suite>.sh`.
-- **Full suite** only when grepping for file names can't find what is affected, or the user asks for it:
+  `uv run pytest tests/marketplace_ci/test_git_required_checks.py`, `python3 <file>.py` for a test file with its
+  own `if __name__ == "__main__":` entry point, `node --test <file>.test.mjs` or `bash <suite>.sh`.
+- **Full suite** only when the change touches one of these files, whose reach a file-name grep can't trace, or
+  the user asks for it:
   - a module under `scripts/marketplace_ci/` that another module there imports, other than the
     `__main__.py` command-line entry point (which imports nearly every module, so it doesn't count)
   - any `conftest.py`
