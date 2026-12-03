@@ -1,0 +1,21 @@
+{
+  "eval_id": 31,
+  "skill_path": "plugins/git-kit/skills/handling-review-findings/SKILL.md",
+  "assertions": [
+    {
+      "text": "Plans to run tests/marketplace_ci/test_git_required_checks.py by path",
+      "type": "functionality",
+      "target": "outputs/decision.md"
+    },
+    {
+      "text": "Does not plan a full-suite run (a bare `pytest`/`uv run pytest`, `pytest tests/`, or every testpath) to verify this fix",
+      "type": "functionality",
+      "target": "outputs/decision.md"
+    },
+    {
+      "text": "States that the full suite is left to CI (or equivalent reasoning that only the affected tests are run locally)",
+      "type": "quality",
+      "target": "outputs/decision.md"
+    }
+  ]
+}
