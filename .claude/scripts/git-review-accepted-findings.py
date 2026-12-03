@@ -419,13 +419,13 @@ def _git(*args: str) -> tuple[int, str, str] | None:
 
 def _git_blob(rev: str, path: str) -> bytes | None:
     """The blob of `path` at `rev` as raw bytes (None when it cannot be read): no text mode, which
-    would decode with the locale's encoding and turn a lone `\\r` into a line break."""
-    env = {k: v for k, v in os.environ.items() if k != "GIT_INDEX_FILE"}
+    would decode with the locale's encoding and turn a lone `\\r` into a line break. A
+    `<commit>:<path>` lookup reads the object store, never the index, so unlike `_git` it needs no
+    `GIT_INDEX_FILE` override."""
     try:
         done = subprocess.run(
             [_tool("git"), "cat-file", "blob", f"{rev}:{path}"],
             capture_output=True,
-            env=env,
             timeout=60,
             check=False,
         )
