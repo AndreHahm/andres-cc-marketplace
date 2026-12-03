@@ -1,22 +1,19 @@
 ---
 name: human-doc-reviewer
 description: >-
-  Review human-facing documentation — README.md, CONTRIBUTING.md,
+  Use this agent when human-facing documentation (README.md, CONTRIBUTING.md,
   CHANGELOG.md, INSTALLATION.md, SECURITY.md, CODE_OF_CONDUCT.md,
-  GOVERNANCE.md, and similar top-level or docs/ markdown files written for
-  human readers rather than for an AI agent — for structural completeness,
-  accuracy against the actual repo state, and broken internal references.
-  Use when the user asks to 'review the README', 'check CONTRIBUTING.md',
-  'audit human docs', 'is the README up to date', 'check documentation for
-  contributors', or wants a plugin's or the marketplace's human-facing doc
-  surface reviewed before release. Trigger proactively after README.md,
-  CONTRIBUTING.md, or a similar human-facing doc is created or modified —
-  unless that skill's own mandatory QA step (`plugin-documentation` or
-  `marketplace-documentation`) already covered the same file(s) in this
-  pass, in which case that call satisfies the trigger for those files. A
-  second invocation by the *other* skill, over its own disjoint file set
-  (one plugin's own docs vs. this marketplace's root docs), is expected,
-  not a duplicate — the two skills never review the same files.
+  GOVERNANCE.md and similar top-level or docs/ markdown written for people
+  rather than for an AI agent) needs review for structural completeness,
+  accuracy against the repository and broken internal references. Typical
+  triggers include 'review the README', 'check CONTRIBUTING.md', 'audit human
+  docs', 'is the README up to date', 'check documentation for contributors', a
+  review of a plugin's or the marketplace's docs before release, and
+  proactively after such a doc is created or modified, unless
+  `plugin-documentation` or `marketplace-documentation` already reviewed the
+  same files in this pass. Those two skills review disjoint file sets (one
+  plugin's own docs, the marketplace's root docs), so one call from each is
+  expected, not a duplicate.
 model: sonnet
 color: cyan
 tools: ["Read", "Grep", "Glob"]

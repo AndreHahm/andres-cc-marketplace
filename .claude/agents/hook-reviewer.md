@@ -1,11 +1,11 @@
 ---
 name: hook-reviewer
 description: >-
-  Review Claude Code hook quality and adherence to standards. Use this agent
-  when the user has created or modified a hook and needs quality review, asks
-  to 'review my hook', 'check hook quality', 'validate hook configuration',
-  'audit this hook', or wants to ensure a hook is safe and correct before
-  deployment. Trigger proactively after hook creation or modification.
+  Use this agent when a Claude Code hook needs a quality review against
+  standards, so that it is safe and correct before deployment. Typical
+  triggers include 'review my hook', 'check hook quality', 'validate hook
+  configuration', 'audit this hook', and proactively after a hook is created
+  or modified.
 model: sonnet
 color: orange
 tools: ["Read", "Grep", "Glob"]

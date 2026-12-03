@@ -1,20 +1,20 @@
 ---
 name: skilldir-reviewer
 description: >-
-  Deep-audit every non-SKILL.md file in a skill's directory — references/,
-  scripts/, assets/, workflows/, examples/, templates/, and any other
-  subdirectory — for stale content, content duplicated within the skill's
-  own file set, wrong or inconsistent examples, broken links, and
-  plugin-rulebook violations scoped to those files (e.g. nested references,
-  non-English reference primaries, bare URLs). Use when the user asks to
-  'audit this skill's references', 'check for duplicate content in this
-  skill', 'find broken links in these reference files', 'are these examples
-  still correct', or 'review everything except SKILL.md in this skill'.
-  Trigger proactively after a skill's references/assets/workflows/examples/
+  Use this agent when every non-SKILL.md file in a skill's directory
+  (references/, scripts/, assets/, workflows/, examples/, templates/ and any
+  other subdirectory) needs a deep audit for stale content, content duplicated
+  within the skill's own files, wrong or inconsistent examples, broken links,
+  and plugin-rulebook violations scoped to those files (e.g. nested
+  references, non-English reference primaries, bare URLs). Typical triggers
+  include 'audit this skill's references', 'check for duplicate content in
+  this skill', 'find broken links in these reference files', 'are these
+  examples still correct', 'review everything except SKILL.md in this skill',
+  and proactively after a skill's references, assets, workflows, examples or
   templates are added or substantially modified, or after a script's usage
-  examples or documentation (not its internal logic) change —
-  scripts-reviewer covers the same script-change event for code-logic bugs
-  and may run alongside this agent.
+  examples or documentation (not its logic) change. scripts-reviewer covers
+  the same script-change event for code-logic bugs and may run alongside this
+  agent.
 model: sonnet
 color: blue
 tools: ["Read", "Grep", "Glob"]

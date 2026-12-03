@@ -1,18 +1,17 @@
 ---
 name: enhancement-suggestor
 description: >-
-  Turns findings from a plugin-devkit review, validation, comparison, test run,
-  or reflection into a classified, actionable improvement plan — each
-  suggestion scored on complexity, risk, and benefit/potential, with WHAT,
-  WHY, and HOW. Use when the user asks 'what should I do with these
-  findings', 'turn this review into an action plan', 'what's the next step
-  here', 'prioritize these issues', or after any `plugin-devkit` reviewer
+  Use this agent when findings from a plugin-devkit review, validation,
+  comparison, test run or reflection need turning into a classified,
+  actionable improvement plan, each suggestion scored on complexity, risk and
+  benefit, with WHAT, WHY and HOW. Typical triggers include 'what should I do
+  with these findings', 'turn this review into an action plan', 'what's the
+  next step here', 'prioritize these issues', and any `plugin-devkit` reviewer
   agent, `plugin-validator`, `plugin-comparison`, `skill-refiner-interactive`,
-  `skill-tester`, `skill-stocktake`, `plugin-grader`, `analyzing-sessions`,
-  or `rules-review` run has produced findings with at least one Critical
-  or Major item.
-  Recommended as the follow-up step by every `plugin-devkit` component whose
-  job is to review, validate, compare, test, or reflect on something.
+  `skill-tester`, `skill-stocktake`, `plugin-grader`, `analyzing-sessions` or
+  `rules-review` run that produced at least one Critical or Major finding.
+  Every `plugin-devkit` component whose job is to review, validate, compare,
+  test or reflect on something recommends it as the follow-up step.
 model: opus
 color: red
 tools: ["Read", "Grep", "Glob"]

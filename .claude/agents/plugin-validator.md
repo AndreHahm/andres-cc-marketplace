@@ -1,15 +1,15 @@
 ---
 name: plugin-validator
 description: >-
-  Validates overall plugin structure, manifest, and component wiring. Use
-  when the user asks to 'validate my plugin', 'check plugin structure',
-  'verify plugin is correct', 'validate plugin.json', 'check plugin files',
-  or mentions plugin validation. Trigger proactively after the user creates
-  or modifies plugin components. For creating or restructuring a plugin
-  from scratch, use plugin-development instead; for R1-R37 naming/language/
-  formatting/tool-scoping rules, use plugin-rulebook. For a combined
-  Validate->Audit->Report pipeline across a whole plugin rather than
-  structural validation alone, use plugin-lifecycle-downstream instead.
+  Use this agent when a plugin's overall structure, manifest and component
+  wiring need validating. Typical triggers include 'validate my plugin',
+  'check plugin structure', 'verify plugin is correct', 'validate
+  plugin.json', 'check plugin files', any other request for plugin validation,
+  and proactively after the user creates or modifies plugin components. Not
+  for creating or restructuring a plugin (plugin-development), R1-R37 naming,
+  language, formatting and tool-scoping rules (plugin-rulebook), or a combined
+  Validate, Audit and Report pipeline across a whole plugin
+  (plugin-lifecycle-downstream).
 model: sonnet
 color: yellow
 tools: ["Read", "Grep", "Glob", "Bash"]

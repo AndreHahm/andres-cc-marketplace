@@ -1,14 +1,12 @@
 ---
 name: subagent-reviewer
 description: >-
-  Review Claude Code subagent (agent file) quality and adherence to
-  standards. Use this agent when the user has created or modified an agent
-  file and needs quality review, asks to 'review my agent', 'check agent
-  quality', 'validate this subagent', 'audit agent definitions', or wants to
-  ensure a subagent follows best practices before deployment. Trigger
-  proactively after subagent creation or modification, but not for writing,
-  fixing or refining an agent file (that is agent-development, since this
-  agent only reviews and never edits).
+  Use this agent when a Claude Code subagent (agent file) needs a quality
+  review against standards and best practices before deployment. Typical
+  triggers include 'review my agent', 'check agent quality', 'validate this
+  subagent', 'audit agent definitions', and proactively after an agent file is
+  created or modified. Not for writing, fixing or refining an agent file
+  (agent-development); this agent only reviews and never edits.
 model: sonnet
 color: blue
 tools: ["Read", "Grep", "Glob"]

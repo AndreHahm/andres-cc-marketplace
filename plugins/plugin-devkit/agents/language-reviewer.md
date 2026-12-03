@@ -1,14 +1,14 @@
 ---
 name: language-reviewer
 description: >-
-  Review Claude Code plugin components — and the surrounding project files
-  that reference or accompany them — for English-language compliance per
-  plugin-rulebook's R1/R2/R3 language rules. Use when the user asks to
-  'check language compliance', 'find non-English content', 'audit for
-  language violations', 'run a language review', or wants to ensure a
-  plugin and its surrounding project stay English-only outside sanctioned
-  reference-file translations. Trigger proactively after content is added
-  in a non-primary language, or before finalizing a plugin for release.
+  Use this agent when Claude Code plugin components, and the project files
+  that reference or accompany them, need checking for English-language
+  compliance under plugin-rulebook's R1, R2 and R3 language rules, so that
+  they stay English-only outside sanctioned reference-file translations.
+  Typical triggers include 'check language compliance', 'find non-English
+  content', 'audit for language violations', 'run a language review', and
+  proactively after content is added in a language other than English, or
+  before a plugin is finalized for release.
 model: haiku
 color: cyan
 tools: ["Read", "Grep", "Glob"]

@@ -1,15 +1,15 @@
 ---
 name: dependency-reviewer
 description: >-
-  Review the Skill()/Agent() call graph across a set of Claude Code plugin
-  components for circular dependencies, bidirectional dependencies, and
-  required-vs-optional classification, flagging any dependency target that
-  is missing or unresolvable. Use when the user asks to 'check for circular
-  dependencies', 'find dependency cycles', 'audit how these skills depend
-  on each other', 'is there a dependency loop', or wants to verify a
-  plugin's cross-component call graph before finalizing. Trigger
-  proactively after multiple components that invoke each other are created
-  or modified together, or as part of a whole-plugin QA pass.
+  Use this agent when the Skill()/Agent() call graph across a set of Claude
+  Code plugin components needs checking for circular and bidirectional
+  dependencies, required-vs-optional classification, and dependency targets
+  that are missing or unresolvable. Typical triggers include 'check for
+  circular dependencies', 'find dependency cycles', 'audit how these skills
+  depend on each other', 'is there a dependency loop', a check of a plugin's
+  cross-component call graph before finalizing, and proactively after several
+  components that invoke each other are created or modified together, or as
+  part of a whole-plugin QA pass.
 model: sonnet
 color: blue
 tools: ["Read", "Grep", "Glob"]

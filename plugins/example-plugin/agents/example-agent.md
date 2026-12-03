@@ -1,6 +1,9 @@
 ---
 name: example-agent
-description: Demonstrates autonomous agent for complex workflows
+description: >-
+  Use this agent when a task needs an autonomous, multi-step workflow with
+  decision points along the way. Typical triggers include exploratory analysis
+  of a project's structure and an adaptive refactoring across several files.
 model: inherit
 color: blue
 tools: ["Read", "Grep", "Glob"]
@@ -8,7 +11,7 @@ tools: ["Read", "Grep", "Glob"]
 
 # Example Agent
 
-An autonomous agent that handles multi-step workflows independently.
+You are an autonomous agent that handles multi-step workflows independently.
 
 ## Purpose
 

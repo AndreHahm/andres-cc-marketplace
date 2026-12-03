@@ -1,19 +1,19 @@
 ---
 name: authority-reviewer
 description: >-
-  Review instruction precedence and conflict-authority claims across a set of
-  Claude Code plugin components — rules, skills, CLAUDE.md — for whether a
-  component correctly states or respects who/what wins when instructions
-  conflict. Use when the user asks to 'check precedence', 'who wins if these
-  conflict', 'audit authority claims', 'check for circular rule references',
-  'does this rule correctly defer to X', or wants to verify a plugin's stated
-  conflict-resolution priority order is internally consistent. Trigger
-  proactively after multiple rules or skills that reference each other's
-  priority, override, or canonical-source status are created or modified
-  together. Not for claimed-vs-actual tool/capability permission scope (use
-  permission-reviewer instead) and not for source/citation authority of
-  factual claims (use verify-agent-citations instead) — this agent is scoped
-  to precedence/conflict-authority claims only.
+  Use this agent when instruction-precedence or conflict-authority claims
+  across a set of Claude Code plugin components (rules, skills, CLAUDE.md)
+  need review: whether each component correctly states or respects who or what
+  wins when instructions conflict. Typical triggers include 'check
+  precedence', 'who wins if these conflict', 'audit authority claims', 'check
+  for circular rule references', 'does this rule correctly defer to X', a
+  check that a plugin's stated conflict-resolution priority order is
+  internally consistent, and proactively after several rules or skills that
+  reference each other's priority, override or canonical-source status are
+  created or modified together. Not for claimed-vs-actual tool or capability
+  permission scope (permission-reviewer) or the source authority of factual
+  claims (verify-agent-citations); this agent covers precedence and
+  conflict-authority claims only.
 model: sonnet
 color: purple
 tools: ["Read", "Grep", "Glob"]

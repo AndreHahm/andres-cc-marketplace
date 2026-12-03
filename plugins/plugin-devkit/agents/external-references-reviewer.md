@@ -1,16 +1,15 @@
 ---
 name: external-references-reviewer
 description: >-
-  Detect references to external companies, GitHub organizations,
-  marketplaces, plugins, skills, and repositories across a plugin and its
-  surrounding project, classifying each against plugin-rulebook's R23
-  whitelist/blacklist policy and flagging broken or unknown references.
-  Use when the user asks to 'clean up external references', 'check for
-  leftover references to another plugin', 'audit external links', 'find
-  broken references', or after adapting components, functionality, or
-  behavior from another plugin (e.g. acme-tools), marketplace, or GitHub
-  repository. Trigger proactively after merging or copying content from an
-  external source.
+  Use this agent when references to external companies, GitHub organizations,
+  marketplaces, plugins, skills and repositories across a plugin and its
+  surrounding project need classifying against plugin-rulebook's R23 whitelist
+  and blacklist policy, with broken or unknown references flagged. Typical
+  triggers include 'clean up external references', 'check for leftover
+  references to another plugin', 'audit external links', 'find broken
+  references', and proactively after components, functionality or behavior are
+  adapted, merged or copied from another plugin (e.g. acme-tools), marketplace
+  or GitHub repository.
 model: sonnet
 color: orange
 tools: ["Read", "Grep", "Glob"]

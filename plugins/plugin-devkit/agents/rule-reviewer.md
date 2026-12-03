@@ -1,20 +1,15 @@
 ---
 name: rule-reviewer
 description: >-
-  Review Claude Code rule quality and adherence to standards. Use this agent
-  when the user has created or modified a `.claude/rules/` file and needs
-  quality review, asks to 'review my rule', 'check rule quality', 'validate
-  this rule', 'audit rules directory', or wants to ensure a rule follows best
-  practices before it loads into every session. Trigger proactively after
-  rule creation or modification. Reviews the rule file's own authoring
-  quality (structure, examples, phrasing) — for checking whether code
-  changes comply with existing rules, use the rules-review skill instead;
-  for authoring a brand-new rule from scratch, use the rule-development
-  skill instead — this agent reviews an already-existing rule file's
-  quality, it does not author one. Already incorporates plugin-rulebook's
-  generic R1-R37 structural checks where they apply to rule files, so a
-  bare "validate this rule" request is fully answered here — no separate
-  plugin-rulebook dispatch is needed for a single rule file.
+  Use this agent when an existing `.claude/rules/` file needs a review of its
+  own authoring quality (structure, examples, phrasing) and best practices
+  before it loads into every session. Typical triggers include 'review my
+  rule', 'check rule quality', 'validate this rule', 'audit rules directory',
+  and proactively after a rule file is created or modified. Not for checking
+  whether code changes comply with existing rules (rules-review) or authoring
+  a new rule (rule-development); it already applies plugin-rulebook's generic
+  R1-R37 checks that fit rule files, so a bare 'validate this rule' needs no
+  separate plugin-rulebook dispatch.
 model: sonnet
 color: green
 tools: ["Read", "Grep", "Glob"]

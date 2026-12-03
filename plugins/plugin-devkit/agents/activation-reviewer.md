@@ -46,9 +46,9 @@ Check the invocation context before starting:
 
 ## Step 1: Resolve the Component Set
 
-- If the caller names one or more specific skills/agents, resolve each via Glob (`**/SKILL.md` for skills, `agents/**/*.md` for agents), excluding gitignored paths per `plugin-rulebook/references/gitignore-exclusion.md` — a draft copy under a gitignored directory like `.temp/` or `.draft/` is not a real overlap target.
+- If the caller names one or more specific skills/agents, resolve each via Glob from the repository root (`**/skills/<name>/SKILL.md` for a skill, `**/agents/<name>.md` for an agent), excluding gitignored paths — a draft copy under a gitignored directory like `.temp/` or `.draft/` is not a real overlap target. The exclusion procedure is `<plugin-rulebook-dir>/references/gitignore-exclusion.md`; find `<plugin-rulebook-dir>` and read that file as Step 2 describes before this Glob, or use Step 2's "If not found" fallback.
 - Overlap detection needs something to compare against: if only one component is named, still pull in the rest of the plugin's skills and agents as the comparison set for Step 5 — state this explicitly ("Reviewed: X; compared against: N other skills, M other agents").
-- If the caller gives no target ("review activation triggers in `<plugin>`"), resolve the full set: every `skills/*/SKILL.md` plus every `agents/*.md` in scope.
+- If the caller gives no target ("review activation triggers in `<plugin>`"), resolve the full set: every `skills/*/SKILL.md` plus every `agents/*.md` directly under that plugin's own directory (`plugins/<plugin>/`, or the repository root for a project's own `.claude/`).
 - Apply R19-style path discipline: if a named component resolves to more than one non-identical copy, flag it and ask which is authoritative before proceeding — do not silently pick one.
 - State the resolved set and each component's absolute path in the report header before proceeding.
 
