@@ -58,13 +58,13 @@ CATEGORY_ALLOWED_TOOLS_GRANT = "allowed-tools-grant"
 # wins over both, so an eval finding that reports a secret or personal data keeps blocking.
 CATEGORY_EXAMPLE_HOOK = "example-hook"
 CATEGORY_EVAL = "eval"
-CATEGORY_SECRET_OR_PII = "secret-or-pii"
+CATEGORY_SENSITIVE_DATA = "secret-or-pii"
 CATEGORY_OTHER = "other"
 FINDING_CATEGORIES = (
     CATEGORY_ALLOWED_TOOLS_GRANT,
     CATEGORY_EXAMPLE_HOOK,
     CATEGORY_EVAL,
-    CATEGORY_SECRET_OR_PII,
+    CATEGORY_SENSITIVE_DATA,
     CATEGORY_OTHER,
 )
 
@@ -368,7 +368,7 @@ def render_category_briefing() -> str:
             f"Use `{CATEGORY_EVAL}` only when the whole defect is in eval content: an eval "
             "definition, an eval workspace, a benchmark or grading record, or an eval claim in a "
             "skill's Testing & Validation section. Report such a finding as minor.",
-            f"Use `{CATEGORY_SECRET_OR_PII}` for any finding that reports a secret, credential, "
+            f"Use `{CATEGORY_SENSITIVE_DATA}` for any finding that reports a secret, credential, "
             "token or personal data (PII), wherever it is, including in an example or in eval "
             f"content: it takes precedence over `{CATEGORY_EXAMPLE_HOOK}` and `{CATEGORY_EVAL}`.",
             f"Use `{CATEGORY_OTHER}` for everything else, whatever rule name the finding carries. "
