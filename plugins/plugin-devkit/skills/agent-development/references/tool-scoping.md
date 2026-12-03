@@ -312,13 +312,14 @@ color: blue
 ```
 
 **Can do:**
-- Run Bash commands (validated by hook)
+- Run Bash commands (the hook screens each one first)
 - Read files (documentation, saved queries)
-- Execute SELECT queries (hook allows)
+- Execute SELECT queries
 
-**Cannot do:**
-- Run INSERT/UPDATE/DELETE (hook blocks)
-- Modify database schema
+**Blocked, best effort:**
+- INSERT/UPDATE/DELETE and other statements on the hook's keyword denylist. The denylist misses some
+  write statements (see the hook notes in `templates.md`), so it is not a guarantee that the agent
+  cannot write or change the schema.
 
 The hook and its blocks apply to a project-level or user-level agent only. In a plugin's `agents/`
 directory Claude Code ignores `hooks:`, so this agent could run any command through `Bash`: for a plugin,
