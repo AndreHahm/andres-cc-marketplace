@@ -238,6 +238,30 @@ def test_a_stuck_entry_an_attempt_does_not_replace_stays_pending(monkeypatch):
     assert state(monkeypatch, checks=checks, runs=[run(10, attempt=2)], jobs=found) == "pending"
 
 
+def test_a_newer_run_does_not_clear_an_unreplaced_stuck_attempt(monkeypatch):
+    # Only a newer attempt of the stuck job's own run replaces it, not a newer run (review of #994).
+    checks = [check(1, status="in_progress"), check(2), check(3)]
+    checks += [check(4, suite=2), check(5, suite=2)]
+    runs = [run(10, attempt=2), run(20, suite=2)]
+    found = {10: jobs(1, 2) + jobs(3, attempt=2), 20: jobs(4, 5)}
+    assert state(monkeypatch, checks=checks, runs=runs, jobs=found) == "pending"
+
+
+def test_an_unreplaced_stuck_attempt_says_it_needs_a_new_commit(monkeypatch):
+    stuck = [check(1, status="in_progress"), check(2), check(3)]
+    found = {10: jobs(1, 2) + jobs(3, attempt=2)}
+    monkeypatch.setattr(
+        M.subprocess, "run", Gh(checks=stuck, runs=[run(10, attempt=2)], jobs=found)
+    )
+    assert M.evaluate("o/r", "main", SHA)["contexts"][0]["reason"] == M.STUCK
+    # A job of the current attempt still running is an ordinary unfinished entry.
+    running = [check(1), check(2, status="in_progress")]
+    found = {10: jobs(1) + jobs(2, attempt=2)}
+    runs = [run(10, attempt=2, status="in_progress", conclusion=None)]
+    monkeypatch.setattr(M.subprocess, "run", Gh(checks=running, runs=runs, jobs=found))
+    assert M.evaluate("o/r", "main", SHA)["contexts"][0]["reason"] == "an entry is not finished"
+
+
 def test_an_app_entry_its_next_one_replaced_does_not_stay_pending(monkeypatch):
     checks = [check(1, app=CODACY, status="in_progress"), check(2, app=CODACY)]
     assert state(monkeypatch, checks=checks) == "passing"

@@ -38,8 +38,10 @@ closed). A partial re-run lists the jobs it did not re-run again, with new ids (
 `required_status_checks` rules are evaluated, not required workflows, code scanning or deployments.
 A failing token-created entry is never superseded (fails closed). An unfinished job of any run, even
 an older one, keeps the context pending until it ends (fails closed), except a job of an earlier
-attempt of its run, which keeps it pending only while no newer attempt replaces it: GitHub can leave
-such a job unfinished after its attempt ended (issue #994). `gh` is resolved through PATH.
+attempt of its run, which keeps it pending only while no newer attempt of that run replaces it (a
+newer run does not): GitHub can leave such a job unfinished after its attempt ended (issue #994).
+That pending state never clears by waiting, so its reason says a new commit is needed. `gh` is
+resolved through PATH.
 
 Prints one JSON object. Exit 0 when every required context passes, 1 when one does not, 2 when the
 answer could not be determined (nothing on stdout then). Every request is a GET against github.com
@@ -63,6 +65,9 @@ APP_LOGIN_RE = re.compile(r"([A-Za-z0-9-]+)\[bot\]")
 ACTIONS_SLUG = "github-actions"
 MAX_SUITES = 1000  # GitHub lists check runs of at most this many suites per commit
 PASSING_CONCLUSIONS = {"success", "neutral", "skipped"}
+STUCK = (
+    "a job of an earlier attempt is unfinished and no newer attempt replaces it; needs a new commit"
+)
 
 CHECK_RUNS = (
     ".check_runs[] | {id, name, status, conclusion, "
@@ -265,8 +270,18 @@ def job_group_state(items: list[dict[str, Any]], runs: list[dict[str, Any]]) -> 
             return "missing"
     counted = counted_entries(items)
     if any(e["state"] == "pending" for e in counted):
-        return "pending"
+        return "stuck"  # only a replaced earlier attempt's job gets here (classify)
     return "failing" if any(e["state"] == "failing" for e in counted) else "passing"
+
+
+def replaced_in_run(entry: dict[str, Any], entries: list[dict[str, Any]]) -> bool:
+    """Whether a newer attempt of the job's own run replaces it (issue #994)."""
+    same = [
+        e
+        for e in entries
+        if e["kind"] == "job" and e["source"] == entry["source"] and e["run"] == entry["run"]
+    ]
+    return all(e is not entry for e in counted_entries(same))
 
 
 def classify(
@@ -281,14 +296,16 @@ def classify(
             return "missing", "no entry" if not entries else f"no entry from the required app {app}"
         if all(e["kind"] == "token" for e in counted):
             return "missing", "only entries made with a workflow token, no job"
-        # An unfinished job of an earlier attempt of its run (GitHub can leave one so, issue #994)
-        # blocks only while its source's attempt replacement still counts it (job_group_state).
-        if any(
-            e["state"] == "pending"
-            and not (e["kind"] == "job" and e["attempt"] < current.get(e["run"], 0))
-            for e in counted
-        ):
-            worst, why = "pending", "an entry is not finished"
+        # GitHub can leave a job of an earlier attempt unfinished after a re-run (issue #994). It
+        # blocks only while no newer attempt of its own run replaces it, and then never clears.
+        pending = [e for e in counted if e["state"] == "pending"]
+        stale = [
+            e for e in pending if e["kind"] == "job" and e["attempt"] < current.get(e["run"], 0)
+        ]
+        blocking = [e for e in pending if e not in stale or not replaced_in_run(e, counted)]
+        if blocking:
+            worst = "pending"
+            why = STUCK if all(e in stale for e in blocking) else "an entry is not finished"
             continue
         groups: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
         for item in counted:
@@ -301,7 +318,9 @@ def classify(
             name = "/".join(str(part) for part in source)
             if state in ("failing", "missing"):
                 return state, f"source {name}"
-            if state == "pending":
+            if state == "stuck":
+                worst, why = "pending", f"{STUCK}, source {name}"
+            elif state == "pending" and not why.startswith(STUCK):
                 worst, why = "pending", f"an unfinished run of source {name}"
     return worst, why
 
