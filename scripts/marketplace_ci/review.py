@@ -38,6 +38,7 @@ from scripts.marketplace_ci.review_contract import (
     CATEGORY_ALLOWED_TOOLS_GRANT,
     CATEGORY_EVAL,
     CATEGORY_EXAMPLE_HOOK,
+    CATEGORY_SENSITIVE_DATA,
     FINDING_CATEGORIES,
     SEVERITY_MAPPINGS,
     ContractError,
@@ -1168,9 +1169,13 @@ def aggregate_findings(
         marks = {f.tracked_issue for f in group}
         tracked = marks.pop() if len(marks) == 1 else None
         # Issue #862: copies that disagree carry no category, so a grant label caps a merged
-        # finding only when every reviewer chose it.
+        # finding only when every reviewer chose it. `secret-or-pii` on any copy is kept (PR #992
+        # security review): with no category, a size or script-coverage notice could apply again.
         labels = {f.category for f in group}
-        category = labels.pop() if len(labels) == 1 else None
+        if CATEGORY_SENSITIVE_DATA in labels:
+            category = CATEGORY_SENSITIVE_DATA
+        else:
+            category = labels.pop() if len(labels) == 1 else None
         # A `..` spelling may pass through a symlink, so it also stands for the file it resolves to
         # (`_lookup_keys`) and needs a maintainer's confirmation: a merge never loses it.
         climbing = (f.path for f in group if ".." in f.path.split("/"))
@@ -3598,19 +3603,23 @@ def gate_decision(
       notice (`_is_capped_grant_finding`, issue #862), and so is an R18 size finding in a skill's
       references or examples (`_is_capped_size_finding`).
     - A MODEL finding labelled `example-hook` or `eval`, in the documents that label allows, is a
-      notice (`_is_capped_label_finding`, issue #988); `secret-or-pii` is never capped.
+      notice (`_is_capped_label_finding`, issue #988).
     - A MODEL `measurement` finding is a notice until the Phase 2 verifiers can confirm the
       measurement; a script's own measurement blocks like any other script finding. This lets a
       model's own label downgrade its finding, which is safe only while the bridge's output schema
       has no `rule_class` property, so a model cannot set it (a test pins that; decide who may
-      assert `measurement` before the schema gains one)."""
+      assert `measurement` before the schema gains one).
+    - A finding labelled `secret-or-pii` gets none of the four notices above (script coverage,
+      grant or size cap, label cap, measurement); the severity and changed-line rules still
+      apply."""
     if finding.source == "script":
         entry = match_exception(exceptions, finding.rule, finding.path)
         if entry is not None:
             return GateDecision(finding, GATE_SUPPRESSED, entry)
     if finding.severity not in ("Critical", "Major"):
         return GateDecision(finding, GATE_NOTICE)
-    if (
+    # `secret-or-pii` takes precedence over every cap below, the older ones included (PR #992).
+    if finding.category != CATEGORY_SENSITIVE_DATA and (
         _is_downgraded_measurement(finding)
         or _is_capped_grant_finding(finding)
         or _is_capped_label_finding(finding)
