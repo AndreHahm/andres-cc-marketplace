@@ -19,7 +19,8 @@ When a change is verified locally (a fix, a review-fix loop, a pre-commit check)
 by default and leave the full suite to CI. In this repository the full `pytest` run is several thousand
 tests and takes minutes, and CI's `Python quality (ruff, ty, pytest)` job runs it on every push to a pull request anyway.
 
-- **Affected tests:** for each changed file, grep the test locations for its file name, its Python module name
+- **Affected tests:** a changed test file or suite is always one of them; run it with its own runner. Then,
+  for each changed file, grep the test locations for its file name, its Python module name
   (`git-required-checks.py` is also `git_required_checks`) and its `.claude/` mirror path. The test locations
   are:
   - `pyproject.toml`'s `testpaths`
@@ -29,7 +30,8 @@ tests and takes minutes, and CI's `Python quality (ruff, ty, pytest)` job runs i
     smoke test can check another component's script
   - the Node tests in `plugins/*/tests/*.test.mjs`
   - the shell test suites in `plugins/*/scripts/tests/*.sh`, `plugins/*/hooks/scripts/tests/*.sh` and
-    `plugins/*/skills/*/scripts/test-*.sh`
+    `plugins/git-kit/skills/git-cleanup/scripts/test-content-reachable.sh` (not `test-agent-trigger.sh` or
+    `test-hook.sh`: those are authoring tools that need arguments, and the first makes model calls)
 
   Do the same search for every file that imports or sources a changed file (a Python module importing it, a
   shell script sourcing it), one level up, since a test can reach a changed file only through such a consumer
