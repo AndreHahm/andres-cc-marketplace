@@ -1,0 +1,54 @@
+{
+  "entries": [
+    {
+      "disposition": "accepted",
+      "finding": "2e8e41ddef0c3d0f1f87b34bcd3debcd",
+      "line": 254,
+      "note": "Accepted by the user as over-engineering: a middle attempt replaced by an equal-size newer attempt beside a larger older one still counts; fails closed (false stuck/failing, never a false pass)",
+      "path": "plugins/git-kit/scripts/git-required-checks.py",
+      "pr": 996,
+      "recorded_at": "2026-12-03T11:35:48+00:00",
+      "rule": "correctness"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "7376192836-1",
+      "line": 102,
+      "note": "Fixed in 726c88a26: SKILL.md and test-scenarios say the reason contains the re-run phrase",
+      "path": "plugins/git-kit/skills/merge-pr/SKILL.md",
+      "pr": 996,
+      "recorded_at": "2026-12-03T11:23:30+00:00",
+      "rule": "general"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "7376192836-2",
+      "line": 309,
+      "note": "Fixed in 726c88a26: required apps are visited in a fixed order",
+      "path": "plugins/git-kit/scripts/git-required-checks.py",
+      "pr": 996,
+      "recorded_at": "2026-12-03T11:23:30+00:00",
+      "rule": "general"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "7376192836-r2-1",
+      "line": 324,
+      "note": "Intended: once one source can never clear, a re-run is needed whatever else is still running; pinned by test_another_apps_unfinished_entry_keeps_the_stuck_reason",
+      "path": "plugins/git-kit/scripts/git-required-checks.py",
+      "pr": 996,
+      "recorded_at": "2026-12-03T11:35:48+00:00",
+      "rule": "general"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "7713a52326104d9a104adffbd36de3c1",
+      "line": 273,
+      "note": "Fixed in 726c88a26: attempts replaced within their own run are dropped before the cross-run count; regression tests added",
+      "path": "plugins/git-kit/scripts/git-required-checks.py",
+      "pr": 996,
+      "recorded_at": "2026-12-03T11:23:26+00:00",
+      "rule": "correctness"
+    }
+  ]
+}
