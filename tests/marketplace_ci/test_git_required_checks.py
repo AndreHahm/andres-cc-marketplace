@@ -211,6 +211,33 @@ def test_an_unfinished_job_keeps_the_context_pending(monkeypatch):
     assert got == "pending"
 
 
+def test_a_stuck_entry_of_a_replaced_attempt_does_not_stay_pending(monkeypatch):
+    # Issue #994: GitHub left attempt 1's job in progress after attempt 2 of the run passed.
+    checks = [check(1, status="in_progress"), check(2)]
+    found = {10: jobs(1) + jobs(2, attempt=2)}
+    assert state(monkeypatch, checks=checks, runs=[run(10, attempt=2)], jobs=found) == "passing"
+    checks[1]["conclusion"] = "failure"
+    assert state(monkeypatch, checks=checks, runs=[run(10, attempt=2)], jobs=found) == "failing"
+
+
+def test_an_unfinished_newest_attempt_stays_pending(monkeypatch):
+    checks = [check(1), check(2, status="in_progress")]
+    runs = [run(10, attempt=2, status="in_progress", conclusion=None)]
+    found = {10: jobs(1) + jobs(2, attempt=2)}
+    assert state(monkeypatch, checks=checks, runs=runs, jobs=found) == "pending"
+
+
+def test_a_stuck_entry_an_attempt_does_not_replace_stays_pending(monkeypatch):
+    # Attempt 2 has fewer same-name jobs, so attempt 1's entries still count (fails closed).
+    checks = [check(1, status="in_progress"), check(2), check(3)]
+    found = {10: jobs(1, 2) + jobs(3, attempt=2)}
+    assert state(monkeypatch, checks=checks, runs=[run(10, attempt=2)], jobs=found) == "pending"
+    # A skipped same-name job in attempt 2 does not replace attempt 1 either.
+    checks.append(check(4, conclusion="skipped"))
+    found[10] += jobs(4, attempt=2)
+    assert state(monkeypatch, checks=checks, runs=[run(10, attempt=2)], jobs=found) == "pending"
+
+
 def test_an_app_entry_its_next_one_replaced_does_not_stay_pending(monkeypatch):
     checks = [check(1, app=CODACY, status="in_progress"), check(2, app=CODACY)]
     assert state(monkeypatch, checks=checks) == "passing"

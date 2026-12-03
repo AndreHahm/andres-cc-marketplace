@@ -37,7 +37,9 @@ that exclude each other, a later run with fewer of them, or a job skipped in eve
 closed). A partial re-run lists the jobs it did not re-run again, with new ids (seen live). Only
 `required_status_checks` rules are evaluated, not required workflows, code scanning or deployments.
 A failing token-created entry is never superseded (fails closed). An unfinished job of any run, even
-an older one, keeps the context pending until it ends (fails closed). `gh` is resolved through PATH.
+an older one, keeps the context pending until it ends (fails closed), except a job of an earlier
+attempt of its run, which keeps it pending only while no newer attempt replaces it: GitHub can leave
+such a job unfinished after its attempt ended (issue #994). `gh` is resolved through PATH.
 
 Prints one JSON object. Exit 0 when every required context passes, 1 when one does not, 2 when the
 answer could not be determined (nothing on stdout then). Every request is a GET against github.com
@@ -261,7 +263,10 @@ def job_group_state(items: list[dict[str, Any]], runs: list[dict[str, Any]]) -> 
         # Only a successful attempt can be one that kept an earlier attempt's job.
         if not latest or newest["conclusion"] != "success":
             return "missing"
-    return "failing" if any(e["state"] == "failing" for e in counted_entries(items)) else "passing"
+    counted = counted_entries(items)
+    if any(e["state"] == "pending" for e in counted):
+        return "pending"
+    return "failing" if any(e["state"] == "failing" for e in counted) else "passing"
 
 
 def classify(
@@ -269,13 +274,20 @@ def classify(
 ) -> tuple[str, str]:
     """State and reason of one required context; `apps` are the apps that must report it."""
     worst, why = "passing", ""
+    current = {r["id"]: r["run_attempt"] for r in runs}
     for app in apps:
         counted = [e for e in entries if app is None or e["app"] == app]
         if not counted:
             return "missing", "no entry" if not entries else f"no entry from the required app {app}"
         if all(e["kind"] == "token" for e in counted):
             return "missing", "only entries made with a workflow token, no job"
-        if any(e["state"] == "pending" for e in counted):
+        # An unfinished job of an earlier attempt of its run (GitHub can leave one so, issue #994)
+        # blocks only while its source's attempt replacement still counts it (job_group_state).
+        if any(
+            e["state"] == "pending"
+            and not (e["kind"] == "job" and e["attempt"] < current.get(e["run"], 0))
+            for e in counted
+        ):
             worst, why = "pending", "an entry is not finished"
             continue
         groups: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
