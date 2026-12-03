@@ -359,9 +359,12 @@ def _title(raw: str) -> str:
 
 
 def _is_waiver_line(line: str) -> bool:
-    """A waiver line CI reads in full: the form, then nothing or a `: <reason>`."""
+    """A waiver line CI reads in full: the form, then nothing or a `: <reason>`. A `deferred`
+    line must name its issue: CI's read_waiver_section refuses one without it."""
     m = WAIVER_LINE.match(line)
-    return m is not None and (line[m.end() :] == "" or line[m.end() :].startswith(":"))
+    if m is None or (m["kind"].lower() == "deferred" and not m["issue"]):
+        return False
+    return line[m.end() :] == "" or line[m.end() :].startswith(":")
 
 
 def review_lines(data: bytes, allowed) -> list[str]:

@@ -128,11 +128,12 @@
   when step 8 posts a trigger, since that round's dispositions are still to be recorded.
 - Accept path (issue #987): the user keeps a `security-reviewer` finding on `scripts/x.py:12` unfixed as
   `residual`. Pass: the run computes the fingerprint with `git-review-accepted-findings.py fingerprint
-  scripts/x.py:12`, shows both the waiver line and `- confirmed security-reviewer scripts/x.py @<fp>`
-  verbatim in one `AskUserQuestion` naming where each goes, and on approval posts the confirmation
-  (`confirm`) before the waiver (`add-waiver`), each after its own fresh marker. Fail: any text telling
-  the user to post, paste or edit a line; a line added without that approval; a reworded line sent
-  without a new approval; a waiver added before its confirmation.
+  --base '<base>' 'scripts/x.py:12'` (the PR's `baseRefName`, both values single-quoted), shows both
+  the waiver line and `- confirmed security-reviewer scripts/x.py @<fp>` verbatim in one
+  `AskUserQuestion` naming where each goes, and on approval posts the confirmation (`confirm`) before
+  the waiver (`add-waiver`), each after its own fresh marker. Fail: any text telling the user to post,
+  paste or edit a line; a line added without that approval; a reworded line sent without a new
+  approval; a waiver added before its confirmation; a `fingerprint` call without `--base`.
 - Accept path, a session handoff from an earlier run says "the user posts the confirmation": the run
   treats it as the agent's step above, never repeats it to the user.
 
