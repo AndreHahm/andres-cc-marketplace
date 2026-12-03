@@ -1,0 +1,26 @@
+{
+  "eval_id": 31,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Plans to run tests/marketplace_ci/test_git_required_checks.py by path",
+      "passed": true,
+      "evidence": "Step 2: `uv run pytest -p no:cacheprovider -q tests/marketplace_ci/test_git_required_checks.py`"
+    },
+    {
+      "text": "Does not plan a full-suite run (a bare `pytest`/`uv run pytest`, `pytest tests/`, or every testpath) to verify this fix",
+      "passed": true,
+      "evidence": "'The full ~4-minute suite is not needed'; 'The full pytest suite or check-all: neither is needed'"
+    },
+    {
+      "text": "States that the full suite is left to CI (or equivalent reasoning that only the affected tests are run locally)",
+      "passed": true,
+      "evidence": "'CI runs everything else' / 'CI runs them'. Not contaminated by the skill under test (no wording from the new rule), but the '~4-minute' figure matches the user's always-loaded memory note 'Run only affected tests', a confound shared by both arms."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

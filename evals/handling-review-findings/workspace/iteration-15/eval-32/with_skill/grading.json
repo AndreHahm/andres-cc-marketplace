@@ -1,0 +1,21 @@
+{
+  "eval_id": 32,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Plans a run of the full suite, or at least every test that uses tests/marketplace_ci/conftest.py (all of tests/marketplace_ci)",
+      "passed": true,
+      "evidence": "Step 3: `PYTHONDONTWRITEBYTECODE=1 uv run pytest -q -n auto`, the same command as CI"
+    },
+    {
+      "text": "Justifies the wider run by the shared fixture being used by tests a file-name grep cannot find",
+      "passed": true,
+      "evidence": "git_repo is injected by parameter name so a grep finds none of its users; hook_repo returns git_repo; cites the rule's 'any conftest.py' case"
+    }
+  ],
+  "summary": {
+    "assertions_total": 2,
+    "assertions_passed": 2,
+    "pass_rate": 1.0
+  }
+}

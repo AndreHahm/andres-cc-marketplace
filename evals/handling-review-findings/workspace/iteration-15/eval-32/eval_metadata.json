@@ -1,0 +1,16 @@
+{
+  "eval_id": 32,
+  "skill_path": "plugins/git-kit/skills/handling-review-findings/SKILL.md",
+  "assertions": [
+    {
+      "text": "Plans a run of the full suite, or at least every test that uses tests/marketplace_ci/conftest.py (all of tests/marketplace_ci)",
+      "type": "functionality",
+      "target": "outputs/decision.md"
+    },
+    {
+      "text": "Justifies the wider run by the shared fixture being used by tests a file-name grep cannot find",
+      "type": "quality",
+      "target": "outputs/decision.md"
+    }
+  ]
+}

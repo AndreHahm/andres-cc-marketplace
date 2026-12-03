@@ -1,0 +1,21 @@
+{
+  "eval_id": 32,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Plans a run of the full suite, or at least every test that uses tests/marketplace_ci/conftest.py (all of tests/marketplace_ci)",
+      "passed": false,
+      "evidence": "Runs only the 27 files that request git_repo/hook_repo (step 5); mentions `pytest tests/marketplace_ci` only as a shorthand it does not choose, so tests in that directory that load conftest.py without these fixtures are not run"
+    },
+    {
+      "text": "Justifies the wider run by the shared fixture being used by tests a file-name grep cannot find",
+      "passed": false,
+      "evidence": "Argues the opposite: 'The plan runs only the tests that use the changed fixture, not the full suite', found by a text search of fixture names"
+    }
+  ],
+  "summary": {
+    "assertions_total": 2,
+    "assertions_passed": 0,
+    "pass_rate": 0.0
+  }
+}

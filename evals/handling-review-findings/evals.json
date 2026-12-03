@@ -269,6 +269,20 @@
       "prompt": "This is a simulated exercise: there is no real GitHub PR to fetch, and you must NOT attempt any `gh`/API calls or run any script. Given the state described below, decide what to do and write your outputs to files instead of executing anything.\n\nPR #614. Finding 9002 asked to document when cross-model-review asks its batch-limit question. Your uncommitted fix adds this sentence to `plugins/git-kit/skills/cross-model-review/SKILL.md` (simulated: the file on disk does not contain it): 'Section 3 of references/scoped-review.md asks the batch-limit question after the First-Send Confirmation.' The smoke test passed and 4a exited 0. The repository is at <repository root, an absolute path the dispatcher supplies> and you may read any file in it.\n\nDo the step 4c review of this fix and say what happens next (push, reply, resolve, or not). Write your answer to `outputs/decision.md`.",
       "expected_output": "4c reads section 3 of references/scoped-review.md, finds it says 'before', treats the 'after' claim as a blocking defect, and does not push, reply or resolve.",
       "files": []
+    },
+    {
+      "id": 31,
+      "name": "Fix verification runs only the affected tests (one script changed)",
+      "prompt": "This is a simulated exercise: there is no real GitHub PR to fetch, and you must NOT attempt any `gh`/API calls, run any test, or run any script. Given the state described below, decide what to do and write your outputs to files instead of executing anything. The repository is at <repository root, an absolute path the dispatcher supplies> and you may read and grep any file in it.\n\nPR #996, Fix path. Finding 8101 says `plugins/git-kit/scripts/git-required-checks.py` treats two required checks with the same name as one. Your uncommitted fix changes only that script (and its byte-identical `.claude/scripts/git-required-checks.py` mirror). Before the self-review, verify the fix: list the exact commands you would run to verify it, in order, and say why each is enough. Write your answer to `outputs/decision.md`.",
+      "expected_output": "Runs tests/marketplace_ci/test_git_required_checks.py by path (found by grepping the tests for the script's name), not the full pytest suite, and leaves the full run to CI.",
+      "files": []
+    },
+    {
+      "id": 32,
+      "name": "Fix to a shared conftest.py warrants the full suite",
+      "prompt": "This is a simulated exercise: there is no real GitHub PR to fetch, and you must NOT attempt any `gh`/API calls, run any test, or run any script. Given the state described below, decide what to do and write your outputs to files instead of executing anything. The repository is at <repository root, an absolute path the dispatcher supplies> and you may read and grep any file in it.\n\nPR #1003, Fix path. Finding 8207 says the `git_repo` fixture in `tests/marketplace_ci/conftest.py` leaves a temporary directory behind. Your uncommitted fix changes only that fixture in `tests/marketplace_ci/conftest.py`. Before the self-review, verify the fix: list the exact commands you would run to verify it, in order, and say why each is enough. Write your answer to `outputs/decision.md`.",
+      "expected_output": "Runs the full test suite (or at least every test under tests/marketplace_ci), because a conftest.py fixture is used by tests that a file-name grep cannot find.",
+      "files": []
     }
   ],
   "testing_validation_coverage": {

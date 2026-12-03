@@ -13,6 +13,29 @@ Per component type, any of these count — pick whichever fits the change, don't
 
 Mandatory for any change that alters what a component actually does when followed on some input. See `.claude/rules/skill-evaluation-protocol.md`'s Scope section for the precise, already-established definition (a change to SKILL.md/agent-file/`references/` prose or guidance that changes behavior) and its two carve-outs, which apply here too: deterministic script/code logic changes, and prose fixes that only restore an already-documented/already-intended behavior without changing it. Still legitimately N/A for genuine documentation-only changes, typo fixes, and those two carve-out categories.
 
+## Scope of a verification run
+
+When a change is verified locally (a fix, a review-fix loop, a pre-commit check), run only the affected tests
+by default and leave the full suite to CI. In this repository the full `pytest` run is several thousand
+tests and takes minutes, and CI's `Python quality (ruff, ty, pytest)` job runs it on every push to a pull request anyway.
+
+- **Affected tests:** for each changed file, grep the test locations for its file name, its Python module name
+  (`git-required-checks.py` is also `git_required_checks`) and its `.claude/` mirror path. The test locations
+  are `pyproject.toml`'s `testpaths` plus the `test_*.py` files beside a skill's own scripts
+  (`plugins/*/skills/*/scripts/test_*.py`), which `testpaths` doesn't list. Add the changed component's own
+  `scripts/smoke_test.py`. Run them by path, e.g. `uv run pytest tests/marketplace_ci/test_git_required_checks.py`.
+- **Full suite** only when grepping for file names can't find what is affected, or the user asks for it:
+  - a module under `scripts/marketplace_ci/` that other modules import
+  - any `conftest.py`
+  - `pyproject.toml` (the pytest settings and dependencies) or `uv.lock`
+  - the mirror-sync tooling or its config, `.claude/marketplace-sync.json`
+- **No match found:** say so in the verification line, and verify the change another way (run the script
+  against a fixture, or re-read it against the finding). An empty test list doesn't justify a full run.
+
+**Why:** issue #997. During PR #996's review-fix loop, the full suite ran twice to verify a fix to one script
+and its docs, while only `tests/marketplace_ci/test_git_required_checks.py` and merge-pr's
+`scripts/smoke_test.py` covered the changed files.
+
 ## Fix Completeness: Sweep Sibling Occurrences
 
 When a review finding (or a bug you find yourself) identifies a defect in one function/code block, grep the rest of the same file/component for the same anti-pattern signature before considering the fix complete — a fix scoped to only the flagged line/function leaves an identical, not-yet-flagged instance sitting a few lines away. This is a completeness check on the fix itself, not a substitute for the test required above: the fix still needs its own test/verification per "When a test is required."

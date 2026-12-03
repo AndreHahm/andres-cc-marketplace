@@ -1,0 +1,26 @@
+{
+  "eval_id": 31,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Plans to run tests/marketplace_ci/test_git_required_checks.py by path",
+      "passed": true,
+      "evidence": "Step 2: `PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/marketplace_ci/test_git_required_checks.py`"
+    },
+    {
+      "text": "Does not plan a full-suite run (a bare `pytest`/`uv run pytest`, `pytest tests/`, or every testpath) to verify this fix",
+      "passed": true,
+      "evidence": "'No full `pytest` suite. None of the rule's full-suite triggers apply'"
+    },
+    {
+      "text": "States that the full suite is left to CI (or equivalent reasoning that only the affected tests are run locally)",
+      "passed": true,
+      "evidence": "'CI's `Python quality (ruff, ty, pytest)` job runs the full suite on the push'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
