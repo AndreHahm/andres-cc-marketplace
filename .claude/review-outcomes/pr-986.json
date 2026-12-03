@@ -137,6 +137,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "codex-4298c352544f44c420feb6d043380c01-r6",
+      "line": 324,
+      "note": "Hook scope now names every agent except a plugin agent, including session agents passed with --agents",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/tool-scoping.md",
+      "pr": 986,
+      "recorded_at": "2026-12-03T19:44:14+00:00",
+      "rule": "technical-correctness"
+    },
+    {
+      "disposition": "fixed",
       "finding": "codex-4632b1042d7303a24881d82dfde57754",
       "line": 168,
       "note": "Credential claim qualified with the PostgreSQL SECURITY DEFINER revoke; same caveat added in tool-scoping.md and the templates",
@@ -224,6 +234,16 @@
       "pr": 986,
       "recorded_at": "2026-12-02T12:33:56+00:00",
       "rule": "dependency-graph"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-eb51fa293ae03065f0db9d5dc242907a",
+      "line": 120,
+      "note": "Read-only tools section no longer says the hook limits Bash to one command; hook and prompt rule are both best effort",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/tool-scoping.md",
+      "pr": 986,
+      "recorded_at": "2026-12-03T19:44:14+00:00",
+      "rule": "tool-scoping"
     }
   ]
 }

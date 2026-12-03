@@ -163,7 +163,7 @@ tools: Read, Write, Edit, Bash    # Spaces after commas
 tools: Read, Grep, Glob
 # Code editor
 tools: Read, Write, Edit, Bash
-# Database analyst, project-level or user-level agent only: bare Bash plus a
+# Database analyst, not for a plugin agent: bare Bash plus a
 # best-effort PreToolUse query-screening hook (see the note below)
 tools: Bash, Read
 ```
