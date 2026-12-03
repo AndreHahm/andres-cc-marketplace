@@ -1,0 +1,44 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "3f83612f94b8de9b86e64db64ae3c2a9",
+      "line": 55,
+      "note": "Fixed in the round-2 commit: the re-read-only case now names a prose change that does not alter behavior",
+      "path": "plugins/plugin-devkit/rules/require-tests-for-behavior-changes.md",
+      "pr": 999,
+      "recorded_at": "2026-12-03T20:41:27+00:00",
+      "rule": "documentation-consistency"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "6c32498a696b0a3625e3e517998aaf6b",
+      "line": 45,
+      "note": "Fixed in e5476f042: Full-suite lead-in now names only the listed broad-reach files, matching the no-match bullet",
+      "path": "plugins/plugin-devkit/rules/require-tests-for-behavior-changes.md",
+      "pr": 999,
+      "recorded_at": "2026-12-03T20:31:27+00:00",
+      "rule": "documentation-consistency"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "7f5c28bddf979326c42fdf7e5c4807c4",
+      "line": 44,
+      "note": "Fixed in the round-2 commit: section intro now says to read a contributed branch's added or changed tests and scripts before running them, else leave the run to CI",
+      "path": "plugins/plugin-devkit/rules/require-tests-for-behavior-changes.md",
+      "pr": 999,
+      "recorded_at": "2026-12-03T20:41:27+00:00",
+      "rule": "untrusted-code-execution"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "b13d928224fb34418aafed9629824db2",
+      "line": 32,
+      "note": "Fixed in e5476f042: test locations now cover every test_*.py and *_test.py under a skill (scripts/, hooks/, tests/)",
+      "path": "plugins/plugin-devkit/rules/require-tests-for-behavior-changes.md",
+      "pr": 999,
+      "recorded_at": "2026-12-03T20:31:26+00:00",
+      "rule": "testing coverage"
+    }
+  ]
+}
