@@ -29,7 +29,10 @@ tests and takes minutes, and CI's `Python quality (ruff, ty, pytest)` job runs i
     smoke test can check another component's script
   - the Node tests in `plugins/*/tests/*.test.mjs`
 
-  Add the changed component's own `scripts/smoke_test.py`. Run each match by path, e.g.
+  Do the same search for every file that imports or sources a changed file (a Python module importing it, a
+  shell script sourcing it), one level up, since a test can reach a changed file only through such a consumer
+  (`tests/reviewer_eval/test_ab_workflow.py` imports `ab.py`, which imports `score.py`). Add the changed
+  component's own `scripts/smoke_test.py`. Run each match by path, e.g.
   `uv run pytest tests/marketplace_ci/test_git_required_checks.py` or `node --test <file>.test.mjs`.
 - **Full suite** only when grepping for file names can't find what is affected, or the user asks for it:
   - a module under `scripts/marketplace_ci/` that another module there imports, other than the
@@ -37,8 +40,9 @@ tests and takes minutes, and CI's `Python quality (ruff, ty, pytest)` job runs i
   - any `conftest.py`
   - `pyproject.toml` (the pytest settings and dependencies) or `uv.lock`
   - the mirror-sync tooling or its config, `.claude/marketplace-sync.json`
-- **No match found:** say so in the verification line, and verify the change another way (run the script
-  against a fixture, or re-read it against the finding). An empty test list doesn't justify a full run.
+- **No match found:** say so in the verification line. A change to a script or code is then verified by running
+  it against a fixture or known-good output, or by adding a regression test; a re-read against the finding
+  is enough only for a prose change. An empty test list doesn't justify a full run.
 
 **Why:** issue #997. During PR #996's review-fix loop, the full suite ran twice to verify a fix to one script
 and its docs, while only `tests/marketplace_ci/test_git_required_checks.py` and merge-pr's
