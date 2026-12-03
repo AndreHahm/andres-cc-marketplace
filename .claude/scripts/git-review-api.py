@@ -49,7 +49,9 @@ the new ones, re-reads the body right before the write and stops if it changed, 
 after the write, failing unless that section holds every added line. GitHub has no conditional
 body update, so an edit landing between that last read and the write is overwritten: a residual
 this narrows but does not close. Neither subcommand can prove that a person approved the line; the
-skill's AskUserQuestion step is that approval.
+skill's AskUserQuestion step is that approval. A waiver's reason text is stored in the PR body as
+written; beyond refusing an `@`, a link or a URL it is not screened, so redact a secret, token or
+local path before approving it.
 """
 
 from __future__ import annotations

@@ -1,0 +1,24 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "4783847626",
+      "line": 895,
+      "note": "add refuses lines that would land outside the parsed section; fixed in ecd46a1f4",
+      "path": "plugins/git-kit/scripts/git-review-accepted-findings.py",
+      "pr": 995,
+      "recorded_at": "2026-12-03T11:37:17+00:00",
+      "rule": "codex"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "4783879587",
+      "line": 18,
+      "note": "wildcard grant kept as residual risk by user decision; recorded in docs/ci.md and PR body",
+      "path": "plugins/git-kit/skills/handling-review-findings/SKILL.md",
+      "pr": 995,
+      "recorded_at": "2026-12-03T11:37:17+00:00",
+      "rule": "claude-security"
+    }
+  ]
+}
