@@ -46,9 +46,10 @@ lines: every line must be in the form CI reads (copied below from scripts/market
 or nothing is sent. `add-waiver` reads the live body, changes only that section (it drops a lone
 `None` line there and appends the new lines), checks that CI would read exactly the old lines plus
 the new ones, re-reads the body right before the write and stops if it changed, and re-reads it
-after the write. GitHub has no conditional body update, so an edit landing between that last read
-and the write is overwritten: a residual this narrows but does not close. Neither subcommand can
-prove that a person approved the line; the skill's AskUserQuestion step is that approval.
+after the write, failing unless that section holds every added line. GitHub has no conditional
+body update, so an edit landing between that last read and the write is overwritten: a residual
+this narrows but does not close. Neither subcommand can prove that a person approved the line; the
+skill's AskUserQuestion step is that approval.
 """
 
 from __future__ import annotations
@@ -701,8 +702,14 @@ def add_waiver(run, read_argv: list[str], payload: bytes) -> int:
     )
     if write.returncode != 0:
         return write.returncode
-    if (_read_pr(run, read_argv).get("body") or "") != new:
-        raise BodyChanged("the body read after the write differs from the one sent; check it")
+    after = _read_pr(run, read_argv).get("body") or ""
+    if after != new:
+        # GitHub may store the body slightly differently (e.g. line endings); what matters is
+        # whether the section CI reads now holds every added line.
+        landed = set(section_lines(after) or [])
+        if any(line.strip() not in landed for line in added):
+            raise BodyChanged("the body read after the write lacks an added line; check it")
+        print("note: the body read after the write differs from the one sent outside the lines")
     for line in added:
         print(f"added: {line}")
     return 0

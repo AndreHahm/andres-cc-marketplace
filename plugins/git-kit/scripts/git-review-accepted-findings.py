@@ -830,8 +830,9 @@ def cmd_add(line_file: str) -> int:
     """Append the lines of `line_file` (written by the agent after the user approved each exact
     line, issue #987) to the local list, creating it if needed. Every line must be a full waiver
     or `tracked` line, or nothing is written (exit 2). Exit 3 when the list must not be written:
-    the same refusals as reading it, or git not ignoring it, so a waiver never lands in a commit.
-    A line already in the list is skipped. Prints `added: <line>` for each line written."""
+    the same refusals as reading it, git not ignoring it (so a waiver never lands in a commit), or
+    appended lines falling outside the section `parse` reads. A line already in that section is
+    skipped. Prints `added: <line>` for each line written."""
     raw = _read_line_file(line_file)
     if raw is None:
         print(
@@ -871,12 +872,24 @@ def cmd_add(line_file: str) -> int:
         if existing is None:
             print(f"git-review-accepted-findings: {LOCAL_LIST} could not be read", file=sys.stderr)
             return 3
-    present = {line.strip() for line in existing.splitlines()}
+    # Only a line inside the section readers parse counts as present.
+    present = {line.strip() for line in _section(existing).splitlines()}
     added = [line for line in lines if line.strip() not in present]
     if not added:
         print("every line is already in the list; nothing written")
         return 0
     text = ("\n" if existing and not existing.endswith("\n") else "") + "\n".join(added) + "\n"
+    visible = {line.strip() for line in _section(existing + text).splitlines()}
+    if any(line.strip() not in visible for line in added):
+        # The write only appends, so lines after a later heading or inside an open comment
+        # would land outside the section `parse` reads and never take effect.
+        print(
+            f"git-review-accepted-findings: {LOCAL_LIST} not written: appended lines would fall "
+            "outside its `## Accepted Review Findings` section (a later heading or an open "
+            "comment follows it); move that section to the end of the file",
+            file=sys.stderr,
+        )
+        return 3
     if len((existing + text).encode("utf-8")) > _MAX_LIST_BYTES:
         # Every reader refuses a list over this size: writing past it would disable the whole list.
         print(
