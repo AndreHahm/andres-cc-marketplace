@@ -23,7 +23,7 @@ mechanism from "What counts as a test" above (a `skill-tester` eval, the Testing
 trigger-phrase battery). Every run below executes the branch's own code. On a branch you did not write (a
 contributed pull request), read every test file and script the branch adds or changes, then run them only
 where neither your credentials nor unneeded network access are available (a container, for example), or
-leave the run to CI. Reading alone never makes a run with your credentials safe.
+don't run them locally at all. Reading alone never makes a run with your credentials safe.
 
 - **Affected tests:** a changed test file or suite is always one of them; run it with its own runner. Then,
   for each changed file, grep the test locations for its file name, its Python module name
@@ -57,7 +57,8 @@ leave the run to CI. Reading alone never makes a run with your credentials safe.
   - the mirror-sync tooling or its config, `.claude/marketplace-sync.json`
 - **No match found:** say so in the verification line. A change to a script or code is then verified by running
   it against a fixture or known-good output, or by adding a regression test; a re-read against the finding
-  is enough only for a prose change that doesn't alter behavior. An empty test list doesn't justify a full run.
+  is enough only for a prose change that doesn't alter behavior; a skill or agent behavior change uses its own
+  mechanism from "What counts as a test" instead. An empty test list doesn't justify a full run.
 
 **Why:** issue #997. During PR #996's review-fix loop, the full suite ran twice to verify a fix to one script
 and its docs, while only `tests/marketplace_ci/test_git_required_checks.py` and merge-pr's
