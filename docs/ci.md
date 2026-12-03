@@ -880,7 +880,9 @@ skill's `SKILL.md`, a Markdown file in its `references/`, `assets/`, `templates/
 file under its `examples/` (under `plugins/<plugin>/skills/`, `.claude/skills/` or `.agents/skills/`). Only
 Markdown in `assets/` and `templates/`: real code loads other files there (the rulebook's
 `assets/settings.json`, the guardrails' fallback files, antigravity's `prices.json`). A plugin's `hooks/`, a skill's own `hooks/` or
-`scripts/`, an agent, a command, settings and workflows are real hooks and keep blocking. A
+`scripts/`, an agent, a command, settings and workflows are real hooks and keep blocking. Accepted residual
+(PR #992 review): the gate does not check that no real hook loads a file under `examples/`, so a script there that a
+plugin's hook configuration or a skill's `hooks:` runs is capped like an example when it is labelled `example-hook`. A
 finding labelled `eval` (an eval definition, workspace, benchmark or grading record, or an eval claim in a
 skill's Testing & Validation section) is a notice when every path it names is under the root `evals/`, a
 skill's own `evals/`, or is a skill's `SKILL.md`. A `SKILL.md` counts only as the finding's own location, on a
@@ -892,8 +894,11 @@ with a BOM, or holds a line break other than `\n` or `\r\n` (where YAML and this
 the frontmatter ends) keep blocking. Only a line of exactly `---` closes the frontmatter; a padded one does not, so
 the lines after it stay frontmatter. The section parser can be steered between body and Testing & Validation (an
 unclosed fence, a second such heading); that stays within the accepted label residual below. `secret-or-pii` (a secret, credential, token or personal
-data, wherever it is) is never capped and takes precedence: a reviewer whose copy says `secret-or-pii` makes
-the merged copies disagree, so the finding keeps blocking. An `eval` finding whose rule, claim, evidence or fix names a
+data, wherever it is) is never capped, by these caps or the older ones (the R18 size cap included), and takes
+precedence: when any copy of a merged finding says `secret-or-pii`, even one of two copies from the same
+reviewer, the merged finding keeps that label and keeps blocking. The label also overrides the script-coverage
+notice, so a model that labels a script-owned rulebook finding `secret-or-pii` makes it block even where the
+script found the location compliant (it can only add a block, never remove one). An `eval` finding whose rule, claim, evidence or fix names a
 secret, credential, password, token, API or private key, or personal data also keeps blocking, whatever its
 label: a keyword backstop that errs toward blocking (an eval finding about a "token count" blocks too). An
 `example-hook` finding has no such backstop, by the maintainer's choice: an example's fix often names a

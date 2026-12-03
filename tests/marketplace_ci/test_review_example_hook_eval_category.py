@@ -154,6 +154,41 @@ def test_a_secret_or_pii_finding_blocks_wherever_it_is(path):
     assert _outcome(_finding(SECRET, path, skill_section="testing")) == "block"
 
 
+def _size_finding(category):
+    return _finding(
+        category,
+        f"{SKILL_DIR}/references/example.md",
+        reviewer="plugin-rulebook-checker",
+        rule="plugin-rulebook:R18",
+        reporters=("plugin-rulebook-checker",),
+    )
+
+
+@pytest.mark.parametrize("order", [0, 1])
+def test_one_reviewers_secret_copy_keeps_the_label_through_the_merge(order):
+    """PR #992 security review: two copies from the rulebook checker alone, one labelled
+    `secret-or-pii`, merged to no category, so the size cap made the result a notice."""
+    copies = [_size_finding(None), _size_finding(SECRET)]
+    if order:
+        copies.reverse()
+    (merged,) = aggregate_findings([ReviewResult("r", "fail", tuple(copies))])
+    assert merged.category == SECRET and _outcome(merged) == "block"
+
+
+def test_a_secret_or_pii_label_also_escapes_the_older_size_cap():
+    """PR #992 review (CodeRabbit): the R18 size cap ignored the category, so a rulebook R18
+    finding labelled `secret-or-pii` in a skill's references became a notice."""
+    size = _finding(
+        None,
+        f"{SKILL_DIR}/references/example.md",
+        reviewer="plugin-rulebook-checker",
+        rule="plugin-rulebook:R18",
+        reporters=("plugin-rulebook-checker",),
+    )
+    assert _outcome(size) == "notice"
+    assert _outcome(replace(size, category=SECRET)) == "block"
+
+
 @pytest.mark.parametrize("capped", [HOOK, EVAL])
 def test_one_reviewer_reporting_a_secret_keeps_the_merged_finding_blocking(capped):
     path = f"{SKILL_DIR}/SKILL.md"
@@ -166,7 +201,7 @@ def test_one_reviewer_reporting_a_secret_keeps_the_merged_finding_blocking(cappe
         ),
     )
     (merged,) = aggregate_findings([report])
-    assert merged.category is None and _outcome(merged) == "block"
+    assert merged.category == SECRET and _outcome(merged) == "block"
 
 
 def test_agreeing_reviewers_stay_capped():
