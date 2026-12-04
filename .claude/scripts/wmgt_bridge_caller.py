@@ -565,7 +565,6 @@ def dispatch(
         # Semgrep's tainted-env-args rule flags node's path, which comes from PATH. Not exploitable:
         # list arguments and no shell; node and the bridge must be absolute paths outside the
         # repository under review, agent is a fixed choice and dispatch_id is pattern-checked.
-        dispatched = True
         result = subprocess.run(
             cmd,  # nosemgrep
             capture_output=True,
@@ -574,6 +573,8 @@ def dispatch(
             cwd=str(root),
             env=env,
         )
+        # Set only once the bridge has run: a node that fails to start keeps the evidence.
+        dispatched = True
         stdout = result.stdout.strip()
         stderr = result.stderr.strip()
         # bridge-invoke.mjs writes every typed failure via console.error
