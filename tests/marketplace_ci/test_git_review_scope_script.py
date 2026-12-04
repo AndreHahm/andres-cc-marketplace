@@ -2183,24 +2183,28 @@ def _bash_path(path: Path) -> str:
 
 
 def _run_skill_path_filter(
-    cwd: Path, entries, prelude: str = "", wrap=(), shell: str = BASH
+    cwd: Path, entries, prelude: str = "", wrap=(), shell: str = BASH, timeout: int = 30
 ) -> list[str]:
     """Run the skill's own filter lines on a PATH of `entries`; return PATH_FILTERED and PATH.
 
     PATH is set inside the script, so Git Bash never rewrites it as a Windows path list.
     `prelude` is shell text run first (before PATH is narrowed). `wrap` is a command that runs
-    bash (strace, bwrap). `shell` is the shell that runs the chain (bash, or zsh).
+    bash (strace, bwrap). `shell` is the shell that runs the chain (bash, or zsh). `timeout` is
+    raised for a 33-link walk, which starts two processes per link (slow on Windows under load).
     """
     path = ":".join(_bash_path(p) for p in entries)
     chain = f"{prelude}PATH={shlex.quote(path)}\n{_skill_path_filter()}\n"
     chain += 'printf "%s\\0%s" "${PATH_FILTERED:-0}" "$PATH"\n'
-    # a stray shell positional must not reach the helpers
+    # A stray shell positional must not reach the helpers. The chain goes in on stdin: as a `-c`
+    # argument from a Windows process, Git Bash silently cuts it at about 8190 characters
+    # (#945, measured), which the filter and four long temporary paths now exceed.
     ran = subprocess.run(
-        [*wrap, shell, "-c", chain, "bash", "diff"],
+        [*wrap, shell, "-s", "diff"],
+        input=chain,
         cwd=cwd,
         capture_output=True,
         text=True,
-        timeout=30,
+        timeout=timeout,
         check=False,
     )
     assert ran.returncode == 0, ran.stderr
@@ -2613,6 +2617,20 @@ def test_the_skill_path_filter_drops_a_registered_worktree_whose_git_file_is_gon
             id="drive-relative-forward-slash",
             marks=pytest.mark.skipif(os.name != "nt", reason="a drive letter is Git Bash only"),
         ),
+        # Second security review M1: a root without a drive, as Python refuses it on Windows;
+        # git for Windows writes a drive path or a relative one. Absolute on POSIX.
+        pytest.param(
+            "/x/wt/.git\n",
+            id="rooted-without-drive",
+            marks=pytest.mark.skipif(os.name != "nt", reason="an absolute record on POSIX"),
+        ),
+        pytest.param("\\x\\wt\\.git\n", id="rooted-without-drive-backslash"),
+        # Third security review m5: a device path is not exempt like `//server/share`.
+        pytest.param(
+            "//?/{drive}:/x/wt/.git\n",
+            id="device-path",
+            marks=pytest.mark.skipif(os.name != "nt", reason="an absolute record on POSIX"),
+        ),
         pytest.param("/.git\n", id="root"),
     ],
 )
@@ -2986,9 +3004,78 @@ def test_the_skill_path_filter_follows_a_program_link_chain_cygwin_cannot_resolv
         (chain / f"l{i}").symlink_to(chain / f"l{i + 1}")
     (long / "git.exe").symlink_to(chain / "l1")
     (dangling / "git.exe").symlink_to(tmp_path / "real" / "missing.exe")
-    assert _run_skill_path_filter(plain_repo, (loop,)) == ["1", ""]
-    assert _run_skill_path_filter(plain_repo, (long,)) == ["1", ""]
+    assert _run_skill_path_filter(plain_repo, (loop,), timeout=120) == ["1", ""]
+    assert _run_skill_path_filter(plain_repo, (long,), timeout=120) == ["1", ""]
     assert _run_skill_path_filter(plain_repo, (dangling,)) == ["0", _bash_path(dangling)]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows resolves `..` in a link target by its text")
+@needs_symlinks
+def test_the_skill_path_filter_drops_a_program_link_whose_dot_dot_windows_reads_by_text(
+    plain_repo, tmp_path
+):
+    """Security review m3 (#945): Windows reads `sub\\..\\x` as `x`, while Cygwin's `cd -P` goes
+    through the folder link `sub` first, so the two can name different programs. The target
+    reaches the checkout by its text and an outside copy physically: the folder is dropped."""
+    (plain_repo / "bin").mkdir()
+    (plain_repo / "bin" / "git.exe").write_bytes(b"")
+    elsewhere = tmp_path / "elsewhere"
+    (elsewhere / "s").mkdir(parents=True)
+    (elsewhere / "x").mkdir()
+    (elsewhere / "x" / "git.exe").write_bytes(b"")
+    folder = tmp_path / "p"
+    folder.mkdir()
+    (folder / "sub").symlink_to(elsewhere / "s", target_is_directory=True)
+    (folder / "x").symlink_to(plain_repo / "bin", target_is_directory=True)
+    os.symlink("sub\\..\\x\\git.exe", folder / "git.exe")
+    assert _run_skill_path_filter(plain_repo, (folder,)) == ["1", ""]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows resolves `..` in a link target by its text")
+@needs_symlinks
+def test_the_skill_path_filter_resolves_dot_dot_in_folder_links_as_windows_does(
+    plain_repo, tmp_path
+):
+    """Second security review M2 (#945): the `..` split also happens in folder links, both in
+    the PATH entry itself and in a program link's folder. Windows reaches the checkout's own
+    `git.exe` by the text of `sub\\..\\x`, Cygwin an outside copy: both folders are dropped,
+    while a folder link without `..` that stays outside is kept."""
+    (plain_repo / "bin").mkdir()
+    (plain_repo / "bin" / "git.exe").write_bytes(b"")
+    elsewhere = tmp_path / "elsewhere"
+    (elsewhere / "s").mkdir(parents=True)
+    (elsewhere / "x").mkdir()
+    (elsewhere / "x" / "git.exe").write_bytes(b"")
+    base = tmp_path / "base"
+    base.mkdir()
+    (base / "sub").symlink_to(elsewhere / "s", target_is_directory=True)
+    (base / "x").symlink_to(plain_repo / "bin", target_is_directory=True)
+    # 1. The PATH entry is a folder link whose target holds `..`.
+    os.symlink("sub\\..\\x", base / "entry", target_is_directory=True)
+    assert _run_skill_path_filter(plain_repo, (base / "entry",)) == ["1", ""]
+    # 2. A program link through a folder link whose target holds `..`.
+    os.symlink("sub\\..\\x", base / "d", target_is_directory=True)
+    folder = tmp_path / "p"
+    folder.mkdir()
+    os.symlink(str(base / "d" / "git.exe"), folder / "git.exe")
+    assert _run_skill_path_filter(plain_repo, (folder,)) == ["1", ""]
+    # A plain folder link outside, without `..`, is kept.
+    (tmp_path / "plain").symlink_to(elsewhere / "x", target_is_directory=True)
+    plain = tmp_path / "plain"
+    assert _run_skill_path_filter(plain_repo, (plain,)) == ["0", _bash_path(plain)]
+
+
+@needs_symlinks
+def test_the_skill_path_filter_checks_cmd_com_and_bat_program_links(plain_repo, tmp_path):
+    """Security review m5: Windows runs `git.cmd`, `git.com` or `git.bat` for `git` too (npm
+    installs Codex as `codex.cmd`), as Python's `safe_path` already checks; each is followed."""
+    (plain_repo / "bin").mkdir()
+    for ext in ("cmd", "com", "bat"):
+        (plain_repo / "bin" / f"codex.{ext}").write_bytes(b"")
+        folder = tmp_path / f"bin-{ext}"
+        folder.mkdir()
+        (folder / f"codex.{ext}").symlink_to(plain_repo / "bin" / f"codex.{ext}")
+        assert _run_skill_path_filter(plain_repo, (folder,)) == ["1", ""], ext
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Windows does not allow a colon in a file name")
