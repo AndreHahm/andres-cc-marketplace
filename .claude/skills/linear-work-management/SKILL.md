@@ -7,7 +7,7 @@ description: >-
   live approval gate, and refinement never derives priority from Notion or other external content without it.
 when_to_use: >-
   Use when asked to create/refine a Linear Issue, revise a Milestone, check Linear project/issue/Initiative status,
-  or change owner/priority/scope/date/status on accepted work directly, including a close with no PR involved.
+  or change owner/priority/scope/date/status on accepted work directly, including a close with no PR.
   Starting, merging or shipping an accepted Issue, or closing one whose PR is merged or being merged, uses
   `work-to-development`, `merge-to-completion` or `linear-github-lifecycle`; another plugin's request uses
   `plugin-integration-intake`, which delegates the approved write back here.

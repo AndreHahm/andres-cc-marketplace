@@ -273,7 +273,7 @@ succeeded.
   drafts the Outcome/Learning content from Linear facts and calls this skill only to execute the
   write
 
-**Last dated run record:** evals/notion-knowledge-management/workspace/iteration-14/ (2026-12-01): new eval 25 (credential and personal data surfaced, external Codex named, before a classifier dispatch), with_skill only, 1/1. iteration-13 (2026-12-01): fresh Full
+**Last dated run record:** evals/notion-knowledge-management/workspace/iteration-15/ (2026-12-04): eval 25 re-run, with_skill only, 1/1. iteration-14 (2026-12-01): new eval 25 (credential and personal data surfaced, external Codex named, before a classifier dispatch), with_skill only, 0/1 after a regrade (the question never named the third party). iteration-13 (2026-12-01): fresh Full
 Pipeline for issue #252, evals 1-6 and 8-24 against one skill text, with_skill 100% (124/124) vs. baseline
 50.4%; eval 7 (trigger phrases, `iteration-13-eval7/`) 4/4. Full history: `references/testing-run-history.md`.
 

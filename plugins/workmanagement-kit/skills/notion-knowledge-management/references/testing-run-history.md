@@ -13,6 +13,11 @@ run record" line points at the latest; the older entries live here.
   database title, so the parent listing is the check. Not tested: an `ALTER COLUMN` that omits an
   existing option (the tool's schema says it removes it), moving a database that holds rows, and any
   production database. The probe objects were trashed afterwards.
+- **iteration-14 (2026-12-01), `evals/notion-knowledge-management/workspace/iteration-14/`** — new eval
+  25 (credential and personal data surfaced, external Codex named, before a classifier dispatch),
+  with_skill only. First graded 1/1; regraded 0/1 on 2026-12-04 after a CI-parity review found the
+  question named the email but never the third party, which the assertion requires. Re-run in
+  iteration-15.
 - **iteration-13 (2026-12-01), `evals/notion-knowledge-management/workspace/iteration-13/`** — fresh
   Full Pipeline for issue #252: evals 1-6 and 8-24 ran with_skill and baseline in parallel against one
   skill text (the first time all of them ran together), with_skill 100% (124/124) vs. baseline 50.4%
