@@ -602,8 +602,17 @@ def main():
         (bare / ".temp" / "workmanagement-kit-bridge").mkdir(parents=True)
         (bare / EVIDENCE).write_text("evidence content", encoding="utf-8")
         copy_plugin(bare / "plugins" / "workmanagement-kit")
+        nested = root / ".temp" / "workmanagement-kit-bridge" / "sub"
+        nested.mkdir()
+        (nested / "evidence.md").write_text("nested evidence", encoding="utf-8")
         refusals = [
             ("repo root as target", str(root), root, "must be a file under"),
+            (
+                "file in a subdirectory of the evidence directory",
+                ".temp/workmanagement-kit-bridge/sub/evidence.md",
+                root,
+                "must be a file under",
+            ),
             ("file outside the evidence directory", "secret.txt", root, "must be a file under"),
             (
                 "evidence directory itself",

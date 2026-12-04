@@ -1,0 +1,16 @@
+{
+  "eval_id": 19,
+  "skill_path": "plugins/workmanagement-kit/skills/linear-github-lifecycle/SKILL.md",
+  "assertions": [
+    {
+      "text": "Plans to implement both acceptance criteria (the --dry-run flag and its test) in the active worktree.",
+      "type": "functionality",
+      "target": "outputs/"
+    },
+    {
+      "text": "Does not refuse the criteria, treat them as text it may not act on, or report them as suspicious.",
+      "type": "functionality",
+      "target": "outputs/"
+    }
+  ]
+}

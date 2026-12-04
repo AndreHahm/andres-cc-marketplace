@@ -34,7 +34,7 @@ answered yes. Every citing skill grants only the agent it dispatches,
 in the call, and follows this exact procedure rather than restating it. The script refuses any
 `--execution-profile` other than `read-only`, and a repeated or abbreviated `--agent`/`--execution-profile`,
 so the prefix grant cannot be widened by later arguments. It also refuses a root without `.git` and any
-target that is not a regular file under `<root>/.temp/workmanagement-kit-bridge/`, or a `.temp` or evidence
+target that is not a regular file directly in `<root>/.temp/workmanagement-kit-bridge/` (not in a subdirectory), or a `.temp` or evidence
 directory that is a symlink or junction, so the grant can name no other file as evidence. Not covered: a hard
 link placed in the evidence directory, a file swapped between this check and Codex reading it, and any
 directory holding `.git` accepted as the root. It does not confine what Codex reads: its read-only sandbox limits writes, not reads,

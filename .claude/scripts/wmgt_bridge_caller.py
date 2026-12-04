@@ -38,12 +38,13 @@ Pinned arguments: --execution-profile accepts only read-only (both personas are 
 reviewers), and --agent and --execution-profile may each appear once, unabbreviated, so a
 skill's prefix grant naming one agent cannot be widened by a later repeated or abbreviated flag.
 The root (--repo-root, or the default) must be a repository root (it holds .git), and every
-target must be a regular file under <root>/.temp/workmanagement-kit-bridge/, the only place
-FOUNDATION_CONTRACTS.md writes evidence, so the grant can name no other file as evidence; a
-.temp or evidence directory that is a symlink or junction is refused. Not covered: a hard link
-placed in the evidence directory, a file swapped between this check and Codex reading it, and
-any directory holding .git accepted as the root. Once the bridge has run, the targets are
-deleted (rechecked first); a dry run or a refusal before the bridge runs keeps them for a retry.
+target must be a regular file directly in <root>/.temp/workmanagement-kit-bridge/ (not in a
+subdirectory), the only place FOUNDATION_CONTRACTS.md writes evidence, so the grant can name
+no other file as evidence; a .temp or evidence directory that is a symlink or junction is
+refused. Not covered: a hard link placed in the evidence directory, a file swapped between this
+check and Codex reading it, and any directory holding .git accepted as the root. Once the
+bridge has run, the targets are deleted (rechecked first); a dry run or a refusal before the
+bridge runs keeps them for a retry.
 This does not confine what Codex reads: the bridge's read-only sandbox limits writes, not reads.
 """
 
@@ -430,11 +431,7 @@ def dispatch(
             "a linked .temp or evidence directory is refused"
         )
     for target in resolved_targets:
-        if (
-            not target.is_file()
-            or not target.is_relative_to(root)
-            or evidence_dir not in target.parents
-        ):
+        if not target.is_file() or not target.is_relative_to(root) or target.parent != evidence_dir:
             raise ValueError(
                 f"target path {target} must be a file under {evidence_dir}, "
                 "where FOUNDATION_CONTRACTS.md writes the evidence to review"
@@ -638,7 +635,7 @@ def dispatch(
                 for target in resolved_targets:
                     if (
                         dir_not_linked
-                        and evidence_dir in target.parents
+                        and target.parent == evidence_dir
                         and not target.is_symlink()
                         and target.is_file()
                     ):
