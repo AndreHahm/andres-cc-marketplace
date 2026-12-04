@@ -622,6 +622,24 @@ def main():
             ),
             ("root without .git", EVIDENCE, bare, "not a repository root"),
         ]
+        # A hard link in the evidence directory to a file elsewhere passes the path checks
+        # (PR #1005 CI Codex review, round 1).
+        outside = tmp_path / "case6-outside-secret.txt"
+        outside.write_text("outside secret", encoding="utf-8")
+        hard_link = root / ".temp" / "workmanagement-kit-bridge" / "linked.md"
+        try:
+            os.link(outside, hard_link)
+        except OSError:
+            print("SKIP: [hard-linked evidence file] no hard link support")
+        else:
+            refusals.append(
+                (
+                    "hard-linked evidence file",
+                    ".temp/workmanagement-kit-bridge/linked.md",
+                    root,
+                    "is a hard link",
+                )
+            )
         for label, target, repo, needle in refusals:
             tmp_env = make_tmp_env(tmp_path, "case6-" + re.sub(r"\W+", "-", label))
             code, out, err = run(

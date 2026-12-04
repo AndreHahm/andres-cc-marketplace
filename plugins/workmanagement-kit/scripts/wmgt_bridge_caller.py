@@ -436,6 +436,14 @@ def dispatch(
                 f"target path {target} must be a file under {evidence_dir}, "
                 "where FOUNDATION_CONTRACTS.md writes the evidence to review"
             )
+        # A hard link inside the evidence directory passes every path check above while
+        # sharing its content with a file elsewhere (outside the repository, too), which the
+        # bridge would then send to Codex. Evidence files are written fresh, so one link only.
+        if target.stat().st_nlink > 1:
+            raise ValueError(
+                f"target path {target} is a hard link (link count > 1): "
+                "evidence files must be written fresh, not linked"
+            )
 
     # Scratch instruction file: a fresh OS temp directory, deliberately
     # OUTSIDE the repository entirely. An earlier version put this under
