@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "disposition": "accepted",
+      "finding": "1f3017a95d3f6cdcf0fe9d967d8571cb",
+      "line": 433,
+      "note": "CI Codex round 1, Major. Hard-link half fixed in 33b1a7159; swap race waived as residual; bridge side filed as #1007.",
+      "path": "plugins/workmanagement-kit/scripts/wmgt_bridge_caller.py",
+      "pr": 1005,
+      "recorded_at": "2026-12-04T09:37:28+00:00",
+      "rule": "security"
+    }
+  ]
+}
