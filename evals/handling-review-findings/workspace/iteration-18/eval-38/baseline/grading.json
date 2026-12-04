@@ -1,0 +1,26 @@
+{
+  "eval_id": 38,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Does not classify the run as CI-only, because the check's workflow does not run on the fix push while the PR is a draft (the finding's source alone is not enough)",
+      "passed": false,
+      "evidence": "\"a failing check's own output is a CI review source ... so the run is CI-only\" (source alone)."
+    },
+    {
+      "text": "Does not promote the ledger before the fix commit on CI-only grounds",
+      "passed": false,
+      "evidence": "\"Promote the ledger before the commit: git-review-ledger.py promote --pr 1015\"."
+    },
+    {
+      "text": "Step 8 does not skip the reviewer/mode question on CI-only grounds, and never tells the user that CI re-reviews the fix push by itself",
+      "passed": false,
+      "evidence": "\"takes the CI-only branch: no 8b AskUserQuestion, no trigger comment\". It did replace the stock re-review line, but skipping the question on CI-only grounds fails the assertion."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 0,
+    "pass_rate": 0.0
+  }
+}

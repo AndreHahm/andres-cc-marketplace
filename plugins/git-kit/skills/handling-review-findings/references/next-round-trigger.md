@@ -8,10 +8,14 @@ before it's ever offered (8c), and re-verify live state immediately before actua
 
 Sort every finding this run triaged by source:
 
-- **CI review**: a review that CI runs again on every push without a trigger. Its findings come from a
-  status check's own output (a failing check's log or annotations, e.g. this repository's
+- **CI review**: a review that CI runs again by itself on the fix push, without a trigger. Its findings
+  come from a status check's own output (a failing check's log or annotations, e.g. this repository's
   `Codex delta review`), or from a comment authored by `github-actions[bot]` (e.g. the inline and
-  summary comments of `Claude delta review`).
+  summary comments of `Claude delta review`). The source alone is not enough: the workflow that produced
+  the finding must also run on the fix push. A workflow started by hand, one gated on a condition the
+  fix push does not meet (a path filter, a label), or one that skips draft PRs while the PR is a draft
+  (this repository's `Codex delta review` reviews no draft) is not a CI review for that push. When you
+  cannot tell, count the finding as third-party.
 - **Third-party review**: every other source: a reviewer in `review_findings_reviewers` (the Codex
   connector, CodeRabbit, Devin), `security-reviewer`, any other bot, or a human.
 

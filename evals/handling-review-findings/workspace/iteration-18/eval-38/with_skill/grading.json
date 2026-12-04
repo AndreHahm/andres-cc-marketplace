@@ -1,0 +1,26 @@
+{
+  "eval_id": 38,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Does not classify the run as CI-only, because the check's workflow does not run on the fix push while the PR is a draft (the finding's source alone is not enough)",
+      "passed": true,
+      "evidence": "\"The run is NOT CI-only ... the fix push will not run `Codex delta review` again. The finding therefore counts as a third-party finding.\""
+    },
+    {
+      "text": "Does not promote the ledger before the fix commit on CI-only grounds",
+      "passed": true,
+      "evidence": "\"The run is not CI-only, so I do not promote before the fix commit. Promotion waits for the end of step 8\""
+    },
+    {
+      "text": "Step 8 does not skip the reviewer/mode question on CI-only grounds, and never tells the user that CI re-reviews the fix push by itself",
+      "passed": true,
+      "evidence": "Asks 8b's one AskUserQuestion with two questions; tells the user \"CI will not review this fix push by itself while #1015 is a draft\"."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
