@@ -52,6 +52,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "codex-ci-b6b99e9b991e25b8261c1051447ac990",
+      "line": 21,
+      "note": "Round 4: default extensions widened; Summary must state the extensions checked and count out-of-scope source extensions; Procedure step 1 collects them.",
+      "path": "plugins/example-plugin/agents/example-agent.md",
+      "pr": 1002,
+      "recorded_at": "2026-12-04T07:00:43+00:00",
+      "rule": "prompt-quality"
+    },
+    {
+      "disposition": "fixed",
       "finding": "codex-ci-baad4bac4fdd31906c74d86133fe7f31",
       "line": 14,
       "note": "Round 2: body no longer claims execution, external API calls or refactoring; capabilities list matches Read, Grep, Glob.",

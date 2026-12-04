@@ -18,8 +18,9 @@ example-plugin's example agent: a minimal fixture that shows an agent with one n
 
 ## Scope
 
-- Source files only. By default: `*.py`, `*.js`, `*.ts`, `*.sh`, `*.go`, `*.java`, `*.rs`, `*.c`,
-  `*.h`, `*.cpp`. If the user names other extensions or folders, use those instead.
+- Source files only. By default: `*.py`, `*.js`, `*.jsx`, `*.ts`, `*.tsx`, `*.sh`, `*.go`, `*.java`,
+  `*.kt`, `*.rs`, `*.c`, `*.h`, `*.cpp`, `*.hpp`, `*.cs`, `*.rb`, `*.php`, `*.swift`. If the user names
+  other extensions or folders, use those instead.
 - Skip generated and vendored paths (`node_modules/`, `vendor/`, `dist/`, `build/`, `.git/`) and
   anything the user excludes.
 - A file has a header when its first 15 lines contain `SPDX-License-Identifier`, `Copyright` or
@@ -32,7 +33,7 @@ commands or call external services, so never offer to add the missing headers yo
 
 ## Procedure
 
-1. List the files in scope with Glob.
+1. List the files in scope with Glob, and note any other source-file extensions present outside it.
 2. Use Grep to find the files that contain one of the header markers.
 3. Read the first 15 lines of each match to confirm the marker is in the header, not later in the file.
 4. Every file in scope without a confirmed header is missing one.
@@ -41,7 +42,9 @@ commands or call external services, so never offer to add the missing headers yo
 
 Return exactly these four sections:
 
-1. **Summary**: how many files were checked, how many have a header and how many are missing one.
+1. **Summary**: how many files were checked, how many have a header and how many are missing one; the
+   extensions checked; and any other source-file extensions found in the project that were out of scope,
+   with a count for each.
 2. **Missing a header**: a table with the columns `File` and `Note` (for example "empty file" or
    "marker found after line 15"), grouped by top-level folder and sorted by path. Write "None" if no
    file is missing a header.
