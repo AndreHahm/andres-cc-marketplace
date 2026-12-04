@@ -115,6 +115,11 @@ login/repo-name character rules make this safe, unlike a shell-string compositio
    `--add-label` on an already-present label is a silent no-op on GitHub's side and won't re-trigger the
    policy check's re-evaluation. If not yet present, apply it directly:
    `gh pr edit <number> --add-label "s: codex review bypassed"`.
+   **Do not edit the PR's title or body after applying the label until the run it triggered has
+   finished.** Marketplace CI runs every PR event in one concurrency group with `cancel-in-progress:
+   true`, so the `edited` event cancels the label-triggered run, and the policy check then fails closed on
+   the cancelled run even though its bypass check passed (seen on PR #571). Make any title or body edit
+   before this step.
 5. **Report the outcome plainly.** On success, state that the bypass is attested for this exact head SHA
    only — a further push invalidates it and needs its own re-attestation (`check_bypass` in
    `scripts/marketplace_ci/review.py` requires an exact head-SHA match). On any failure in steps 1-4, state

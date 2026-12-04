@@ -16,7 +16,7 @@ when_to_use: >-
   slash command to a skill", "apply a skill template", "rewrite a skill's description", "organize
   skill content", "fix a broken skill", "repair a skill", "consolidate skills", "merge two
   duplicate skills", "bulletproof a skill", "verify skill under pressure", or "compliance test a skill".
-allowed-tools: Read Write Edit Grep WebFetch Agent Skill Bash(python ${CLAUDE_SKILL_DIR}/scripts/repair_skill.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/scan_skills.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/analyze_similarity.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/package_skill.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/init_skill.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/quick_validate.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/smoke_test.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/aggregate_benchmark.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/run_loop.py *) Bash(python ${CLAUDE_SKILL_DIR}/eval-viewer/generate_review.py *) Bash(mkdir:*)
+allowed-tools: Read Write Edit Grep WebFetch Agent Skill Bash(python ${CLAUDE_SKILL_DIR}/scripts/repair_skill.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/scan_skills.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/analyze_similarity.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/package_skill.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/init_skill.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/quick_validate.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/smoke_test.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/aggregate_benchmark.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/run_loop.py *) Bash(python ${CLAUDE_SKILL_DIR}/eval-viewer/generate_review.py *) Bash(claude plugin validate:*) Bash(mkdir:*)
 ---
 
 # Skill Development for Claude Code Plugins
@@ -357,7 +357,7 @@ Adapt technical vocabulary to the user's apparent familiarity:
 
 ## Platform Adaptations
 
-**Claude.ai:** Subagents unavailable — run test cases inline one at a time; skip baseline runs. No browser — present results in conversation instead of launching the viewer. Skip quantitative benchmarking and description optimization (requires `claude -p` CLI). Packaging still works. When updating an existing skill, preserve the original name and copy to a writable location before editing.
+**Claude.ai:** Subagents unavailable — run test cases inline one at a time; skip baseline runs. No browser — present results in conversation instead of launching the viewer. Skip quantitative benchmarking and description optimization (both need the Claude Code CLI, which `run_loop.py` starts itself). Packaging still works. When updating an existing skill, preserve the original name and copy to a writable location before editing.
 
 **Cowork:** Subagents work (use parallel runs; fall back to serial on timeouts). No display — use `--static <output_path>` with `generate_review.py` to produce a standalone HTML file; share the path as a link. **Generate the eval viewer before reviewing outputs yourself** — present to the user first. Feedback downloads as `feedback.json` when the user clicks "Submit All Reviews". Description optimization (`run_loop.py`) works via subprocess; run after the skill is finalized.
 
@@ -394,11 +394,15 @@ Adapt technical vocabulary to the user's apparent familiarity:
 assertions, with_skill only, no baseline. Covers 3 of the 7 bullets above; the others are listed in
 `evals/skill-development/evals.json`'s `uncovered`. `scripts/smoke_test.py` passes as of the same date.
 
+**Tool-grant decisions (R6, issue #570, 2026-12-04):** the Claude.ai note names the Claude Code CLI only as a
+requirement; `run_loop.py` starts it under its own grant, so the CLI gets no grant of its own. The
+`claude plugin validate .` gate is run by this skill, under the read-only `Bash(claude plugin validate:*)` grant.
+
 **Quality gates:**
 - `quick_validate.py` passes without errors
 - `scripts/smoke_test.py` passes (this skill's own persisted smoke test)
 - Description trigger rate ≥80% verified via `run_loop.py`
-- `claude plugin validate .` passes
+- `claude plugin validate .` passes, run from the plugin's root folder (skip it for a skill that is not part of a plugin)
 - All Markdown links inside the skill directory resolve — broken links are caught during review, not left for the user to discover
 - All files in the skill directory are reachable from `SKILL.md` directly or via referenced files — an unreferenced supporting file is an orphan smell
 - After creating or modifying a skill, test activation in a fresh session using natural trigger words, not the skill name itself
