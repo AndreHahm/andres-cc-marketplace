@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-66299e287cf33e31816bd81668e16232",
+      "line": 243,
+      "note": "Fixed in cc947a051: Python now refuses UNC and device worktree records the shell refuses; widened by sibling sweep to backslash UNC.",
+      "path": "plugins/git-kit/scripts/git_review_common.py",
+      "pr": 1009,
+      "recorded_at": "2026-12-04T10:40:46+00:00",
+      "rule": "correctness"
+    }
+  ]
+}
