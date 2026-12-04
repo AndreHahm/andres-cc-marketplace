@@ -22,6 +22,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "codex-ci-71ae4622dd154d044688ac9fecedbe7d",
+      "line": 39,
+      "note": "Round 5: a file counts as missing a header only after a successful read shows no marker; failed reads (steps 3 and 4) go under Not checked.",
+      "path": "plugins/example-plugin/agents/example-agent.md",
+      "pr": 1002,
+      "recorded_at": "2026-12-04T07:11:11+00:00",
+      "rule": "prompt-quality"
+    },
+    {
+      "disposition": "fixed",
       "finding": "codex-ci-86ce803a7273cdd1fb33bc4d858a9db8",
       "line": 69,
       "note": "Round 2: When to invoke lists two concrete scenarios matching the description; trigger battery 5/5.",
@@ -48,6 +58,16 @@
       "path": "plugins/example-plugin/agents/example-agent.md",
       "pr": 1002,
       "recorded_at": "2026-12-04T06:46:01+00:00",
+      "rule": "real-world-testing"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "codex-ci-b66a6b74dafd6d875a8a811cef484cda",
+      "line": 68,
+      "note": "Delegation tested with test-agent-trigger.sh (round 3, 6/6); a live task run was not done because the fixture agent is not installed in the authoring session. Non-blocking notice.",
+      "path": "plugins/example-plugin/agents/example-agent.md",
+      "pr": 1002,
+      "recorded_at": "2026-12-04T07:11:11+00:00",
       "rule": "real-world-testing"
     },
     {

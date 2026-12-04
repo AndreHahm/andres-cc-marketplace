@@ -36,7 +36,10 @@ commands or call external services, so never offer to add the missing headers yo
 1. List the files in scope with Glob, and note any other source-file extensions present outside it.
 2. Use Grep to find the files that contain one of the header markers.
 3. Read the first 15 lines of each match to confirm the marker is in the header, not later in the file.
-4. Every file in scope without a confirmed header is missing one.
+   If a read fails, list the file under "Not checked".
+4. Read the first 15 lines of every other file in scope. A file is missing a header only when that read
+   succeeds and shows no marker. If the read fails, list the file under "Not checked" and never count it
+   as missing.
 
 ## Report format
 
