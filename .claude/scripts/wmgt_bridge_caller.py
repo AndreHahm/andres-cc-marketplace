@@ -37,12 +37,13 @@ influence it.
 Pinned arguments: --execution-profile accepts only read-only (both personas are read-only
 reviewers), and --agent and --execution-profile may each appear once, unabbreviated, so a
 skill's prefix grant naming one agent cannot be widened by a later repeated or abbreviated flag.
-The root (--repo-root, or the default) must be a repository root (it holds .git), and every
+The root (--repo-root, or the default) must be a repository root (it holds .git) and either the
+checkout holding this plugin or the working directory's repository, and every
 target must be a regular file directly in <root>/.temp/workmanagement-kit-bridge/ (not in a
 subdirectory), the only place FOUNDATION_CONTRACTS.md writes evidence, so the grant can name
 no other file as evidence; a .temp or evidence directory that is a symlink or junction, and a
 target with more than one hard link, are refused. Not covered: a file swapped between this
-check and Codex reading it, and any directory holding .git accepted as the root. Once the
+check and Codex reading it. Once the
 bridge has run, the targets are deleted (rechecked first); a dry run or a refusal before the
 bridge runs keeps them for a retry.
 This does not confine what Codex reads: the bridge's read-only sandbox limits writes, not reads.
@@ -399,6 +400,19 @@ def dispatch(
 
     if not (root / ".git").exists():
         raise ValueError(f"repo root {root} is not a repository root (no .git)")
+    # The prefix grant leaves trailing arguments free, so an explicit --repo-root could name any
+    # repository on disk and send its evidence to Codex. Only the checkout holding this plugin or
+    # the repository the process runs in may be the root, the two roots the default picks from.
+    allowed_roots = {checkout} if checkout is not None else set()
+    try:
+        allowed_roots.add(repo_root_from(Path.cwd()))
+    except ValueError:
+        pass
+    if repo_root and root not in allowed_roots:
+        raise ValueError(
+            f"--repo-root {root} is neither this plugin's checkout nor the working directory's "
+            "repository -- refusing to read evidence from another repository"
+        )
 
     agent_file = plugin_root / "agents" / f"{agent}.md"
     if not agent_file.is_file():

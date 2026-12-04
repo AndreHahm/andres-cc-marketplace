@@ -283,11 +283,13 @@ def locator_cases(base, failures):
     root, script = checkout("narrow")
     elsewhere, _ = checkout("elsewhere")
     home = make_home(base / "narrow", root / "plugins" / "codex-kit")
+    # A --repo-root naming another repository is now refused before the forbidden roots are
+    # computed (PR #1005), so it can no longer narrow them; the run still ends in a refusal.
     check(
         "--repo-root cannot narrow the refusal",
         script,
         root,
-        detail="lies inside",
+        detail="neither this plugin's checkout",
         extra=("--repo-root", str(elsewhere)),
         home=home,
     )
@@ -662,6 +664,39 @@ def main():
                 failures.append(f"[{label}] expected refusal, got code={code} out={out!r}")
             if scratch_leaks(tmp_env):
                 failures.append(f"[{label}] instruction dir created for a refused target")
+
+        # 6a. An explicit --repo-root naming another repository is refused: the script runs from
+        # this checkout and the working directory is no repository (PR #1005 Claude review).
+        other = make_fake_repo(tmp_path / "case6a-other", bridge_stub=STUB_BRIDGE_SUCCESS)
+        outside_cwd = tmp_path / "case6a-cwd"
+        outside_cwd.mkdir()
+        tmp_env = make_tmp_env(tmp_path, "case6a")
+        code, out, err = run(
+            [
+                "--agent",
+                "work-transition-reviewer",
+                "--target-paths",
+                EVIDENCE,
+                "--dispatch-id",
+                "t6a",
+                "--execution-profile",
+                "read-only",
+                "--repo-root",
+                str(other),
+            ],
+            cwd=str(outside_cwd),
+            tmp_env=tmp_env,
+            script=SCRIPT,
+        )
+        payload = json.loads(out) if out.strip() else None
+        if (
+            code != 1
+            or not payload
+            or "neither this plugin's checkout" not in payload.get("detail", "")
+        ):
+            failures.append(f"[foreign --repo-root] expected refusal, got code={code} out={out!r}")
+        if scratch_leaks(tmp_env):
+            failures.append("[foreign --repo-root] instruction dir created for a refused root")
 
         # 6b. A linked .temp or evidence directory that resolves onto the root, and a `..`
         # traversal out of the evidence directory, are refused (security review pass 2, m1/m5).
