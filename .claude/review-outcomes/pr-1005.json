@@ -2,6 +2,16 @@
   "entries": [
     {
       "disposition": "fixed",
+      "finding": "4798008645",
+      "line": 0,
+      "note": "Claude delta review thread, Major. A foreign --repo-root is now refused; fixed in 98d543a72.",
+      "path": "plugins/workmanagement-kit/scripts/wmgt_bridge_caller.py",
+      "pr": 1005,
+      "recorded_at": "2026-12-04T11:26:40+00:00",
+      "rule": "claude-delta-review"
+    },
+    {
+      "disposition": "fixed",
       "finding": "182bdb30644557df22b263fc150a09ca",
       "line": 44,
       "note": "CI round 2, Major. Docstring no longer lists hard links as uncovered; fixed in 2fb5a2d02.",
