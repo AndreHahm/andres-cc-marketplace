@@ -1,8 +1,11 @@
 """R20 (issue #862): the reviewers are briefed with the last reviewed run's findings."""
 
+import hashlib
 import json
+import os
 import re
 import subprocess
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -258,8 +261,10 @@ def test_the_workflow_passes_the_list_and_never_fails_on_it():
     assert "if: needs.compute-scope.outputs.prior_written == 'true'" in download
     assert "continue-on-error: true" in download and "name: prior-findings" in download
     assert "id: prior_download" in download and "timeout-minutes: 2" in download
-    drop = _step("Drop the last review's findings after a failed download (R20)")
-    assert "if: steps.prior_download.outcome != 'success'" in drop
+    drop = _step(_DROP_STEP)
+    assert "if: always()" in drop
+    assert "DOWNLOAD_OUTCOME: ${{ steps.prior_download.outcome }}" in drop
+    assert "EXPECTED_SHA256: ${{ needs.compute-scope.outputs.prior_sha256 }}" in drop
     assert 'rm -rf "$RUNNER_TEMP/prior-in"' in drop
     dispatch = _step("Dispatch reviewers directly, validate output, aggregate findings")
     assert '--prior-findings "$RUNNER_TEMP/prior-in/prior-findings.json"' in dispatch
@@ -268,6 +273,41 @@ def test_the_workflow_passes_the_list_and_never_fails_on_it():
     assert "id: prior_upload" in upload
     login = _step("Authenticate and smoke-check the Codex CLI")  # the first step with the API key
     assert text.index(download) < text.index(drop) < text.index(login) < text.index(dispatch)
+
+
+_DROP_STEP = "Drop the last review's findings after a failed download or a digest mismatch (R20)"
+
+
+@pytest.mark.parametrize(
+    ("outcome", "expected", "kept"),
+    [
+        ("success", "match", True),
+        ("success", "0" * 64, False),  # replaced by another job in this run (issue #775)
+        ("success", "", False),  # no digest recorded: never trusted
+        ("failure", "match", False),  # a failed download can leave a file behind
+        ("skipped", "match", False),
+    ],
+)
+def test_the_briefing_list_is_dropped_unless_it_matches_the_digest(
+    tmp_path, outcome, expected, kept
+):
+    path = tmp_path / "prior-in" / "prior-findings.json"
+    path.parent.mkdir()
+    path.write_text('[{"rule": "R6"}]', encoding="utf-8")
+    if expected == "match":
+        expected = hashlib.sha256(path.read_bytes()).hexdigest()
+    body = _step(_DROP_STEP)
+    script = tmp_path / "drop.sh"
+    script.write_text(textwrap.dedent(body.split("run: |\n", 1)[1]), encoding="utf-8")
+    env = {
+        "PATH": os.environ["PATH"],
+        "RUNNER_TEMP": str(tmp_path),
+        "DOWNLOAD_OUTCOME": outcome,
+        "EXPECTED_SHA256": expected,
+    }
+    run = subprocess.run(["bash", "-e", str(script)], env=env, capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr
+    assert path.exists() is kept
 
 
 def test_the_gate_carry_and_aggregation_code_does_not_read_the_records():

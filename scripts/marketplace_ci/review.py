@@ -5542,7 +5542,17 @@ class AnchorProfile:
     skip: tuple[str, str] | None = None
     # The passes that may each have their own anchor (Claude R3); empty: one anchor per run.
     passes: tuple[str, ...] = ()
+    # Issue #775: the commit-status context under which the workflow records each anchor
+    # artifact's digest. Set when jobs that run the PR's own code share the run with the
+    # producers, so an artifact counts only when its digest was recorded; None: no check.
+    record_context: str | None = None
 
+
+# Posted by marketplace-ci.yml's publish job, the only job there with `statuses: write`.
+ANCHOR_RECORD_CONTEXT = "Marketplace CI anchor record"
+_ANCHOR_RECORD_CREATOR = "github-actions[bot]"
+_ANCHOR_RECORD_MAX_BYTES = 5 * 1024 * 1024
+_SHA256_HEX = re.compile(r"[0-9a-f]{64}")
 
 ANCHOR_PROFILES = {
     "codex": AnchorProfile(
@@ -5551,6 +5561,7 @@ ANCHOR_PROFILES = {
         result_artifact="codex-review-result",
         bypass=("Publish Codex policy result", "codex-review-bypass"),
         skip=("Compute Codex review scope", "codex-review-skip"),
+        record_context=ANCHOR_RECORD_CONTEXT,
     ),
     "claude": AnchorProfile(
         workflow_file="claude-review-ci.yml",
@@ -5592,6 +5603,92 @@ def _gh_get_json(path: str, *fields: str):
         return json.loads(out)
     except ValueError:
         return None
+
+
+def _recorded_attempts(
+    repo: str, head_sha: str, context: str, artifact: str, run_id: int, digest: str
+) -> set[str]:
+    """The attempts of run `run_id` for which github-actions[bot] recorded `artifact` with
+    `digest` as a commit status on `head_sha` under `context` (issue #775). Empty when none was
+    recorded or the statuses cannot be read."""
+    out = _gh_api(
+        f"repos/{repo}/commits/{head_sha}/statuses", "-F", "per_page=100", "--paginate",
+        "--jq", f'.[] | select(.context == {json.dumps(context)})'
+        ' | [.creator.login // "", .description // ""] | @tsv',
+    )  # fmt: skip
+    if out is None:
+        print(
+            f"::warning::cannot read the commit statuses of {head_sha}; run {run_id}'s"
+            f" {artifact} is no anchor"
+        )
+        return set()
+    pattern = re.compile(rf"{re.escape(artifact)} {run_id}/([1-9][0-9]{{0,3}}) ([0-9a-f]{{64}})")
+    attempts = set()
+    for line in out.splitlines():
+        login, _, description = line.partition("\t")
+        match = pattern.fullmatch(description)
+        if login == _ANCHOR_RECORD_CREATOR and match and match.group(2) == digest:
+            attempts.add(match.group(1))
+    return attempts
+
+
+def _download_recorded_artifact(
+    repo: str, run_id: int, head_sha: str, context: str, artifact: str, dest: Path
+) -> tuple[dict | None, Path]:
+    """Run `run_id`'s `artifact` JSON record and where it was written, or None for the record,
+    unless every check holds (issue #775): the run has exactly one live artifact of that name,
+    the zip downloaded by its id hashes to the digest GitHub lists for it, a commit status
+    records that digest for this run, and the record names an attempt the status records. A job
+    that runs the PR's own code can replace an artifact but cannot post a status."""
+    path = dest / f"{artifact}.json"
+    listing = _gh_get_json(
+        f"repos/{repo}/actions/runs/{run_id}/artifacts", "-f", f"name={artifact}",
+        "-F", "per_page=100",
+    )  # fmt: skip
+    try:
+        found = [
+            a
+            for a in listing["artifacts"]  # type: ignore[index]
+            if a.get("name") == artifact and not a.get("expired")
+        ]
+    except (TypeError, KeyError, AttributeError):
+        return None, path
+    if len(found) != 1:
+        return None, path
+    artifact_id, digest = found[0].get("id"), found[0].get("digest")
+    if isinstance(artifact_id, bool) or not isinstance(artifact_id, int):
+        return None, path
+    digest = digest.removeprefix("sha256:") if isinstance(digest, str) else ""
+    if not _SHA256_HEX.fullmatch(digest):
+        return None, path
+    attempts = _recorded_attempts(repo, head_sha, context, artifact, run_id, digest)
+    if not attempts:
+        return None, path
+    for delay in (*_GH_RETRY_DELAYS, None):
+        got = subprocess.run(
+            ["gh", "api", f"repos/{repo}/actions/artifacts/{artifact_id}/zip"], capture_output=True
+        )
+        if got.returncode == 0 or delay is None:
+            break
+        time.sleep(delay)
+    if got.returncode != 0 or hashlib.sha256(got.stdout).hexdigest() != digest:
+        return None, path
+    import io
+    import zipfile
+
+    try:
+        with zipfile.ZipFile(io.BytesIO(got.stdout)) as archive:
+            with archive.open(f"{artifact}.json") as member:
+                data = member.read(_ANCHOR_RECORD_MAX_BYTES + 1)
+        if len(data) > _ANCHOR_RECORD_MAX_BYTES:
+            return None, path
+        record = json.loads(data.decode("utf-8"))
+    except (zipfile.BadZipFile, KeyError, ValueError, OSError):
+        return None, path
+    path.write_bytes(data)
+    if not isinstance(record, dict) or str(record.get("run_attempt")) not in attempts:
+        return None, path
+    return record, path
 
 
 def _last_ready_epoch(repo: str, pr_number: int, created: float) -> float | None:
@@ -5695,8 +5792,12 @@ def find_review_anchor(
                     return value if isinstance(value, str) else ""
             return ""
 
-        def download(artifact: str, cand_id=cand_id):
+        def download(artifact: str, cand_id=cand_id, head_sha=head_sha):
             dest = Path(tempfile.mkdtemp(prefix=f"anchor-{cand_id}-", dir=temp_dir))
+            if profile.record_context is not None:
+                return _download_recorded_artifact(
+                    repo, cand_id, head_sha, profile.record_context, artifact, dest
+                )
             got = subprocess.run(
                 [
                     "gh",

@@ -458,6 +458,41 @@ review` is the gate after the PR exists and reviews only the delta, to cut OpenA
   created.
 - **Forks.** `compute-scope`, `codex-review` and `publish` skip a PR from a fork; `fork-unsupported` fails
   it explicitly.
+- **Artifacts are checked against their producer's digest (issue #775).** Four jobs run the PR's own code
+  (`python-quality`, `marketplace-parity`, `node-tests`, `review-helpers-windows`), and code with the runner's
+  administrator rights may be able to upload, replace or delete an artifact of the run while it runs.
+  `python-quality` and `marketplace-parity` run alongside `compute-scope`; `node-tests` also runs alongside
+  `codex-review` and `publish`; `review-helpers-windows` is in neither's `needs` and can still be running
+  when `publish` ends. A job output cannot be set by another job, so each producer publishes a digest
+  there and each consumer checks it:
+  - **Within a run.** `compute-scope` publishes the SHA-256 of `carried-findings` and `prior-findings`
+    (`carried_sha256`, `prior_sha256`); `codex-review` publishes that of `codex-review-result`
+    (`result_sha256`, only when its own upload produced the artifact). `codex-review` and `publish` remove a
+    downloaded `carried-findings` that differs or has no digest, so they fail closed as if the download had
+    failed; `publish`'s R19 re-check does the same with `codex-review-result`. `codex-review` drops a
+    `prior-findings` file that differs or has no digest: no briefing.
+  - **Across runs (the anchor).** `publish`, the only job with `statuses: write`, posts a commit status on
+    the PR head under the context `Marketplace CI anchor record` for each anchor artifact the run uploaded
+    (`codex-review-result`, `codex-review-skip`, `codex-review-bypass`), with the description
+    `<artifact> <run id>/<attempt> <digest>`, taken from the producer's `upload-artifact` `artifact-digest`
+    output. `find_review_anchor` (profile `codex`, `record_context`) then takes a run's record only when the
+    run has exactly one artifact of that name, the zip downloaded by its id hashes to the digest GitHub
+    lists for it, a status from `github-actions[bot]` names that run, digest and the record's attempt, and
+    the existing head and attempt checks pass. A record that fails any check makes that run no anchor, so
+    the lookup moves to an older run or reviews the whole PR. Runs from before this change posted no
+    status, so the first run after it on an open PR reviews the whole PR once. The Claude delta review's
+    profile has no record context: its workflow runs no PR code.
+
+  The status is bookkeeping, not a check: it always reads `success` and is not required. `compute-scope`
+  reads the statuses with `statuses: read`; a read that fails is logged as a warning and costs the anchor.
+
+  Accepted residuals: PR code can delete an artifact, which fails a carried list closed, drops the briefing
+  or costs that run as an anchor: the lookup falls back to an older run, with R9 applying to it, or reviews
+  the whole PR. A cancelled run already drops out of the chain the same way. A status that `publish` could
+  not post also costs only the anchor. Scope: this covers PR code that runs inside those jobs (a test, a
+  `conftest.py`, a script), not a PR that edits any workflow file, for example to give another job
+  `statuses: write`. R10's residual above already leaves that to human review, and
+  `test_only_publish_may_post_commit_statuses` fails if any workflow other than `publish` gains the scope.
 - **What still sees the whole PR delta.** The script verifiers, the structural checks and the diff-scoped
   blocking gate. Only the reviewer dispatch is narrowed. Before `check-scope-bypass --ci-delta` reports
   `bypass_eligible=true` (which skips `codex-review`), it runs those deterministic checks over the whole PR
@@ -507,7 +542,8 @@ review` is the gate after the PR exists and reviews only the delta, to cut OpenA
   `compute-scope` uploads the carried list as its `carried-findings` artifact (a file, never a job output
   or an environment variable, so its size is not bound by the 1 MB job-output limit or a process
   environment's per-string limit; only the count is a job output). `codex-review` downloads it, and a
-  download that fails leaves no file, so the merge fails closed. Its
+  download that fails, or a file that does not match `compute-scope`'s `carried_sha256` (issue #775), leaves
+  no file, so the merge fails closed. Its
   `Add the carried findings to the review result` step (`merge-carried-findings`) adds
   them to its `codex-review-result` as blocking findings, so a later run whose anchor is this run still
   carries them, however many runs review other files in between. A run that skips `codex-review` because
@@ -659,7 +695,8 @@ review` is the gate after the PR exists and reviews only the delta, to cut OpenA
   a maintainer's confirmation. The list travels as the
   `prior-findings` artifact, apart from `carried-findings`, whose readers fail closed on its shape.
   `codex-review` downloads it only when `compute-scope` uploaded it (`prior_written`) and passes it to `run-codex-review
-  --prior-findings`; a file left by a failed download is removed first. `dispatch_reviewers` gives every reviewer except `security-reviewer` a
+  --prior-findings`; a file left by a failed download, or one that does not match `compute-scope`'s
+  `prior_sha256` (issue #775), is removed first. `dispatch_reviewers` gives every reviewer except `security-reviewer` a
   `[prior review findings]` briefing of those on its own reviewed paths, at most 40
   (`render_prior_findings_briefing`, which validates every record again). The file is deleted once read. A step that fails, or a missing or
   unreadable list, means no briefing and a note in the log. Nothing else reads the list. The local parity
@@ -1554,6 +1591,27 @@ leaving the Codex check permanently pending on a fork PR (which would silently b
 no actionable signal), `fork-unsupported` fails explicitly and immediately when `github.event.pull_request.head.repo.fork`
 is true. A fork-originated PR against this repository cannot currently pass Codex review automatically —
 it requires either becoming a same-repo branch (push access) or a maintainer's attested bypass (see below).
+
+## Network access for jobs that run PR code (issue #1001)
+
+`python-quality`, `marketplace-parity`, `node-tests` and `review-helpers-windows` run a pull request's own code
+(tests, `conftest.py`, scripts) on GitHub-hosted runners with open outbound network access. (`prefix-permanence`
+and `compute-scope` restore the base branch's code before running it.) Accepted, by decision, for these reasons:
+
+- **Little to take.** Each of these jobs has only `permissions: contents: read` and no repository
+  secrets. Its job token is short-lived, so code could send it out but get no write access with it. The
+  runner's own Actions runtime token can write the run's artifacts and caches; the artifact digests
+  (issue #775, "Artifacts are checked against their producer's digest" above) cover that, and the workflow
+  restores no cache (`enable-cache: "false"`, no `actions/cache`).
+- **A block inside the job is not a boundary.** The hosted runner gives the job administrator rights
+  (passwordless `sudo` on Linux), so PR code could undo a firewall rule or stop an egress agent that an
+  earlier step in the same job set up.
+- **Who can run it.** A same-repository PR needs push access. A fork PR's run gets a read-only token and no
+  secrets, and fails the Codex check (see "Fork PR limitation" above).
+
+Accepted residual: PR code in these jobs can make any outbound request while it runs, for example to fetch
+more code or to send out the read-only job token. The protection is human review of the PR before its CI
+results are trusted. Revisit this if one of these jobs gains a secret or a write permission.
 
 ## Automatic reviewer-scope bypass
 

@@ -8,11 +8,14 @@ gate-critical paths included. No trust check is made on an anchor (Codex R10). W
 (the local parity review) only issues/ is left out (#653).
 """
 
+import hashlib
+import io
 import json
 import os
 import shutil
 import subprocess
 import sys
+import zipfile
 from argparse import Namespace
 from pathlib import Path
 
@@ -25,6 +28,7 @@ from scripts.marketplace_ci.__main__ import _ci_review_delta, main
 from scripts.marketplace_ci.git_state import ChangedPath
 from scripts.marketplace_ci.review import (
     ANCHOR_PROFILES,
+    ANCHOR_RECORD_CONTEXT,
     CarryError,
     _generated_copies,
     carry_blocking_findings,
@@ -1010,6 +1014,9 @@ def test_the_base_lookups_grep_for_the_real_subcommand_names():
         assert f"grep -q -F '{literal}'" in workflow
 
 
+_EMPTY_LIST_SHA256 = hashlib.sha256(b"[]").hexdigest()
+
+
 @pytest.mark.parametrize(
     ("case", "files", "env", "status"),
     [
@@ -1023,6 +1030,15 @@ def test_the_base_lookups_grep_for_the_real_subcommand_names():
         ("carried artifact missing", ("result",), {"CARRIED_BLOCKING": "0"}, "error"),
         ("nothing to re-check", (), {"CODEX_RESULT": "skipped"}, "0"),
         ("failed review without a result", (), {"CODEX_RESULT": "failure"}, "0"),
+        # issue #775: a file that does not match its job's digest counts as not downloaded
+        ("result artifact replaced", ("result",), {"RESULT_SHA256": "0" * 64}, "error"),
+        ("result without a recorded digest", ("result",), {"RESULT_SHA256": ""}, "error"),
+        (
+            "carried artifact replaced",
+            ("result", "carried"),
+            {"CARRIED_BLOCKING": "0", "CARRIED_SHA256": "0" * 64},
+            "error",
+        ),
     ],
 )
 def test_publish_recheck_status(case, files, env, status, tmp_path):
@@ -1051,6 +1067,8 @@ def test_publish_recheck_status(case, files, env, status, tmp_path):
         "CODEX_RESULT": "success",
         "SCOPE_RESULT": "success",
         "CARRIED_BLOCKING": "",
+        "RESULT_SHA256": _EMPTY_LIST_SHA256,
+        "CARRIED_SHA256": _EMPTY_LIST_SHA256,
         "BASE_SHA": "b" * 40,
         "FAKE_BASE": "0",
         "FAKE_FETCH": "0",
@@ -1421,12 +1439,108 @@ def test_the_carry_step_writes_the_list_to_a_file(tmp_path, uv_rc, payload, coun
         ["bash", "-e", str(script)], cwd=work, env=env, capture_output=True, text=True
     )
     assert run.returncode == 0, run.stderr
-    assert out.read_text(encoding="utf-8").splitlines() == [f"count={count}"]
     carried = tmp_path / "carried-findings.json"
     if listed is None:
+        assert out.read_text(encoding="utf-8").splitlines() == [f"count={count}"]
         assert not carried.exists()
     else:
         assert json.loads(carried.read_text(encoding="utf-8")) == listed
+        # the digest consumers check the downloaded artifact against (issue #775)
+        digest = hashlib.sha256(carried.read_bytes()).hexdigest()
+        assert out.read_text(encoding="utf-8").splitlines() == [
+            f"count={count}",
+            f"sha256={digest}",
+        ]
+
+
+_DIGEST_STEP = "Check the carried findings against compute-scope's digest"
+
+
+@pytest.mark.parametrize(
+    ("content", "expected", "kept"),
+    [
+        ('[{"rule": "R6"}]', "match", True),
+        ('[{"rule": "R6"}]', "0" * 64, False),  # replaced by another job in this run
+        ('[{"rule": "R6"}]', "", False),  # no digest recorded: never trusted
+        (None, "match", True),  # nothing downloaded: the merge step fails closed on its own
+    ],
+)
+def test_codex_review_drops_a_carried_list_that_does_not_match_the_digest(
+    tmp_path, content, expected, kept
+):
+    """Issue #775: a job running the PR's own code can replace a same-run artifact, but not
+    compute-scope's job outputs."""
+    path = tmp_path / "carried-in" / "carried-findings.json"
+    if content is not None:
+        path.parent.mkdir()
+        path.write_text(content, encoding="utf-8")
+        if expected == "match":
+            expected = hashlib.sha256(path.read_bytes()).hexdigest()
+    script = tmp_path / "check.sh"
+    script.write_text(_step("codex-review", _DIGEST_STEP)["run"], encoding="utf-8")
+    env = {"PATH": os.environ["PATH"], "RUNNER_TEMP": str(tmp_path), "EXPECTED_SHA256": expected}
+    run = subprocess.run(["bash", "-e", str(script)], env=env, capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr
+    assert path.exists() is (kept and content is not None)
+    if content is not None and not kept:
+        assert "does not match the digest" in run.stdout
+
+
+def test_every_carried_list_consumer_checks_the_digest():
+    jobs = _jobs()
+    outputs = jobs["compute-scope"]["outputs"]
+    assert outputs["carried_sha256"] == "${{ steps.carry.outputs.sha256 }}"
+    assert outputs["prior_sha256"] == "${{ steps.prior.outputs.sha256 }}"
+    names = [s.get("name") for s in jobs["codex-review"]["steps"]]
+    assert (
+        names.index("Download the carried findings")
+        < names.index(_DIGEST_STEP)
+        < names.index(_MERGE_STEP)
+    )
+    check = _step("codex-review", _DIGEST_STEP)
+    assert check["if"] == "always()"
+    assert check["env"]["EXPECTED_SHA256"] == "${{ needs.compute-scope.outputs.carried_sha256 }}"
+    recheck = _step("publish", "Re-check the waivers the run applied (R19)")
+    assert recheck["env"]["CARRIED_SHA256"] == "${{ needs.compute-scope.outputs.carried_sha256 }}"
+    run = recheck["run"]
+    assert recheck["env"]["RESULT_SHA256"] == "${{ needs.codex-review.outputs.result_sha256 }}"
+    # the mismatch checks remove a file before the step decides whether it was downloaded
+    for call in (
+        'drop_unless_digest "$dir/carried/carried-findings.json" "$CARRIED_SHA256"',
+        'drop_unless_digest "$dir/result/codex-review-result.json" "$RESULT_SHA256"',
+    ):
+        assert run.index(call) < run.index('if [ -f "$dir/result/codex-review-result.json" ]')
+
+
+@pytest.mark.parametrize(
+    ("content", "expected", "kept"),
+    [
+        ('[{"rule": "R6"}]', "match", True),
+        ('[{"rule": "R6"}]', "0" * 64, False),
+        ('[{"rule": "R6"}]', "", False),
+        (None, "match", False),
+    ],
+)
+def test_publish_drops_a_carried_list_that_does_not_match_the_digest(
+    tmp_path, content, expected, kept
+):
+    """Runs publish's digest block (everything before the result lookup) on a real file."""
+    path = tmp_path / "recheck" / "carried" / "carried-findings.json"
+    if content is not None:
+        path.parent.mkdir(parents=True)
+        path.write_text(content, encoding="utf-8")
+        if expected == "match":
+            expected = hashlib.sha256(path.read_bytes()).hexdigest()
+    run = _step("publish", "Re-check the waivers the run applied (R19)")["run"]
+    block = run[: run.index('if [ -f "$dir/result/codex-review-result.json" ]')]
+    script = tmp_path / "digest.sh"
+    script.write_text(block, encoding="utf-8")
+    env = {"PATH": os.environ["PATH"], "RUNNER_TEMP": str(tmp_path), "CARRIED_SHA256": expected}
+    result = subprocess.run(["bash", "-e", str(script)], env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert path.exists() is kept
+    if content is not None and not kept:
+        assert "does not match the digest" in result.stdout
 
 
 def test_the_carried_list_never_travels_as_an_output_or_environment_variable():
@@ -1502,6 +1616,14 @@ _FAKE_GH = r"""#!/usr/bin/env python3
 import json, os, shutil, subprocess, sys
 fixtures = os.environ["FAKE_GH_FIXTURES"]
 args = sys.argv[1:]
+if args[0] == "api" and "--jq" not in args:  # raw bytes, e.g. an artifact zip
+    url = next(a for a in args[1:] if a.startswith("repos/"))
+    path = os.path.join(fixtures, url.replace("/", "_") + ".bin")
+    if not os.path.exists(path):
+        sys.exit(1)
+    with open(path, "rb") as f:
+        sys.stdout.buffer.write(f.read())
+    sys.exit(0)
 if args[0] == "api":
     url = next(a for a in args[1:] if a.startswith("repos/"))
     expr = args[args.index("--jq") + 1]
@@ -1561,6 +1683,7 @@ def _run_lookup(
     fixtures = tmp_path / "fixtures"
     fixtures.mkdir()
     runs = []
+    statuses = {}
     for c in candidates:
         rid, attempt = c["id"], c.get("attempt", 1)
         runs.append(
@@ -1582,8 +1705,37 @@ def _run_lookup(
             _write(
                 fixtures / f"repos_o_r_actions_runs_{rid}_attempts_{k}_jobs.json", {"jobs": jobs_k}
             )
-        for name, content in c.get("artifacts", {}).items():
+        listed = []
+        for i, (name, content) in enumerate(c.get("artifacts", {}).items()):
             _write(fixtures / f"artifact-{rid}-{name}.json", content)
+            # Issue #775: what the codex profile reads instead, the artifact by id, its listed
+            # digest and the commit status publish posted for it. `records` overrides a
+            # status: {name: (attempt, digest, creator)}; None posts none.
+            art_id = rid * 100 + i
+            archive = io.BytesIO()
+            with zipfile.ZipFile(archive, "w") as z:
+                z.writestr(f"{name}.json", json.dumps(content))
+            blob = archive.getvalue()
+            digest = hashlib.sha256(blob).hexdigest()
+            (fixtures / f"repos_o_r_actions_artifacts_{art_id}_zip.bin").write_bytes(
+                c.get("tampered", {}).get(name, blob)
+            )
+            listed.append({"id": art_id, "name": name, "digest": f"sha256:{digest}"})
+            default = (
+                content.get("run_attempt", attempt) if isinstance(content, dict) else attempt,
+                digest,
+                "github-actions[bot]",
+            )
+            record = c.get("records", {}).get(name, default)
+            if record is not None:
+                at, dg, who = record
+                statuses.setdefault(c["sha"], []).append(
+                    {"context": ANCHOR_RECORD_CONTEXT, "creator": {"login": who},
+                     "description": f"{name} {rid}/{at} {dg}"}
+                )  # fmt: skip
+        _write(fixtures / f"repos_o_r_actions_runs_{rid}_artifacts.json", {"artifacts": listed})
+    for sha, entries in statuses.items():
+        _write(fixtures / f"repos_o_r_commits_{sha}_statuses.json", entries)
     _write(
         fixtures
         / f"repos_o_r_actions_workflows_{ANCHOR_PROFILES[profile].workflow_file}_runs.json",
@@ -1752,6 +1904,131 @@ def test_the_anchor_lookup_pairs_a_review_result_with_its_own_head_and_attempt(
     assert got == anchor, case
     expected = {_SHA2: result2, _SHA1: result1, _NO_ANCHOR: None}[anchor]
     assert result == expected, case
+
+
+_BOT = "github-actions[bot]"
+
+
+@pytest.mark.skipif(shutil.which("jq") is None, reason="the workflow step uses jq")
+@pytest.mark.parametrize(
+    ("case", "status", "tampered", "anchor"),
+    [
+        ("recorded result", None, False, _SHA2),
+        # issue #775: a job running the PR's code replaced the artifact after it was recorded
+        ("replaced artifact", None, True, _SHA1),
+        ("no status", ("none",), False, _SHA1),
+        ("status from another account", (2, "recorded", "someone"), False, _SHA1),
+        ("status for another digest", (2, "0" * 64, _BOT), False, _SHA1),
+        ("status for another attempt", (1, "recorded", _BOT), False, _SHA1),
+    ],
+)  # fmt: skip
+def test_the_anchor_lookup_requires_a_recorded_artifact_digest(
+    tmp_path, case, status, tampered, anchor
+):
+    run2: dict = {"id": 2, "sha": _SHA2, "attempt": 2, "jobs": _REVIEWED_RUN,
+                  "artifacts": {"codex-review-result": _RESULT2}}  # fmt: skip
+    if tampered:
+        run2["tampered"] = {"codex-review-result": b"PK\x05\x06" + b"\0" * 18}
+    if status == ("none",):
+        run2["records"] = {"codex-review-result": None}
+    elif status is not None:
+        attempt, digest, creator = status
+        if digest == "recorded":  # the real digest, as publish would record it
+            archive = io.BytesIO()
+            with zipfile.ZipFile(archive, "w") as z:
+                z.writestr("codex-review-result.json", json.dumps(_RESULT2))
+            digest = hashlib.sha256(archive.getvalue()).hexdigest()
+        run2["records"] = {"codex-review-result": (attempt, digest, creator)}
+    got, result = _run_lookup(tmp_path, [run2, _RUN1])
+    assert got == anchor, case
+    assert result == (_RESULT2 if anchor == _SHA2 else _FINDINGS_A), case
+
+
+@pytest.mark.skipif(shutil.which("jq") is None, reason="the workflow step uses jq")
+def test_a_status_recorded_for_another_run_does_not_count(tmp_path):
+    """The status names the run id, so run 1's record cannot vouch for run 2's artifact."""
+    run2 = {"id": 2, "sha": _SHA2, "attempt": 2, "jobs": _REVIEWED_RUN,
+            "artifacts": {"codex-review-result": _RESULT2},
+            "records": {"codex-review-result": None}}  # fmt: skip
+    result1 = {**_FINDINGS_A, "head_sha": _SHA2}
+    run1_same_head = {**_RUN1, "sha": _SHA2, "artifacts": {"codex-review-result": result1}}
+    got, result = _run_lookup(tmp_path, [run2, run1_same_head])
+    # run 1 is still recorded for its own artifact and becomes the anchor; run 2 is not
+    assert (got, result) == (_SHA2, result1)
+    statuses = json.loads(
+        (tmp_path / "fixtures" / f"repos_o_r_commits_{_SHA2}_statuses.json").read_text("utf-8")
+    )
+    assert [s["description"].split()[1] for s in statuses] == ["1/1"]
+
+
+_ANCHOR_RECORD_STEP = "Record the anchor artifacts' digests as commit statuses"
+
+
+@pytest.mark.parametrize(
+    ("env", "posted", "rc"),
+    [
+        (
+            {"RESULT_DIGEST": "a" * 64, "RESULT_ATTEMPT": "2"},
+            ["codex-review-result 99/2 " + "a" * 64],
+            0,
+        ),
+        (
+            {"SKIP_DIGEST": "sha256:" + "b" * 64, "SKIP_ATTEMPT": "1",
+             "BYPASS_DIGEST": "c" * 64, "BYPASS_ATTEMPT": "3"},
+            ["codex-review-skip 99/1 " + "b" * 64, "codex-review-bypass 99/3 " + "c" * 64],
+            0,
+        ),
+        # nothing uploaded: nothing to record
+        ({}, [], 0),
+        # never records something that is not a digest
+        ({"RESULT_DIGEST": "not-a-digest", "RESULT_ATTEMPT": "1"}, [], 1),
+    ],
+)  # fmt: skip
+def test_publish_records_each_uploaded_anchor_artifact(tmp_path, env, posted, rc):
+    log = tmp_path / "gh.log"
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "gh").write_text(
+        f'#!/bin/sh\nfor a in "$@"; do case "$a" in description=*) '
+        f'echo "${{a#description=}}" >> "{log}";; esac; done\n',
+        encoding="utf-8",
+    )
+    (bin_dir / "gh").chmod(0o755)
+    step = _step("publish", _ANCHOR_RECORD_STEP)
+    assert step["if"] == "always()" and step["continue-on-error"] is True
+    script = tmp_path / "record.sh"
+    script.write_text(step["run"], encoding="utf-8")
+    base = {"PATH": f"{bin_dir}:{os.environ['PATH']}", "REPO": "o/r", "RUN_ID": "99",
+            "HEAD_SHA": _SHA2}  # fmt: skip
+    run = subprocess.run(
+        ["bash", "-e", str(script)], env={**base, **env}, capture_output=True, text=True
+    )
+    assert run.returncode == rc, run.stdout + run.stderr
+    assert (log.read_text("utf-8").splitlines() if log.exists() else []) == posted
+
+
+def test_only_publish_may_post_commit_statuses():
+    """Issue #775: a job that runs the PR's own code must not be able to forge an anchor record."""
+    # Any workflow's github-actions[bot] status under the context counts, so the whole directory.
+    writers = []
+    for path in sorted(_WORKFLOW.parent.glob("*.y*ml")):
+        workflow = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        scopes = [("<workflow>", workflow.get("permissions"))] + [
+            (name, job.get("permissions")) for name, job in (workflow.get("jobs") or {}).items()
+        ]
+        for name, perms in scopes:
+            if perms == "write-all" or (
+                isinstance(perms, dict) and perms.get("statuses") == "write"
+            ):
+                writers.append(f"{path.name}:{name}")
+    assert writers == ["marketplace-ci.yml:publish"]
+    jobs = _jobs()
+    assert jobs["compute-scope"]["permissions"]["statuses"] == "read"
+    outputs = jobs["codex-review"]["outputs"]
+    assert outputs["result_artifact_digest"] == "${{ steps.result_upload.outputs.artifact-digest }}"
+    assert outputs["result_sha256"] == "${{ steps.result_digest.outputs.sha256 }}"
+    scope = jobs["compute-scope"]["outputs"]
+    assert scope["skip_artifact_digest"] == "${{ steps.skip_upload.outputs.artifact-digest }}"
 
 
 def test_a_carried_severity_is_bounded_like_its_rule_and_path(git_repo):
@@ -2371,3 +2648,13 @@ def test_emit_review_paths_marks_gate_critical_paths(monkeypatch, git_repo, tmp_
         "a_py": False,
         "scripts/marketplace_ci/x_py": True,
     }
+
+
+def test_an_unreadable_status_list_warns_and_records_nothing(monkeypatch, capsys):
+    """Issue #775: a failed statuses read must not look like an absent record in the log."""
+    monkeypatch.setattr(review_module, "_gh_api", lambda *_a: None)
+    got = review_module._recorded_attempts(
+        "o/r", _SHA2, ANCHOR_RECORD_CONTEXT, "codex-review-result", 2, "a" * 64
+    )
+    assert got == set()
+    assert "cannot read the commit statuses" in capsys.readouterr().out
