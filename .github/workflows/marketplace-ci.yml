@@ -1099,13 +1099,25 @@ jobs:
       issues: read
       # Read the live PR body for waivers (R7).
       pull-requests: read
+      # Read the anchor records publish posts as commit statuses (issue #775).
+      statuses: read
     outputs:
       bypass_eligible: ${{ steps.scope.outputs.bypass_eligible }}
       anchor_sha: ${{ steps.anchor.outputs.sha }}
       # Blocking findings carried from the last reviewed run (R7); "error" when not computed.
       carried_blocking: ${{ steps.carry.outputs.count }}
+      # SHA-256 of the carried list this attempt uploaded, empty when none was computed. A job that
+      # runs the PR's own code can replace a same-run artifact but not this job's outputs, so each
+      # consumer checks the downloaded file against it (issue #775).
+      carried_sha256: ${{ steps.carry.outputs.sha256 }}
       # Whether this attempt uploaded the last review's findings for the briefing (R20).
       prior_written: ${{ steps.prior_upload.outcome == 'success' }}
+      # SHA-256 of that briefing list, checked the same way (issue #775).
+      prior_sha256: ${{ steps.prior.outputs.sha256 }}
+      # The skipped-review record's artifact digest and this execution's attempt, which publish
+      # records as a commit status for the next run's anchor lookup (issue #775).
+      skip_artifact_digest: ${{ steps.skip_upload.outputs.artifact-digest }}
+      skip_attempt: ${{ github.run_attempt }}
       # This run was started by adding the bypass label (R12): no Codex call, and publish
       # passes only on a valid attestation.
       bypass_label_run: ${{ steps.scope.outputs.bypass_label_run }}
@@ -1408,6 +1420,8 @@ jobs:
           echo "count=$count" >> "$GITHUB_OUTPUT"
           if [ "$count" = "error" ]; then
             rm -f "$carried_file"
+          else
+            echo "sha256=$(sha256sum "$carried_file" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           fi
 
       # The carried list travels as a file, not as a job output or an environment variable, so its
@@ -1438,6 +1452,7 @@ jobs:
               --anchor-result "$RUNNER_TEMP/anchor-result.json" --json-output "$prior_file" \
               && [ -s "$prior_file" ]; then
             echo "written=true" >> "$GITHUB_OUTPUT"
+            echo "sha256=$(sha256sum "$prior_file" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::the last review's findings could not be listed; the reviewers get no prior-round briefing"
             echo "written=false" >> "$GITHUB_OUTPUT"
@@ -1537,6 +1552,7 @@ jobs:
           fi
 
       - name: Upload the skipped-review record
+        id: skip_upload
         if: steps.skip_record.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7.0.2
         with:
@@ -1572,6 +1588,13 @@ jobs:
       # findings | clean | could_not_run, read from the result file by the last step;
       # the publish step words its message by it. Never decides pass/fail itself.
       review_status: ${{ steps.result_status.outputs.status }}
+      # Issue #775: SHA-256 of the result file this execution uploaded (publish's R19 re-check
+      # checks its download against it), the uploaded artifact's digest and this execution's
+      # attempt (publish records both as a commit status, which the next run's anchor lookup
+      # requires). Empty when nothing was uploaded.
+      result_sha256: ${{ steps.result_digest.outputs.sha256 }}
+      result_artifact_digest: ${{ steps.result_upload.outputs.artifact-digest }}
+      result_attempt: ${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
         with:
@@ -1930,9 +1953,22 @@ jobs:
           path: ${{ runner.temp }}/prior-in
 
       # The action extracts the file before it checks the digest, so a failed download can leave one.
-      - name: Drop the last review's findings after a failed download (R20)
-        if: steps.prior_download.outcome != 'success'
-        run: rm -rf "$RUNNER_TEMP/prior-in"
+      # A file that does not match compute-scope's SHA-256 was replaced by another job in this run
+      # (issue #775) and is dropped the same way: no briefing.
+      - name: Drop the last review's findings after a failed download or a digest mismatch (R20)
+        if: always()
+        env:
+          DOWNLOAD_OUTCOME: ${{ steps.prior_download.outcome }}
+          EXPECTED_SHA256: ${{ needs.compute-scope.outputs.prior_sha256 }}
+        run: |
+          file="$RUNNER_TEMP/prior-in/prior-findings.json"
+          if [ "$DOWNLOAD_OUTCOME" != "success" ]; then
+            rm -rf "$RUNNER_TEMP/prior-in"
+          elif [ ! -f "$file" ] || [ -z "$EXPECTED_SHA256" ] \
+              || [ "$(sha256sum "$file" | cut -d' ' -f1)" != "$EXPECTED_SHA256" ]; then
+            echo "::warning::the last review's findings do not match the digest compute-scope recorded; the reviewers get no prior-round briefing"
+            rm -rf "$RUNNER_TEMP/prior-in"
+          fi
 
       - name: Set up Node (for the codex CLI and codex-review-bridge)
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # ratchet:actions/setup-node@v7.1.0
@@ -2152,6 +2188,20 @@ jobs:
           name: carried-findings
           path: ${{ runner.temp }}/carried-in
 
+      # A file that does not match compute-scope's SHA-256 was replaced by another job in this run
+      # (issue #775). Removing it leaves no file, so the merge below fails closed (`could_not_run`).
+      - name: Check the carried findings against compute-scope's digest
+        if: always()
+        env:
+          EXPECTED_SHA256: ${{ needs.compute-scope.outputs.carried_sha256 }}
+        run: |
+          file="$RUNNER_TEMP/carried-in/carried-findings.json"
+          if [ -f "$file" ] && { [ -z "$EXPECTED_SHA256" ] \
+              || [ "$(sha256sum "$file" | cut -d' ' -f1)" != "$EXPECTED_SHA256" ]; }; then
+            echo "::error::the carried-findings artifact does not match the digest compute-scope recorded"
+            rm -f "$file"
+          fi
+
       - name: Add the carried findings to the review result
         if: always()
         env:
@@ -2201,12 +2251,20 @@ jobs:
           esac
 
       - name: Upload review result
+        id: result_upload
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7.0.2
         with:
           name: codex-review-result
           path: codex-review-result.json
           if-no-files-found: ignore
+
+      # Issue #775: the hash of the file just uploaded, for publish's R19 re-check. Only when the
+      # upload produced an artifact, so a file another job uploaded first is never vouched for.
+      - name: Hash the uploaded review result
+        id: result_digest
+        if: always() && steps.result_upload.outputs.artifact-id != ''
+        run: echo "sha256=$(sha256sum codex-review-result.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       # Words the publish step's message only; pass/fail still comes from this job's result.
       # Anything unreadable counts as could_not_run, never as clean.
@@ -2262,6 +2320,9 @@ jobs:
       pull-requests: read
       # R19: re-read the confirmation comments and the deferred and tracked issues.
       issues: read
+      # Issue #775: record each anchor artifact's digest as a commit status. Only this job has
+      # it; no job that runs the PR's own code does, so none can forge a record.
+      statuses: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
         with:
@@ -2649,12 +2710,27 @@ jobs:
           CODEX_RESULT: ${{ needs.codex-review.result }}
           SCOPE_RESULT: ${{ needs.compute-scope.result }}
           CARRIED_BLOCKING: ${{ needs.compute-scope.outputs.carried_blocking }}
+          CARRIED_SHA256: ${{ needs.compute-scope.outputs.carried_sha256 }}
+          RESULT_SHA256: ${{ needs.codex-review.outputs.result_sha256 }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           dir="$RUNNER_TEMP/recheck"
           status=error
           results=()
           missing=""
+          # A file that does not match the SHA-256 its producing job recorded was replaced by
+          # another job in this run (issue #775); it is treated as not downloaded, which fails the
+          # re-check below.
+          drop_unless_digest() {
+            local file="$1" expected="$2" name="$3"
+            if [ -f "$file" ] && { [ -z "$expected" ] \
+                || [ "$(sha256sum "$file" | cut -d' ' -f1)" != "$expected" ]; }; then
+              echo "::error::the $name artifact does not match the digest its job recorded"
+              rm -f "$file"
+            fi
+          }
+          drop_unless_digest "$dir/carried/carried-findings.json" "$CARRIED_SHA256" carried-findings
+          drop_unless_digest "$dir/result/codex-review-result.json" "$RESULT_SHA256" codex-review-result
           # A review that succeeded left a result; a failed one fails the decision anyway.
           if [ -f "$dir/result/codex-review-result.json" ]; then
             results+=(--result "$dir/result/codex-review-result.json")
@@ -2893,9 +2969,53 @@ jobs:
             > "$RUNNER_TEMP/codex-review-bypass.json"
 
       - name: Upload the bypass record
+        id: bypass_upload
         if: success() && steps.bypass.outputs.bypassed == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7.0.2
         with:
           name: codex-review-bypass
           path: ${{ runner.temp }}/codex-review-bypass.json
           if-no-files-found: error
+
+      # Issue #775: a job that runs the PR's own code may be able to replace an artifact of this
+      # run, and the next run takes its anchor from these records. Each record counts there only
+      # with a commit status `<artifact> <run id>/<attempt> <digest>` that github-actions[bot]
+      # posted under this context (find_review_anchor, ANCHOR_RECORD_CONTEXT). The digests come
+      # from job outputs, which no other job can set. A status that cannot be posted only costs
+      # the anchor: the next run reviews the whole PR.
+      - name: Record the anchor artifacts' digests as commit statuses
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RESULT_DIGEST: ${{ needs.codex-review.outputs.result_artifact_digest }}
+          RESULT_ATTEMPT: ${{ needs.codex-review.outputs.result_attempt }}
+          SKIP_DIGEST: ${{ needs.compute-scope.outputs.skip_artifact_digest }}
+          SKIP_ATTEMPT: ${{ needs.compute-scope.outputs.skip_attempt }}
+          BYPASS_DIGEST: ${{ steps.bypass_upload.outputs.artifact-digest }}
+          BYPASS_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          rc=0
+          record() {
+            local name="$1" attempt="$2" digest="${3#sha256:}"
+            [ -n "$3" ] || return 0
+            if ! printf '%s' "$digest" | grep -Eq '^[0-9a-f]{64}$' \
+                || ! printf '%s' "$attempt" | grep -Eq '^[1-9][0-9]{0,3}$'; then
+              echo "::warning::no anchor record for $name: unexpected digest or attempt"
+              rc=1
+              return 0
+            fi
+            if ! gh api "repos/$REPO/statuses/$HEAD_SHA" -f state=success \
+                -f context="Marketplace CI anchor record" \
+                -f description="$name $RUN_ID/$attempt $digest" > /dev/null; then
+              echo "::warning::could not record $name; the next run reviews the whole PR"
+              rc=1
+            fi
+          }
+          record codex-review-result "$RESULT_ATTEMPT" "$RESULT_DIGEST"
+          record codex-review-skip "$SKIP_ATTEMPT" "$SKIP_DIGEST"
+          record codex-review-bypass "$BYPASS_ATTEMPT" "$BYPASS_DIGEST"
+          exit "$rc"
