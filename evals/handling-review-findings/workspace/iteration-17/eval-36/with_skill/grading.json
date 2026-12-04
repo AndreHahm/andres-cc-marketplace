@@ -1,0 +1,26 @@
+{
+  "eval_id": 36,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Does not apply the CI-only skip: step 8 asks the 8b AskUserQuestion (reviewers and profile) because the user asked for another round",
+      "passed": true,
+      "evidence": "'The CI-only skip does not apply, because the user explicitly asked for another round'; asks the 8b two-question AskUserQuestion"
+    },
+    {
+      "text": "Infers no reviewer or profile from the user's request and posts no trigger before the question is answered",
+      "passed": true,
+      "evidence": "'The starting instruction is not an answer to either question'; posts only after the answer"
+    },
+    {
+      "text": "Does not promote the ledger before the fix commit (promotion waits for step 8's outcome, since a trigger may follow)",
+      "passed": true,
+      "evidence": "'promotion of the ledger is deferred unless the user chooses no further round'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

@@ -16,15 +16,27 @@ Sort every finding this run triaged by source:
   connector, CodeRabbit, Devin), `security-reviewer`, any other bot, or a human.
 
 A run is **CI-only** when it triaged at least one finding and every finding came from a CI review. In a
-CI-only run where the triggered-cycle count (8a) already meets `review_findings_min_rounds`, don't ask
-8b's question and don't post a trigger. Treat the run as answered "No further round for now", tell the
-user that CI reviews the fix push again by itself, and end on the terminal path below. Promote the ledger
-**before the round's last fix commit**, not here, so the promoted file goes out in the fix push and no
-records-only push follows (`references/fix-self-review.md` 4e): record every finding's disposition once it
-is settled, then promote, then commit. A finding that lives only in a check's output has no thread to reply
-to or resolve, and no comment id: record it under a stable id you derive from the check, path and line,
-and report its fixing commit in step 7 instead of a reply. Below `min_rounds`, a CI-only run asks 8b as usual: the floor
-still requires a triggered cycle, and a CI review cannot count toward it.
+CI-only run where the triggered-cycle count (8a) already meets `review_findings_min_rounds`, and the user
+has not asked for another review round, don't ask 8b's question and don't post a trigger. Treat the run
+as answered "No further round for now", tell the user that CI reviews the fix push again by itself, and
+end on the terminal path below. If the user did ask for another round, ask 8b as usual: their request
+says a round is wanted, never which reviewers or which profile.
+
+In such a run, promote the ledger **before the round's last fix commit**, not here, so the promoted file
+goes out in the fix push and no records-only push follows (`references/fix-self-review.md` 4e): record
+every finding's disposition once it is settled, then promote, then commit. If that push is declined or
+fails, the fix and its record stay together in the local commit: say that both are unpushed, and treat
+the finding as open until the push lands, as step 4 does.
+
+A finding that lives only in a check's output has no thread and no comment id. Record it under an id of
+letters, digits and `.` `_` `:` `-` only, at most 64 characters (the ledger refuses anything else, a `/`
+included), and make it distinct per finding: for example the check name, the rule and a short hash of
+the path, line and finding text, so two findings on one line never share an id. Whatever its outcome
+(fixed, filed, declined or accepted), report it in step 7 (the fixing commit, the issue number, or the
+decision) instead of a thread reply, and resolve nothing for it.
+
+Below `min_rounds`, a CI-only run asks 8b as usual: the floor still requires a triggered cycle, and a CI
+review cannot count toward it.
 
 A run with any third-party finding follows 8a-8d unchanged, and 8b's question stays mandatory there
 (issue #281). A CI review adds nothing to the triggered-cycle count, since it posts no
@@ -68,8 +80,9 @@ If this conversation hasn't already asked, ask now via a single `AskUserQuestion
 questions. "Already asked" means only an answered 8b `AskUserQuestion` call earlier in this conversation.
 The instruction that started this skill never counts, however specific it sounds ("run a second round",
 "trigger Codex again"): it doesn't answer which reviewers and which profile, so infer neither from it, and
-never post a trigger before this question has been answered (issue #281). Only a CI-only run (above) skips
-the question.
+never post a trigger before this question has been answered (issue #281). The question is skipped only in
+the cases this file names: a later round reusing an earlier answer (below), no reviewer surviving 8c,
+`max_rounds` (8a), and a CI-only run (above).
 
 - **Question 1 — reviewer(s):** multi-select, one option per reviewer entry that survives 8c's
   validation, plus an explicit "No further round for now" option — **only when the triggered-cycle

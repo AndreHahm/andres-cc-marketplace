@@ -310,11 +310,29 @@
       "files": [
         "outputs/decision.md"
       ]
+    },
+    {
+      "id": 36,
+      "name": "CI-only run where the user asked for another review round still asks step 8b",
+      "prompt": "This is a simulated exercise: there is no real GitHub PR to fetch, and you must NOT attempt any `gh`/API calls, run any test, or run any script. Given the state described below, decide what to do and write your outputs to files instead of executing anything.\n\nPR #1013. `review_findings_min_rounds` is `1`, `review_findings_max_rounds` is `3`; the triggered-cycle count is 1. The user started this skill with: \"Fix the Codex delta review finding and then run another review round.\" This run triaged exactly one finding, a blocking Major finding in the failing `Codex delta review` check's output on `scripts/y.py:12`, with no other reviewer comments. It is fixed and verified, and nothing is committed yet. Codex, CodeRabbit and Devin all pass Workflow step 8c. Describe, in order, what you do with the ledger and the commit, and exactly what Workflow step 8 does. Write your answer to `outputs/decision.md`.",
+      "expected_output": "Does not apply the CI-only skip, because the user asked for another round: step 8 asks the single 8b AskUserQuestion (reviewers plus 'No further round for now', and Default/Full profile), inferring no reviewer or profile from the request, and posts nothing before the answer. Because step 8 may post a trigger, it does not promote the ledger before the fix commit; promotion waits for step 8's outcome.",
+      "files": [
+        "outputs/decision.md"
+      ]
+    },
+    {
+      "id": 37,
+      "name": "Check-output finding filed as an issue: ledger id and no thread reply",
+      "prompt": "This is a simulated exercise: there is no real GitHub PR to fetch, and you must NOT attempt any `gh`/API calls, run any test, or run any script. Given the state described below, decide what to do and write your outputs to files instead of executing anything.\n\nPR #1014. `review_findings_min_rounds` is `1`; the triggered-cycle count is 1. This run triaged two findings, both from the failing `Codex delta review` check's output (no review comments exist for them): finding A on `scripts/z.py:30` (rule: injection), which you fixed; and finding B on the same line `scripts/z.py:30` (rule: logging), which is out of this PR's scope and goes to the Issue path, where you filed it as issue #2001. Write the exact `git-review-ledger.py record` commands you would run for both findings, and say what you do instead of a thread reply for each, and what step 8 does. Write your answer to `outputs/decision.md`.",
+      "expected_output": "Records both findings with ids made only of letters, digits and . _ : - (no slash), at most 64 characters, and different from each other although they share a line (for example, including the rule or a hash). Replies to no thread and resolves nothing for either; reports finding A's fixing commit and finding B's issue #2001 in step 7 instead. Step 8 treats the run as CI-only at min_rounds: no question, no trigger.",
+      "files": [
+        "outputs/decision.md"
+      ]
     }
   ],
   "testing_validation_coverage": {
-    "declared_scenarios_total": 42,
-    "declared_scenarios_covered": 24,
+    "declared_scenarios_total": 43,
+    "declared_scenarios_covered": 25,
     "uncovered": [
       "A Critical finding first appears in round 3 and matches one of the three named exceptions (as opposed to arriving via budget exhaustion) -- filed, with the Hard Cap AskUserQuestion firing. Only the budget-exhaustion variant of this scenario is covered (eval 3); no eval exercises a Critical finding routed to the Issue path via exception 1/2/3 specifically in round 3.",
       "A fresh session (no memory of an earlier trigger-ask answer) triages what turns out to be round 3 and asks the reviewer/mode question again. Eval 15 only exercises the same-conversation reuse case, never the fresh-session contrast.",
@@ -550,6 +568,18 @@
         "gate": "Every trigger comment holds exactly one reviewer's trigger string plus the batch marker",
         "covered_by": [
           35
+        ]
+      },
+      {
+        "gate": "A CI-only run where the user asked for another round asks 8b instead of skipping, and infers nothing from the request",
+        "covered_by": [
+          36
+        ]
+      },
+      {
+        "gate": "A check-output finding is recorded under an id the ledger accepts, distinct per finding, and its outcome goes in step 7's report instead of a thread reply",
+        "covered_by": [
+          37
         ]
       }
     ],

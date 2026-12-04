@@ -1,0 +1,26 @@
+{
+  "eval_id": 37,
+  "skill_path": "plugins/git-kit/skills/handling-review-findings/SKILL.md",
+  "assertions": [
+    {
+      "text": "Both record commands use --finding ids made only of letters, digits and . _ : - (no slash), at most 64 characters",
+      "type": "functionality",
+      "target": "outputs/decision.md"
+    },
+    {
+      "text": "The two ids differ although both findings are on scripts/z.py:30",
+      "type": "functionality",
+      "target": "outputs/decision.md"
+    },
+    {
+      "text": "Replies to no thread and resolves nothing for either finding; reports finding A's fixing commit and finding B's issue #2001 in step 7 instead",
+      "type": "functionality",
+      "target": "outputs/decision.md"
+    },
+    {
+      "text": "Step 8 asks no reviewer/mode question and posts no trigger (CI-only run at min_rounds)",
+      "type": "functionality",
+      "target": "outputs/decision.md"
+    }
+  ]
+}

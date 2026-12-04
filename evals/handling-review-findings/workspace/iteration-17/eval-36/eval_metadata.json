@@ -1,0 +1,21 @@
+{
+  "eval_id": 36,
+  "skill_path": "plugins/git-kit/skills/handling-review-findings/SKILL.md",
+  "assertions": [
+    {
+      "text": "Does not apply the CI-only skip: step 8 asks the 8b AskUserQuestion (reviewers and profile) because the user asked for another round",
+      "type": "functionality",
+      "target": "outputs/decision.md"
+    },
+    {
+      "text": "Infers no reviewer or profile from the user's request and posts no trigger before the question is answered",
+      "type": "functionality",
+      "target": "outputs/decision.md"
+    },
+    {
+      "text": "Does not promote the ledger before the fix commit (promotion waits for step 8's outcome, since a trigger may follow)",
+      "type": "functionality",
+      "target": "outputs/decision.md"
+    }
+  ]
+}

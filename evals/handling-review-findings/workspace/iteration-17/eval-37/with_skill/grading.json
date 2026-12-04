@@ -1,0 +1,31 @@
+{
+  "eval_id": 37,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Both record commands use --finding ids made only of letters, digits and . _ : - (no slash), at most 64 characters",
+      "passed": true,
+      "evidence": "ids 'codex-delta-review.injection.<hash-A>' and 'codex-delta-review.logging.<hash-B>': letters, digits, '.', '-' only, under 64 characters"
+    },
+    {
+      "text": "The two ids differ although both findings are on scripts/z.py:30",
+      "passed": true,
+      "evidence": "the two ids differ by rule and hash"
+    },
+    {
+      "text": "Replies to no thread and resolves nothing for either finding; reports finding A's fixing commit and finding B's issue #2001 in step 7 instead",
+      "passed": true,
+      "evidence": "'No thread reply and no resolve'; fixing SHA and issue #2001 go into the step 7 report"
+    },
+    {
+      "text": "Step 8 asks no reviewer/mode question and posts no trigger (CI-only run at min_rounds)",
+      "passed": true,
+      "evidence": "'Do not ask the 8b reviewer/mode question. Do not post any trigger comment.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}
