@@ -35,8 +35,10 @@ Confirm the mirrored file exists first. Stop and report in either of two cases: 
 substituted command is still denied. Never fall back to a different command or endpoint.
 
 Do not edit mirrored skill files to hard-code the substitution: `.claude/` must stay byte-identical to `plugins/`.
-A pre-approved `allowed-tools` grant is written with the variable, so the substituted command may raise a
-permission prompt (not verified against how Claude Code matches grants).
+Expect a permission prompt for the substituted command. A pre-approved `allowed-tools` grant is written with the
+variable, and the Claude Code skills documentation says `${CLAUDE_PLUGIN_ROOT}` is substituted in `allowed-tools` only
+for a plugin skill (see `plugins/plugin-devkit/references/pdk-allowed-tools.md`). A `.claude/` mirror skill loads as a
+project skill, so its grant keeps the literal variable and does not match the `.claude/` path.
 
 ## Incorrect
 

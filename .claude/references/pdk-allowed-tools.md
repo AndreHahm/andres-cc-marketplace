@@ -72,7 +72,7 @@ Use when: Fetching remote content and analyzing local files.
 **Wildcard filtering:**
 - `Bash(git:*)` — pre-approves all git commands
 - `Bash(python:*)` — pre-approves every command that starts with `python`, including `python -c "..."`, so it is as broad as arbitrary code execution
-- `Bash(python ${CLAUDE_SKILL_DIR}/scripts/check.py *)` — pre-approves one bundled script (preferred for interpreters); Claude Code substitutes the variable in the rule and in the skill body, so the rule matches the command the body tells Claude to run
+- `Bash(python ${CLAUDE_SKILL_DIR}/scripts/check.py *)` — pre-approves one bundled script (preferred for interpreters); Claude Code substitutes the variable in the rule and in the skill body, so the rule matches the command the body tells Claude to run. Per the [skills documentation](https://code.claude.com/docs/en/skills), `${CLAUDE_SKILL_DIR}` and `${CLAUDE_PROJECT_DIR}` are substituted in every skill, but `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_DATA}` only in a plugin skill: in a project skill (for example a `.claude/skills/` mirror) a grant naming them stays literal, so it matches only a command that spells the variable out, never a resolved path
 - `Bash(git:*) Bash(mkdir:*)` — pre-approves several specific commands, each named
 
 Matching is literal over the command text, and `:*` at the end of a pattern means the same as a trailing ` *`.

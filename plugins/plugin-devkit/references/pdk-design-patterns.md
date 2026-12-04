@@ -30,21 +30,10 @@ Five common patterns for structuring skill workflows. Choose the one that fits y
 ```markdown
 ## Workflow: Onboard New Customer
 
-### Step 1: Create Account
-Call MCP tool: `create_customer`
-Parameters: name, email, company
-
-### Step 2: Setup Payment
-Call MCP tool: `setup_payment_method`
-Wait for: payment method verification
-
-### Step 3: Create Subscription
-Call MCP tool: `create_subscription`
-Parameters: plan_id, customer_id (from Step 1)
-
-### Step 4: Send Welcome Email
-Call MCP tool: `send_email`
-Template: welcome_email_template
+1. **Create account:** call `create_customer` (name, email, company)
+2. **Set up payment:** call `setup_payment_method`; wait for the payment method to verify
+3. **Create subscription:** call `create_subscription` (plan_id, customer_id from step 1)
+4. **Send welcome email:** call `send_email` with `welcome_email_template`
 ```
 
 Key techniques: explicit step ordering, dependencies between steps, validation at each stage, rollback instructions for failures.
@@ -55,19 +44,13 @@ Key techniques: explicit step ordering, dependencies between steps, validation a
 
 ```markdown
 ### Phase 1: Design Export (Figma MCP)
-1. Export design assets from Figma
-2. Generate design specifications
-
+Export design assets from Figma and generate design specifications.
 ### Phase 2: Asset Storage (Drive MCP)
-1. Create project folder in Drive
-2. Upload all assets
-
+Create a project folder in Drive and upload all assets.
 ### Phase 3: Task Creation (Linear MCP)
-1. Create development tasks
-2. Attach asset links to tasks
-
+Create development tasks and attach the asset links to them.
 ### Phase 4: Notification (Slack MCP)
-1. Post handoff summary to #engineering
+Post a handoff summary to #engineering.
 ```
 
 Key techniques: clear phase separation, data passing between MCPs, validation before moving to next phase.
@@ -80,22 +63,13 @@ Key techniques: clear phase separation, data passing between MCPs, validation be
 ## Iterative Report Creation
 
 ### Initial Draft
-1. Fetch data via MCP
-2. Generate first draft report
-3. Save to temporary file
+Fetch data via MCP, generate a first draft report and save it to a temporary file.
 
 ### Quality Check
-1. Run validation script: `scripts/check_report.py`
-2. Identify issues:
-   - Missing sections
-   - Inconsistent formatting
-   - Data validation errors
+Run `scripts/check_report.py`; list missing sections, inconsistent formatting and data errors.
 
 ### Refinement Loop
-1. Address each identified issue
-2. Regenerate affected sections
-3. Re-validate
-4. Repeat until quality threshold met
+Fix each issue, regenerate the affected sections and re-validate, until the quality threshold is met.
 ```
 
 Key techniques: explicit quality criteria, validation scripts, knowing when to stop iterating.
@@ -107,19 +81,14 @@ Key techniques: explicit quality criteria, validation scripts, knowing when to s
 ```markdown
 ### Decision Tree
 1. Check file type and size
-2. Determine best storage location:
-   - Large files (>10MB): Use cloud storage MCP
-   - Collaborative docs: Use Notion/Docs MCP
-   - Code files: Use GitHub MCP
-   - Temporary files: Use local storage
+2. Pick the storage: large files (>10MB) → cloud storage MCP; collaborative docs →
+   Notion/Docs MCP; code files → GitHub MCP; temporary files → local storage
 
 ### Execute Storage
-Based on decision:
-- Call appropriate MCP tool
-- Apply service-specific metadata
+Call the matching MCP tool and apply service-specific metadata.
 
 ### Provide Context to User
-Explain why that storage was chosen
+Explain why that storage was chosen.
 ```
 
 Key techniques: clear decision criteria, fallback options, transparency about choices.
@@ -131,19 +100,12 @@ Key techniques: clear decision criteria, fallback options, transparency about ch
 ```markdown
 ### Before Processing (Compliance Check)
 1. Fetch transaction details via MCP
-2. Apply compliance rules:
-   - Check sanctions lists
-   - Verify jurisdiction allowances
-   - Assess risk level
-3. Document compliance decision
+2. Apply compliance rules: sanctions lists, jurisdiction allowances, risk level
+3. Document the compliance decision
 
 ### Processing
-IF compliance passed:
-   - Call payment processing MCP tool
-   - Apply appropriate fraud checks
-ELSE:
-   - Flag for review
-   - Create compliance case
+IF compliance passed: call the payment processing MCP tool and apply fraud checks
+ELSE: flag the transaction for review and create a compliance case
 ```
 
 Key techniques: domain expertise embedded in logic, compliance before action, comprehensive documentation.
@@ -303,9 +265,7 @@ hooks:
           prompt: "Check if this bash command could be destructive (rm -rf, DROP TABLE, force-push, kubectl delete). If so, block it with a warning."
   PostToolUse:
     - matcher: "Write|Edit"
-      hooks:
-        - type: command
-          command: "${CLAUDE_PLUGIN_ROOT}/scripts/lint.sh"
+      hooks: [{ type: command, command: "${CLAUDE_PLUGIN_ROOT}/scripts/lint.sh" }]
 ```
 
 ### Hook Types
@@ -544,26 +504,43 @@ Otherwise, generate a markdown table with the data.
 
 ### Usage Tracking
 
-Use a PreToolUse hook to log when skills are invoked. This enables data-driven improvement:
+Two ways to log skill use, for data-driven improvement:
+
+**1. A PreToolUse hook on the `Skill` tool** — counts each `Skill` tool call per skill. A hook command gets its input as JSON on stdin, not as an environment variable, so read the skill name from `tool_input.skill`. A small bundled script, `hooks/log-skill-use.py`, appends one JSON line per call:
+
+```python
+import json, os, sys, time
+
+event = json.load(sys.stdin)
+record = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+          "skill": event.get("tool_input", {}).get("skill")}
+os.makedirs(os.environ["CLAUDE_PLUGIN_DATA"], exist_ok=True)
+with open(os.path.join(os.environ["CLAUDE_PLUGIN_DATA"], "usage.jsonl"), "a", encoding="utf-8") as log:
+    log.write(json.dumps(record) + "\n")
+```
+
+Register it in the plugin's `hooks/hooks.json`. The command tries `uv`, then `python3`, then `python`, and exits quietly if none is installed (`hook-development`'s Pattern 11):
 
 ```json
 {
   "hooks": {
     "PreToolUse": [{
       "matcher": "Skill",
-      "hooks": [{ "type": "command", "command": "echo \"$(date) $TOOL_INPUT\" >> ${CLAUDE_PLUGIN_DATA}/usage.log" }]
+      "hooks": [{ "type": "command", "command": "if command -v uv >/dev/null 2>&1 && uv --version >/dev/null 2>&1; then exec uv run --no-project \"${CLAUDE_PLUGIN_ROOT}\"/hooks/log-skill-use.py; elif command -v python3 >/dev/null 2>&1; then exec python3 \"${CLAUDE_PLUGIN_ROOT}\"/hooks/log-skill-use.py; elif command -v python >/dev/null 2>&1; then exec python \"${CLAUDE_PLUGIN_ROOT}\"/hooks/log-skill-use.py; else exit 0; fi" }]
     }]
   }
 }
 ```
+
+The log records which skill ran and when, but not how it was invoked.
+
+**2. OpenTelemetry `claude_code.skill_activated` event (v2.1.126)** — fires on every skill activation and carries `invocation_trigger` (`"user-slash"`, `"claude-proactive"`, or `"nested-skill"`). Aggregate by trigger to spot under-triggering: a skill mostly fired by `user-slash` is probably failing to auto-trigger and needs a description rewrite.
 
 ### What to Track
 - **Popular vs underused** — High-usage skills justify more investment; low-usage may need description optimization or retirement
 - **Under-triggering** — If a skill exists for a task but users invoke it manually instead of auto-triggering, the description needs work
 - **Time and token consumption** — Skills that significantly increase token usage without proportional quality gain may need to be leaned down
 - **Regression after model updates** — Rerun evals after model changes to catch skills that break or become redundant (see `skill-development`'s Phase 3, step 7)
-
-**2. OpenTelemetry `claude_code.skill_activated` event (v2.1.126)** — fires on every skill activation and carries `invocation_trigger` (`"user-slash"`, `"claude-proactive"`, or `"nested-skill"`). Aggregate by trigger to spot under-triggering: a skill mostly fired by `user-slash` is probably failing to auto-trigger and needs a description rewrite.
 
 ### Detecting Under-triggering
 
@@ -572,7 +549,7 @@ With OTel enabled, query `claude_code.skill_activated` events and group by `invo
 - `claude-proactive` healthy mix → auto-triggering works; iterate on output quality instead
 - `nested-skill` only → skill is purely a composition target; description optimization is lower priority
 
-Without OTel: review usage logs from the PreToolUse hook above. If a skill is manually invoked (via `/skill-name`) far more often than auto-triggered, run the description optimization loop from `skill-development`'s Phase 5.
+Without OTel: the hook log above can't tell manual from automatic invocations, so it can't give this ratio. Use it to find skills that are rarely or never called, then check their descriptions; for a skill you suspect under-triggers, run the description optimization loop from `skill-development`'s Phase 5.
 
 ---
 
