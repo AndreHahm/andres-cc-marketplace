@@ -5637,7 +5637,8 @@ def _download_recorded_artifact(
 ) -> tuple[dict | None, Path]:
     """Run `run_id`'s `artifact` JSON record and where it was written, or None for the record,
     unless every check holds (issue #775): the run has exactly one live artifact of that name,
-    the zip downloaded by its id hashes to the digest GitHub lists for it, a commit status
+    at most _ANCHOR_RECORD_MAX_BYTES as listed and as downloaded, the zip downloaded by its id
+    hashes to the digest GitHub lists for it, a commit status
     records that digest for this run, and the record names an attempt the status records. A job
     that runs the PR's own code can replace an artifact but cannot post a status."""
     path = dest / f"{artifact}.json"
@@ -5658,6 +5659,15 @@ def _download_recorded_artifact(
     artifact_id, digest = found[0].get("id"), found[0].get("digest")
     if isinstance(artifact_id, bool) or not isinstance(artifact_id, int):
         return None, path
+    # The zip is read into memory to hash it, so its listed size is capped before the download
+    # and its real length after it.
+    size = found[0].get("size_in_bytes")
+    if (
+        isinstance(size, bool)
+        or not isinstance(size, int)
+        or not 0 < size <= _ANCHOR_RECORD_MAX_BYTES
+    ):
+        return None, path
     digest = digest.removeprefix("sha256:") if isinstance(digest, str) else ""
     if not _SHA256_HEX.fullmatch(digest):
         return None, path
@@ -5671,7 +5681,11 @@ def _download_recorded_artifact(
         if got.returncode == 0 or delay is None:
             break
         time.sleep(delay)
-    if got.returncode != 0 or hashlib.sha256(got.stdout).hexdigest() != digest:
+    if (
+        got.returncode != 0
+        or len(got.stdout) > _ANCHOR_RECORD_MAX_BYTES
+        or hashlib.sha256(got.stdout).hexdigest() != digest
+    ):
         return None, path
     import io
     import zipfile
