@@ -1958,26 +1958,31 @@ def test_an_artifact_listed_with_an_unusable_size_is_not_downloaded(tmp_path, si
     assert (got, result) == (_SHA1, _FINDINGS_A)
 
 
-def test_a_download_longer_than_the_cap_is_rejected(monkeypatch, tmp_path):
-    """The listed size is GitHub's; the downloaded length is checked again before hashing."""
-    digest = "a" * 64
-    monkeypatch.setattr(review_module, "_ANCHOR_RECORD_MAX_BYTES", 10)
-    monkeypatch.setattr(
-        review_module,
-        "_gh_get_json",
-        lambda *_a: {"artifacts": [{"id": 5, "name": "codex-review-result",
-                                    "digest": f"sha256:{digest}", "size_in_bytes": 10}]},
-    )  # fmt: skip
-    monkeypatch.setattr(review_module, "_recorded_attempts", lambda *_a: {"1"})
-    monkeypatch.setattr(
-        review_module.subprocess,
-        "run",
-        lambda cmd, **_kw: subprocess.CompletedProcess(cmd, 0, stdout=b"x" * 11),
+@pytest.mark.skipif(sys.platform == "win32", reason="the fake gh is an extensionless script")
+@pytest.mark.parametrize(
+    ("size", "exit_code", "expected"),
+    [
+        (10, 0, b"x" * 10),  # exactly the cap
+        (11, 0, None),  # one byte over: stopped, never returned
+        (200000, 0, None),  # far over, across several reads
+        (5, 1, None),  # the call failed
+    ],
+)
+def test_the_download_stops_once_it_passes_the_cap(
+    monkeypatch, tmp_path, size, exit_code, expected
+):
+    """The parity review's finding on #775: the length must be bounded while reading, not after
+    the whole response is in memory."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    gh = bin_dir / "gh"
+    gh.write_text(
+        f"#!/bin/sh\nhead -c {size} /dev/zero | tr '\\0' x\nexit {exit_code}\n", encoding="utf-8"
     )
-    record, _ = review_module._download_recorded_artifact(
-        "o/r", 2, _SHA2, ANCHOR_RECORD_CONTEXT, "codex-review-result", tmp_path
-    )
-    assert record is None
+    gh.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}:{os.environ['PATH']}")
+    got = review_module._download_capped("repos/o/r/actions/artifacts/5/zip", 10)
+    assert got == expected
 
 
 @pytest.mark.skipif(shutil.which("jq") is None, reason="the workflow step uses jq")

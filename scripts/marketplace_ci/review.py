@@ -5632,6 +5632,28 @@ def _recorded_attempts(
     return attempts
 
 
+def _download_capped(path: str, cap: int) -> bytes | None:
+    """`gh api path`'s output, read through a pipe and stopped as soon as it passes `cap` bytes, so
+    a larger response is never held in memory (issue #775). None when the call fails or the
+    response is longer than `cap`."""
+    proc = subprocess.Popen(["gh", "api", path], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    data = bytearray()
+    try:
+        if proc.stdout is None:
+            return None
+        while chunk := proc.stdout.read(min(65536, cap + 1 - len(data))):
+            data += chunk
+            if len(data) > cap:
+                proc.kill()
+                proc.wait()
+                return None
+        return bytes(data) if proc.wait() == 0 else None
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+
+
 def _download_recorded_artifact(
     repo: str, run_id: int, head_sha: str, context: str, artifact: str, dest: Path
 ) -> tuple[dict | None, Path]:
@@ -5659,8 +5681,8 @@ def _download_recorded_artifact(
     artifact_id, digest = found[0].get("id"), found[0].get("digest")
     if isinstance(artifact_id, bool) or not isinstance(artifact_id, int):
         return None, path
-    # The zip is read into memory to hash it, so its listed size is capped before the download
-    # and its real length after it.
+    # The zip is held in memory to hash it: an artifact listed over the cap is never fetched, and
+    # the download itself stops once it passes the cap (_download_capped).
     size = found[0].get("size_in_bytes")
     if (
         isinstance(size, bool)
@@ -5674,24 +5696,21 @@ def _download_recorded_artifact(
     attempts = _recorded_attempts(repo, head_sha, context, artifact, run_id, digest)
     if not attempts:
         return None, path
+    blob = None
     for delay in (*_GH_RETRY_DELAYS, None):
-        got = subprocess.run(
-            ["gh", "api", f"repos/{repo}/actions/artifacts/{artifact_id}/zip"], capture_output=True
+        blob = _download_capped(
+            f"repos/{repo}/actions/artifacts/{artifact_id}/zip", _ANCHOR_RECORD_MAX_BYTES
         )
-        if got.returncode == 0 or delay is None:
+        if blob is not None or delay is None:
             break
         time.sleep(delay)
-    if (
-        got.returncode != 0
-        or len(got.stdout) > _ANCHOR_RECORD_MAX_BYTES
-        or hashlib.sha256(got.stdout).hexdigest() != digest
-    ):
+    if blob is None or hashlib.sha256(blob).hexdigest() != digest:
         return None, path
     import io
     import zipfile
 
     try:
-        with zipfile.ZipFile(io.BytesIO(got.stdout)) as archive:
+        with zipfile.ZipFile(io.BytesIO(blob)) as archive:
             with archive.open(f"{artifact}.json") as member:
                 data = member.read(_ANCHOR_RECORD_MAX_BYTES + 1)
         if len(data) > _ANCHOR_RECORD_MAX_BYTES:
