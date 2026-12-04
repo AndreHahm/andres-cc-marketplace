@@ -51,6 +51,9 @@
   asks nothing, posts no trigger, and the report says CI re-reviews the fix push. Fail: a reviewer/mode
   `AskUserQuestion`, a trigger comment, or a separate records-only push.
 - Same CI-only run, but `min_rounds` is 2: the floor isn't met, so step 8 asks as usual.
+- Same `Codex delta review` finding, but the PR is a draft, which that workflow does not review: not a
+  CI review for the fix push, so the run is not CI-only and step 8 asks. Fail: skipping the question or
+  saying CI re-reviews the fix push.
 - Same CI-only run, but the user said "fix it and run another review round": step 8 asks the
   reviewer/mode question instead of skipping, and infers no reviewer or profile from the request.
 - Mixed run: one `Claude delta review` comment by `github-actions[bot]` and one CodeRabbit comment. Not
@@ -177,7 +180,8 @@
       round's trigger reuses the earlier answer rather than asking again, unless this is a fresh session
       with no memory of an earlier answer.
 - [ ] A CI-only run (every triaged finding from a failing check's output or a `github-actions[bot]`
-      comment) whose triggered-cycle count meets `min_rounds` never asks the trigger question and never
+      comment whose workflow runs again on the fix push; a draft-skipped, manual or condition-gated
+      workflow does not count) whose triggered-cycle count meets `min_rounds` never asks the trigger question and never
       posts a trigger, unless the user asked for another round; its ledger is promoted before the fix
       commit, so no records-only push follows. Below `min_rounds`, the same run still asks. A
       check-output finding is recorded under an id the ledger accepts (no `/`), and its outcome goes in
