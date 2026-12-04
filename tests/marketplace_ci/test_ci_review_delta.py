@@ -2029,6 +2029,13 @@ def test_only_publish_may_post_commit_statuses():
     assert outputs["result_sha256"] == "${{ steps.result_digest.outputs.sha256 }}"
     scope = jobs["compute-scope"]["outputs"]
     assert scope["skip_artifact_digest"] == "${{ steps.skip_upload.outputs.artifact-digest }}"
+    # each producer's own upload replaces any earlier one, so its digest is the one recorded
+    for job, step in (
+        ("compute-scope", "Upload the skipped-review record"),
+        ("codex-review", "Upload review result"),
+        ("publish", "Upload the bypass record"),
+    ):
+        assert _step(job, step)["with"]["overwrite"] is True, step
 
 
 def test_a_carried_severity_is_bounded_like_its_rule_and_path(git_repo):
