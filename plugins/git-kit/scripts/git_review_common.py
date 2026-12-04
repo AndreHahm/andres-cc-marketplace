@@ -240,7 +240,19 @@ def checkout_root(start: Path) -> list[Path]:
         # A root without a drive (`\wt\.git`) would be joined onto `entry`'s drive; git on Windows
         # writes a drive path or a relative one, and the shell refuses it (security review m2).
         rooted_only = os.name == "nt" and bool(Path(text).root) and not Path(text).drive
-        if not text or control or named.name != ".git" or drive_relative or rooted_only:
+        # A UNC or device drive (`\\server\share`, `\\?\C:`, `\\.\C:`) has a root too, but the shell
+        # keeps such a record only when spelled `//` plus a character other than `?` or `.`: it
+        # refuses `\\...`, `/\...`, `//?/` and `//./` (PR #1009, #1006 item 5).
+        unc = os.name == "nt" and Path(text).drive.startswith("\\\\")
+        unc_refused = unc and not (text.startswith("//") and text[2:3] not in ("", "?", "."))
+        if (
+            not text
+            or control
+            or named.name != ".git"
+            or drive_relative
+            or rooted_only
+            or unc_refused
+        ):
             # git takes the worktree as the record minus `/.git`; a record not naming a `.git`
             # cannot be compared to it (PR #943 round 5), nor can a drive-relative one such as
             # `D:wt\.git` or `C:wt\.git`, on any drive, which the shell refuses too.

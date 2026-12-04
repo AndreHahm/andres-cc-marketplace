@@ -718,6 +718,28 @@ def test_a_worktree_record_with_a_root_but_no_drive_fails_closed_on_windows(tmp_
     assert mod.common.checkout_root(main)[0] == mod.common.EVERY_PATH
 
 
+@pytest.mark.skipif(os.name != "nt", reason="a UNC or device path is Windows only")
+@pytest.mark.parametrize(
+    "record",
+    [
+        "\\\\?\\{tmp}\\wt\\.git",
+        "//?/{tmp}/wt/.git",
+        "\\\\.\\{tmp}\\wt\\.git",
+        "//./{tmp}/wt/.git",
+        "\\\\server\\share\\wt\\.git",
+        "/\\server\\share\\wt\\.git",
+    ],
+    ids=["device-back", "device-forward", "dot-back", "dot-forward", "unc-back", "unc-mixed"],
+)
+def test_a_unc_or_device_worktree_record_fails_closed_on_windows(tmp_path, record):
+    """PR #1009 (CI Codex delta review) and #1006 item 5: these records have a UNC or device drive
+    and a root, so they passed the checks above; the shell refuses all of them (it keeps only
+    `//server/...`). Refused before any lookup, so no network access."""
+    text = record.replace("{tmp}", str(tmp_path)) + "\n"
+    main, _entry = _main_with_record(tmp_path, text.encode())
+    assert mod.common.checkout_root(main)[0] == mod.common.EVERY_PATH
+
+
 def test_the_fail_closed_root_makes_every_path_inside_and_a_drive_root_only_its_own(tmp_path):
     """Round 5 (I): the fail-closed fallback holds on every drive, not only `start`'s, like the
     shell filter, which then keeps no entry; without it, an unrelated path stays outside. Round 9
