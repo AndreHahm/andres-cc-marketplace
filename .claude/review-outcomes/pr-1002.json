@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "codex-ci-5452e10e5b32373c3259e604ba3f4945",
+      "line": 6,
+      "note": "Description narrowed to read-only work (planning, not refactoring) in 8446dd79a; verifier self-review clean, trigger test 4/4.",
+      "path": "plugins/example-plugin/agents/example-agent.md",
+      "pr": 1002,
+      "recorded_at": "2026-12-04T06:06:26+00:00",
+      "rule": "capability-scope"
+    }
+  ]
+}
