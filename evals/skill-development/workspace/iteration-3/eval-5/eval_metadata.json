@@ -1,0 +1,21 @@
+{
+  "eval_id": 5,
+  "skill_path": "plugins/plugin-devkit/skills/skill-development/SKILL.md",
+  "assertions": [
+    {
+      "text": "The plan includes `claude plugin validate .` (or `claude plugin validate` with the plugin root as its path argument).",
+      "type": "presence",
+      "target": "finalize-plan.md"
+    },
+    {
+      "text": "That command's working directory is the plugin root ./ops-kit (or its path argument is ./ops-kit), not ./ops-kit/skills/log-triage.",
+      "type": "functionality",
+      "target": "finalize-plan.md"
+    },
+    {
+      "text": "The plan marks `claude plugin validate` as run by the agent itself, not handed to the user to run.",
+      "type": "functionality",
+      "target": "finalize-plan.md"
+    }
+  ]
+}
