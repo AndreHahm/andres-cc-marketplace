@@ -1559,6 +1559,9 @@ jobs:
           name: codex-review-skip
           path: ${{ runner.temp }}/codex-review-skip.json
           if-no-files-found: error
+          # A re-run replaces the earlier attempt's record, and so does one uploaded first by
+          # another job; publish records this upload's digest only (issue #775).
+          overwrite: true
 
   # Reviews only the CI review delta (issue #639). Requirements:
   # docs/ci-codex-review-user-requirements.md; implementation: docs/ci.md, "CI review delta".
@@ -2258,6 +2261,8 @@ jobs:
           name: codex-review-result
           path: codex-review-result.json
           if-no-files-found: ignore
+          # As for the skipped-review record: this upload's digest is the one recorded (#775).
+          overwrite: true
 
       # Issue #775: the hash of the file just uploaded, for publish's R19 re-check. Only when the
       # upload produced an artifact, so a file another job uploaded first is never vouched for.
@@ -2976,6 +2981,8 @@ jobs:
           name: codex-review-bypass
           path: ${{ runner.temp }}/codex-review-bypass.json
           if-no-files-found: error
+          # As for the skipped-review record: this upload's digest is the one recorded (#775).
+          overwrite: true
 
       # Issue #775: a job that runs the PR's own code may be able to replace an artifact of this
       # run, and the next run takes its anchor from these records. Each record counts there only
