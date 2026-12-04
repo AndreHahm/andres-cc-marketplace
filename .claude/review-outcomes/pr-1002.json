@@ -9,6 +9,36 @@
       "pr": 1002,
       "recorded_at": "2026-12-04T06:06:26+00:00",
       "rule": "capability-scope"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-ci-86ce803a7273cdd1fb33bc4d858a9db8",
+      "line": 69,
+      "note": "Round 2: When to invoke lists two concrete scenarios matching the description; trigger battery 5/5.",
+      "path": "plugins/example-plugin/agents/example-agent.md",
+      "pr": 1002,
+      "recorded_at": "2026-12-04T06:29:09+00:00",
+      "rule": "delegation-signal"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-ci-9d4efd9ca9daf5994b5bd2cf0d6dfc86",
+      "line": 3,
+      "note": "Round 2: delegation tested with test-agent-trigger.sh, 5/5 (3 should-trigger, 2 should-not).",
+      "path": "plugins/example-plugin/agents/example-agent.md",
+      "pr": 1002,
+      "recorded_at": "2026-12-04T06:29:09+00:00",
+      "rule": "real-world-testing"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-ci-baad4bac4fdd31906c74d86133fe7f31",
+      "line": 14,
+      "note": "Round 2: body no longer claims execution, external API calls or refactoring; capabilities list matches Read, Grep, Glob.",
+      "path": "plugins/example-plugin/agents/example-agent.md",
+      "pr": 1002,
+      "recorded_at": "2026-12-04T06:29:09+00:00",
+      "rule": "tool-scoping"
     }
   ]
 }
