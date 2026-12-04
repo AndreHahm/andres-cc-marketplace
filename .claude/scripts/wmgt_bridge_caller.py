@@ -40,8 +40,8 @@ skill's prefix grant naming one agent cannot be widened by a later repeated or a
 The root (--repo-root, or the default) must be a repository root (it holds .git), and every
 target must be a regular file directly in <root>/.temp/workmanagement-kit-bridge/ (not in a
 subdirectory), the only place FOUNDATION_CONTRACTS.md writes evidence, so the grant can name
-no other file as evidence; a .temp or evidence directory that is a symlink or junction is
-refused. Not covered: a hard link placed in the evidence directory, a file swapped between this
+no other file as evidence; a .temp or evidence directory that is a symlink or junction, and a
+target with more than one hard link, are refused. Not covered: a file swapped between this
 check and Codex reading it, and any directory holding .git accepted as the root. Once the
 bridge has run, the targets are deleted (rechecked first); a dry run or a refusal before the
 bridge runs keeps them for a retry.
