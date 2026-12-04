@@ -2,6 +2,16 @@
   "entries": [
     {
       "disposition": "fixed",
+      "finding": "codex-ci-4e882f062898a26b2a1d8d11f87bffa8",
+      "line": 46,
+      "note": "Round 3: report format defined as four sections (Summary, Missing a header table, Headers found, Not checked).",
+      "path": "plugins/example-plugin/agents/example-agent.md",
+      "pr": 1002,
+      "recorded_at": "2026-12-04T06:46:01+00:00",
+      "rule": "prompt-quality"
+    },
+    {
+      "disposition": "fixed",
       "finding": "codex-ci-5452e10e5b32373c3259e604ba3f4945",
       "line": 6,
       "note": "Description narrowed to read-only work (planning, not refactoring) in 8446dd79a; verifier self-review clean, trigger test 4/4.",
@@ -22,12 +32,22 @@
     },
     {
       "disposition": "fixed",
-      "finding": "codex-ci-9d4efd9ca9daf5994b5bd2cf0d6dfc86",
-      "line": 3,
-      "note": "Round 2: delegation tested with test-agent-trigger.sh, 5/5 (3 should-trigger, 2 should-not).",
+      "finding": "codex-ci-90c3281d6f4406f10161180331bf8486",
+      "line": 5,
+      "note": "Round 3: agent given a distinct job (header audit) instead of general exploration and planning, which built-in agents cover.",
       "path": "plugins/example-plugin/agents/example-agent.md",
       "pr": 1002,
-      "recorded_at": "2026-12-04T06:29:09+00:00",
+      "recorded_at": "2026-12-04T06:46:01+00:00",
+      "rule": "design-pattern"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-ci-9d4efd9ca9daf5994b5bd2cf0d6dfc86",
+      "line": 3,
+      "note": "Rounds 2-3: delegation tested with test-agent-trigger.sh; round 3 battery 6/6 (3 should-trigger, 3 near-miss should-not).",
+      "path": "plugins/example-plugin/agents/example-agent.md",
+      "pr": 1002,
+      "recorded_at": "2026-12-04T06:46:01+00:00",
       "rule": "real-world-testing"
     },
     {
@@ -39,6 +59,16 @@
       "pr": 1002,
       "recorded_at": "2026-12-04T06:29:09+00:00",
       "rule": "tool-scoping"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-ci-db78754fc8305cbedcb8a74d7b3c51ff",
+      "line": 4,
+      "note": "Round 3: description now names one read-only job (license and copyright header audit) and says it never edits.",
+      "path": "plugins/example-plugin/agents/example-agent.md",
+      "pr": 1002,
+      "recorded_at": "2026-12-04T06:46:01+00:00",
+      "rule": "delegation-signal"
     }
   ]
 }
