@@ -237,7 +237,10 @@ def checkout_root(start: Path) -> list[Path]:
         # Checked on the record itself: joined to `entry`, a record on `entry`'s own drive such as
         # `C:wt\.git` becomes absolute and would pass (issue #955).
         drive_relative = bool(Path(text).drive) and not Path(text).root
-        if not text or control or named.name != ".git" or drive_relative:
+        # A root without a drive (`\wt\.git`) would be joined onto `entry`'s drive; git on Windows
+        # writes a drive path or a relative one, and the shell refuses it (security review m2).
+        rooted_only = os.name == "nt" and bool(Path(text).root) and not Path(text).drive
+        if not text or control or named.name != ".git" or drive_relative or rooted_only:
             # git takes the worktree as the record minus `/.git`; a record not naming a `.git`
             # cannot be compared to it (PR #943 round 5), nor can a drive-relative one such as
             # `D:wt\.git` or `C:wt\.git`, on any drive, which the shell refuses too.

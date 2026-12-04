@@ -164,9 +164,17 @@ in another directory: the search for the checkout stops at the first
 `.git`, so without this the real checkout above would not count as inside. This fails closed: a stray broken `.git`
 above a PATH folder drops that folder, and one above the working directory keeps no entry, which the empty-PATH
 message names as a possible cause. Not
-caught: a link to a program outside that list, and a hard link. Each name is also checked with `.exe`, the
-suffix Git Bash adds; this was run on Linux only (issue #877). `safe_path` covers the other Windows suffixes
-for `codex`, `node` and `git`. If nothing is left, the chain stops: an empty PATH would make the shell look in the current
+caught: a link to a program outside that list, and a hard link. Each name is also checked with `.exe`, `.com`,
+`.cmd` and `.bat`, the suffixes Windows tries for a bare name (npm installs Codex as `codex.cmd`), as `safe_path`
+does for `codex`, `node` and `git` (other PATHEXT suffixes such as `.ps1` are not checked); checked on Windows
+Git Bash in #945. Windows reads `..` in a link target by its text, while Cygwin goes through any folder link
+before it, so the two can reach different folders. On Git Bash the filter therefore also resolves each PATH
+entry and each program link as Windows does (`_rv_win`: every file or folder link read, its target joined and
+`..` collapsed by text, at most 32 links, each step checked for the repository). An entry whose Windows folder
+is not the one `cd -P` reached is dropped, as is a target holding a backslash or a `..` above a drive or mount
+(`/c/..`, `/tmp/..`), where Git Bash's path space and Windows' differ. On one Windows machine's real PATH (97
+entries) the filter kept the same 84 entries as before, about 0.2 s slower (#945). A worktree record with a root but no
+drive (`/x/wt/.git`) is refused there too, as Git for Windows writes a drive path or a relative one. If nothing is left, the chain stops: an empty PATH would make the shell look in the current
 directory. `builtin` keeps a user's own `cd` function out of it. Each Bash call is a fresh shell, hence the
 `export PATH` statement on later calls. An entry that cannot be entered (missing, or without search permission)
 cannot supply a program, so it is dropped without setting `PATH_FILTERED`; one spelled inside the checkout counts

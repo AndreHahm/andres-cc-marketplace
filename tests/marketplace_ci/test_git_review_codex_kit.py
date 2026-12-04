@@ -709,6 +709,15 @@ def test_a_worktree_record_that_cannot_be_compared_fails_closed(tmp_path, record
     assert "worktree record" in mod.common.broken_hint(main, roots)
 
 
+@pytest.mark.skipif(os.name != "nt", reason="a record without a drive is absolute on POSIX")
+@pytest.mark.parametrize("record", [b"\\wt\\.git\n", b"/x/wt/.git\n"], ids=["back", "forward"])
+def test_a_worktree_record_with_a_root_but_no_drive_fails_closed_on_windows(tmp_path, record):
+    """Security review m2 (#955): git on Windows always writes a drive path or a relative one; a
+    record such as `\\wt\\.git` would be joined onto the entry's drive, which the shell refuses."""
+    main, _entry = _main_with_record(tmp_path, record)
+    assert mod.common.checkout_root(main)[0] == mod.common.EVERY_PATH
+
+
 def test_the_fail_closed_root_makes_every_path_inside_and_a_drive_root_only_its_own(tmp_path):
     """Round 5 (I): the fail-closed fallback holds on every drive, not only `start`'s, like the
     shell filter, which then keeps no entry; without it, an unrelated path stays outside. Round 9
