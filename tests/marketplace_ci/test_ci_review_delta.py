@@ -1720,7 +1720,10 @@ def _run_lookup(
             (fixtures / f"repos_o_r_actions_artifacts_{art_id}_zip.bin").write_bytes(
                 c.get("tampered", {}).get(name, blob)
             )
-            listed.append({"id": art_id, "name": name, "digest": f"sha256:{digest}"})
+            size = c.get("sizes", {}).get(name, len(blob))
+            listed.append(
+                {"id": art_id, "name": name, "digest": f"sha256:{digest}", "size_in_bytes": size}
+            )
             default = (
                 content.get("run_attempt", attempt) if isinstance(content, dict) else attempt,
                 digest,
@@ -1942,6 +1945,39 @@ def test_the_anchor_lookup_requires_a_recorded_artifact_digest(
     got, result = _run_lookup(tmp_path, [run2, _RUN1])
     assert got == anchor, case
     assert result == (_RESULT2 if anchor == _SHA2 else _FINDINGS_A), case
+
+
+@pytest.mark.skipif(shutil.which("jq") is None, reason="the workflow step uses jq")
+@pytest.mark.parametrize("size", [review_module._ANCHOR_RECORD_MAX_BYTES + 1, 0, True, "12"])
+def test_an_artifact_listed_with_an_unusable_size_is_not_downloaded(tmp_path, size):
+    """The zip is hashed in memory, so an oversized or unreadable listed size is never fetched."""
+    run2 = {"id": 2, "sha": _SHA2, "attempt": 2, "jobs": _REVIEWED_RUN,
+            "artifacts": {"codex-review-result": _RESULT2},
+            "sizes": {"codex-review-result": size}}  # fmt: skip
+    got, result = _run_lookup(tmp_path, [run2, _RUN1])
+    assert (got, result) == (_SHA1, _FINDINGS_A)
+
+
+def test_a_download_longer_than_the_cap_is_rejected(monkeypatch, tmp_path):
+    """The listed size is GitHub's; the downloaded length is checked again before hashing."""
+    digest = "a" * 64
+    monkeypatch.setattr(review_module, "_ANCHOR_RECORD_MAX_BYTES", 10)
+    monkeypatch.setattr(
+        review_module,
+        "_gh_get_json",
+        lambda *_a: {"artifacts": [{"id": 5, "name": "codex-review-result",
+                                    "digest": f"sha256:{digest}", "size_in_bytes": 10}]},
+    )  # fmt: skip
+    monkeypatch.setattr(review_module, "_recorded_attempts", lambda *_a: {"1"})
+    monkeypatch.setattr(
+        review_module.subprocess,
+        "run",
+        lambda cmd, **_kw: subprocess.CompletedProcess(cmd, 0, stdout=b"x" * 11),
+    )
+    record, _ = review_module._download_recorded_artifact(
+        "o/r", 2, _SHA2, ANCHOR_RECORD_CONTEXT, "codex-review-result", tmp_path
+    )
+    assert record is None
 
 
 @pytest.mark.skipif(shutil.which("jq") is None, reason="the workflow step uses jq")
