@@ -200,6 +200,36 @@ def path_cases(base, failures):
     return len(cases)
 
 
+def subdir_cases(base, fake_gh, failures):
+    """Run from a subdirectory, the whole repository (up to the folder holding .git) still
+    counts as inside, while a gh outside it is still accepted (finding #2 of issue #252's
+    cross-model review)."""
+    repo = base / "subdir-repo"
+    (repo / ".git").mkdir(parents=True)
+    (repo / "sub").mkdir()
+    make_gh(repo / "bin")
+    refusals = [
+        ({"PATH": str(repo / "bin")}, "gh on a PATH entry elsewhere in the repository"),
+        (
+            {"GH_CONFIG_DIR": str(repo / "cfg"), "PATH": str(fake_gh.parent)},
+            "GH_CONFIG_DIR elsewhere in the repository",
+        ),
+    ]
+    previous = Path.cwd()
+    os.chdir(repo / "sub")
+    try:
+        for updates, label in refusals:
+            code, cmd = with_env(updates, lambda: run(["repos/{owner}/{repo}"]))
+            if code == 0 or cmd is not None:
+                failures.append(f"subdir: expected refusal for {label}, got {cmd!r}")
+        code, cmd = with_env({"PATH": str(fake_gh.parent)}, lambda: run(["repos/{owner}/{repo}"]))
+        if code != 0 or cmd is None:
+            failures.append(f"subdir: expected accept for gh outside the repository, got {code}")
+    finally:
+        os.chdir(previous)
+    return len(refusals) + 1
+
+
 def main():
     failures = []
     base = Path(tempfile.mkdtemp(prefix="wmgt-gh-test-")).resolve()
@@ -219,6 +249,7 @@ def main():
             env_cases(base, fake_gh, failures)
             + config_cases(fake_gh, failures)
             + path_cases(base, failures)
+            + subdir_cases(base, fake_gh, failures)
         )
     finally:
         shutil.rmtree(base, ignore_errors=True)

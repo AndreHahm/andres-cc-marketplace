@@ -41,12 +41,13 @@ environment without GH_HOST and GH_REPO, the two variables that name a host or
 repository directly, and without the enterprise token variables, which only serve
 another host. The wrapper refuses to run when a variable gh finds its config through
 (GH_CONFIG_DIR, XDG_CONFIG_HOME, APPDATA, HOME, USERPROFILE) is relative or lies inside
-the working directory (the repository under review), so gh cannot read a planted
-config or credentials. gh itself is taken from an absolute PATH entry outside the
-working directory, never by bare name: on Windows a bare name also searches the
+the repository under review (the nearest folder up from the working directory that holds
+.git, or the working directory itself outside a repository), so gh cannot read a planted
+config or credentials. gh itself is taken from an absolute PATH entry outside that
+repository, never by bare name: on Windows a bare name also searches the
 working directory. "Inside" is judged by file identity, not spelling, for every
 folder on the path that can be stat'ed. GH_TOKEN and GITHUB_TOKEN still pass through, and a
-working directory that contains gh's install or config location is refused.
+repository that contains gh's install or config location is refused.
 """
 
 from __future__ import annotations
@@ -80,13 +81,23 @@ _DROPPED_ENV = {"GH_HOST", "GH_REPO", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_
 _CONFIG_ENV = ("GH_CONFIG_DIR", "XDG_CONFIG_HOME", "APPDATA", "HOME", "USERPROFILE")
 
 
+def _protected_root() -> Path:
+    """The repository the working directory is in (the nearest folder up from it that holds
+    .git), or the working directory itself outside a repository."""
+    cwd = Path.cwd()
+    for candidate in (cwd, *cwd.parents):
+        if (candidate / ".git").exists():
+            return candidate
+    return cwd
+
+
 def _outside_cwd(path: str) -> bool:
-    """Whether path is absolute and neither the working directory nor under it, compared
-    by identity (samefile), not spelling, so a \\\\?\\ prefix, a UNC share or a case variant
-    of the working directory still counts as inside."""
+    """Whether path is absolute and neither the repository (see _protected_root) nor under
+    it, compared by identity (samefile), not spelling, so a \\\\?\\ prefix, a UNC share or a
+    case variant of the repository folder still counts as inside."""
     if not os.path.isabs(path):
         return False
-    cwd = Path.cwd()
+    cwd = _protected_root()
     try:
         resolved = Path(path).resolve()
     except (OSError, RuntimeError):  # a symlink loop
@@ -101,7 +112,7 @@ def _outside_cwd(path: str) -> bool:
 
 
 def _gh() -> str | None:
-    """gh from absolute PATH entries outside the working directory, or None."""
+    """gh from absolute PATH entries outside the repository, or None."""
     name = "gh.exe" if os.name == "nt" else "gh"
     for entry in os.environ.get("PATH", "").split(os.pathsep):
         if not entry or not _outside_cwd(entry):
@@ -114,7 +125,7 @@ def _gh() -> str | None:
 
 
 def _config_inside_cwd() -> str | None:
-    """The first config variable that is set and relative or inside the working directory."""
+    """The first config variable that is set and relative or inside the repository."""
     for key in _CONFIG_ENV:
         value = os.environ.get(key)
         if value and not _outside_cwd(value):
@@ -191,8 +202,8 @@ def main(argv: list[str]) -> int:
     config = _config_inside_cwd()
     if config is not None:
         print(
-            f"wmgt_gh_api_readonly.py: {config} is relative or lies inside the working "
-            "directory; gh would read its config and credentials from the repository",
+            f"wmgt_gh_api_readonly.py: {config} is relative or lies inside the "
+            "repository; gh would read its config and credentials from the repository",
             file=sys.stderr,
         )
         return 1
@@ -200,7 +211,7 @@ def main(argv: list[str]) -> int:
     if gh is None:
         print(
             "wmgt_gh_api_readonly.py: gh was not found on an absolute PATH entry outside "
-            "the working directory",
+            "the repository",
             file=sys.stderr,
         )
         return 1
