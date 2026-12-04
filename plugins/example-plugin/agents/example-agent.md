@@ -3,7 +3,7 @@ name: example-agent
 description: >-
   Use this agent when a task needs an autonomous, multi-step workflow with
   decision points along the way. Typical triggers include exploratory analysis
-  of a project's structure and an adaptive refactoring across several files.
+  of a project's structure and planning a change that spans several files.
 model: inherit
 color: blue
 tools: ["Read", "Grep", "Glob"]
