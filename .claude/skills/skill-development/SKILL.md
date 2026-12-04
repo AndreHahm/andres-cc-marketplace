@@ -16,7 +16,7 @@ when_to_use: >-
   slash command to a skill", "apply a skill template", "rewrite a skill's description", "organize
   skill content", "fix a broken skill", "repair a skill", "consolidate skills", "merge two
   duplicate skills", "bulletproof a skill", "verify skill under pressure", or "compliance test a skill".
-allowed-tools: Read Write Edit Grep WebFetch Agent Skill Bash(python ${CLAUDE_SKILL_DIR}/scripts/repair_skill.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/scan_skills.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/analyze_similarity.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/package_skill.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/init_skill.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/quick_validate.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/smoke_test.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/aggregate_benchmark.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/run_loop.py *) Bash(python ${CLAUDE_SKILL_DIR}/eval-viewer/generate_review.py *) Bash(claude plugin validate:*) Bash(mkdir:*)
+allowed-tools: Read Write Edit Grep WebFetch Agent Skill Bash(python ${CLAUDE_SKILL_DIR}/scripts/repair_skill.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/scan_skills.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/analyze_similarity.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/package_skill.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/init_skill.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/quick_validate.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/smoke_test.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/aggregate_benchmark.py *) Bash(python ${CLAUDE_SKILL_DIR}/scripts/run_loop.py *) Bash(python ${CLAUDE_SKILL_DIR}/eval-viewer/generate_review.py *) Bash(claude plugin validate .) Bash(mkdir:*)
 ---
 
 # Skill Development for Claude Code Plugins
@@ -396,7 +396,7 @@ assertions, with_skill only, no baseline. Covers 3 of the 7 bullets above; the o
 
 **Tool-grant decisions (R6, issue #570, 2026-12-04):** the Claude.ai note names the Claude Code CLI only as a
 requirement; `run_loop.py` starts it under its own grant, so the CLI gets no grant of its own. The
-`claude plugin validate .` gate is run by this skill, under the read-only `Bash(claude plugin validate:*)` grant.
+`claude plugin validate .` gate is run by this skill, under the read-only `Bash(claude plugin validate .)` grant.
 Evals 5 and 6 (`workspace/iteration-3/`, plan-only, baseline = this skill before the change) scored 6 of 6 in
 both arms: they show the gate is planned correctly, not that the grant changed anything.
 

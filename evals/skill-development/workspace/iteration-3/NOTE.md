@@ -2,7 +2,8 @@
 
 Change under test (issue #570, PR 6): `skill-development` gained a read-only `Bash(claude plugin validate:*)`
 grant, and its quality gate now says to run `claude plugin validate .` from the plugin's root folder and to skip
-it for a skill that is not part of a plugin.
+it for a skill that is not part of a plugin. After this run, CI's review on PR #1010 led to narrowing the grant to
+the exact command, `Bash(claude plugin validate .)`; the outputs below quote the grant as it was when tested.
 
 - Evals 5 and 6, plan-only: each agent wrote the commands it would run, and nothing was executed.
 - Arms: `with_skill` read this branch's SKILL.md (commit 8cba89c23). `baseline` read `main`'s SKILL.md at
