@@ -753,9 +753,16 @@ def main():
         planted.mkdir()
         (planted / ("node.exe" if os.name == "nt" else "node")).write_text("", encoding="utf-8")
         (planted / ("node.exe" if os.name == "nt" else "node")).chmod(0o755)
+        # A node outside the repository that cannot start (an empty file): found, then the
+        # launch raises OSError, so the bridge never ran (cross-model review of issue #252, F1).
+        broken = tmp_path / "case7b-broken-node"
+        broken.mkdir()
+        (broken / ("node.exe" if os.name == "nt" else "node")).write_text("", encoding="utf-8")
+        (broken / ("node.exe" if os.name == "nt" else "node")).chmod(0o755)
         kept_cases = [
             ("dry run", [*base_args, "--dry-run"], None, '"verdict": "pass"'),
             ("refusal before the bridge", base_args, {"PATH": str(planted)}, "node on PATH"),
+            ("node that fails to start", base_args, {"PATH": str(broken)}, '"category"'),
         ]
         for label, argv, env, needle in kept_cases:
             tmp_env = make_tmp_env(tmp_path, "case7b-" + label.replace(" ", "-"))
