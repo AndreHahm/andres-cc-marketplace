@@ -51,13 +51,13 @@
       "rule": "design-pattern"
     },
     {
-      "disposition": "fixed",
+      "disposition": "accepted",
       "finding": "codex-ci-9d4efd9ca9daf5994b5bd2cf0d6dfc86",
       "line": 3,
-      "note": "Rounds 2-3: delegation tested with test-agent-trigger.sh; round 3 battery 6/6 (3 should-trigger, 3 near-miss should-not).",
+      "note": "Delegation tested with test-agent-trigger.sh (round 3, 6/6); a live audit run was not possible because the fixture agent is not installed in the authoring session. Non-blocking notice.",
       "path": "plugins/example-plugin/agents/example-agent.md",
       "pr": 1002,
-      "recorded_at": "2026-12-04T06:46:01+00:00",
+      "recorded_at": "2026-12-04T07:21:20+00:00",
       "rule": "real-world-testing"
     },
     {
@@ -89,6 +89,16 @@
       "pr": 1002,
       "recorded_at": "2026-12-04T06:29:09+00:00",
       "rule": "tool-scoping"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-ci-c722716cbee2252c154c095d2098d8ae",
+      "line": 26,
+      "note": "Round 6: bare license identifiers (Apache-2.0, MIT and similar), the copyright sign and License: count as markers; a license or copyright mention without a marker is reported as uncertain, never missing.",
+      "path": "plugins/example-plugin/agents/example-agent.md",
+      "pr": 1002,
+      "recorded_at": "2026-12-04T07:21:20+00:00",
+      "rule": "prompt-quality"
     },
     {
       "disposition": "fixed",
