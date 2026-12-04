@@ -549,7 +549,7 @@ With OTel enabled, query `claude_code.skill_activated` events and group by `invo
 - `claude-proactive` healthy mix → auto-triggering works; iterate on output quality instead
 - `nested-skill` only → skill is purely a composition target; description optimization is lower priority
 
-Without OTel: the hook log above can't tell manual from automatic invocations, so it can't give this ratio. Use it to find skills that are rarely or never called, then check their descriptions; for a skill you suspect under-triggers, run the description optimization loop from `skill-development`'s Phase 5.
+Without OTel: the hook log above counts only the times Claude calls the `Skill` tool and records no trigger, so it can't give this ratio. Use it to find skills Claude rarely or never calls, then check their descriptions; for a skill you suspect under-triggers, run the description optimization loop from `skill-development`'s Phase 5.
 
 ---
 
