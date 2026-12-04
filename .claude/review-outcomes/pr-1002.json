@@ -2,6 +2,16 @@
   "entries": [
     {
       "disposition": "fixed",
+      "finding": "codex-ci-39efeb78dccecf4337293177b614cfb5",
+      "line": 5,
+      "note": "Step 2 data-only boundary now covers every file read from the target (internal, installed, locally saved, fetched), not only WebFetch content, and keeps reads inside the resolved target.",
+      "path": "plugins/plugin-devkit/agents/plugin-inspector.md",
+      "pr": 1002,
+      "recorded_at": "2026-12-04T07:48:39+00:00",
+      "rule": "prompt-injection-surface"
+    },
+    {
+      "disposition": "fixed",
       "finding": "codex-ci-4e882f062898a26b2a1d8d11f87bffa8",
       "line": 46,
       "note": "Round 3: report format defined as four sections (Summary, Missing a header table, Headers found, Not checked).",
