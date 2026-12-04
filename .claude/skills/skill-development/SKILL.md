@@ -397,6 +397,8 @@ assertions, with_skill only, no baseline. Covers 3 of the 7 bullets above; the o
 **Tool-grant decisions (R6, issue #570, 2026-12-04):** the Claude.ai note names the Claude Code CLI only as a
 requirement; `run_loop.py` starts it under its own grant, so the CLI gets no grant of its own. The
 `claude plugin validate .` gate is run by this skill, under the read-only `Bash(claude plugin validate:*)` grant.
+Evals 5 and 6 (`workspace/iteration-3/`, plan-only, baseline = this skill before the change) scored 6 of 6 in
+both arms: they show the gate is planned correctly, not that the grant changed anything.
 
 **Quality gates:**
 - `quick_validate.py` passes without errors
