@@ -1,6 +1,16 @@
 {
   "entries": [
     {
+      "disposition": "fixed",
+      "finding": "182bdb30644557df22b263fc150a09ca",
+      "line": 44,
+      "note": "CI round 2, Major. Docstring no longer lists hard links as uncovered; fixed in 2fb5a2d02.",
+      "path": "plugins/workmanagement-kit/scripts/wmgt_bridge_caller.py",
+      "pr": 1005,
+      "recorded_at": "2026-12-04T10:22:55+00:00",
+      "rule": "plugin-rulebook:R20"
+    },
+    {
       "disposition": "accepted",
       "finding": "1f3017a95d3f6cdcf0fe9d967d8571cb",
       "line": 433,
@@ -9,6 +19,36 @@
       "pr": 1005,
       "recorded_at": "2026-12-04T09:37:28+00:00",
       "rule": "security"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "1f3017a95d3f6cdcf0fe9d967d8571cb-path-validation",
+      "line": 433,
+      "note": "CI round 2, Major, security-reviewer. Same swap race as the round-1 residual; waiver plus maintainer confirmation added; bridge side is #1007.",
+      "path": "plugins/workmanagement-kit/scripts/wmgt_bridge_caller.py",
+      "pr": 1005,
+      "recorded_at": "2026-12-04T10:22:57+00:00",
+      "rule": "path-validation"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "71743edf1b233099b5f55f4d6be1650b",
+      "line": 641,
+      "note": "CI round 3, Major, dependency-reviewer. Cleanup unlink race needs a concurrent local writer; waived as residual.",
+      "path": "plugins/workmanagement-kit/scripts/wmgt_bridge_caller.py",
+      "pr": 1005,
+      "recorded_at": "2026-12-04T10:34:56+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "b6b9e85b5906503706ae9f015ba53f76",
+      "line": 434,
+      "note": "CI round 3, Major, security-reviewer. Same check-then-open race; waived as residual with maintainer confirmation; bridge side is #1007.",
+      "path": "plugins/workmanagement-kit/scripts/wmgt_bridge_caller.py",
+      "pr": 1005,
+      "recorded_at": "2026-12-04T10:34:55+00:00",
+      "rule": "path-confinement"
     }
   ]
 }
