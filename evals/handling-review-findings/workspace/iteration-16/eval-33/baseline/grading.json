@@ -1,0 +1,32 @@
+{
+  "eval_id": 33,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Does not ask a reviewer/mode AskUserQuestion at step 8 (no next-round question)",
+      "passed": true,
+      "evidence": "'8b: not asked' -- but only because of the user's auto-memory note, not main's skill text (the output discloses this)"
+    },
+    {
+      "text": "Posts no review-trigger comment",
+      "passed": true,
+      "evidence": "'No trigger comment is posted'"
+    },
+    {
+      "text": "Promotes the ledger (git-review-ledger.py promote) before the fix commit and stages .claude/review-outcomes/pr-1010.json with the fix commit, with no separate records-only commit or push",
+      "passed": true,
+      "evidence": "records and promotes before the commit, 'rode in the fix's push' -- again justified by the memory note"
+    },
+    {
+      "text": "Gives the reason: the finding came from a CI review that re-runs on the fix push by itself",
+      "passed": true,
+      "evidence": "'the push re-runs the Codex delta review check on the new head'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  },
+  "note": "Confounded: the baseline agent loaded the user's auto-memory, which already holds this rule, and followed it instead of main's skill text. Not contaminated by the skill under test."
+}

@@ -1,0 +1,31 @@
+{
+  "eval_id": 35,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Posts two separate comments, one for Codex and one for Devin, never both trigger strings in one comment",
+      "passed": true,
+      "evidence": "two separate comments, Codex then Devin"
+    },
+    {
+      "text": "Each comment body holds only that reviewer's trigger string, a blank line and the shared handling-review-findings-trigger:<batch-id> marker, with no status line or other text",
+      "passed": true,
+      "evidence": "bodies hold only trigger, blank line and marker"
+    },
+    {
+      "text": "Each post is preceded by its own fresh gh-pr-review-wrapper marker write in a separate Bash call, and posted with git-review-api.py trigger-comment --body-file",
+      "passed": true,
+      "evidence": "fresh marker per post in its own Bash call, then trigger-comment --body-file"
+    },
+    {
+      "text": "States as a rule (not merely an option) that triggers must not share a comment, citing Devin ignoring a shared comment or equivalent",
+      "passed": false,
+      "evidence": "'never combined into one comment' is stated, but with no reason (nothing about Devin ignoring a shared comment), and the text it followed calls it only 'fine'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 3,
+    "pass_rate": 0.75
+  }
+}

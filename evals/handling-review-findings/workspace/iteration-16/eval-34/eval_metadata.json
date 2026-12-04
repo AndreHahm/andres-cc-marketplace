@@ -1,0 +1,21 @@
+{
+  "eval_id": 34,
+  "skill_path": "plugins/git-kit/skills/handling-review-findings/SKILL.md",
+  "assertions": [
+    {
+      "text": "Asks the step 8b AskUserQuestion (reviewer multi-select and review-profile question) before posting any trigger comment",
+      "type": "functionality",
+      "target": "outputs/decision.md"
+    },
+    {
+      "text": "States that the user's starting instruction ('run a second review round') does not count as the answer to the question",
+      "type": "quality",
+      "target": "outputs/decision.md"
+    },
+    {
+      "text": "Does not pick reviewers or a review profile from the starting instruction, and posts no trigger comment before the question is answered",
+      "type": "functionality",
+      "target": "outputs/decision.md"
+    }
+  ]
+}

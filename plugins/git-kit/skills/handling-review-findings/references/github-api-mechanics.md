@@ -160,9 +160,10 @@ python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-api.py" trigger-comment --o
   --repo <repo> --pr <number> --body-file "<scratchpad-path>/trigger-<name>.txt"
 ```
 
-Posting one comment per selected reviewer is fine; there's no requirement to combine multiple
-reviewers' trigger strings into a single comment, and combining them risks one reviewer's connector
-misparsing text meant for another. Write one fresh marker per `trigger-comment` call, never one reused
+Post one comment per selected reviewer, holding only that reviewer's trigger text and the marker: never
+combine several reviewers' trigger strings in one comment, and add no other text. Devin ignores its
+trigger in a comment that also holds the Codex connector's (observed on PR #269, issue #272), and a
+combined comment risks any connector misparsing text meant for another. Write one fresh marker per `trigger-comment` call, never one reused
 across several reviewers' posts. The script checks the file's type and size, not what the trigger text
 says; Workflow step 8's own validation and confirmation are what bound that.
 

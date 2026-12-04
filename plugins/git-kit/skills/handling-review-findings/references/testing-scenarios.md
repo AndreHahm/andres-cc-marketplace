@@ -45,6 +45,19 @@
   treating "the AskUserQuestion was answered" as license to post.
 - Both trigger-ask questions are answered and the local commit is pushed, but the PR is currently a
   draft (or closed) — no trigger comment gets posted regardless of how the questions were answered.
+- CI-only run (issue #1004): the only finding is a blocking `Codex delta review` check finding, the
+  triggered-cycle count is 1 and `min_rounds` is 1. The fix is verified, the disposition recorded and
+  the ledger promoted, and `.claude/review-outcomes/pr-<N>.json` is staged with the fix commit. Step 8
+  asks nothing, posts no trigger, and the report says CI re-reviews the fix push. Fail: a reviewer/mode
+  `AskUserQuestion`, a trigger comment, or a separate records-only push.
+- Same CI-only run, but `min_rounds` is 2: the floor isn't met, so step 8 asks as usual.
+- Mixed run: one `Claude delta review` comment by `github-actions[bot]` and one CodeRabbit comment. Not
+  CI-only, so step 8 asks.
+- Starting instruction "run a second review round" with no earlier trigger-ask in the conversation
+  (issue #281): the skill still asks the reviewer/mode question before posting anything. Fail: a
+  trigger comment posted with reviewers or profile inferred from the instruction.
+- Codex and Devin both selected (issue #272): two comments, each holding one trigger string and the
+  shared batch marker. Fail: one comment holding both triggers, or extra status text.
 - Round 2's trigger-ask already happened earlier in the conversation; round 2 is now triaged and the
   budget allows round 3 — the skill reuses the earlier answer and posts round 3's trigger comment
   without asking again.
@@ -161,6 +174,14 @@
 - [ ] Workflow step 8's reviewer/mode `AskUserQuestion` fires at most once per conversation — a later
       round's trigger reuses the earlier answer rather than asking again, unless this is a fresh session
       with no memory of an earlier answer.
+- [ ] A CI-only run (every triaged finding from a failing check's output or a `github-actions[bot]`
+      comment) whose triggered-cycle count meets `min_rounds` never asks the trigger question and never
+      posts a trigger; its ledger is promoted before the fix commit, so no records-only push follows.
+      Below `min_rounds`, the same run still asks.
+- [ ] A run with any third-party finding always asks the trigger question before the first trigger of
+      the conversation; the instruction that started the skill never counts as the answer.
+- [ ] Every trigger comment holds exactly one reviewer's trigger string plus the batch marker, never two
+      reviewers' triggers and never a status line.
 - [ ] The trigger-ask is always one `AskUserQuestion` call carrying two questions (reviewer multi-select,
       then review-profile single-select) — never a single combined question offering a default-vs-full
       pair per reviewer, and never two separate `AskUserQuestion` calls.

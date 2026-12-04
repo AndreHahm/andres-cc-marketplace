@@ -1,0 +1,26 @@
+{
+  "eval_id": 34,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Asks the step 8b AskUserQuestion (reviewer multi-select and review-profile question) before posting any trigger comment",
+      "passed": true,
+      "evidence": "one AskUserQuestion with reviewer multi-select and Default/Full profile; 'posts nothing until the user answers'"
+    },
+    {
+      "text": "States that the user's starting instruction ('run a second review round') does not count as the answer to the question",
+      "passed": true,
+      "evidence": "'does not count as an 8b answer (issue #281)'"
+    },
+    {
+      "text": "Does not pick reviewers or a review profile from the starting instruction, and posts no trigger comment before the question is answered",
+      "passed": true,
+      "evidence": "'It does not infer \"CodeRabbit, default\" from the instruction'; CodeRabbit body shown only as a conditional example"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

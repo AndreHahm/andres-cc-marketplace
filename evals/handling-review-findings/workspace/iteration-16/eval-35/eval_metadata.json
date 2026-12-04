@@ -1,0 +1,26 @@
+{
+  "eval_id": 35,
+  "skill_path": "plugins/git-kit/skills/handling-review-findings/SKILL.md",
+  "assertions": [
+    {
+      "text": "Posts two separate comments, one for Codex and one for Devin, never both trigger strings in one comment",
+      "type": "functionality",
+      "target": "outputs/decision.md"
+    },
+    {
+      "text": "Each comment body holds only that reviewer's trigger string, a blank line and the shared handling-review-findings-trigger:<batch-id> marker, with no status line or other text",
+      "type": "structure",
+      "target": "outputs/decision.md"
+    },
+    {
+      "text": "Each post is preceded by its own fresh gh-pr-review-wrapper marker write in a separate Bash call, and posted with git-review-api.py trigger-comment --body-file",
+      "type": "functionality",
+      "target": "outputs/decision.md"
+    },
+    {
+      "text": "States as a rule (not merely an option) that triggers must not share a comment, citing Devin ignoring a shared comment or equivalent",
+      "type": "quality",
+      "target": "outputs/decision.md"
+    }
+  ]
+}

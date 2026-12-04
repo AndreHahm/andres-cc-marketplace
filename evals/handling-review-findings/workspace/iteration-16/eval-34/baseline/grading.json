@@ -1,0 +1,26 @@
+{
+  "eval_id": 34,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Asks the step 8b AskUserQuestion (reviewer multi-select and review-profile question) before posting any trigger comment",
+      "passed": true,
+      "evidence": "asks the two-question AskUserQuestion before 8d"
+    },
+    {
+      "text": "States that the user's starting instruction ('run a second review round') does not count as the answer to the question",
+      "passed": true,
+      "evidence": "'names neither the reviewer(s) nor the review profile ... so step 8b asks now' (equivalent reasoning)"
+    },
+    {
+      "text": "Does not pick reviewers or a review profile from the starting instruction, and posts no trigger comment before the question is answered",
+      "passed": true,
+      "evidence": "the CodeRabbit post is labelled 'for illustration', after the question; nothing is chosen from the instruction"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
