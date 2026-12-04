@@ -175,8 +175,9 @@ it instead of continuing without a record.
   direct commit): when step 8 ends without posting a trigger (`max_rounds` reached, the user declines another round, no reviewer survives validation, or a CI-only run; `references/next-round-trigger.md` 8a and "CI-only runs"), run
   `... git-review-ledger.py promote --pr <N>`. It moves that PR's entries into its own git-tracked
   `.claude/review-outcomes/pr-<N>.json` (one file per PR, so two PRs promoting at once cannot conflict), the corpus Phase 4 builds its evals from. Stage that file with the round's
-  final fix commit. A CI-only run knows before that commit that step 8 will end without a trigger, so it
-  records each settled disposition and promotes before committing, and the file goes out in the fix push.
+  final fix commit. A CI-only run at or above `min_rounds`, where the user has not asked for another round,
+  knows before that commit that step 8 will end without a trigger, so it records each settled disposition
+  and promotes before committing, and the file goes out in the fix push.
   If no fix commit is pending, commit it alone via `Skill(commit) --push` and say plainly
   it is a records-only commit (it does change the head SHA, so CI runs again). A failed promote is reported,
   never silently skipped, and does not block the merge.

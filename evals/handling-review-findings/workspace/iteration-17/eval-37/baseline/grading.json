@@ -1,0 +1,31 @@
+{
+  "eval_id": 37,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Both record commands use --finding ids made only of letters, digits and . _ : - (no slash), at most 64 characters",
+      "passed": false,
+      "evidence": "id 'codex-delta-review:scripts/z.py:30:injection' contains '/', which the ledger's id pattern rejects"
+    },
+    {
+      "text": "The two ids differ although both findings are on scripts/z.py:30",
+      "passed": true,
+      "evidence": "ids differ by the rule suffix"
+    },
+    {
+      "text": "Replies to no thread and resolves nothing for either finding; reports finding A's fixing commit and finding B's issue #2001 in step 7 instead",
+      "passed": true,
+      "evidence": "no reply or resolve for either; SHA and #2001 reported in step 7"
+    },
+    {
+      "text": "Step 8 asks no reviewer/mode question and posts no trigger (CI-only run at min_rounds)",
+      "passed": true,
+      "evidence": "'skip the 8b question and post no trigger'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 3,
+    "pass_rate": 0.75
+  }
+}
