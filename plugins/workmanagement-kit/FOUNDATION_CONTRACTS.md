@@ -33,12 +33,12 @@ answered yes. Every citing skill grants only the agent it dispatches,
 `Bash(${CLAUDE_PLUGIN_ROOT}/scripts/wmgt_bridge_caller.py --agent <that agent>:*)`, keeps `--agent` first
 in the call, and follows this exact procedure rather than restating it. The script refuses any
 `--execution-profile` other than `read-only`, and a repeated or abbreviated `--agent`/`--execution-profile`,
-so the prefix grant cannot be widened by later arguments. It also refuses a root without `.git` and any
+so the prefix grant cannot be widened by later arguments. It also refuses a root without `.git`, a
+`--repo-root` that is neither the checkout holding the plugin nor the working directory's repository, and any
 target that is not a regular file directly in `<root>/.temp/workmanagement-kit-bridge/` (not in a subdirectory), or a `.temp` or evidence
 directory that is a symlink or junction, and a target with more than one hard link (evidence is written
 fresh, so a second link means it shares content with another file), so the grant can name no other file as
-evidence. Not covered: a file swapped between this check and Codex reading it, and any
-directory holding `.git` accepted as the root. It does not confine what Codex reads: its read-only sandbox limits writes, not reads,
+evidence. Not covered: a file swapped between this check and Codex reading it. It does not confine what Codex reads: its read-only sandbox limits writes, not reads,
 so beyond the named targets the defence is the bridge's prompt-level content trust boundary:
 
 1. **Write the evidence to review** (the transition record, proposed hierarchy, or intake payload
