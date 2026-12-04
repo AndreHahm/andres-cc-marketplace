@@ -7,7 +7,9 @@ it for a skill that is not part of a plugin.
 - Evals 5 and 6, plan-only: each agent wrote the commands it would run, and nothing was executed.
 - Arms: `with_skill` read this branch's SKILL.md (commit 8cba89c23). `baseline` read `main`'s SKILL.md at
   049b6cfde, the skill before the change, not "no skill".
-- Model: claude-opus-5-5 for every agent. Graded by the author.
+- Model: every agent ran without a model override, so it used the session's model, and no agent reported
+  which model that was. The `model` value in each `timing.json` was filled in by the grader, not observed.
+  Graded by the author.
 - The `outputs/finalize-plan.md` files were edited after the run only to replace local absolute paths with
   `~`, `<repo>` and `<scratchpad>`; no other text changed.
 
