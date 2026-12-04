@@ -467,6 +467,7 @@ def _plant_stray_git(nested: Path, tmp: Path, stray: str) -> None:
         if stray == "commondir-is-folder":
             common.mkdir()
         elif stray == "commondir-is-fifo":
+            assert sys.platform != "win32"  # tells ty that os.mkfifo exists here
             os.mkfifo(common)
         else:
             common.symlink_to(tmp / "nowhere")
@@ -480,6 +481,7 @@ def _plant_stray_git(nested: Path, tmp: Path, stray: str) -> None:
     elif stray == "dangling-link":
         (nested / ".git").symlink_to(tmp / "nowhere")
     else:
+        assert sys.platform != "win32"  # tells ty that os.mkfifo exists here
         os.mkfifo(nested / ".git")
 
 
@@ -495,6 +497,7 @@ def _no_block(seconds: int = 10):
     def _raise(*_args):
         raise _Blocked("a metadata read blocked")
 
+    assert sys.platform != "win32"  # tells ty that SIGALRM and alarm exist here
     previous = signal.signal(signal.SIGALRM, _raise)
     signal.alarm(seconds)
     try:
@@ -532,6 +535,7 @@ def test_metadata_swapped_for_a_fifo_after_its_type_check_is_refused_without_blo
     """A `HEAD` or worktree record that passes its type check and is then swapped for a FIFO is
     opened without blocking and refused (PR #943 round 8, O). The type checks are patched to see
     a regular file, standing in for the swap; each sub-check has its own alarm (round 8, m4)."""
+    assert sys.platform != "win32"  # tells ty that os.mkfifo exists here
     fifo = tmp_path / "fifo"
     os.mkfifo(fifo)
     with _no_block(), pytest.raises(ValueError, match="not a regular file"):
@@ -676,6 +680,8 @@ def test_a_worktree_record_keeps_its_leading_white_space(tmp_path):
         b"/x/wt/.git/..\n",
         b"/x/wt/.git\v\n",
         b"D:wt\\.git\n",
+        # Issue #955 step 7: on the checkout's own drive too, not only on another one.
+        b"{drive}:wt\\.git\n",
     ],
     ids=[
         "empty",
@@ -689,11 +695,13 @@ def test_a_worktree_record_keeps_its_leading_white_space(tmp_path):
         "dot-dot",
         "vertical-tab",
         "drive-relative",
+        "drive-relative-same-drive",
     ],
 )
 def test_a_worktree_record_that_cannot_be_compared_fails_closed(tmp_path, record):
     """Round 4, F1/F2: an empty or over-long record makes every path inside, on every drive, like
     the shell; the roots already found stay (security M1), and the refusal names the record."""
+    record = record.replace(b"{drive}", (tmp_path.drive[:1] or "C").encode())
     main, _entry = _main_with_record(tmp_path, record)
     roots = mod.common.checkout_root(main)
     assert roots[0] == mod.common.EVERY_PATH

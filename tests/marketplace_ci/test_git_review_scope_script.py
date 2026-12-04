@@ -2604,6 +2604,15 @@ def test_the_skill_path_filter_drops_a_registered_worktree_whose_git_file_is_gon
         pytest.param("{tmp}/wt/.git/..\n", id="dot-dot"),
         pytest.param("{tmp}/wt/.git\v\n", id="vertical-tab"),
         pytest.param("D:wt\\.git\n", id="drive-relative"),
+        # Issue #955 step 7: on the checkout's own drive too, not only on another one.
+        pytest.param("{drive}:wt\\.git\n", id="drive-relative-same-drive"),
+        # On Git Bash a forward-slash one too (security review m1); elsewhere `C:wt/.git` is a
+        # relative record naming a real `.git`, joined as git joins it.
+        pytest.param(
+            "{drive}:wt/.git\n",
+            id="drive-relative-forward-slash",
+            marks=pytest.mark.skipif(os.name != "nt", reason="a drive letter is Git Bash only"),
+        ),
         pytest.param("/.git\n", id="root"),
     ],
 )
@@ -2618,7 +2627,10 @@ def test_the_skill_path_filter_keeps_nothing_when_a_worktree_record_cannot_be_co
     outside.mkdir()
     record = plain_repo / ".git" / "worktrees" / "odd"
     record.mkdir(parents=True)
-    (record / "gitdir").write_text(record_text.replace("{tmp}", str(tmp_path)))
+    drive = tmp_path.drive[:1] or "C"
+    (record / "gitdir").write_text(
+        record_text.replace("{tmp}", str(tmp_path)).replace("{drive}", drive)
+    )
     out = _run_skill_path_filter(plain_repo, (outside,), prelude, shell=shell)
     assert out == ["1", ""]
 
@@ -2925,10 +2937,58 @@ def test_the_skill_path_filter_bounds_a_program_link_chain(plain_repo, tmp_path)
         (folder / "git").symlink_to(chain / "l1")
         if not os.path.exists(folder / "git"):
             # The system itself resolves fewer links (macOS stops at 32): `[ -e ]` fails, the
-            # walk is skipped and the folder is kept, as nothing could run that link either.
+            # walk is skipped and the folder is kept, as nothing could run that link either
+            # (not so on Git Bash, which the test below covers).
             expected = "kept"
         out = _run_skill_path_filter(plain_repo, (folder,))
         assert out == (["0", str(folder)] if expected == "kept" else ["1", ""]), links
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Cygwin's link limit is Git Bash only")
+@needs_symlinks
+def test_the_skill_path_filter_follows_a_program_link_chain_cygwin_cannot_resolve(
+    plain_repo, tmp_path
+):
+    """Issue #945: Cygwin stops after 10 links, so `[ -e ]` fails on a longer chain, yet Windows
+    follows up to 63 and runs the program at its end. A chain of 12 links into the checkout drops
+    its folder, and one of 12 links to a program outside keeps it."""
+    inside_program = plain_repo / "bin" / "git.exe"
+    outside_program = tmp_path / "real" / "git.exe"
+    for program in (inside_program, outside_program):
+        program.parent.mkdir()
+        program.write_bytes(b"")
+    for name, target, expected in (
+        ("into", inside_program, ["1", ""]),
+        ("outside", outside_program, None),
+    ):
+        folder, chain = tmp_path / f"bin-{name}", tmp_path / f"chain-{name}"
+        for path in (folder, chain):
+            path.mkdir()
+        (chain / "l11").symlink_to(target)
+        for i in range(10, 0, -1):
+            (chain / f"l{i}").symlink_to(chain / f"l{i + 1}")
+        (folder / "git.exe").symlink_to(chain / "l1")
+        out = _run_skill_path_filter(plain_repo, (folder,))
+        assert out == (expected or ["0", _bash_path(folder)]), name
+
+    # Security review m6: the cases `[ -e ]` used to skip are walked now. A loop and a chain of 33
+    # links outside drop their folder (the 32-link bound); a dangling link outside keeps it, as
+    # nothing could run it.
+    loop, long, dangling = tmp_path / "bin-loop", tmp_path / "bin-long", tmp_path / "bin-dangling"
+    for folder in (loop, long, dangling):
+        folder.mkdir()
+    (loop / "a").symlink_to(loop / "git.exe")
+    (loop / "git.exe").symlink_to(loop / "a")
+    chain = tmp_path / "chain-long"
+    chain.mkdir()
+    (chain / "l32").symlink_to(outside_program)
+    for i in range(31, 0, -1):
+        (chain / f"l{i}").symlink_to(chain / f"l{i + 1}")
+    (long / "git.exe").symlink_to(chain / "l1")
+    (dangling / "git.exe").symlink_to(tmp_path / "real" / "missing.exe")
+    assert _run_skill_path_filter(plain_repo, (loop,)) == ["1", ""]
+    assert _run_skill_path_filter(plain_repo, (long,)) == ["1", ""]
+    assert _run_skill_path_filter(plain_repo, (dangling,)) == ["0", _bash_path(dangling)]
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Windows does not allow a colon in a file name")

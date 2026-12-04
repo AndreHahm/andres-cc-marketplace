@@ -133,7 +133,9 @@ when one of the programs the review runs by name is a link in it that leads insi
 Built-ins cannot read a file link, so `/usr/bin/readlink` does, by absolute path and one step at a time. A link
 it cannot read (no such program, as on NixOS) drops the folder, which can leave no PATH and stop the chain, and so
 does a chain of more than 32 file links where the system resolves that many (Linux allows 40; macOS stops at
-32 itself, so there such a link cannot run and is skipped). Folder links resolved by `cd -P` are not counted.
+32 itself, so there such a link cannot run and is skipped). Git Bash is the exception: Cygwin's `[ -e ]` gives
+up after 10 links while Windows follows up to 63 and runs the program, so there every program link is followed
+whether `[ -e ]` resolves it or not (#945). Folder links resolved by `cd -P` are not counted.
 A shell's `$(...)` drops trailing newlines, so a folder or link target whose name ends in one would be checked
 under a different name than the one PATH keeps: each capture appends `x` and strips it again, and an entry
 or link step whose path holds a control character is dropped. `.git`, `commondir` and worktree records are read

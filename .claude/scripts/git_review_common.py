@@ -234,10 +234,13 @@ def checkout_root(start: Path) -> list[Path]:
         named = entry / text
         # As the shell's [[:cntrl:]] in a UTF-8 locale: C0, DEL and C1 (round 6, J and m3).
         control = any(ord(c) < 32 or 127 <= ord(c) <= 159 for c in text)
-        if not text or control or named.name != ".git" or (named.drive and not named.root):
+        # Checked on the record itself: joined to `entry`, a record on `entry`'s own drive such as
+        # `C:wt\.git` becomes absolute and would pass (issue #955).
+        drive_relative = bool(Path(text).drive) and not Path(text).root
+        if not text or control or named.name != ".git" or drive_relative:
             # git takes the worktree as the record minus `/.git`; a record not naming a `.git`
             # cannot be compared to it (PR #943 round 5), nor can a drive-relative one such as
-            # `D:wt\.git`, which the shell refuses too.
+            # `D:wt\.git` or `C:wt\.git`, on any drive, which the shell refuses too.
             uncomparable = True
             continue
         roots.append(named.parent)
