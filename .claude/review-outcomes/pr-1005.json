@@ -32,6 +32,16 @@
     },
     {
       "disposition": "accepted",
+      "finding": "1f3017a95d3f6cdcf0fe9d967d8571cb-path-containment",
+      "line": 447,
+      "note": "CI round 4 carried finding, Major, security-reviewer. Same swap race as the path-validation residual; waiver plus maintainer confirmation added; bridge side is #1007.",
+      "path": "plugins/workmanagement-kit/scripts/wmgt_bridge_caller.py",
+      "pr": 1005,
+      "recorded_at": "2026-12-04T12:28:06+00:00",
+      "rule": "path-containment"
+    },
+    {
+      "disposition": "accepted",
       "finding": "1f3017a95d3f6cdcf0fe9d967d8571cb-path-validation",
       "line": 433,
       "note": "CI round 2, Major, security-reviewer. Same swap race as the round-1 residual; waiver plus maintainer confirmation added; bridge side is #1007.",
