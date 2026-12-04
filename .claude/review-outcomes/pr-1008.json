@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "disposition": "false_positive",
+      "finding": "claude-delta-review:informational:9961248159",
+      "line": 163,
+      "note": "Refuted: the claim cites PR 269 and issue 272, whose body records the live repro (Devin ignored its trigger in a comment shared with the Codex connector trigger).",
+      "path": "plugins/git-kit/skills/handling-review-findings/references/github-api-mechanics.md",
+      "pr": 1008,
+      "recorded_at": "2026-12-04T10:03:49+00:00"
+    }
+  ]
+}
