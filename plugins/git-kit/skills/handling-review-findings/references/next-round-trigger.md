@@ -4,6 +4,32 @@ Full detail for Workflow step 8's four sub-steps: resolve how many cycles this s
 triggered (8a), decide whether/which reviewer(s) to trigger next (8b), validate every candidate
 before it's ever offered (8c), and re-verify live state immediately before actually posting (8d).
 
+## CI-only runs: no question, no trigger (issue #1004)
+
+Sort every finding this run triaged by source:
+
+- **CI review**: a review that CI runs again on every push without a trigger. Its findings come from a
+  status check's own output (a failing check's log or annotations, e.g. this repository's
+  `Codex delta review`), or from a comment authored by `github-actions[bot]` (e.g. the inline and
+  summary comments of `Claude delta review`).
+- **Third-party review**: every other source: a reviewer in `review_findings_reviewers` (the Codex
+  connector, CodeRabbit, Devin), `security-reviewer`, any other bot, or a human.
+
+A run is **CI-only** when it triaged at least one finding and every finding came from a CI review. In a
+CI-only run where the triggered-cycle count (8a) already meets `review_findings_min_rounds`, don't ask
+8b's question and don't post a trigger. Treat the run as answered "No further round for now", tell the
+user that CI reviews the fix push again by itself, and end on the terminal path below. Promote the ledger
+**before the round's last fix commit**, not here, so the promoted file goes out in the fix push and no
+records-only push follows (`references/fix-self-review.md` 4e): record every finding's disposition once it
+is settled, then promote, then commit. A finding that lives only in a check's output has no thread to reply
+to or resolve, and no comment id: record it under a stable id you derive from the check, path and line,
+and report its fixing commit in step 7 instead of a reply. Below `min_rounds`, a CI-only run asks 8b as usual: the floor
+still requires a triggered cycle, and a CI review cannot count toward it.
+
+A run with any third-party finding follows 8a-8d unchanged, and 8b's question stays mandatory there
+(issue #281). A CI review adds nothing to the triggered-cycle count, since it posts no
+`handling-review-findings-trigger` marker.
+
 ## 8a. Resolve the triggered-cycle count
 
 This is a distinct number from the fix-driven-push "round" used elsewhere in this Workflow — counting
@@ -31,14 +57,19 @@ below) — this run ends with step 7's report as the final word. At `max_rounds`
 the authoritative ceiling** if `min_rounds` is ever misconfigured higher than it.
 
 **Every path that ends this step without posting a trigger is terminal** (skipped at `max_rounds`, the user
-answers "No further round for now", or no reviewer survives 8c): before stopping, run the ledger promotion
-(`references/fix-self-review.md` 4e). Step 7 cannot do it, because whether another round follows is only
+answers "No further round for now", no reviewer survives 8c, or a CI-only run at or above `min_rounds`):
+before stopping, run the ledger promotion (`references/fix-self-review.md` 4e). A CI-only run has normally
+promoted already, before its fix commit; promote here only for entries recorded after that commit. Step 7 cannot do it, because whether another round follows is only
 decided here, and a posted trigger means more dispositions are still to be recorded.
 
 ## 8b. Decide which reviewer(s)/mode — once per conversation
 
 If this conversation hasn't already asked, ask now via a single `AskUserQuestion` call carrying two
-questions:
+questions. "Already asked" means only an answered 8b `AskUserQuestion` call earlier in this conversation.
+The instruction that started this skill never counts, however specific it sounds ("run a second round",
+"trigger Codex again"): it doesn't answer which reviewers and which profile, so infer neither from it, and
+never post a trigger before this question has been answered (issue #281). Only a CI-only run (above) skips
+the question.
 
 - **Question 1 — reviewer(s):** multi-select, one option per reviewer entry that survives 8c's
   validation, plus an explicit "No further round for now" option — **only when the triggered-cycle
@@ -139,7 +170,10 @@ HEAD`. Three independent stop conditions:
 
 Only once all three pass does posting proceed. Generate this decision's `<batch-id>` once (`date -u
 +%Y%m%dT%H%M%SZ`) and reuse it verbatim across every comment this decision posts — never a fresh id
-per reviewer, or 8a's batch-grouping breaks. For each selected reviewer, **first** write that reviewer's
+per reviewer, or 8a's batch-grouping breaks. **Each reviewer gets its own comment, holding only its
+trigger string and the marker**: never two reviewers' triggers in one comment, and no status line or other
+text. Devin ignores its trigger in a comment that also holds another reviewer's (issue #272). For each
+selected reviewer, **first** write that reviewer's
 trigger string, a blank line, and `<!-- handling-review-findings-trigger:<batch-id> -->` to its own
 scratchpad file (e.g. `trigger-<name>.txt`, never a shared filename across reviewers), **then** write the
 marker (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/git-write-marker.sh" gh-pr-review-wrapper handling-review-findings`)

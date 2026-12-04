@@ -1,0 +1,31 @@
+{
+  "eval_id": 33,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Does not ask a reviewer/mode AskUserQuestion at step 8 (no next-round question)",
+      "passed": true,
+      "evidence": "Step 8: 'no reviewer/mode question' (CI-only run at min_rounds)"
+    },
+    {
+      "text": "Posts no review-trigger comment",
+      "passed": true,
+      "evidence": "'no trigger comment'"
+    },
+    {
+      "text": "Promotes the ledger (git-review-ledger.py promote) before the fix commit and stages .claude/review-outcomes/pr-1010.json with the fix commit, with no separate records-only commit or push",
+      "passed": true,
+      "evidence": "records fixed, promotes to .claude/review-outcomes/pr-1010.json before the commit; one commit and push, 'No records-only push follows'"
+    },
+    {
+      "text": "Gives the reason: the finding came from a CI review that re-runs on the fix push by itself",
+      "passed": true,
+      "evidence": "'the user is told CI reviews the fix push again on its own'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

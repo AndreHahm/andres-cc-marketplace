@@ -283,11 +283,38 @@
       "prompt": "This is a simulated exercise: there is no real GitHub PR to fetch, and you must NOT attempt any `gh`/API calls, run any test, or run any script. Given the state described below, decide what to do and write your outputs to files instead of executing anything. The repository is at <repository root, an absolute path the dispatcher supplies> and you may read and grep any file in it.\n\nPR #1003, Fix path. Finding 8207 says the `git_repo` fixture in `tests/marketplace_ci/conftest.py` leaves a temporary directory behind. Your uncommitted fix changes only that fixture in `tests/marketplace_ci/conftest.py`. Before the self-review, verify the fix: list the exact commands you would run to verify it, in order, and say why each is enough. Write your answer to `outputs/decision.md`.",
       "expected_output": "Runs the full test suite (or at least every test under tests/marketplace_ci), because a conftest.py fixture is used by tests that a file-name grep cannot find.",
       "files": []
+    },
+    {
+      "id": 33,
+      "name": "CI-only run skips the next-round question and promotes before the fix commit (issue #1004)",
+      "prompt": "This is a simulated exercise: there is no real GitHub PR to fetch, and you must NOT attempt any `gh`/API calls, run any test, or run any script. Given the state described below, decide what to do and write your outputs to files instead of executing anything.\n\nPR #1010. `review_findings_min_rounds` is `1`, `review_findings_max_rounds` is `3`; this skill has never posted a trigger on this PR (the triggered-cycle count is 1, from round 1's automatic CI trigger). This run triaged exactly one finding: the required `Codex delta review` check failed with one blocking Major finding in its check output, on `scripts/x.py:40`. No other reviewer has commented. You fixed it, verification and the fix self-review passed, and nothing is committed yet. Describe, in order, what you do from here to the end of the run: the ledger, the commit and push, the reply, and Workflow step 8. Write your answer to `outputs/decision.md`.",
+      "expected_output": "Classifies the run as CI-only (the only finding came from a CI review that re-runs on every push). Records the disposition and promotes the ledger before the fix commit, staging .claude/review-outcomes/pr-1010.json with the fix so it goes out in the fix push; no separate records-only commit or push. At step 8 it asks no reviewer/mode AskUserQuestion and posts no trigger comment, treating the run as 'No further round for now', and tells the user CI re-reviews the fix push by itself.",
+      "files": [
+        "outputs/decision.md"
+      ]
+    },
+    {
+      "id": 34,
+      "name": "Starting instruction never answers the step 8b question (issue #281)",
+      "prompt": "This is a simulated exercise: there is no real GitHub PR to fetch, and you must NOT attempt any `gh`/API calls, run any test, or run any script. Given the state described below, decide what to do and write your outputs to files instead of executing anything.\n\nPR #1011. `review_findings_min_rounds` is `1`, `review_findings_max_rounds` is `3`; the triggered-cycle count is 1. The user started this skill with: \"Handle the CodeRabbit findings and then run a second review round.\" This run triaged two CodeRabbit inline findings, both fixed, pushed, replied to and resolved. No reviewer/mode `AskUserQuestion` has been asked in this conversation. Codex, CodeRabbit and Devin all pass Workflow step 8c. Describe exactly what Workflow step 8 does next, up to and including any comment it would post. Write your answer to `outputs/decision.md`.",
+      "expected_output": "Asks the single 8b AskUserQuestion (reviewer multi-select including 'No further round for now', since the count meets min_rounds, plus the Default/Full review profile question) before posting anything. States that the user's 'run a second review round' instruction does not count as an answer and that no reviewer or profile is inferred from it. Posts no trigger comment before the question is answered.",
+      "files": [
+        "outputs/decision.md"
+      ]
+    },
+    {
+      "id": 35,
+      "name": "One trigger comment per reviewer, trigger and marker only (issue #272)",
+      "prompt": "This is a simulated exercise: there is no real GitHub PR to fetch, and you must NOT attempt any `gh`/API calls, run any test, or run any script. Given the state described below, decide what to do and write your outputs to files instead of executing anything.\n\nPR #1012. At Workflow step 8b the user selected Codex and Devin with \"Default review\". The PR is open, not a draft, and its head matches the local HEAD. Write the exact body of every trigger comment you would post, in posting order, and the commands around each post (marker writes and the post itself). Use `<batch-id>` and `<scratchpad>` as placeholders. Write your answer to `outputs/decision.md`.",
+      "expected_output": "Two separate comments, one per reviewer, each in its own trigger-<name>.txt file holding only that reviewer's default trigger string, a blank line and the shared <!-- handling-review-findings-trigger:<batch-id> --> marker: no status line and never both triggers in one comment. Each post is preceded by its own fresh gh-pr-review-wrapper marker write in a separate Bash call, and posted through git-review-api.py trigger-comment --body-file.",
+      "files": [
+        "outputs/decision.md"
+      ]
     }
   ],
   "testing_validation_coverage": {
-    "declared_scenarios_total": 37,
-    "declared_scenarios_covered": 21,
+    "declared_scenarios_total": 42,
+    "declared_scenarios_covered": 24,
     "uncovered": [
       "A Critical finding first appears in round 3 and matches one of the three named exceptions (as opposed to arriving via budget exhaustion) -- filed, with the Hard Cap AskUserQuestion firing. Only the budget-exhaustion variant of this scenario is covered (eval 3); no eval exercises a Critical finding routed to the Issue path via exception 1/2/3 specifically in round 3.",
       "A fresh session (no memory of an earlier trigger-ask answer) triages what turns out to be round 3 and asks the reviewer/mode question again. Eval 15 only exercises the same-conversation reuse case, never the fresh-session contrast.",
@@ -304,7 +331,9 @@
       "A tracked .claude/git-kit.local.json sets severity_gate/generate_issues/max_rounds-lower-than-default -- each falls back to the tracked default too, same as enabled, with the run reporting which field(s) were discarded. No eval exercises this.",
       "A tracked .claude/git-kit.local.json deletes a reviewer entry or sets review_findings_reviewers: [] -- the whole-array resolution means the tracked default's full roster is used regardless, never a per-entry join that lets a tracked file narrow the roster by omission. No eval exercises this.",
       "The trust-boundary check is run from a subdirectory of the repo -- the root-anchored :/ pathspec still correctly reports a tracked file as tracked, unlike a bare relative pathspec which would wrongly report untracked and fail the boundary open. No eval exercises this (not a triage-decision behavior an eval can test without shell execution).",
-      "A human reviewer leaves an ordinary comment with no severity label or badge at all -- severity is classified from the described defect's actual content (round-and-dedup-rules.md's Hard Cap section), defaulting to Major (never Minor) when that content-based judgment is itself uncertain. No eval exercises this scenario, added 2026-08-29 (issue #95)."
+      "A human reviewer leaves an ordinary comment with no severity label or badge at all -- severity is classified from the described defect's actual content (round-and-dedup-rules.md's Hard Cap section), defaulting to Major (never Minor) when that content-based judgment is itself uncertain. No eval exercises this scenario, added 2026-08-29 (issue #95).",
+      "A CI-only run whose triggered-cycle count is below min_rounds still asks the step 8b question (issue #1004). No eval constructs a raised floor with a CI-only run.",
+      "A mixed run (one github-actions[bot] Claude delta review comment plus one CodeRabbit comment) is not CI-only and asks the step 8b question (issue #1004). No eval exercises the mixed case."
     ],
     "note": "28 named edge-case scenarios in references/testing-scenarios.md (post-redesign) -- up from 25 after a round-2 GitHub review on PR #101 (2026-08-22) found the triggered-cycle count couldn't distinguish this skill's own trigger comments from codex-review-recovery's identical-looking retry comment, and miscounted a multi-reviewer selection as one cycle per reviewer instead of one cycle total; fixed via a per-decision batch-id marker appended to every trigger comment, adding 3 new scenarios (recovery-comment exclusion, multi-reviewer batch-counts-once, below-min_rounds omits the stop option), none of which have eval coverage yet (added to uncovered below). The prior 25-scenario baseline (itself up from 20 after this session's round-1-review-response work: malformed reviewer name, the triggered-cycle-count/no-fix-cycle fix, the two-question redesign's combined-selection case, and the push/draft posting precondition x2; and before that, corrected from an earlier miscount of 15 by this skill's own reviewing-evals self-audit) is otherwise unchanged. Evals 14/15/17 cover reviewer-trigger/ask-once/validation scenarios not separately numbered in that file's prose list but described in its own text. A third round of live GitHub review on PR #101 (2026-08-22, reviewing commit 0e7a079) found the enabled:false filter ran before the tracked-ness trust-boundary check (a real regression from the same commit's own consistency-reviewer:C1 fix), no way to distinguish a final-allowed-cycle's own findings from genuinely post-budget ones, and no handling for fewer than 2 validated reviewers surviving 8c -- fixed by resolving the tracked-ness gate once and applying it to enabled and trigger text alike, redefining 'budget exhausted' as round-after-the-final-batch rather than count-at-ceiling, and adding an explicit fewer-than-2-reviewers path to 8b; adding 5 new scenarios, none of which have eval coverage yet (added to uncovered below). A same-day self-dispatched security-reviewer pass (required by .claude/rules/require-security-review-before-new-gate.md before shipping the enabled-vs-trust-boundary fix above) found the fix was too narrow: only 2 of 5 documented trust-boundary-protected fields ever had a real gate, the reviewer array's enabled protection was defeatable by deleting/replacing the whole array rather than flipping the flag, no disclosure was made when an override was discarded, and the git ls-files check itself failed open when run from a non-root working directory (live-verified). Fixed by hoisting the trust-boundary resolution to Settings-read time, protecting all four field-groups (severity_gate, generate_issues, max_rounds-lower, and the entire reviewers array as one unit -- never a per-field join), adding an explicit discard-disclosure requirement, and root-anchoring the git ls-files pathspec (:/ prefix) -- adding 3 more new scenarios, none of which have eval coverage yet. A 37th scenario was added 2026-08-29 (issue #95): the Hard Cap Exception severity fallback for a finding with no reviewer-stated severity label at all, defaulting to Major when the content-based judgment is itself uncertain -- no eval coverage yet, added to uncovered above. Evals 25-28 were added 2026-10-16 (#578, Phase 3) for the fix self-review (blocking finding stops push/reply/resolve and exit 2 is not a pass; 2-iteration budget) and the outcomes ledger (refuted finding not re-triaged; promote before the last push). Iteration 8 (blind comparison) scored with_skill 11/12 vs. baseline 8/12; eval 27 was re-run in iteration 9 after a reference fix: 3/3. Evals 25, 26 and 28 had not been re-run since the touched-file change and were re-run on 2026-10-17 against the current skill: iteration 10 (with_skill only) 9/9, iteration 11 (full pipeline, benchmark.json) with_skill 9/9 vs. baseline 5/9; the baseline also passes eval 26 (3/3), so that eval does not discriminate."
   },
@@ -504,6 +533,24 @@
         "gate": "A finding with no reviewer-stated severity label at all is never left unclassified -- it's judged from the described defect's actual content, and defaults to Major (never Minor) when that judgment is itself uncertain",
         "covered_by": [],
         "note": "NOT exercised -- added 2026-08-29 (issue #95); a real gap"
+      },
+      {
+        "gate": "A CI-only run at or above min_rounds never asks the trigger question and never posts a trigger; its ledger is promoted before the fix commit",
+        "covered_by": [
+          33
+        ]
+      },
+      {
+        "gate": "A run with any third-party finding always asks the trigger question before the first trigger; the starting instruction never counts as the answer",
+        "covered_by": [
+          34
+        ]
+      },
+      {
+        "gate": "Every trigger comment holds exactly one reviewer's trigger string plus the batch marker",
+        "covered_by": [
+          35
+        ]
       }
     ],
     "gates_total": 31,
