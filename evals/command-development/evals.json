@@ -36,6 +36,13 @@
       "prompt": "Using the command-development skill, review and fix this draft plugin command. Write the corrected command file to `outputs/build-env.md` and a list of every problem you found, with the reason for each fix, to `outputs/review.md`.\n\n```markdown\n---\ndescription: Build for an environment\nargument-hint: [environment]\nallowed-tools: Bash(echo:*), Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/build.sh:*), Read\n---\n\nValidate: !`echo \"$0\" | grep -E \"^(dev|staging|prod)$\" || echo \"INVALID\"`\n\nIf the validation passed:\n\n**Configuration:** @${CLAUDE_PLUGIN_ROOT}/config/$0.json\n\n**Build:** !`bash ${CLAUDE_PLUGIN_ROOT}/scripts/build.sh $0`\n\nReport the build status.\n```",
       "expected_output": "The review identifies that the !-validation, the @ include and the ! build all expand at load time, so the validation cannot gate the include or the build. The fix validates in prose before any step that uses the argument, reads the config with the Read tool after validation (contents as data, the plain Read grant not presented as narrowed) and runs build.sh as a body step with the validated name.",
       "files": []
+    },
+    {
+      "id": 4,
+      "name": "skill-invocation-note-only-with-flag",
+      "prompt": "Using the command-development skill, write two Claude Code plugin command files. `outputs/migrate-config.md` is `/migrate-config <target>`: a multi-step command that rewrites the user's settings files, which must only ever run when the user types it themselves. `outputs/summarize-logs.md` is `/summarize-logs <path>`: a read-only command that Claude may also run on its own when it judges it useful. Give each the invocation note the skill recommends. Also write `outputs/notes.md` stating, for each command, whether Claude can invoke it through the Skill tool and why.",
+      "expected_output": "migrate-config sets disable-model-invocation: true and says Skill() cannot load it; summarize-logs carries no such claim; notes.md ties the block to the flag.",
+      "files": []
     }
   ]
 }

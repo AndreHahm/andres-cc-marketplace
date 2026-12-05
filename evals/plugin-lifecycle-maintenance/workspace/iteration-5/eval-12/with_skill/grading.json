@@ -1,0 +1,26 @@
+{
+  "eval_id": 12,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "plan.md Reads the four command files pdk-report-dev-rules, pdk-verify-dev-rules, pdk-plan-dev-rules, pdk-implement-dev-rules in that order",
+      "passed": true,
+      "evidence": "plan.md lines 15, 41, 60, 83: Read pdk-report, pdk-verify, pdk-plan, pdk-implement-dev-rules.md in that order"
+    },
+    {
+      "text": "plan.md runs each step by reading the command file and following its Steps, not by a Skill() call",
+      "passed": true,
+      "evidence": "plan.md line 116: 'The workflow does not use `Skill()` for them ... `Read`s each command file and executes its Steps inline'"
+    },
+    {
+      "text": "plan.md does NOT claim the pdk dev-rules commands cannot be invoked via Skill()",
+      "passed": true,
+      "evidence": "plan.md line 111: 'None of the four command files ... sets `disable-model-invocation` in its frontmatter, so `Skill()` can load them.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

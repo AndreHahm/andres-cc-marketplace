@@ -7,7 +7,7 @@ disable-model-invocation: true
 allowed-tools: Bash(node */codex-kit/scripts/codex-companion.mjs:*), Bash(npm install -g @openai/codex)
 ---
 
-> **Invocation:** Run as `/codex-kit:cdx-setup` in the Claude Code prompt. This command cannot be invoked via `Skill()` — it must be triggered as a slash command.
+> **Invocation:** Run as `/codex-kit:cdx-setup` in the Claude Code prompt. This command cannot be invoked via `Skill()`, because its frontmatter sets `disable-model-invocation: true` — it must be triggered as a slash command.
 
 Raw slash-command arguments: `$ARGUMENTS`
 

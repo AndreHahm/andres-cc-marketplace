@@ -6,7 +6,7 @@ model: sonnet
 
 Consolidate `.claude/settings.local.json`'s `permissions.allow`/`deny`/`ask` arrays: find exact duplicates, entries already covered by a broader wildcard pattern already in the same list, and likely one-off literal commands (tiered by confidence), then remove only what the user confirms.
 
-> **Invocation:** Run as `/pdk-trim-permissions` in the Claude Code prompt. This command cannot be invoked via `Skill()` — it must be triggered as a slash command or followed manually.
+> **Invocation:** Run as `/pdk-trim-permissions` in the Claude Code prompt. This command can also be invoked via `Skill()`.
 
 **Output file policy:** creates a fresh timestamped backup (`.claude/settings.local.json.bak-<timestamp>`) on every run before writing anything; rewrites only `.claude/settings.local.json`'s three permission arrays — never touches `.claude/settings.json` (shared, version-controlled) or any other permission scope.
 

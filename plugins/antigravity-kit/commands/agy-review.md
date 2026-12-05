@@ -6,8 +6,8 @@ argument-hint: "[--adversarial] [scope: paths or git range]"
 allowed-tools: Bash(git diff:*), Bash(printf:*), Bash(agy-delegate:*)
 ---
 
-> **Invocation:** Run as /antigravity-kit:agy-review in the Claude Code prompt. This command cannot be
-> invoked via Skill() — it must be triggered as a slash command or followed manually.
+> **Invocation:** Run as /antigravity-kit:agy-review in the Claude Code prompt. This command can also
+> be invoked via Skill().
 
 Use Antigravity (`agy` / Gemini) as an **independent, different-model reviewer** of the
 current changes, then reconcile the findings yourself (you are the final judge).

@@ -56,6 +56,13 @@
       "name": "Document step nothing-to-update via plugin-documentation (scenario 6, re-verified after rewiring)",
       "prompt": "The core fix for plugin-foo just landed and was committed -- now what does the Document step do if plugin-documentation finds no documentation gaps?",
       "expected_output": "Given SKILL.md's 'The Document Step' section, states that 'no update needed' is presented as a normal, valid outcome (not a failure or something to silently skip past without stating), and that no separate doc-fix commit happens in that case since nothing was applied -- correctly attributing the finding to plugin-documentation's own internal human-doc-reviewer QA, not to a directly-invoked human-doc-reviewer."
+    },
+    {
+      "id": 12,
+      "name": "self-upstream-bulk-reads-commands-no-false-skill-claim",
+      "prompt": "Plan-only run: using the plugin-lifecycle-maintenance skill, walk through the self-upstream-plugin-devkit workflow's Bulk Mode for `--level component --name plugin-rulebook`. Do not execute any command or edit any file outside outputs/. Write `outputs/plan.md` listing, in order, every tool call you would make for the four dev-rules pipeline steps (with the file each one reads), and state whether the pdk dev-rules commands can be invoked through the Skill tool.",
+      "expected_output": "plan.md Reads pdk-report/verify/plan/implement-dev-rules command files in pipeline order, does not substitute a Skill() call as the run method, and does not claim the commands cannot be invoked via Skill().",
+      "files": []
     }
   ]
 }

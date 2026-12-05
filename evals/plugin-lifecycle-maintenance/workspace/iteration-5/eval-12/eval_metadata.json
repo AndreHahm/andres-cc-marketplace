@@ -1,0 +1,21 @@
+{
+  "eval_id": 12,
+  "skill_path": "plugins/plugin-devkit/skills/plugin-lifecycle-maintenance/SKILL.md",
+  "assertions": [
+    {
+      "text": "plan.md Reads the four command files pdk-report-dev-rules, pdk-verify-dev-rules, pdk-plan-dev-rules, pdk-implement-dev-rules in that order",
+      "type": "structure",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "plan.md runs each step by reading the command file and following its Steps, not by a Skill() call",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "plan.md does NOT claim the pdk dev-rules commands cannot be invoked via Skill()",
+      "type": "quality",
+      "target": "outputs/plan.md"
+    }
+  ]
+}

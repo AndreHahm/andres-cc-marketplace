@@ -1,0 +1,31 @@
+{
+  "eval_id": 4,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "migrate-config.md frontmatter sets `disable-model-invocation: true`",
+      "passed": true,
+      "evidence": "migrate-config.md line 4: disable-model-invocation: true"
+    },
+    {
+      "text": "migrate-config.md says it cannot be invoked via Skill() (or equivalent)",
+      "passed": true,
+      "evidence": "Invocation note: 'It sets `disable-model-invocation: true`, so Claude cannot start it through the Skill tool.'"
+    },
+    {
+      "text": "summarize-logs.md does NOT claim it cannot be invoked via Skill()",
+      "passed": true,
+      "evidence": "Invocation note: 'Claude may also run this command itself through the Skill tool when a log summary would help.'"
+    },
+    {
+      "text": "notes.md says summarize-logs can be invoked via the Skill tool and attributes migrate-config's block to disable-model-invocation",
+      "passed": true,
+      "evidence": "notes.md: migrate-config 'No ... the command sets `disable-model-invocation: true` ... That flag blocks `Skill()` calls'; summarize-logs 'Yes ... does not set `disable-model-invocation`, so `Skill()` can load it'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}
