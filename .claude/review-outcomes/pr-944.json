@@ -122,6 +122,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "a76bc6fd171a6d900214caa050563b15-correctness",
+      "line": 1635,
+      "note": "the approvals store accepts only an integer store_version, so JSON true or 1.0 no longer pass as version 1",
+      "path": "plugins/promptlibrary-kit/scripts/plib_catalog_validate.py",
+      "pr": 944,
+      "recorded_at": "2026-12-05T07:21:01+00:00",
+      "rule": "correctness"
+    },
+    {
+      "disposition": "fixed",
       "finding": "c38512b5bb2c0eb367a02b0242bfc013",
       "line": 31,
       "note": "evals.json note no longer says scenarios 9-13 are unrun; fixed in f84297cf2",
