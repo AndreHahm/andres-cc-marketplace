@@ -22,6 +22,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "14f11215faab6749c0d37aef42bda4c0-path-trust-boundary",
+      "line": 1749,
+      "note": "forget and the status-change cleanup now check the approvals folder before taking the lock, as remember does",
+      "path": "plugins/promptlibrary-kit/scripts/plib_catalog_validate.py",
+      "pr": 944,
+      "recorded_at": "2026-12-05T06:23:40+00:00",
+      "rule": "path-trust-boundary"
+    },
+    {
+      "disposition": "fixed",
       "finding": "1c573016426836e489f241424cc4a948-path-trust-boundary",
       "line": 1552,
       "note": "a relative CLAUDE_CONFIG_DIR is refused; fixed in c8925fbe5",

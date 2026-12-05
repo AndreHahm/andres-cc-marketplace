@@ -1746,13 +1746,17 @@ def _clear_store_entry(info: dict, internal_id: str) -> None:
     # means no remember holds or awaits the lock, and an existing one makes this wait for it
     if not store_path(info).parent.exists():
         return
+    refusal = (
+        "; the status change is refused so no remembered approval can come back later: repair or "
+        "delete that file, then try again"
+    )
+    root_problem = _store_root_problem(info)
+    if root_problem:  # before the lock, which would create its file there
+        raise CatalogError(root_problem + refusal)
     with _store_lock(info):
         entries, problem = load_store(info)
         if problem:
-            raise CatalogError(
-                f"{problem}; the status change is refused so no remembered approval can come back "
-                "later: repair or delete that file, then try again"
-            )
+            raise CatalogError(problem + refusal)
         if internal_id in entries:
             del entries[internal_id]
             write_store(info, entries)
@@ -2010,6 +2014,9 @@ def cmd_forget(args) -> dict:
     stamp = today().isoformat()
     forgotten = []
     if store_path(info).parent.exists():  # the folder, as in _clear_store_entry
+        root_problem = _store_root_problem(info)
+        if root_problem:  # before the lock, which would create its file there
+            raise CatalogError(root_problem)
         with _store_lock(info):
             store, problem = load_store(info)
             if problem:
