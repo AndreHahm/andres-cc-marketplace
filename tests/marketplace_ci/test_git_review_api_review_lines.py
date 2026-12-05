@@ -487,3 +487,35 @@ def test_add_waiver_reports_a_reason_the_console_codec_cannot_encode(env, monkey
     sys.stdout.flush()
     assert ("added: " + line) in out.getvalue().decode("utf-8")
     assert [a for a, _ in fake.calls if "PATCH" in a]
+
+
+# --- issue #1011: gh's output is UTF-8 whatever the locale ----------------------------------------
+
+
+def test_every_text_mode_call_decodes_utf8_not_the_locale_codec(env):
+    # On Windows, text=True alone decodes with the locale codec (cp1252), so a body holding an en
+    # dash crashed the re-read after a write that had landed, and add-waiver exited 1 (issue #1011).
+    git_dir, scratch = env
+    _marker(git_dir)
+    fake = SeqRun(git_dir, [TEMPLATE])
+    seen = []
+
+    def run(argv, **kwargs):
+        if kwargs.get("text"):
+            seen.append(kwargs.get("encoding"))
+        return fake(argv, **kwargs)
+
+    assert M.main(["add-waiver", *COMMON, "--body-file", _file(scratch, WAIVER)], run=run) == 0
+    assert len(seen) == 4  # the marker probe and the three body reads
+    assert set(seen) == {"utf-8"}
+
+
+def test_push_destinations_decodes_utf8():
+    seen = []
+
+    def run(argv, **kwargs):
+        seen.append((kwargs.get("text"), kwargs.get("encoding")))
+        return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+
+    M.main(["push-destinations"], run=run)
+    assert seen == [(True, "utf-8")]
