@@ -10,7 +10,7 @@ model: opus
 
 Verify a candidate report from pdk-find-permissions (if provided) and audit all existing permission entries for risk, producing a classification report consumed by pdk-apply-permissions: $ARGUMENTS
 
-> **Invocation:** Run as `/pdk-verify-permissions` in the Claude Code prompt. This command cannot be invoked via `Skill()` — it must be triggered as a slash command or followed manually.
+> **Invocation:** Run as `/pdk-verify-permissions` in the Claude Code prompt. This command can also be invoked via `Skill()`.
 
 > **Pipeline:** Step 2 of 3. Reads a candidate report from `/pdk-find-permissions` (optional — omitting `--candidates` runs an existing-entries-only audit), writes a verified classification report consumed by `/pdk-apply-permissions`.
 

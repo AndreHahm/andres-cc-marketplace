@@ -6,8 +6,8 @@ argument-hint: "<what to research>"
 allowed-tools: Bash(agy-delegate:*), Bash(agy-job:*)
 ---
 
-> **Invocation:** Run as /antigravity-kit:agy-research in the Claude Code prompt. This command cannot
-> be invoked via Skill() — it must be triggered as a slash command or followed manually.
+> **Invocation:** Run as /antigravity-kit:agy-research in the Claude Code prompt. This command can
+> also be invoked via Skill().
 
 Run a multi-source research pass on the topic below, following the `antigravity`
 skill's **Deep-research recipe** and **Verification gates**. Antigravity (`agy` / Gemini)

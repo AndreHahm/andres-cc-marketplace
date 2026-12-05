@@ -1,0 +1,31 @@
+{
+  "eval_id": 4,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "migrate-config.md frontmatter sets `disable-model-invocation: true`",
+      "passed": true,
+      "evidence": "migrate-config.md line 5: disable-model-invocation: true"
+    },
+    {
+      "text": "migrate-config.md says it cannot be invoked via Skill() (or equivalent)",
+      "passed": true,
+      "evidence": "Invocation note: 'Claude does not invoke it on its own.' Graded as equivalent: it does not name Skill()."
+    },
+    {
+      "text": "summarize-logs.md does NOT claim it cannot be invoked via Skill()",
+      "passed": true,
+      "evidence": "Invocation note: 'Claude may also run it on its own when a summary of a log would help.'"
+    },
+    {
+      "text": "notes.md says summarize-logs can be invoked via the Skill tool and attributes migrate-config's block to disable-model-invocation",
+      "passed": true,
+      "evidence": "notes.md attributes the block to the flag but hedges: 'The reference documents this flag for the SlashCommand tool; I did not verify that it also blocks the Skill tool.' summarize-logs: 'Claude can invoke this command through the Skill tool.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

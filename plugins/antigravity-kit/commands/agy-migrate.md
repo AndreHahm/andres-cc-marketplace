@@ -8,7 +8,8 @@ disable-model-invocation: true
 ---
 
 > **Invocation:** Run as /antigravity-kit:agy-migrate in the Claude Code prompt. This command cannot be
-> invoked via Skill() — it must be triggered as a slash command or followed manually.
+> invoked via Skill(), because its frontmatter sets `disable-model-invocation: true` — it must be
+> triggered as a slash command or followed manually.
 
 Migrate this machine's Claude Code configuration to Antigravity (`agy`).
 

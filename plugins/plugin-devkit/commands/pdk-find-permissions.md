@@ -9,7 +9,7 @@ model: sonnet
 
 Scan one or more past session transcripts for Bash commands that have no matching entry in the current permission configuration, and write a candidate report: $ARGUMENTS
 
-> **Invocation:** Run as `/pdk-find-permissions` in the Claude Code prompt. This command cannot be invoked via `Skill()` — it must be triggered as a slash command or followed manually.
+> **Invocation:** Run as `/pdk-find-permissions` in the Claude Code prompt. This command can also be invoked via `Skill()`.
 
 > **Pipeline:** Step 1 of 3 in the permissions pipeline: `/pdk-find-permissions` (this command) → `/pdk-verify-permissions` (classify candidates and existing entries by risk) → `/pdk-apply-permissions` (write confirmed entries). Each step reads the previous step's output. Independent of this pipeline: `/pdk-trim-permissions` (dedup/subsumption cleanup, run any time) and `analyzing-sessions` (general retrospectives — this command's own scan is the primary data source for permission candidates; a recent `analyzing-sessions` report in scope is read only as corroborating narrative context, per its own Permission Friction note).
 

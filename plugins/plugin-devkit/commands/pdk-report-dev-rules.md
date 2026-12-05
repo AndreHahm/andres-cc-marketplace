@@ -7,7 +7,7 @@ allowed-tools: Read Write Glob Bash(mkdir:*)
 
 Generate or update a rules report from the arguments below, following the Report Format defined in Step 6 below.
 
-> **Invocation:** Run as `/pdk-report-dev-rules --level ...` in the Claude Code prompt. This command cannot be invoked via `Skill()` — it must be triggered as a slash command or followed manually.
+> **Invocation:** Run as `/pdk-report-dev-rules --level ...` in the Claude Code prompt. This command can also be invoked via `Skill()`.
 
 > **Pipeline:** This is step 1 of 4 in the dev-rules pipeline: `/pdk-report-dev-rules` (this command) → `/pdk-verify-dev-rules` (check the report against official docs, find gaps) → `/pdk-plan-dev-rules` (turn verified gaps into a file-by-file implementation plan) → `/pdk-implement-dev-rules` (apply the plan, then check for stale duplicate copies of any changed value). Each step reads the previous step's output.
 
