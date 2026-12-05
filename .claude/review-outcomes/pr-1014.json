@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "7433914432",
+      "line": 318,
+      "note": "Removed the stale aren't-Skill()-invocable reason from plugin-lifecycle-upstream (SKILL.md lines 93, 280, 318; design-a-plugin.md:129); steps unchanged.",
+      "path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/SKILL.md",
+      "pr": 1014,
+      "recorded_at": "2026-12-05T07:16:04+00:00"
+    }
+  ]
+}
