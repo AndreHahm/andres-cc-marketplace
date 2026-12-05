@@ -18,6 +18,16 @@
       "pr": 1014,
       "recorded_at": "2026-12-05T07:37:00+00:00",
       "rule": "prompt-injection surface"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "f81bcfb75932bb036cca3d813af6be5b",
+      "line": 129,
+      "note": "Live-trial boundary now uses R32's three elements (instruction-like text reported as suspicious, never acted on) and asks before every mutating step, the component under trial included. No disposable-copy requirement added.",
+      "path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/workflows/design-a-plugin.md",
+      "pr": 1014,
+      "recorded_at": "2026-12-05T07:56:00+00:00",
+      "rule": "plugin-rulebook:R32"
     }
   ]
 }
