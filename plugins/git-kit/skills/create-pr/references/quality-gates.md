@@ -8,14 +8,24 @@ to keep SKILL.md under R13's line budget (R30). SKILL.md keeps the key gates inl
       never before, since diffing against an uncommitted working tree would be inaccurate
 - [ ] A touched-component issue's fix at step 3.5 is always verified and committed via
       `Skill(commit)` — never pushed directly, and never left out of the diff step 4 reviews
-- [ ] An untouched-component issue is never fixed in-session at step 3.5 — always filed via
-      `Skill(github-issue-lifecycle)`'s Workflow 1 only, with its own Step 6 (PR-linking)
-      explicitly skipped
-- [ ] An untouched issue's draft is always shown via `AskUserQuestion` and explicitly approved before
+- [ ] Every item step 3.5 would not fix on its own (untouched items, a loaded handoff's Deferred Items
+      without an answer this session, disclosed limits) is decided in one `AskUserQuestion` batch before
+      step 4 — "Fix now", "Leave open", "Fix at merge" or "File an issue" — never one question at a time
+      and never left for `merge-pr` to ask first (issue #878)
+- [ ] A handoff's `decided by user` mark is never treated as a decision on its own: only an answer the
+      user gave in this session (at the handoff's load step or in step 3.5's batch) counts
+- [ ] An item answered "File an issue" is filed via `Skill(github-issue-lifecycle)`'s Workflow 1 only,
+      with its own Step 6 (PR-linking) explicitly skipped
+- [ ] Such an item's draft is always shown via `AskUserQuestion` and explicitly approved before
       Workflow 1's Step 3 files it live — never filed on the strength of Workflow 1's own internal
       "once approved" wording alone
 - [ ] A touched issue the user explicitly deferred earlier in the session is never auto-fixed at step
-      3.5 — always surfaced via `AskUserQuestion` ("fix now" or "leave deferred") first
+      3.5 — always surfaced via `AskUserQuestion` ("Fix now" or "Leave open") first
+- [ ] Step 3.9 checks with `git merge-base --is-ancestor` whether the branch contains the current `main`
+      before step 4, asks "Stop to rebase first" or "Continue on the current base" when it does not, and
+      never rebases or pushes itself; a failed fetch or other exit is reported as "base not checked"
+- [ ] Step 4 asks about each pass's findings in one batch, and a Minor raised again with the same
+      described defect keeps its earlier answer instead of being asked again
 - [ ] Step 3.5's touched/untouched diff check always uses `git diff --name-only -z ... | grep -zqxF` —
       never the bare `git diff --name-only` form (C-quotes a non-ASCII filename), never `-c
       core.quotePath=false` alone (still C-quotes a filename with a control character), and never

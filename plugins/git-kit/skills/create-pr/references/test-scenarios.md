@@ -54,18 +54,23 @@ line-budget threshold. See `SKILL.md`'s own "Verify this skill activates on/does
   and `break.md`) → still correctly and distinctly classified via the NUL-safe `grep -zqxF` membership
   test; converting `-z`'s output to newlines first (e.g. via `tr '\0' '\n'`) would make the two cases
   indistinguishable and was itself a round-2 regression, fixed in round 3
-- An open issue's file is not part of the current diff → its draft is shown via `AskUserQuestion`;
+- Three untouched items, one undecided handoff Deferred Item and one disclosed limit (issue #878) →
+  one `AskUserQuestion` batch before step 4 asks about all five ("Fix now", "Leave open", "Fix at merge",
+  "File an issue"); "Leave open" items go under `## Open Items`, and none is asked about again by
+  `merge-pr` step 1.5 in this session
+- A loaded handoff marks an item `decided by user: leave open`, but its load step did not ask about it
+  this session → the mark is shown as the proposed answer in the batch, never applied unasked
+- An item answered "File an issue" → its draft is shown via `AskUserQuestion`;
   only on approval is `Skill(github-issue-lifecycle)` resumed at Workflow 1's Step 3 to file it
   live, with that workflow's own Step 6 (PR-linking) explicitly skipped, and reported with its issue
-  number — never fixed in-session, and never filed on Workflow 1's own internal "once approved" wording
-  alone
+  number — never filed on Workflow 1's own internal "once approved" wording alone
 - The user declines an untouched issue's drafted approval → it is not filed; reported as a still-open,
   unfiled item instead
 - Multiple untouched issues → each drafted and approved (or declined) independently, all reported
   together
 - An open issue's file is part of the diff, but the user had explicitly deferred that issue earlier in
-  the session → never auto-fixed; surfaced via `AskUserQuestion` ("fix now" or "leave deferred") first,
-  and only fixed on "fix now"
+  the session → never auto-fixed; surfaced via `AskUserQuestion` ("Fix now" or "Leave open") first,
+  and only fixed on "Fix now"
 - An open issue's file is part of the diff, and it's an ordinary unaddressed reviewer finding (not a
   user-deferred item) → fixed, verified, and committed via `Skill(commit)` before step 4 runs —
   never pushed directly by this step, since step 1 remains the only push
@@ -75,6 +80,12 @@ line-budget threshold. See `SKILL.md`'s own "Verify this skill activates on/does
   diffing against an uncommitted working tree would misclassify touched vs. untouched
 - A fix committed at step 3.5 → the diff is re-derived before step 4's cross-model-review runs, so the
   fix is included in what gets reviewed
+
+**Verify Pre-flight Checks step 3.9 (base currency check, issue #878):**
+- `git merge-base --is-ancestor refs/remotes/origin/main HEAD` exits 0 → step 4 runs with no question
+- It exits 1 (`main` moved) → `AskUserQuestion` "Stop to rebase first" / "Continue on the current base";
+  stopping names `git-rebase-sync` and rebases nothing itself
+- The fetch fails or the check exits 128 → reported as "base not checked", and the run continues
 
 **Verify `--bypass-codex-review` behavior:**
 - `--bypass-codex-review "<non-empty reason>"` given, actor has live `write`/`maintain`/`admin`

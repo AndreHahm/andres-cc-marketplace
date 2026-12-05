@@ -6,6 +6,7 @@ trusted commit carries a stand-in driver that reports what it was run with.
 """
 
 import ast
+import hashlib
 import json
 import os
 import subprocess
@@ -277,3 +278,25 @@ def test_the_shared_constants_match_the_drivers_copy():
     mine, theirs = _constants(SCRIPT, names), _constants(DRIVER, names)
     assert set(mine) == set(theirs) == names
     assert mine == theirs
+
+
+# Every launcher version handling-review-findings' fix self-review may run (issue #878): step 4a
+# accepts the copy at the branch's merge base with the default branch, so a PR picks which of
+# these runs by choosing its base. Both enforce the default-branch driver check and the
+# git-location check; the first is the stricter one. Changing the launcher fails this test until
+# its new blob id is added here. If the change fixes a security defect, also remove the weaker
+# older ids here and make 4a refuse them (references/fix-self-review.md, "Why an older copy is
+# acceptable"), or a PR based before the fix can still run the weaker version.
+ACCEPTED_LAUNCHER_BLOBS = {
+    "5b22fef5f362709a76e484678d59209dbe5460da",  # be01b0c64
+    "e5eba357679d1cf3b1bd4e0eeaf424458349a179",  # a4875a998
+}
+
+
+def test_launcher_change_needs_its_blob_id_reviewed():
+    data = SCRIPT.read_bytes().replace(b"\r\n", b"\n")  # git stores LF; a CRLF checkout must match
+    blob = hashlib.sha1(b"blob %d\0" % len(data) + data, usedforsecurity=False).hexdigest()
+    assert blob in ACCEPTED_LAUNCHER_BLOBS, (
+        f"git-run-trusted-fix-diff.py changed (blob {blob}): add it to "
+        "ACCEPTED_LAUNCHER_BLOBS after deciding whether older ids stay accepted"
+    )

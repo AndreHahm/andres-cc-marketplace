@@ -57,7 +57,9 @@ own `Bash` call; never combine them, and never put a command substitution inside
    two versions (be01b0c64 and a4875a998); both refuse a driver from a commit not on the default branch and a
    git found inside a checkout, and the older one is stricter (it also counts an empty `.git` directory as a
    checkout). A later launcher change that fixes a security defect must remove this exception or reject the
-   older blob ids, or a PR based before it can still run the weaker version. This check is why a launcher edited by the PR cannot report a clean result: the launcher cannot
+   older blob ids, or a PR based before it can still run the weaker version; `ACCEPTED_LAUNCHER_BLOBS` in
+   `tests/marketplace_ci/test_git_run_trusted_fix_diff_script.py` fails on any launcher change until that
+   decision is made. This check is why a launcher edited by the PR cannot report a clean result: the launcher cannot
    vouch for itself, and the driver's `ungraded` list only covers edits inside the current fix's own diff.
    An installed plugin skips this step: its launcher is the install directory's, not this tree's.
 4. ```bash

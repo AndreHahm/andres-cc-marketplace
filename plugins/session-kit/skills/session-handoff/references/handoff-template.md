@@ -126,8 +126,8 @@ A decision the user made is not overridden without asking them again.
 - Item 2 (deferred because: [reason]) (not decided)
 
 End every item with its decision mark. Write `decided by user: <answer>, <date>` only when the user
-decided it in their own message or an `AskUserQuestion` answer (answers: `leave open`, `fix at merge`,
-`fix before the PR opens`, `file an issue`); an item the agent parked on its own is `not decided`.
+decided it in their own message or an `AskUserQuestion` answer (answers: `fix now`, `leave open`,
+`fix at merge`, `file an issue`); an item the agent parked on its own is `not decided`.
 A mark is a proposal, never a decision on its own: the session that loads this handoff confirms the
 decided items with the user in one question before a PR step (issue #878).
 
