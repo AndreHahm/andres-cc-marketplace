@@ -3328,11 +3328,22 @@ class RememberedApprovals(Base):
                 res, found = self.shown()
                 self.assertIsNone(found)
                 self.assertTrue(any("ignored" in w for w in res["warnings"]), res["warnings"])
-        self.store.write_text("{not json", encoding="utf-8")
-        self.assertIsNone(self.shown()[1])
-        code, res = self.remember()
-        self.assertEqual(code, 1)
-        self.assertIn("not a valid approvals file", res["error"])
+        for broken in ("{not json", DEEPLY_NESTED):  # too deep to parse: RecursionError
+            with self.subTest(broken=broken[:9]):
+                self.store.write_text(broken, encoding="utf-8")
+                self.assertIsNone(self.shown()[1])
+                code, res = self.remember()
+                self.assertEqual(code, 1)
+                self.assertIn("not a valid approvals file", res["error"])
+
+    def test_a_too_deeply_nested_local_settings_file_is_ignored(self):
+        self.make_active()
+        local = self.proj / ".claude" / "promptlibrary-kit.local.json"
+        local.write_text(DEEPLY_NESTED, encoding="utf-8")
+        code, res = self.run_cli("validate")
+        self.assertEqual(code, 0, res)
+        self.assertTrue(any("unreadable" in w for w in res["warnings"]), res["warnings"])
+        self.assertEqual(res["approval_max_days"], 30)  # the shipped default
 
     def test_the_lifetime_setting_and_its_trust_boundary(self):
         self.make_active()
@@ -3374,6 +3385,7 @@ class RememberedApprovals(Base):
 
 
 RID1 = "p000000000001"
+DEEPLY_NESTED = "[" * 100_000 + "]" * 100_000  # under the 1 MB store limit
 
 
 if __name__ == "__main__":

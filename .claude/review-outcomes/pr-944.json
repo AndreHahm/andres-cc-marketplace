@@ -149,6 +149,16 @@
       "pr": 944,
       "recorded_at": "2026-11-30T18:30:07+00:00",
       "rule": "bidirectional-dependency"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "f0faf5dd1e439d12b9297675a45bba8b",
+      "line": 1629,
+      "note": "the approvals store and settings readers treat JSON nested too deep to parse as invalid instead of crashing",
+      "path": "plugins/promptlibrary-kit/scripts/plib_catalog_validate.py",
+      "pr": 944,
+      "recorded_at": "2026-12-05T07:00:03+00:00",
+      "rule": "correctness"
     }
   ]
 }

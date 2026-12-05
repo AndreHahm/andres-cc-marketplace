@@ -1147,7 +1147,7 @@ def _settings_dir() -> Path:
 def _read_json(path: Path):
     try:
         return json.loads(path.read_text(encoding="utf-8-sig"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):  # RecursionError: nesting too deep to parse
         return None
 
 
@@ -1627,7 +1627,7 @@ def load_store(info: dict) -> tuple[dict, str | None]:
         return {}, f"{name} is larger than {MAX_STORE_BYTES} bytes; no approval is remembered"
     try:
         data = json.loads(raw.decode("utf-8-sig"))
-    except ValueError:
+    except (ValueError, RecursionError):  # RecursionError: nesting too deep to parse
         data = None
     if (
         not isinstance(data, dict)
