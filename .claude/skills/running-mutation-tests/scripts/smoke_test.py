@@ -402,7 +402,16 @@ def check_run(run) -> None:
     started = time.perf_counter()
     rejected = not run.is_mutant_key(long_key)
     check("long key rejected in linear time", rejected and time.perf_counter() - started < 1.0)
-    check("python3 found next to this interpreter", run.python_env() is not None)
+    # A python.org install on Windows has python.exe but no python3.exe, so python_env() refuses
+    # there, as designed (the runner refuses native Windows before it gets that far). The checks on
+    # the variables passed to tests then stand in that interpreter for the missing python3.
+    folder = os.path.abspath(os.path.dirname(sys.executable))
+    has_python3 = shutil.which("python3", path=folder) is not None
+    if has_python3:
+        check("python3 found next to this interpreter", run.python_env() is not None)
+    else:
+        print("SKIP: python3 found next to this interpreter (its folder holds none)")
+        check("no python3 next to this interpreter refused", run.python_env() is None)
     planted = {
         "QLTY_SMOKE_TOKEN": "s3cr3t",
         "PYTHON_SMOKE_TOKEN": "s3cr3t",
@@ -414,7 +423,10 @@ def check_run(run) -> None:
         "HOME": "/h",
     }
     saved_env = {name: os.environ.get(name) for name in planted}
+    saved_which = run.shutil.which
     try:
+        if not has_python3:
+            run.shutil.which = lambda *a, **kw: sys.executable
         os.environ.update(planted)
         child = run.python_env() or {}
         check("secret variable not passed to tests", "QLTY_SMOKE_TOKEN" not in child)
@@ -429,6 +441,7 @@ def check_run(run) -> None:
             and child.get("PYTHONHASHSEED") == "0",
         )
     finally:
+        run.shutil.which = saved_which
         for name, value in saved_env.items():
             if value is None:
                 os.environ.pop(name, None)
@@ -474,6 +487,9 @@ def check_skill() -> None:
 
 
 def main() -> int:
+    # Check names hold mutmut's "ǁ", which a Windows console's cp1252 cannot encode.
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(errors="backslashreplace")
     try:
         import yaml  # noqa: F401  # type: ignore[import-untyped]
     except ImportError:
