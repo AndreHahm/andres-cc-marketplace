@@ -28,11 +28,16 @@ def _load():
 
 FIXTURES = _load()
 
+# Checks that cannot pass on Windows by design, with the reason.
+POSIX_ONLY = {
+    "test_a_program_in_the_checkout_is_never_run": "builds PATH from native paths and symlinks",
+    "test_intent_add_refusal_is_disclosed": "refuses through POSIX mode bits (chmod 750)",
+}
 
-@pytest.mark.skipif(
-    os.name == "nt", reason="the fixtures plant #!/bin/sh programs and need a POSIX bash"
-)
+
 @pytest.mark.parametrize("check", FIXTURES.CHECKS, ids=lambda check: check.__name__)
 def test_the_preflight_fixture_check_passes(check):
+    if os.name == "nt" and check.__name__ in POSIX_ONLY:
+        pytest.skip(POSIX_ONLY[check.__name__])
     ok, message = check()
     assert ok, message

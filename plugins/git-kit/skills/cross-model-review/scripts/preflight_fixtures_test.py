@@ -55,14 +55,21 @@ def extract_dispatcher_check_command() -> str:
 
 
 def run_bash(repo_dir: pathlib.Path, script: str) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        [BASH, "-c", script],
-        cwd=str(repo_dir),
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        timeout=30,
-    )
+    # The script goes in as a file, not a `-c` argument: from a Windows process Git Bash silently
+    # cuts a `-c` argument at about 8190 characters (#945), and the extracted chains are longer.
+    # A file, unlike stdin, leaves no unread script for a command in the chain to consume. The
+    # timeout allows for Git Bash, where the chain's PATH filter takes 10-20 s (a process per step).
+    with tempfile.TemporaryDirectory() as tmp:
+        path = pathlib.Path(tmp) / "chain.sh"
+        path.write_text(script, encoding="utf-8", newline="\n")
+        return subprocess.run(
+            [BASH, str(path)],
+            cwd=str(repo_dir),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=120,
+        )
 
 
 def init_repo(repo_dir: pathlib.Path) -> None:
