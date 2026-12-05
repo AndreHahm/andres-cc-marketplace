@@ -20,6 +20,16 @@
       "rule": "prompt-injection surface"
     },
     {
+      "disposition": "accepted",
+      "finding": "bf849f8a9c14e8ec00c3af15e352a96d",
+      "line": 129,
+      "note": "Deferred to #146 with user risk acceptance: the live-trial redesign (no step-following, disposable copy, sanitized input) is out of this PR's scope; interim boundary added here.",
+      "path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/workflows/design-a-plugin.md",
+      "pr": 1014,
+      "recorded_at": "2026-12-05T08:12:18+00:00",
+      "rule": "prompt-injection"
+    },
+    {
       "disposition": "fixed",
       "finding": "f81bcfb75932bb036cca3d813af6be5b",
       "line": 129,
