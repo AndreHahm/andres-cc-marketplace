@@ -1,0 +1,26 @@
+{
+  "eval_id": 4,
+  "skill_path": "plugins/plugin-devkit/skills/command-development/SKILL.md",
+  "assertions": [
+    {
+      "text": "migrate-config.md frontmatter sets `disable-model-invocation: true`",
+      "type": "structure",
+      "target": "outputs/migrate-config.md"
+    },
+    {
+      "text": "migrate-config.md says it cannot be invoked via Skill() (or equivalent)",
+      "type": "presence",
+      "target": "outputs/migrate-config.md"
+    },
+    {
+      "text": "summarize-logs.md does NOT claim it cannot be invoked via Skill()",
+      "type": "quality",
+      "target": "outputs/summarize-logs.md"
+    },
+    {
+      "text": "notes.md says summarize-logs can be invoked via the Skill tool and attributes migrate-config's block to disable-model-invocation",
+      "type": "functionality",
+      "target": "outputs/notes.md"
+    }
+  ]
+}

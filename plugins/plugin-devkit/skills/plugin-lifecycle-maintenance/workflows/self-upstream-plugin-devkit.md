@@ -8,7 +8,7 @@ Ask via `AskUserQuestion` (unless `$ARGUMENTS` already specifies a mode and targ
 
 ## Bulk Mode
 
-Reads and follows each command file's own documented Steps directly — these commands cannot be invoked via `Skill()` (see `SKILL.md`'s "Slash Commands Are Not `Skill`-Invocable"), so `Read` the file and execute its procedure with the given arguments, in this order (matching each command's own "Pipeline" header, not a different order):
+Reads and follows each command file's own documented Steps directly (see `SKILL.md`'s "Running the Dev-Rules Commands"): `Read` the file and execute its procedure with the given arguments, in this order (matching each command's own "Pipeline" header, not a different order):
 
 1. `Read('${CLAUDE_PLUGIN_ROOT}/commands/pdk-report-dev-rules.md')`, follow its Steps with `--level`/`--name` from `$ARGUMENTS`. Produces a rules report at `{output-dir}/{name}-rules.md` (default `output-dir`: `.claude/output/rules`). Present `📄 Rules Report written: \`{output-dir}/{name}-rules.md\`` before continuing.
 2. `Read('${CLAUDE_PLUGIN_ROOT}/commands/pdk-verify-dev-rules.md')`, follow its Steps against the report just produced. Produces a verified gap report at `{output-dir}/{name}-gaps.md`. Present `📄 Gap Report written: \`{output-dir}/{name}-gaps.md\`` before continuing.

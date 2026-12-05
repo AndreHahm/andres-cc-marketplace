@@ -1,0 +1,40 @@
+{
+  "skill_name": "plugin-lifecycle-maintenance",
+  "iteration": 5,
+  "timestamp": "2026-12-05T07:30:57+01:00",
+  "evals": [
+    {
+      "eval_id": 12,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 3,
+        "assertions_total": 3,
+        "avg_tokens": 159572,
+        "avg_duration_ms": 49976
+      },
+      "baseline": {
+        "pass_rate": 0.6667,
+        "assertions_passed": 2,
+        "assertions_total": 3,
+        "avg_tokens": 147909,
+        "avg_duration_ms": 56881
+      },
+      "delta": {
+        "pass_rate": 0.3333,
+        "tokens": 11663,
+        "duration_ms": -6905
+      }
+    }
+  ],
+  "summary": {
+    "with_skill_avg_pass_rate": 1.0,
+    "baseline_avg_pass_rate": 0.6667,
+    "improvement": 0.3333,
+    "avg_tokens_with_skill": 159572,
+    "avg_tokens_baseline": 147909,
+    "token_cost": 11663,
+    "avg_duration_ms_with_skill": 49976,
+    "avg_duration_ms_baseline": 56881,
+    "duration_cost_ms": -6905
+  }
+}

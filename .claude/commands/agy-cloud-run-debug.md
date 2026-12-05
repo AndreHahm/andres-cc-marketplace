@@ -8,7 +8,7 @@ allowed-tools: Bash(agy-cloud-debug:*), Bash(gcloud config get-value:*), Bash(gi
 ---
 
 > **Invocation:** Run as /antigravity-kit:agy-cloud-run-debug in the Claude Code prompt. This command
-> cannot be invoked via Skill() — it must be triggered as a slash command or followed manually.
+> can also be invoked via Skill().
 
 Diagnose a broken Cloud Run service. This is a **Conductor / Executor** split: **you (Claude)
 conduct** — confirm scope, reason about the root cause, and propose the fix — while the cheap,

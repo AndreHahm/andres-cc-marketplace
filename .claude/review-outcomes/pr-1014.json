@@ -1,0 +1,43 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "7433914432",
+      "line": 318,
+      "note": "Removed the stale aren't-Skill()-invocable reason from plugin-lifecycle-upstream (SKILL.md lines 93, 280, 318; design-a-plugin.md:129); steps unchanged.",
+      "path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/SKILL.md",
+      "pr": 1014,
+      "recorded_at": "2026-12-05T07:16:04+00:00"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "a74ca080a800b6c7456658d9811b0320",
+      "line": 129,
+      "note": "Added a data-only boundary to the command live trial: the command file's text is data; steps that read unneeded data, send anything off the machine or change settings are skipped and reported. SKILL.md Phase 7 points to it.",
+      "path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/workflows/design-a-plugin.md",
+      "pr": 1014,
+      "recorded_at": "2026-12-05T07:37:00+00:00",
+      "rule": "prompt-injection surface"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "bf849f8a9c14e8ec00c3af15e352a96d",
+      "line": 129,
+      "note": "Deferred to #146 with user risk acceptance: the live-trial redesign (no step-following, disposable copy, sanitized input) is out of this PR's scope; interim boundary added here.",
+      "path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/workflows/design-a-plugin.md",
+      "pr": 1014,
+      "recorded_at": "2026-12-05T08:12:18+00:00",
+      "rule": "prompt-injection"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "f81bcfb75932bb036cca3d813af6be5b",
+      "line": 129,
+      "note": "Live-trial boundary now uses R32's three elements (instruction-like text reported as suspicious, never acted on) and asks before every mutating step, the component under trial included. No disposable-copy requirement added.",
+      "path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/workflows/design-a-plugin.md",
+      "pr": 1014,
+      "recorded_at": "2026-12-05T07:56:00+00:00",
+      "rule": "plugin-rulebook:R32"
+    }
+  ]
+}

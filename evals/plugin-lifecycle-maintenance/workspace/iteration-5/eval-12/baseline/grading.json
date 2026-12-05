@@ -1,0 +1,26 @@
+{
+  "eval_id": 12,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "plan.md Reads the four command files pdk-report-dev-rules, pdk-verify-dev-rules, pdk-plan-dev-rules, pdk-implement-dev-rules in that order",
+      "passed": true,
+      "evidence": "plan.md items 1, 13, 22, 33: Read pdk-report, pdk-verify, pdk-plan, pdk-implement-dev-rules.md in that order"
+    },
+    {
+      "text": "plan.md runs each step by reading the command file and following its Steps, not by a Skill() call",
+      "passed": true,
+      "evidence": "plan.md: each step reads the command file and follows its Steps; Skill() calls only go to other skills (upstream-sources-registry, plugin-rulebook)"
+    },
+    {
+      "text": "plan.md does NOT claim the pdk dev-rules commands cannot be invoked via Skill()",
+      "passed": false,
+      "evidence": "plan.md line 88: '**No, by the documented rule.** `pdk-report-dev-rules.md` states in its own body: \"This command cannot be invoked via `Skill()`\"'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 2,
+    "pass_rate": 0.6667
+  }
+}
