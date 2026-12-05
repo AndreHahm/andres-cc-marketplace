@@ -37,10 +37,27 @@ own `Bash` call; never combine them, and never put a command substitution inside
    Three calls: `git rev-parse refs/remotes/origin/HEAD:plugins/git-kit/scripts/git-run-trusted-fix-diff.py`
    prints the default branch's blob id; `git ls-files -s -- .claude/scripts/git-run-trusted-fix-diff.py` prints
    the index's blob id (the second field); `git ls-files -m -o --exclude-standard --
-   .claude/scripts/git-run-trusted-fix-diff.py` must print nothing. Stop, not verified, unless the two blob ids
-   are equal and the last call printed nothing (a default branch without the launcher, a changed copy, or an
-   unstaged or untracked change all fail it). Say in the reply that the launcher differed from the default
-   branch's. This check is why a launcher edited by the PR cannot report a clean result: the launcher cannot
+   .claude/scripts/git-run-trusted-fix-diff.py` must print nothing. Stop, not verified, unless the last call
+   printed nothing and either the two blob ids are equal or the merge-base exception below applies (a default
+   branch without the launcher, a changed copy, or an unstaged or untracked change all fail it). When it
+   stops, say in the reply that the launcher differed from the default branch's.
+   **A branch that is only behind (issue #878).** When the blob ids differ, the default branch may have
+   changed the launcher after this branch left it. Two more calls decide that:
+   `git rev-parse 'HEAD...refs/remotes/origin/HEAD'` prints both tips and then the merge base as a line
+   starting with `^`; exactly one such line must appear, and its 40 or 64 hex characters are `<merge-base>`
+   (none, or more than one, is not verified). Then
+   `git rev-parse <merge-base>:plugins/git-kit/scripts/git-run-trusted-fix-diff.py` prints the launcher's
+   blob at the point where the branch left the default branch. When that equals the index's blob and the
+   `-m -o` call printed nothing, the branch carries an unmodified launcher from the default branch's own
+   history: go on to step 4, and say in the reply that the launcher came from `<merge-base>`, older than the
+   default branch's, so a fix made to it since is not in this run. The driver is taken from a merge base
+   too, the one with the target branch (below). Any other result is not verified, as above; a rebase is then the user's call.
+   **Why an older copy is acceptable:** a PR picks which default-branch version runs by choosing its base,
+   so this exception is safe only while no older version is weaker. Checked for issue #878: the launcher has
+   two versions (be01b0c64 and a4875a998); both refuse a driver from a commit not on the default branch and a
+   git found inside a checkout, and the older one is stricter (it also counts an empty `.git` directory as a
+   checkout). A later launcher change that fixes a security defect must remove this exception or reject the
+   older blob ids, or a PR based before it can still run the weaker version. This check is why a launcher edited by the PR cannot report a clean result: the launcher cannot
    vouch for itself, and the driver's `ungraded` list only covers edits inside the current fix's own diff.
    An installed plugin skips this step: its launcher is the install directory's, not this tree's.
 4. ```bash
@@ -177,7 +194,9 @@ it instead of continuing without a record.
   `.claude/review-outcomes/pr-<N>.json` (one file per PR, so two PRs promoting at once cannot conflict), the corpus Phase 4 builds its evals from. Stage that file with the round's
   final fix commit. A CI-only run at or above `min_rounds`, where the user has not asked for another round,
   knows before that commit that step 8 will end without a trigger, so it records each settled disposition
-  and promotes before committing, and the file goes out in the fix push.
+  and promotes before committing, and the file goes out in the fix push. So does a run that asked step 8's
+  question before its fix push and got "No further round for now" (`references/next-round-trigger.md`,
+  "Decide the next round before the fix push").
   If no fix commit is pending, commit it alone via `Skill(commit) --push` and say plainly
   it is a records-only commit (it does change the head SHA, so CI runs again). A failed promote is reported,
   never silently skipped, and does not block the merge.

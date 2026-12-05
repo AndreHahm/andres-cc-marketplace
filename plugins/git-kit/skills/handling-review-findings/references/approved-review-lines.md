@@ -82,6 +82,13 @@ risk-acceptance question first. A finding the user wants filed instead takes the
    the next push or body edit; say so. Exit 2 means a line was refused before anything was sent;
    exit 1 from `add-waiver` means the body changed or the write did not land as sent: report it and
    re-read the body before asking again. Never retry with a reworded line without a new approval.
+
+   **Time the body edit with the round's push (issue #878).** Every body edit starts a full CI run.
+   When this round also pushes a fix, add the lines right before that push (after the fix's
+   verification and self-review, before `Skill(commit) --push`): the workflow's concurrency group
+   cancels the edit's run once the push starts its own, so the pair costs one run. Add every line
+   approved in this round in one `add-waiver` call, never one call per finding. With no fix push in
+   the round, add them at once.
 5. **Only when the user approved, every step 4 call exited 0 and step 2 held back no confirmation
    the finding needs**, reply on the finding's thread (when it has one) saying it was accepted and
    naming the kind,

@@ -379,7 +379,7 @@ context_mode: [TODO: derived from state, see SKILL.md CREATE Step 2 item 5]
 
 ### Deferred Items
 
-- [TODO: Items deferred and why]
+- [TODO: Items deferred and why, each ending (decided by user: <answer>, <date>) or (not decided)]
 
 ## Context for Resuming Agent
 
