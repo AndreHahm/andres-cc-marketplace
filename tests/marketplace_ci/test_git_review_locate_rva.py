@@ -22,7 +22,9 @@ SCRIPT = (
     / "git-review-locate-rva.py"
 )
 
-pytestmark = pytest.mark.skipif(os.name != "posix", reason="ownership and mode checks are POSIX")
+# A module-level skip rather than pytestmark, so a type checker also skips the module on Windows.
+if sys.platform == "win32":
+    pytest.skip("ownership and mode checks are POSIX", allow_module_level=True)
 pwd = pytest.importorskip("pwd")
 
 
