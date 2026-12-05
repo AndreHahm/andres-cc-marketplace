@@ -15,9 +15,11 @@ independently-trusting ones.
 from __future__ import annotations
 
 import argparse
+import io
 import os
 import sys
 import tempfile
+import typing
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -25,7 +27,7 @@ from anls_redact_secrets import redact  # noqa: E402
 
 
 def main() -> int:
-    sys.stdout.reconfigure(encoding="utf-8", newline="\n")  # ty: ignore[unresolved-attribute]
+    typing.cast(io.TextIOWrapper, sys.stdout).reconfigure(encoding="utf-8", newline="\n")
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scratch", required=True, help="Path to the drafted report text")

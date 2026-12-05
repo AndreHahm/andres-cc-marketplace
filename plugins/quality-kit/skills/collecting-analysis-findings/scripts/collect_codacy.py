@@ -24,14 +24,15 @@ from pathlib import Path
 from typing import Any
 
 # POSIX only: used to check who owns the scratchpad directory. Windows has no uid, so the ownership
-# check is skipped there.
+# check is skipped there. The sys.platform guard lets a type checker skip the import on Windows.
 getuid: Callable[[], int] | None = None
-try:
-    from os import getuid as _os_getuid
-except ImportError:
-    pass
-else:
-    getuid = _os_getuid
+if sys.platform != "win32":
+    try:
+        from os import getuid as _os_getuid
+    except ImportError:
+        pass
+    else:
+        getuid = _os_getuid
 
 SCHEMA_VERSION = "2.0.0"
 PROVIDER = "codacy"
