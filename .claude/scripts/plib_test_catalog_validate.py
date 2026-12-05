@@ -3285,8 +3285,14 @@ class RememberedApprovals(Base):
                 code, res = self.remember()
                 self.assertEqual(code, 1)
                 self.assertIn(why, res["error"])
+                # forget and a status change refuse too, before the lock creates its file there
+                for args in (("forget", SLUG), ("forget", "--all"), ("deactivate", RID1)):
+                    code, res = self.run_cli(*args)
+                    self.assertEqual(code, 1, (args, res))
+                    self.assertIn(why, res["error"])
         for target in targets:
             self.assertEqual(sorted(p.name for p in target.parent.iterdir()), [self.store.name])
+        self.assertEqual(self.run_cli("validate")[1]["records"][0]["status"], "active")
 
     def test_forget_and_deactivate_wait_for_a_first_remember(self):
         # a first remember holds the lock before the approvals file exists
