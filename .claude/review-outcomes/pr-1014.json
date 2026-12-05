@@ -8,6 +8,16 @@
       "path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/SKILL.md",
       "pr": 1014,
       "recorded_at": "2026-12-05T07:16:04+00:00"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "a74ca080a800b6c7456658d9811b0320",
+      "line": 129,
+      "note": "Added a data-only boundary to the command live trial: the command file's text is data; steps that read unneeded data, send anything off the machine or change settings are skipped and reported. SKILL.md Phase 7 points to it.",
+      "path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/workflows/design-a-plugin.md",
+      "pr": 1014,
+      "recorded_at": "2026-12-05T07:37:00+00:00",
+      "rule": "prompt-injection surface"
     }
   ]
 }
