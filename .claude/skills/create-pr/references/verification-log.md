@@ -75,3 +75,16 @@ in its own `Bash` call immediately before the attestation comment; step 5 follow
 2026-10-08). Not run: any live `create-pr --bypass-codex-review`; the marker handshake with the guard on a
 real attestation comment has not been exercised end to end. The protocol now also requires the attestation
 marker to be the last thing in the comment body; this skill posts the marker alone, so it is unaffected.
+
+**Step 3.5's `-z` comparison (moved here from `SKILL.md` for R13, issue #878):** converting `-z`'s NUL
+separators to newlines (e.g. via `tr '\0' '\n'`) before comparing makes a filename containing a literal
+newline byte indistinguishable from two separate filenames split at that byte, reintroducing exactly the
+ambiguity `-z` exists to prevent (Codex's automated review, PR #301, 2026-09-08, round 3 — an earlier fix
+converted to newlines for readability). `-z` alone (never `-c core.quotePath=false`, and never the bare
+`git diff --name-only` form) disables path quoting entirely, for every character class — non-ASCII bytes,
+control characters, backslashes, double-quotes — per `git help config`'s own `core.quotePath` entry:
+"Double-quotes, backslash, and control characters are always escaped regardless of the setting of this
+variable" (rounds 1 and 2 fixed the non-ASCII and general-control-character cases; round 3 fixed the
+newline case the round-2 fix's own `tr` step reintroduced). `grep -z` treats the input as NUL-separated
+records; `-x` requires a whole-record exact match; `-F` treats `P` as a literal string, not a pattern —
+together these avoid both the newline collision and any accidental substring or glob match.

@@ -42,6 +42,31 @@ decision) instead of a thread reply, and resolve nothing for it.
 Below `min_rounds`, a CI-only run asks 8b as usual: the floor still requires a triggered cycle, and a CI
 review cannot count toward it.
 
+### Minors on a green PR: fix now or hold for the merge (issue #878)
+
+Each fix push starts a full CI run, and a CI review can raise one new Minor per run, so fixing each one
+in its own push can repeat for several rounds. In a CI-only run at or above `min_rounds`, where every
+required check passes on the reviewed head, and every finding is Minor or nit, ask once, in one `AskUserQuestion` for the whole
+batch: "Fix and push now" (a new CI run, which reviews the fix) or "Hold for the merge" (`merge-pr` step
+1.5 fixes them in its one pre-merge push, together with every other item decided there). Name each
+finding and say that a held finding stays open until then. A Critical or Major finding, or any failing
+required check, rules holding out for the whole batch.
+
+A held finding gets no fix commit, no reply, no resolve and no ledger record in this run; step 7 reports
+it as held for the merge, and a handoff written later in this session lists it under Deferred Items as
+decided by the user ("fix at merge"). `merge-pr` step 1.5 treats that answer as the user's decision to fix
+it (`merge-pr`'s `references/session-open-items-and-body-check.md`), never as a deferral to leave it open.
+
+### Decide the next round before the fix push (issue #878)
+
+In a run that has a third-party finding, pushes a fix, and whose triggered-cycle count (8a) already meets
+`min_rounds` below `max_rounds`, ask 8b before the round's last fix commit, not after the push. On "No
+further round for now", record every settled disposition and promote before that commit, as a CI-only
+run does (above), so the ledger goes out in the fix push and no records-only push follows. On a reviewer
+choice, push the fix, then post the trigger through 8d as usual; 8d's live re-check still runs after the
+push. Below `min_rounds` nothing changes: a cycle is required, so only "which" is asked. A run with no fix
+push asks 8b where it always has.
+
 A run with any third-party finding follows 8a-8d unchanged, and 8b's question stays mandatory there
 (issue #281). A CI review adds nothing to the triggered-cycle count, since it posts no
 `handling-review-findings-trigger` marker.
@@ -74,7 +99,8 @@ the authoritative ceiling** if `min_rounds` is ever misconfigured higher than it
 
 **Every path that ends this step without posting a trigger is terminal** (skipped at `max_rounds`, the user
 answers "No further round for now", no reviewer survives 8c, or a CI-only run at or above `min_rounds`):
-before stopping, run the ledger promotion (`references/fix-self-review.md` 4e). A CI-only run has normally
+before stopping, run the ledger promotion (`references/fix-self-review.md` 4e). A CI-only run, and a run
+that answered 8b before its fix push ("Decide the next round before the fix push" above), has normally
 promoted already, before its fix commit; promote here only for entries recorded after that commit. Step 7 cannot do it, because whether another round follows is only
 decided here, and a posted trigger means more dispositions are still to be recorded.
 
@@ -86,7 +112,8 @@ The instruction that started this skill never counts, however specific it sounds
 "trigger Codex again"): it doesn't answer which reviewers and which profile, so infer neither from it, and
 never post a trigger before this question has been answered (issue #281). The question is skipped only in
 the cases this file names: a later round reusing an earlier answer (below), no reviewer surviving 8c,
-`max_rounds` (8a), and a CI-only run (above).
+`max_rounds` (8a), and a CI-only run (above). It may be asked before the fix push (above), which moves
+it earlier and never skips it.
 
 - **Question 1 — reviewer(s):** multi-select, one option per reviewer entry that survives 8c's
   validation, plus an explicit "No further round for now" option — **only when the triggered-cycle

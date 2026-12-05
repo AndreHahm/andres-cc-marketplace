@@ -185,8 +185,13 @@ this: it is printed by the launcher's own child, and only for edits inside the c
 commit of the PR is outside it). Step 4a therefore compares the launcher outside itself, before running it: the
 default branch's blob (`git rev-parse refs/remotes/origin/HEAD:plugins/git-kit/scripts/...`) must equal the
 index's blob for the `.claude/scripts/` copy (`git ls-files -s`), and `git ls-files -m -o --exclude-standard`
-must report no change to it; anything else is not verified. Until the launcher is on the default branch that
-check fails closed. Not closed: `git-review-api.py`, `git-review-ledger.py` and (issue #987) the read-only
+must report no change to it. A branch that is only behind the default branch also passes when that index blob
+equals the launcher's blob at the merge base (`git rev-parse 'HEAD...refs/remotes/origin/HEAD'` prints it as
+its `^` line), a commit already in the default branch's history, so no rebase is needed (issue #878); the
+reply then says the launcher is older than the default branch's; why no older version is weaker, and what a
+later security fix to the launcher must do: `references/fix-self-review.md` 4a step 3. Anything else is not
+verified. Until the
+launcher is on the default branch that check fails closed. Not closed: `git-review-api.py`, `git-review-ledger.py` and (issue #987) the read-only
 `git-review-accepted-findings.py fingerprint` are granted scripts with the same exposure, and this check does not
 cover them. An installed plugin runs the launcher from its install directory
 and skips the check. The git lookup helpers in the launcher are a copy of the driver's (they cannot be imported,
