@@ -131,6 +131,16 @@
       "rule": "correctness"
     },
     {
+      "disposition": "accepted",
+      "finding": "a76bc6fd171a6d900214caa050563b15-permission-risk",
+      "line": 1634,
+      "note": "residual: direct edits to the approvals file are blocked only by the planned guard hook; waiver confirmed by the owner, applied by CI",
+      "path": "plugins/promptlibrary-kit/scripts/plib_catalog_validate.py",
+      "pr": 944,
+      "recorded_at": "2026-12-05T07:51:24+00:00",
+      "rule": "permission-risk"
+    },
+    {
       "disposition": "fixed",
       "finding": "c38512b5bb2c0eb367a02b0242bfc013",
       "line": 31,
