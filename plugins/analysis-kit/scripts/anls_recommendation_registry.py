@@ -24,10 +24,12 @@ CLI operations: init, append, show, list, validate.
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import sys
 import time
+import typing
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -383,7 +385,7 @@ def validate_registry(registry_path: Path) -> list[str]:
 
 
 def main() -> int:
-    sys.stdout.reconfigure(encoding="utf-8", newline="\n")  # ty: ignore[unresolved-attribute]
+    typing.cast(io.TextIOWrapper, sys.stdout).reconfigure(encoding="utf-8", newline="\n")
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(

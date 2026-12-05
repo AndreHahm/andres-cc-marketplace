@@ -15,9 +15,12 @@ null/omitted, matching this plugin's existing anls_token_time_aggregator.py
 honesty convention.
 
 Session JSONL line shapes actually observed (subset relevant to this parser):
-  {"type": "user", "message": {"role": "user", "content": ...}, "timestamp": ..., "sessionId": ..., "isSidechain": bool, "uuid": ..., "parentUuid": ...}
-  {"type": "assistant", "message": {"role": "assistant", "content": [...], "usage": {...}}, "timestamp": ..., ...}
-  {"type": "queue-operation", ...} / {"type": "attachment", ...}  -- not events this script emits, skipped
+  {"type": "user", "message": {"role": "user", "content": ...}, "timestamp": ...,
+   "sessionId": ..., "isSidechain": bool, "uuid": ..., "parentUuid": ...}
+  {"type": "assistant", "message": {"role": "assistant", "content": [...],
+   "usage": {...}}, "timestamp": ..., ...}
+  {"type": "queue-operation", ...} / {"type": "attachment", ...}
+   -- not events this script emits, skipped
 content blocks within message.content can include {"type": "tool_use", "name": ..., "input": ...}
 and {"type": "tool_result", "tool_use_id": ..., "content": ...}.
 """
@@ -27,7 +30,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 EMITTED_TYPES = {"user", "assistant"}
@@ -137,9 +140,15 @@ def parse_session_file(path: Path, since: datetime | None, until: datetime | Non
                 "usage": {
                     "input_tokens": usage.get("input_tokens") if usage else None,
                     "output_tokens": usage.get("output_tokens") if usage else None,
-                    "cache_read_input_tokens": usage.get("cache_read_input_tokens") if usage else None,
-                    "cache_creation_input_tokens": usage.get("cache_creation_input_tokens") if usage else None,
-                } if usage else None,
+                    "cache_read_input_tokens": usage.get("cache_read_input_tokens")
+                    if usage
+                    else None,
+                    "cache_creation_input_tokens": usage.get("cache_creation_input_tokens")
+                    if usage
+                    else None,
+                }
+                if usage
+                else None,
             }
             events.append(event)
             lines_parsed += 1
@@ -149,7 +158,7 @@ def parse_session_file(path: Path, since: datetime | None, until: datetime | Non
                 timestamps.append(ts)
 
     def _iso(dt: datetime) -> str:
-        return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return dt.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     return {
         "provenance": {
@@ -168,14 +177,34 @@ def parse_session_file(path: Path, since: datetime | None, until: datetime | Non
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--project-root", default=".", help="Project root used to locate the session directory (default: current directory)")
-    parser.add_argument("--session-file", default=None, help="Parse this specific session JSONL file instead of auto-discovering")
-    parser.add_argument("--since", default=None, help="ISO date/datetime lower bound (inclusive) on event timestamps")
-    parser.add_argument("--until", default=None, help="ISO date/datetime upper bound (inclusive) on event timestamps")
+    parser.add_argument(
+        "--project-root",
+        default=".",
+        help="Project root used to locate the session directory (default: current directory)",
+    )
+    parser.add_argument(
+        "--session-file",
+        default=None,
+        help="Parse this specific session JSONL file instead of auto-discovering",
+    )
+    parser.add_argument(
+        "--since",
+        default=None,
+        help="ISO date/datetime lower bound (inclusive) on event timestamps",
+    )
+    parser.add_argument(
+        "--until",
+        default=None,
+        help="ISO date/datetime upper bound (inclusive) on event timestamps",
+    )
     args = parser.parse_args()
 
-    since = _parse_ts(args.since + "T00:00:00Z" if args.since and "T" not in args.since else args.since)
-    until = _parse_ts(args.until + "T23:59:59Z" if args.until and "T" not in args.until else args.until)
+    since = _parse_ts(
+        args.since + "T00:00:00Z" if args.since and "T" not in args.since else args.since
+    )
+    until = _parse_ts(
+        args.until + "T23:59:59Z" if args.until and "T" not in args.until else args.until
+    )
 
     if args.session_file:
         files = [Path(args.session_file).resolve()]
@@ -183,40 +212,70 @@ def main() -> int:
         files = discover_session_files(Path(args.project_root))
 
     if not files:
-        json.dump({
-            "provenance": {"source_file": None, "session_id": None, "timestamp_range": {"start": None, "end": None}, "lines_parsed": 0, "lines_skipped": 0},
-            "events": [],
-            "error": "no_session_files_found",
-        }, sys.stdout, indent=2)
+        json.dump(
+            {
+                "provenance": {
+                    "source_file": None,
+                    "session_id": None,
+                    "timestamp_range": {"start": None, "end": None},
+                    "lines_parsed": 0,
+                    "lines_skipped": 0,
+                },
+                "events": [],
+                "error": "no_session_files_found",
+            },
+            sys.stdout,
+            indent=2,
+        )
         sys.stdout.write("\n")
         return 1
 
-    results = []
+    results: list[dict] = []
     for f in files:
         try:
             results.append(parse_session_file(f, since, until))
         except (OSError, UnicodeDecodeError) as exc:
-            results.append({
-                "provenance": {"source_file": str(f), "session_id": None, "timestamp_range": {"start": None, "end": None}, "lines_parsed": 0, "lines_skipped": 0},
-                "events": [],
-                "error": str(exc),
-            })
+            results.append(
+                {
+                    "provenance": {
+                        "source_file": str(f),
+                        "session_id": None,
+                        "timestamp_range": {"start": None, "end": None},
+                        "lines_parsed": 0,
+                        "lines_skipped": 0,
+                    },
+                    "events": [],
+                    "error": str(exc),
+                }
+            )
 
-    all_events = [e for r in results for e in r["events"]]
-    total_input = sum(e["usage"]["input_tokens"] or 0 for e in all_events if e.get("usage") and e["usage"].get("input_tokens") is not None)
-    total_output = sum(e["usage"]["output_tokens"] or 0 for e in all_events if e.get("usage") and e["usage"].get("output_tokens") is not None)
+    all_events: list[dict] = [e for r in results for e in r["events"]]
+    total_input = sum(
+        e["usage"]["input_tokens"] or 0
+        for e in all_events
+        if e.get("usage") and e["usage"].get("input_tokens") is not None
+    )
+    total_output = sum(
+        e["usage"]["output_tokens"] or 0
+        for e in all_events
+        if e.get("usage") and e["usage"].get("output_tokens") is not None
+    )
 
-    json.dump({
-        "sessions": results,
-        "summary": {
-            "session_files": len(files),
-            "event_count": len(all_events),
-            "assistant_turns": sum(1 for e in all_events if e["role"] == "assistant"),
-            "tool_calls": sum(len(e["tool_calls"]) for e in all_events),
-            "total_input_tokens": total_input,
-            "total_output_tokens": total_output,
+    json.dump(
+        {
+            "sessions": results,
+            "summary": {
+                "session_files": len(files),
+                "event_count": len(all_events),
+                "assistant_turns": sum(1 for e in all_events if e["role"] == "assistant"),
+                "tool_calls": sum(len(e["tool_calls"]) for e in all_events),
+                "total_input_tokens": total_input,
+                "total_output_tokens": total_output,
+            },
         },
-    }, sys.stdout, indent=2)
+        sys.stdout,
+        indent=2,
+    )
     sys.stdout.write("\n")
     return 0
 

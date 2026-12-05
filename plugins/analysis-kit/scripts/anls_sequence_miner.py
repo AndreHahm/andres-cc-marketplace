@@ -15,14 +15,13 @@ from collections import Counter
 from pathlib import Path
 
 
-def find_repeated_subsequences(tokens: list[str], min_length: int, min_occurrences: int) -> list[dict]:
+def find_repeated_subsequences(
+    tokens: list[str], min_length: int, min_occurrences: int
+) -> list[dict]:
     max_length = min(len(tokens), 10)
-    found = []
+    found: list[dict] = []
     for length in range(min_length, max_length + 1):
-        counts = Counter(
-            tuple(tokens[i:i + length])
-            for i in range(len(tokens) - length + 1)
-        )
+        counts = Counter(tuple(tokens[i : i + length]) for i in range(len(tokens) - length + 1))
         for sequence, count in counts.items():
             if count >= min_occurrences:
                 found.append({"sequence": list(sequence), "length": length, "count": count})
@@ -33,9 +32,18 @@ def find_repeated_subsequences(tokens: list[str], min_length: int, min_occurrenc
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", required=True, help="Path to a JSON file containing an array of string tokens")
-    parser.add_argument("--min-length", type=int, default=2, help="Minimum subsequence length to report (default: 2)")
-    parser.add_argument("--min-occurrences", type=int, default=2, help="Minimum repeat count to report (default: 2)")
+    parser.add_argument(
+        "--input", required=True, help="Path to a JSON file containing an array of string tokens"
+    )
+    parser.add_argument(
+        "--min-length",
+        type=int,
+        default=2,
+        help="Minimum subsequence length to report (default: 2)",
+    )
+    parser.add_argument(
+        "--min-occurrences", type=int, default=2, help="Minimum repeat count to report (default: 2)"
+    )
     args = parser.parse_args()
 
     input_path = Path(args.input).resolve()
@@ -52,7 +60,9 @@ def main() -> int:
 
     result = {
         "token_count": len(tokens),
-        "repeated_subsequences": find_repeated_subsequences(tokens, args.min_length, args.min_occurrences),
+        "repeated_subsequences": find_repeated_subsequences(
+            tokens, args.min_length, args.min_occurrences
+        ),
     }
     json.dump(result, sys.stdout, indent=2)
     sys.stdout.write("\n")

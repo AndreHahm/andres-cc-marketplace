@@ -210,6 +210,8 @@ def _win_pid_alive(pid: int) -> bool:
     our own PID, a spawned-then-terminated child (alive, then dead after
     wait()), and a bogus PID -- all four classified correctly.
     """
+    # Only _pid_alive's os.name == "nt" branch calls this; lets a type checker skip it elsewhere.
+    assert sys.platform == "win32"
     import ctypes
     from ctypes import wintypes
 
