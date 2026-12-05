@@ -273,7 +273,7 @@ Run tests matching $0 with options: $1
 **Required:** No
 **Default:** false
 
-**Purpose:** Prevent SlashCommand tool from programmatically invoking command
+**Purpose:** Prevent Claude from invoking the command through the Skill tool
 
 **Examples:**
 ```yaml
@@ -307,13 +307,13 @@ disable-model-invocation: true
    ```
 
 **Default behavior (false):**
-- Command available to SlashCommand tool
+- Command available to the Skill tool
 - Claude can invoke programmatically
 - Still available for manual invocation
 
 **When true:**
 - Command only invokable by user typing `/command`
-- Not available to SlashCommand tool
+- Not available to the Skill tool (missing from Claude's skill list)
 - Safer for sensitive operations
 
 **Best practices:**

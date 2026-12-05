@@ -5,8 +5,8 @@ argument-hint: "[--tier flash|pro] <task>"
 allowed-tools: Bash(agy-delegate:*), Bash(agy-job:*), Bash(git status:*)
 ---
 
-> **Invocation:** Run as /antigravity-kit:agy-delegate in the Claude Code prompt. This command cannot
-> be invoked via Skill() — it must be triggered as a slash command or followed manually.
+> **Invocation:** Run as /antigravity-kit:agy-delegate in the Claude Code prompt. This command can
+> also be invoked via Skill().
 
 Delegate the following task to Antigravity (`agy` / Gemini) via the plugin wrapper,
 following the `antigravity` skill's **Cost discipline** and **Verification gates**.

@@ -7,7 +7,7 @@ disable-model-invocation: true
 allowed-tools: Read, Bash(node */codex-kit/scripts/codex-companion.mjs:*), Bash(git status:*), Bash(git diff:*), Bash(git rev-parse:*), Bash(mkdir:*), Write, BashOutput, KillShell
 ---
 
-> **Invocation:** Run as `/codex-kit:cdx-review` in the Claude Code prompt. This command cannot be invoked via `Skill()` — it must be triggered as a slash command.
+> **Invocation:** Run as `/codex-kit:cdx-review` in the Claude Code prompt. This command cannot be invoked via `Skill()`, because its frontmatter sets `disable-model-invocation: true` — it must be triggered as a slash command.
 
 Run a Codex review through the shared built-in reviewer, then independently verify Codex's findings before presenting them.
 

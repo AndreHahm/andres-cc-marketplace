@@ -9,7 +9,7 @@ model: sonnet
 
 Apply a verified permission classification report by writing confirmed entries to the appropriate settings file(s): $ARGUMENTS
 
-> **Invocation:** Run as `/pdk-apply-permissions --report ...` in the Claude Code prompt. This command cannot be invoked via `Skill()` — it must be triggered as a slash command or followed manually.
+> **Invocation:** Run as `/pdk-apply-permissions --report ...` in the Claude Code prompt. This command can also be invoked via `Skill()`.
 
 > **Pipeline:** Step 3 of 3 (final). Reads a classification report from `/pdk-verify-permissions` and writes the confirmed entries.
 
