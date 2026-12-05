@@ -398,7 +398,7 @@ disclosures, step 7's rebase/squash logic, and step 1.5's session open-issues ch
       and not asked about again — it is listed in the summary as deferred
 - [ ] Step 1.5 finding nothing is always stated explicitly — never silently skipped with no report
 - [ ] Step 1.5 decides every touched item in one `AskUserQuestion` batch and verifies every fix (including a fix's own required review, whose findings are decided in a further batch) before anything is pushed — never one push per item
-- [ ] Step 1.5 never treats an item the agent parked on its own as explicitly deferred; an item the user approved parking as an Open Item is deferred and is not asked about again as if new
+- [ ] Step 1.5 never treats an item the agent parked on its own, or a handoff's `decided by user` mark this session never confirmed, as explicitly deferred; an item the user approved parking as an Open Item (including at a handoff's load step or `create-pr` step 3.5) is deferred and is not asked about again as if new, and an item answered "Fix at merge" is fixed in step 1.5's push without a question (issue #878)
 - [ ] After step 1.5's push this skill continues at step 2 and waits for the run it caused (bounded, 40 × 15 s) — never restarts from step 1
 - [ ] Step 1.6 proposes every PR-body change in one `AskUserQuestion` and applies at most one `gh api -X PATCH` edit per invocation (another only after a new step-1.5 decision or a step-1.5 push that did not land), before step 1.5's push, and re-reads the body afterwards
 - [ ] A missing confirmation comment is drafted, shown verbatim in `AskUserQuestion` and posted by this skill through `git-review-api.py confirm` only after approval, never left for the user to post (issue #987)
