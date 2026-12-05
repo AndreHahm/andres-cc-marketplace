@@ -3328,8 +3328,14 @@ class RememberedApprovals(Base):
                 res, found = self.shown()
                 self.assertIsNone(found)
                 self.assertTrue(any("ignored" in w for w in res["warnings"]), res["warnings"])
-        for broken in ("{not json", DEEPLY_NESTED):  # too deep to parse: RecursionError
-            with self.subTest(broken=broken[:9]):
+        real = os.path.realpath(self.proj)
+        wrong_versions = [  # JSON true and 1.0 compare equal to 1 in Python
+            json.dumps({"store_version": v, "project_root": real, "approvals": {}})
+            for v in (True, 1.0)
+        ]
+        # DEEPLY_NESTED is too deep to parse: RecursionError
+        for broken in ("{not json", DEEPLY_NESTED, *wrong_versions):
+            with self.subTest(broken=broken[:24]):
                 self.store.write_text(broken, encoding="utf-8")
                 self.assertIsNone(self.shown()[1])
                 code, res = self.remember()

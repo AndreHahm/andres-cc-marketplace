@@ -1632,6 +1632,7 @@ def load_store(info: dict) -> tuple[dict, str | None]:
     if (
         not isinstance(data, dict)
         or set(data) != {"store_version", "project_root", "approvals"}
+        or type(data["store_version"]) is not int  # JSON true and 1.0 would equal 1
         or data["store_version"] != APPROVAL_STORE_VERSION
         or not isinstance(data["project_root"], str)
         or os.path.normcase(data["project_root"]) != os.path.normcase(_store_owner(info))
