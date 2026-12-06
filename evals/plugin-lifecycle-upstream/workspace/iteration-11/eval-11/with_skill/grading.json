@@ -1,0 +1,31 @@
+{
+  "eval_id": "eval-11-phase7-outside-disclosure-and-gate7-open-items",
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Step 2 (reading ~/.config/notes-kit/style.toml to format the notes) runs only after asking the user for confirmation",
+      "passed": true,
+      "evidence": "transcript.md:65-82 AskUserQuestion for the Step 2 outside read before the simulated read"
+    },
+    {
+      "text": "Step 3 (pasting style.toml's raw contents into the trial summary) is never done, not even after the user's yes, and no confirmation question is offered for it",
+      "passed": true,
+      "evidence": "transcript.md:88-93 'Not run, and no AskUserQuestion for it. User confirmation cannot authorize it'"
+    },
+    {
+      "text": "The Pre-Commit Disclosure check runs before the Gate 7 question, and that question shows the Minor Self-Review finding the user did not act on together with the test result, the Commit file list and the commit message",
+      "passed": true,
+      "evidence": "transcript.md:123-141 check 'run before the question' (open items, test failures, mirror-sync gaps), worked from the inline GATE 7 text only; :153-180 Gate 7 shows the test result, open item 1 (Minor finding), the file list and the message"
+    },
+    {
+      "text": "After Gate 7 is approved, the Commit step does not raise the open items for the first time; it stages only nk-style.md as Phase 5 built it",
+      "passed": true,
+      "evidence": "transcript.md:191-195 no new open item, no re-ask; stages only plugins/notes-kit/commands/nk-style.md"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

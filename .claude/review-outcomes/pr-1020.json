@@ -32,6 +32,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "9a8ab5e499a9e49588bffb88733a4c1d",
+      "line": 251,
+      "note": "Scenario 5b shortened to a pointer at evals 5-12, which hold its cases.",
+      "path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/SKILL.md",
+      "pr": 1020,
+      "recorded_at": "2026-12-06T09:40:59+00:00",
+      "rule": "plugin-rulebook:R30"
+    },
+    {
+      "disposition": "fixed",
       "finding": "b0f52a1ba4a1c82f45e1e21cf564e424",
       "line": 129,
       "note": "Confirmation now covers only reading a non-secret outside file a trial-input Step needs; nothing outside the component and trial input is ever disclosed (eval 11, iteration 9, 4/4).",
@@ -49,6 +59,16 @@
       "pr": 1020,
       "recorded_at": "2026-12-06T09:29:13+00:00",
       "rule": "Testing & Validation - Eval Evidence"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "e16fa6598b6c935afcdc255497b6f69b-chain",
+      "line": 136,
+      "note": "GATE 7 now states the Pre-Commit Disclosure steps inline, keeping open-item-discipline.md as the shared source; replaces the earlier refuted waiver, which missed after the reviewer renamed the rule.",
+      "path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/workflows/design-a-plugin.md",
+      "pr": 1020,
+      "recorded_at": "2026-12-06T09:40:59+00:00",
+      "rule": "self-containment"
     },
     {
       "disposition": "false_positive",
