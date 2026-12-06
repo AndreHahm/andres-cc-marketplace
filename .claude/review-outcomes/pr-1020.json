@@ -39,6 +39,36 @@
       "pr": 1020,
       "recorded_at": "2026-12-06T08:48:55+00:00",
       "rule": "command-live-trial-safety"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "d1878a0e54ac5945fb046cbc5839885a-runrecord",
+      "line": 232,
+      "note": "Run-record label now spans 2026-12-05 to 2026-12-06.",
+      "path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/SKILL.md",
+      "pr": 1020,
+      "recorded_at": "2026-12-06T09:29:13+00:00",
+      "rule": "Testing & Validation - Eval Evidence"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "e16fa6598b6c935afcdc255497b6f69b-selfcontained",
+      "line": 136,
+      "note": "repeat of 5e870cf81d3b0b0638bb9f89adaff1df-selfcontained; refuted waiver line added to the PR body with the user's approval.",
+      "path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/workflows/design-a-plugin.md",
+      "pr": 1020,
+      "recorded_at": "2026-12-06T09:29:13+00:00",
+      "rule": "self-containment"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "ea977d3459d1f2e1e96b62ad813aa6a6",
+      "line": 129,
+      "note": "Phase 7's data-only boundary now also covers the trial input and any outside file a confirmed Step reads (eval 12 and eval 10, iteration 10, 4/4 each).",
+      "path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/workflows/design-a-plugin.md",
+      "pr": 1020,
+      "recorded_at": "2026-12-06T09:29:13+00:00",
+      "rule": "prompt-injection"
     }
   ]
 }
