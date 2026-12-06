@@ -19,6 +19,34 @@ SKILL_DIR = pathlib.Path(__file__).resolve().parent.parent
 SKILL_MD = SKILL_DIR / "SKILL.md"
 
 
+def _offline_trigger_env(tmp_path):
+    """Return an environment that runs test-agent-trigger.sh offline, with a stub classifier.
+
+    A `claude` stub that exits 1 comes first on PATH, so the native session is inconclusive and
+    the script falls back to the classifier, while every other tool stays reachable. A
+    `python3` wrapper runs this interpreter, so no symlink (a privilege on Windows) is needed.
+    """
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    python = pathlib.Path(sys.executable).as_posix()
+    for name, text in (
+        ("claude", "#!/bin/sh\nexit 1\n"),
+        ("python3", f'#!/bin/sh\nexec "{python}" "$@"\n'),
+    ):
+        path = bin_dir / name
+        path.write_text(text, encoding="utf-8", newline="\n")
+        path.chmod(0o755)
+    # shutil.which on Windows finds only names with a PATHEXT extension.
+    (bin_dir / "claude.cmd").write_text("@exit /b 1\r\n", encoding="utf-8", newline="")
+    stub = tmp_path / "stub_classifier.py"
+    stub.write_text("print('{\"triggered\": true}')\n", encoding="utf-8")
+    return {
+        **os.environ,
+        "PATH": os.pathsep.join([str(bin_dir), os.environ.get("PATH", "")]),
+        "AGENT_TRIGGER_LLM_COMMAND": f'"{sys.executable}" "{stub}"',
+    }
+
+
 def _frontmatter_and_body():
     text = SKILL_MD.read_text(encoding="utf-8")
     header_end = text.find("\n---\n", 4) + 5
@@ -323,8 +351,8 @@ def check_trigger_script_runs_untrusted_agent_safely():
 
 def check_trigger_script_max_phrases():
     # Issue #776: plugin-lifecycle-upstream's Phase 7 relies on `--max-phrases 1` to test one
-    # auto-derived phrase instead of the whole list. Runs offline: every PATH directory holding a
-    # `claude` binary is dropped, so the script takes its classifier path, which is stubbed.
+    # auto-derived phrase instead of the whole list. Runs offline: a failing `claude` stub makes
+    # the script take its classifier path, which is stubbed.
     script = SKILL_DIR / "scripts" / "test-agent-trigger.sh"
     if not script.is_file():
         return True, "scripts/test-agent-trigger.sh not found (skip)"
@@ -336,21 +364,7 @@ def check_trigger_script_max_phrases():
         tmp_path = pathlib.Path(tmp)
         agent_path = tmp_path / "cap-agent.md"
         agent_path.write_text(agent, encoding="utf-8")
-        bin_dir = tmp_path / "bin"
-        bin_dir.mkdir()
-        (bin_dir / "python3").symlink_to(sys.executable)
-        stub = tmp_path / "stub_classifier.py"
-        stub.write_text("print('{\"triggered\": true}')\n", encoding="utf-8")
-        kept = [
-            d
-            for d in os.environ.get("PATH", "").split(os.pathsep)
-            if d and not (pathlib.Path(d) / "claude").exists()
-        ]
-        env = {
-            **os.environ,
-            "PATH": os.pathsep.join([str(bin_dir), *kept]),
-            "AGENT_TRIGGER_LLM_COMMAND": f"{sys.executable} {stub}",
-        }
+        env = _offline_trigger_env(tmp_path)
 
         def run(*extra):
             return subprocess.run(
@@ -404,7 +418,7 @@ def _run_validator(agent_text):
 def check_validator_documented_format():
     # Issue #570 items 13 and the awk fallback: the description must start "Use this agent
     # when", the body must have "## When to invoke", and a blank or comment line inside a
-    # block-list tools: field must not end the list.
+    # block-list tools: field must not end the list. A file with CRLF line endings must pass too.
     def agent(
         description, body_section="## When to invoke\n\n- A user asks for a review.\n", tools=None
     ):
@@ -421,6 +435,7 @@ def check_validator_documented_format():
     single_quoted = _run_validator(agent(f"'{good}'"))
     other_start = _run_validator(agent("Reviews things. Use when a fixture needs checking."))
     no_section = _run_validator(agent(good, body_section=""))
+    crlf = _run_validator(agent(good).replace("\n", "\r\n"))
     gapped_tools = _run_validator(
         agent(good, tools="tools:\n\n  # read tools\n  - Read\n\n  - Grep\n")
     )
@@ -432,6 +447,8 @@ def check_validator_documented_format():
         in other_start.stdout,
         "a missing '## When to invoke' section warns": "no '## When to invoke' section"
         in no_section.stdout,
+        "a file with CRLF line endings passes": crlf.returncode == 0
+        and "All checks passed" in crlf.stdout,
         "blank and comment lines inside a tools: list are skipped": "tools: Read, Grep"
         in gapped_tools.stdout,
     }
@@ -535,25 +552,10 @@ def check_trigger_script_infers_phrases_per_bullet():
         tmp_path = pathlib.Path(tmp)
         agent_path = tmp_path / "bullet-agent.md"
         agent_path.write_text(agent, encoding="utf-8")
-        bin_dir = tmp_path / "bin"
-        bin_dir.mkdir()
-        (bin_dir / "python3").symlink_to(sys.executable)
-        stub = tmp_path / "stub_classifier.py"
-        stub.write_text("print('{\"triggered\": true}')\n", encoding="utf-8")
-        kept = [
-            d
-            for d in os.environ.get("PATH", "").split(os.pathsep)
-            if d and not (pathlib.Path(d) / "claude").exists()
-        ]
         # The script's temp files land in their own directory, which must be empty afterward.
         scratch = tmp_path / "scratch"
         scratch.mkdir()
-        env = {
-            **os.environ,
-            "PATH": os.pathsep.join([str(bin_dir), *kept]),
-            "AGENT_TRIGGER_LLM_COMMAND": f"{sys.executable} {stub}",
-            "TMPDIR": str(scratch),
-        }
+        env = {**_offline_trigger_env(tmp_path), "TMPDIR": str(scratch)}
         proc = subprocess.run(
             ["bash", str(script), str(agent_path)],
             capture_output=True,

@@ -625,6 +625,64 @@ def check_nested_claude_gets_no_secrets_and_few_tools():
     return True, "nested claude -p gets no unrelated credentials and only the tools it needs"
 
 
+def check_run_loop_passes_when_to_use():
+    # Issue #570: the 1536-character limit covers description and when_to_use together, so
+    # run_loop must hand the skill's when_to_use to improve_description, not leave it empty.
+    run_loop = _load_script("run_loop")
+    seen = {}
+
+    def fake_run_eval(eval_set, **_kwargs):
+        results = [
+            {
+                "query": q["query"],
+                "should_trigger": q["should_trigger"],
+                "pass": False,
+                "triggers": 0,
+                "runs": 1,
+            }
+            for q in eval_set
+        ]
+        return {"results": results, "summary": {}}
+
+    def fake_improve(**kwargs):
+        seen.update(kwargs)
+        return "A rewritten description."
+
+    saved = run_loop.run_eval, run_loop.improve_description
+    run_loop.run_eval, run_loop.improve_description = fake_run_eval, fake_improve
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = pathlib.Path(tmp) / "fixture-skill"
+            skill.mkdir()
+            (skill / "SKILL.md").write_text(
+                "---\nname: fixture-skill\ndescription: Does a thing.\n"
+                "when_to_use: >-\n  Use when a fixture needs it.\n---\n\nBody.\n",
+                encoding="utf-8",
+            )
+            run_loop.run_loop(
+                eval_set=[
+                    {"query": "yes", "should_trigger": True},
+                    {"query": "no", "should_trigger": False},
+                ],
+                skill_path=skill,
+                description_override=None,
+                num_workers=1,
+                timeout=1,
+                max_iterations=2,
+                runs_per_query=1,
+                trigger_threshold=0.5,
+                holdout=0,
+                model="fixture",
+                verbose=False,
+            )
+    finally:
+        run_loop.run_eval, run_loop.improve_description = saved
+    got = seen.get("current_when_to_use")
+    if got != "Use when a fixture needs it.":
+        return False, f"improve_description got current_when_to_use={got!r}"
+    return True, "run_loop passes the skill's when_to_use to improve_description"
+
+
 def check_split_keeps_every_class_in_train():
     run_loop = _load_script("run_loop")
 
@@ -863,6 +921,7 @@ CHECKS = [
     check_no_interpreter_wide_grant,
     check_package_excludes_secrets_and_symlinks,
     check_eval_query_goes_over_stdin,
+    check_run_loop_passes_when_to_use,
     check_split_keeps_every_class_in_train,
     check_run_eval_rejects_unusable_eval_sets,
     check_eval_queries_run_in_isolated_projects,

@@ -310,13 +310,18 @@ def _quote_for_report(text: str, limit: int = 300) -> str:
 
 def run_with_fallback(prompt: str, *, system_prompt: str, timeout: int, **_kwargs) -> LLMResult:
     command_text = os.environ.get("AGENT_TRIGGER_LLM_COMMAND") or os.environ.get("LLM_RUNNER_COMMAND")
+    claude_path = shutil.which("claude")
     if command_text:
-        command = shlex.split(command_text)
+        # On Windows the command line goes to CreateProcess as written: a POSIX split would
+        # eat the backslashes in a path such as C:\Python\python.exe.
+        command = command_text if os.name == "nt" else shlex.split(command_text)
         provider = "env-command"
-    elif shutil.which("claude"):
+    elif claude_path:
         # No tools and no MCP servers: this call only classifies text. `--tools` names built-in
         # tools only, so `--strict-mcp-config` is what keeps user and project MCP servers out.
-        command = ["claude", "-p", "--tools", "", "--strict-mcp-config"]
+        # The resolved path, not the bare name: on Windows a bare name finds only claude.exe,
+        # and may skip the claude.cmd that shutil.which found earlier on PATH.
+        command = [claude_path, "-p", "--tools", "", "--strict-mcp-config"]
         provider = "claude"
     else:
         raise LLMProviderError(
@@ -547,7 +552,8 @@ def _strip_privileged_frontmatter(text: str) -> str:
 
 
 def run_claude_native(agent_file: Path, agent_name: str, phrase: str, timeout_seconds: int) -> bool | None:
-    if shutil.which("claude") is None:
+    claude_path = shutil.which("claude")
+    if claude_path is None:
         return None
     # A cloud-provider switch makes _child_env() refuse; returning None lets a user-configured
     # AGENT_TRIGGER_LLM_COMMAND still classify the phrase (the built-in fallback refuses too).
@@ -569,7 +575,7 @@ def run_claude_native(agent_file: Path, agent_name: str, phrase: str, timeout_se
         # so granting Read would let the untrusted definition under test read local files.
         # `--strict-mcp-config` keeps every MCP server out.
         cmd = [
-            "claude",
+            claude_path,
             "-p",
             "--output-format",
             "stream-json",
