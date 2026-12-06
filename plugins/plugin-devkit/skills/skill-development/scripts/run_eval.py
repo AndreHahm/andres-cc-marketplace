@@ -10,7 +10,6 @@ import json
 import os
 import queue
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -23,6 +22,7 @@ from pathlib import Path
 from scripts.utils import (
     check_temp_root,
     child_env,
+    claude_executable,
     parse_skill_md,
     remove_empty_session_folder,
 )
@@ -93,10 +93,8 @@ def run_single_query(
         # Use YAML block scalar to avoid breaking on quotes in description
         command_file.write_text(command_file_text(skill_name, skill_description), encoding="utf-8")
 
-        # The resolved path, not the bare name: on Windows a bare name finds only claude.exe,
-        # and may skip the claude.cmd that an npm install puts on PATH.
         cmd = [
-            shutil.which("claude") or "claude",
+            claude_executable(),
             "-p",
             "--output-format",
             "stream-json",
@@ -271,6 +269,7 @@ def run_eval(
     # must stop the run, not become a failed query.
     child_env()
     check_temp_root()
+    claude_executable()
     results = []
 
     with ProcessPoolExecutor(max_workers=num_workers) as executor:

@@ -36,7 +36,8 @@ def _offline_trigger_env(tmp_path):
         path = bin_dir / name
         path.write_text(text, encoding="utf-8", newline="\n")
         path.chmod(0o755)
-    # shutil.which on Windows finds only names with a PATHEXT extension.
+    # On Windows shutil.which finds only names with a PATHEXT extension, so it finds this
+    # wrapper, which the script treats as no usable claude: the classifier answers instead.
     (bin_dir / "claude.cmd").write_text("@exit /b 1\r\n", encoding="utf-8", newline="")
     stub = tmp_path / "stub_classifier.py"
     stub.write_text("print('{\"triggered\": true}')\n", encoding="utf-8")
@@ -509,6 +510,20 @@ def check_trigger_script_child_env_allowlist():
             native_skipped = False
         finally:
             ns["shutil"] = real_shutil
+        # PR #1027 review: a relative PATH hit is made absolute, and an npm claude.cmd/.bat
+        # wrapper counts as no claude (cmd.exe parses its arguments and outlives a timeout).
+        resolved = {}
+        for name, hit in (
+            ("relative", os.path.join("bin", "claude")),
+            ("cmd", "C:/npm/claude.CMD"),
+        ):
+            ns["shutil"] = types.SimpleNamespace(
+                which=lambda _name, _hit=hit: _hit, rmtree=real_shutil.rmtree
+            )
+            try:
+                resolved[name] = ns["_claude_executable"]()
+            finally:
+                ns["shutil"] = real_shutil
     finally:
         for name, value in saved.items():
             if value is None:
@@ -524,6 +539,9 @@ def check_trigger_script_child_env_allowlist():
         "a cloud-provider switch is refused": provider_refused,
         "a switch set to an off value is not refused": off_refused == [],
         "the native run steps aside under a provider switch": native_skipped,
+        "a relative claude path becomes absolute": isinstance(resolved.get("relative"), str)
+        and os.path.isabs(resolved["relative"]),
+        "a .cmd wrapper counts as no claude": resolved.get("cmd", "unset") is None,
     }
     failed = [name for name, ok in cases.items() if not ok]
     if failed:

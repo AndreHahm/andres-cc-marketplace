@@ -2,6 +2,7 @@
 
 import os
 import re
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -101,6 +102,25 @@ def child_env() -> dict[str, str]:
         for k, v in os.environ.items()
         if k != "CLAUDECODE" and (k in _CHILD_ENV_NAMES or k.startswith(_CHILD_ENV_PREFIXES))
     }
+
+
+def claude_executable() -> str:
+    """Return the absolute path of the `claude` program, or the bare name when none is found.
+
+    Absolute, because the child runs in a temporary directory and a relative PATH entry
+    would resolve against it. A `.cmd`/`.bat` wrapper (an npm install on Windows) is refused:
+    Windows runs it through cmd.exe, which parses the arguments as shell text and outlives a
+    timeout kill, leaving the CLI running. Raises RuntimeError naming the wrapper.
+    """
+    found = shutil.which("claude")
+    if found is None:
+        return "claude"
+    if Path(found).suffix.lower() in (".cmd", ".bat"):
+        raise RuntimeError(
+            f"claude resolves to the wrapper {found}; it is not supported, because Windows runs "
+            "it through cmd.exe. Install the native claude.exe and put it first on PATH."
+        )
+    return os.path.abspath(found)
 
 
 _PROJECT_MARKERS = (".git", ".claude", "CLAUDE.md")
