@@ -80,6 +80,86 @@
       "rule": "workflow-clarity"
     },
     {
+      "disposition": "fixed",
+      "finding": "47640970531-1",
+      "line": 318,
+      "note": "data-only boundary added to the Phase 1 note on branch names",
+      "path": "plugins/git-kit/skills/git-cleanup/SKILL.md",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T11:22:37+00:00",
+      "rule": "plugin-rulebook:R32"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "47640970531-2",
+      "line": 261,
+      "note": "local config copies compared with the primary checkout; excluded only when identical",
+      "path": "plugins/git-kit/skills/git-cleanup/SKILL.md",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T11:22:38+00:00",
+      "rule": "data-loss"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "47640970531-3",
+      "line": 6,
+      "note": "repeat of 57c455d983656028cc7d08f741d43361; pre-existing broad git grants left as is by the author",
+      "path": "plugins/git-kit/skills/git-cleanup/SKILL.md",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T11:22:38+00:00",
+      "rule": "permission-scope"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "47640970531-4",
+      "line": 15,
+      "note": "-- added before every branch name in the template and Phase 5",
+      "path": "plugins/git-kit/skills/git-cleanup/assets/gate2-commands-template.md",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T11:22:39+00:00",
+      "rule": "command-argument-handling"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "47640970531-5",
+      "line": 6,
+      "note": "repeat of 57c455d983656028cc7d08f741d43361; pre-existing broad git grants left as is by the author",
+      "path": "plugins/git-kit/skills/git-cleanup/SKILL.md",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T11:22:39+00:00",
+      "rule": "tool-reconciliation"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "47640970531-6",
+      "line": 20,
+      "note": "repeat of 47636235998-1: an Edit(glob) rule covers the Write tool",
+      "path": "plugins/git-kit/skills/git-cleanup/SKILL.md",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T11:22:40+00:00",
+      "rule": "tool-reconciliation"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "47640970531-7",
+      "line": 488,
+      "note": "advisory size tier, below the blocking threshold",
+      "path": "plugins/git-kit/skills/git-cleanup/SKILL.md",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T11:22:40+00:00",
+      "rule": "C1-skillmd-line-count"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "47640970531-8",
+      "line": 318,
+      "note": "advisory size tier, below the blocking threshold",
+      "path": "plugins/git-kit/skills/git-cleanup/SKILL.md",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T11:22:41+00:00",
+      "rule": "C2-inline-code-block-size"
+    },
+    {
       "disposition": "accepted",
       "finding": "57c455d983656028cc7d08f741d43361",
       "note": "pre-existing broad git grants, left as is by the author",
