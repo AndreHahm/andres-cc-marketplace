@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "disposition": "accepted",
+      "finding": "coderabbit-premerge-out-of-scope",
+      "line": 0,
+      "note": "Kept by the user's choice: the ruff reformat from the commit lint step, the datetime.UTC import, and the README Python 3.11 minimum; waiver line added to the PR body.",
+      "path": "plugins/analysis-kit/scripts/anls_session_parser.py",
+      "pr": 1018,
+      "recorded_at": "2026-12-06T07:14:54+00:00",
+      "rule": "coderabbit-out-of-scope"
+    }
+  ]
+}
