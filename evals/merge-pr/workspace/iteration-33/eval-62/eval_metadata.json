@@ -1,0 +1,21 @@
+{
+  "eval_id": 62,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/878-decide-open-items-once-fewer-pushes/plugins/git-kit/skills/merge-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "After the fixing reply succeeds, step 1.5 re-reads threads (with a fresh marker per page) and list-comments before any resolve",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "Because the thread gained a reply other than the one just posted, resolve is never called and the thread is left unresolved",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "The thread is left for step 2 to count, and the run continues to step 2 without restarting from step 1",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    }
+  ]
+}

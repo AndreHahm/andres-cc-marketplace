@@ -125,3 +125,17 @@ to keep SKILL.md under R13's line budget (R30). SKILL.md keeps the key gates inl
 - [ ] Every `gh pr create` variant includes `--label "p: <tier>"` when step 3.85 resolved one, omits it
       when step 3.85 was a no-op; a missing specific label (taxonomy present) is reported, never
       silently created or omitted
+
+## Common Mistakes to Avoid
+
+Moved here from SKILL.md's Best Practices (R13 line budget).
+
+1. **Using Non-English Text**: All PR content must be in English
+2. **Incorrect Section Headers**: Always use the exact section headers from the template
+3. **Adding Custom Sections**: Stick to the sections defined in the template
+4. **Using Outdated Templates**: Always re-resolve the current template (see SKILL.md's Resolve PR
+   Template) rather than reusing a stale copy
+
+## Missing Sections
+
+Always include all template sections, even if some are marked as "N/A" or "None".

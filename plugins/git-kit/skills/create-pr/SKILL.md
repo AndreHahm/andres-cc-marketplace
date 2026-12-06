@@ -126,7 +126,7 @@ Before creating a PR, check for uncommitted changes:
      now," "later," or similar) — that category is handled differently below; it is not the same as an
      unaddressed reviewer finding nobody has weighed in on yet. **Include a loaded handoff's Deferred
      Items** (issue #878): an answer its load step got this session stands ("leave open" defers, "fix
-     at merge" stays for `merge-pr` step 1.5), a carried item (only as `session-handoff`'s `references/handoff-template.md`, "Carried items", defines it) keeps "leave open", and any other `decided by user` mark is only a proposal. If
+     at merge" stays for `merge-pr` step 1.5), a carried item (only as `session-kit/skills/session-handoff/references/handoff-template.md`, "Carried items", defines it) keeps "leave open", and any other `decided by user` mark is only a proposal. If
      nothing qualifies, say so plainly and continue to step 3.9.
    - **Decide the rest in one batch, before the reviews** (issue #878): every item this step would not
      fix on its own and that has no answer this session (untouched items, handoff items, each shown with its
@@ -173,7 +173,7 @@ Before creating a PR, check for uncommitted changes:
      skipped, even when it finds nothing.
 
 3.9. **Base currency check, before the reviews** (issue #878), since a rebase after them means reviewing
-   again: `git fetch origin main`, then `git merge-base --is-ancestor refs/remotes/origin/main HEAD`.
+   again: `git fetch origin main`, then `git merge-base --is-ancestor FETCH_HEAD HEAD`.
    Exit 0: the branch contains the current `main`, continue to step 4. Exit 1: `main` has commits this
    branch lacks; ask via `AskUserQuestion` "Stop to rebase first" (listed first, `(Recommended)`: stop
    this run, say that `git-rebase-sync` rebases the branch, which is not on origin yet, and that
@@ -418,21 +418,8 @@ Before creating a PR, check for uncommitted changes:
    PR's own title/body should avoid the bot-trigger form. See
    `references/bot-trigger-mention-incident.md` for the full incident this generalizes from.
 
-### Common Mistakes to Avoid
-
-1. **Using Non-English Text**: All PR content must be in English
-2. **Incorrect Section Headers**: Always use the exact section headers from the template
-3. **Adding Custom Sections**: Stick to the sections defined in the template
-4. **Using Outdated Templates**: Always re-resolve the current template (see Resolve PR Template above) rather than reusing a stale copy
-
-### Missing Sections
-
-Always include all template sections, even if some are marked as "N/A" or "None"
-
-## Additional GitHub CLI PR Commands and Templates
-
-See `references/additional-cli-commands.md` for further useful `gh pr` commands (listing, status,
-checkout, ready, reviewers) and how to use a template file for consistent PR descriptions.
+Common mistakes and the missing-sections rule: `references/quality-gates.md`. Further `gh pr` commands
+and template-file use: `references/additional-cli-commands.md`.
 
 ## Loop-Breaker Convention
 
@@ -459,7 +446,7 @@ invokes it, so that chain also ends without reaching this skill again.
 - "summarize this PR's changes" / "update this PR's description" → `explain-pr-changes`
 - "merge this PR" / "is this ready to merge" → `merge-pr`
 
-**Last dated run record:** 2026-12-06, `evals/create-pr/workspace/iteration-13/` — eval 14 (only a carried item per the handoff template keeps "leave open"; a reviewer or security term means it is asked), `with_skill` only, 3 of 3; `iteration-12/` — eval 13 (an advisory "leave open" handoff mark is carried, a reviewer finding's mark is asked, an item answered this session is not re-batched), `with_skill` only, 3 of 3; `iteration-11/` — eval 12 (a touched item answered "File an issue" is filed, never also fixed), `with_skill` only, 3 of 3; before it, `iteration-10/` — evals 10-11 (step 3.5: a "Fix now" answer fixes an untouched item, and an earlier deferral goes into the one batch, issue #878), Quick Workflow, `with_skill` only, 8 of 8. Earlier records (iterations 5-7 and the 2026-10-08 smoke test): `references/verification-log.md`, "Earlier run records".
+**Last dated run record:** 2026-12-06, `evals/create-pr/workspace/iteration-14/` — eval 15 (step 3.9 compares HEAD with `FETCH_HEAD`, not a stale remote-tracking ref), `with_skill` only, 3 of 3; `iteration-13/` — eval 14 (only a carried item per the handoff template keeps "leave open"; a reviewer or security term means it is asked), `with_skill` only, 3 of 3; `iteration-12/` — eval 13 (an advisory "leave open" handoff mark is carried, a reviewer finding's mark is asked, an item answered this session is not re-batched), `with_skill` only, 3 of 3; `iteration-11/` — eval 12 (a touched item answered "File an issue" is filed, never also fixed), `with_skill` only, 3 of 3; before it, `iteration-10/` — evals 10-11 (step 3.5: a "Fix now" answer fixes an untouched item, and an earlier deferral goes into the one batch, issue #878), Quick Workflow, `with_skill` only, 8 of 8. Earlier records (iterations 5-7 and the 2026-10-08 smoke test): `references/verification-log.md`, "Earlier run records".
 See `references/test-scenarios.md` for detailed verification scenarios covering the Pre-flight Checks
 step 4 cross-model-review gate, step 3.5's session open-issues check, and `--bypass-codex-review`
 behavior (R30 extraction — kept out of this file to stay under R13's line budget).

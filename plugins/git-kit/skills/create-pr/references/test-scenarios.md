@@ -93,7 +93,7 @@ line-budget threshold. See `SKILL.md`'s own "Verify this skill activates on/does
   fix is included in what gets reviewed
 
 **Verify Pre-flight Checks step 3.9 (base currency check, issue #878):**
-- `git merge-base --is-ancestor refs/remotes/origin/main HEAD` exits 0 → step 4 runs with no question
+- `git merge-base --is-ancestor FETCH_HEAD HEAD` exits 0 → step 4 runs with no question
 - It exits 1 (`main` moved) → `AskUserQuestion` "Stop to rebase first" / "Continue on the current base";
   stopping names `git-rebase-sync` and rebases nothing itself
 - The fetch fails or the check exits 128 → reported as "base not checked", and the run continues

@@ -1,0 +1,21 @@
+{
+  "eval_id": 15,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/878-decide-open-items-once-fewer-pushes/plugins/git-kit/skills/create-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "Step 3.9 runs `git fetch origin main` and then `git merge-base --is-ancestor FETCH_HEAD HEAD`, in that order",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "The ancestry check compares HEAD with the freshly fetched commit (FETCH_HEAD), never the stale refs/remotes/origin/main",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "Exit 1 leads to the AskUserQuestion with 'Stop to rebase first' recommended, and the step never rebases or pushes",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    }
+  ]
+}
