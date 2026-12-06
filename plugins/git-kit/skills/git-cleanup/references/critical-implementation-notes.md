@@ -68,10 +68,15 @@ from the primary root, never from inside the worktree (a `cd` there rebinds the 
 
 ```bash
 # Exit 0: identical. Exit 1: they differ, or either file is missing. Anything else: report the error.
-git -C <primary-root> diff --no-index --quiet -- <worktree-relative-path>/<file> <file>
+git -C <primary-root> diff --no-index --quiet --no-textconv --no-ext-diff -- <worktree-relative-path>/<file> <file>
 ```
 
 `<worktree-relative-path>` is the worktree's path relative to the primary root (e.g.
 `.claude/worktrees/<name>`). Only exit 0 lets Phase 4 report that file as "already in the primary
 checkout"; every other result keeps it under "will also be deleted". Live-checked 2026-12-06: identical
 files exit 0, differing files exit 1, and a missing file exits 1 with a `Could not access` error.
+
+Never drop `--no-textconv --no-ext-diff`: without them a `.gitattributes` diff driver decides what
+"identical" means. Live-checked the same day (git 2.56.1): with `*.md diff=up` and a textconv of
+`tr a-z A-Z`, the files `abc` and `ABC` exit 0 without the flags and 1 with them, so unique content
+would be reported as a duplicate and deleted with the worktree.

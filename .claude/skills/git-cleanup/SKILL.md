@@ -259,7 +259,7 @@ read-only and sufficient. If the ignored-file list is long (e.g. `node_modules/`
 top-level entries plus a count rather than every path, so the warning stays readable.
 
 **Is a worktree's gitignored file already in the primary checkout?** Compare from the primary root with
-`git -C <primary-root> diff --no-index --quiet`; the recipe and its exit codes are in
+`git -C <primary-root> diff --no-index --quiet --no-textconv --no-ext-diff`; the recipe and its exit codes are in
 `references/critical-implementation-notes.md`.
 
 **Exclude `.claude/settings.local.json` and any `**/CLAUDE.local.md`** from this warning — `starting-work`
@@ -282,13 +282,14 @@ The `AskUserQuestion` dialog hides text printed earlier in the same turn, so a l
 the question can't be read while answering it. Both gates therefore:
 
 1. Write the full content to one file in the session scratchpad, `git-cleanup-<YYYYMMDD-HHMMSS>.md`, with
-   `Write` (Gate 2 appends its section to the same file), and print its complete absolute path.
+   `Write` (Gate 2 adds its section with `Edit`, keeping Gate 1's content), and print its complete
+   absolute path.
 2. In the **same turn**, call `AskUserQuestion` with a compact summary in the question text itself.
 
 Never end a turn on the analysis plus a plain-text "reply to continue": that leaves the run paused with no
 gate and nothing deleted (issue #1016). The file and the in-question summary already show the content
-before the ask, so this contract takes precedence over a general "show content first, ask on the next turn"
-preference; if you deviate from it anyway, say so.
+before the ask, so this contract satisfies a general "show content first, ask on the next turn"
+preference, and Gate 1's Hold option gives a read-first answer; if you deviate from it anyway, say so.
 
 ### GATE 1: Present Complete Analysis
 
