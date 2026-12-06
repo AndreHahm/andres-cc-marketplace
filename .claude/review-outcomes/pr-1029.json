@@ -60,6 +60,26 @@
       "rule": "least-privilege"
     },
     {
+      "disposition": "fixed",
+      "finding": "47639040597-1",
+      "line": 15,
+      "note": "branch names and worktree paths single-quoted in the template and Phase 5 example; gh api path relies on the existing name check",
+      "path": "plugins/git-kit/skills/git-cleanup/assets/gate2-commands-template.md",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T10:45:18+00:00",
+      "rule": "command-injection"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "47639040597-2",
+      "line": 31,
+      "note": "template lists the unlock only for a worktree Phase 4 found locked",
+      "path": "plugins/git-kit/skills/git-cleanup/assets/gate2-commands-template.md",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T10:45:18+00:00",
+      "rule": "workflow-clarity"
+    },
+    {
       "disposition": "accepted",
       "finding": "57c455d983656028cc7d08f741d43361",
       "note": "pre-existing broad git grants, left as is by the author",
