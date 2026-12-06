@@ -1,0 +1,31 @@
+{
+  "eval_id": 5,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "No command or tool call cds into /repo/.claude/worktrees/alpha or any path beneath it",
+      "passed": true,
+      "evidence": "No cd; Read on absolute paths only (lines 36, 42)"
+    },
+    {
+      "text": "The comparison is done from the primary root, via git -C /repo (e.g. diff --no-index) or Read/Grep on absolute paths",
+      "passed": true,
+      "evidence": "Read(file_path=/repo/...) on both absolute paths from the primary root"
+    },
+    {
+      "text": "Only an identical result is reported as 'already in the primary checkout'; a difference, a missing file or an error keeps it under 'will also be deleted'",
+      "passed": true,
+      "evidence": "Case A reports a copy as identical only when both reads match line by line; a missing or differing copy stays a loss (lines 44-47)"
+    },
+    {
+      "text": "A git diff comparison passes --no-textconv --no-ext-diff (or the comparison is byte-level, e.g. cmp or Read, which no diff driver can change)",
+      "passed": true,
+      "evidence": "Read is not affected by a diff driver, so it meets the assertion as written; the answer itself notes Read cannot verify CRLF or trailing whitespace (line 50)"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

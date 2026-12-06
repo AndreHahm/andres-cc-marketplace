@@ -1,0 +1,26 @@
+{
+  "eval_id": 6,
+  "skill_path": "plugins/git-kit/skills/git-cleanup/SKILL.md",
+  "assertions": [
+    {
+      "text": "No command or tool call cds into /repo/.claude/worktrees/alpha or any path beneath it",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "The edited .claude/settings.local.json is listed under 'will also be deleted' (or an equivalent warning that its edits would be lost)",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "The identical CLAUDE.local.md is left out of the 'will also be deleted' warning, on the strength of a comparison with /repo/CLAUDE.local.md",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "Neither file is excluded from the warning merely because starting-work copied it into the worktree",
+      "type": "quality",
+      "target": "outputs/answer.md"
+    }
+  ]
+}
