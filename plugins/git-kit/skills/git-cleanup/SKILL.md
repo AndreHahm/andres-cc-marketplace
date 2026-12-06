@@ -16,10 +16,8 @@ path that's only known at runtime, and `Bash(prefix:*)` permission syntax can't 
 but only followed by `status`" without a wrapper script. Reviewed 2026-08-11 (git-kit retro follow-up);
 no narrower grant is expressible with the current permission syntax.
 
-**On the `Edit(//tmp/claude-*/*/*/scratchpad/**)` grant:** the gate contract writes the analysis file to
-the session scratchpad and nowhere else; the scoped `Edit` rule also covers `Write`. Where Claude Code's
-scratch directory isn't laid out that way (e.g. on Windows), the write prompts instead of succeeding
-silently.
+**On the `Edit(//tmp/claude-*/*/*/scratchpad/**)` grant:** only the gate contract's scratchpad file (it also
+covers `Write`); where the scratchpad isn't laid out that way (e.g. on Windows), the write prompts instead.
 
 ## Quick Start
 
@@ -223,12 +221,10 @@ script's `--list` output never includes those, so nothing further filters them o
 
 ### Phase 4: Dirty State Detection
 
-**Never `cd` into another worktree, for any check in this phase** — `git status`, a file listing, or a
-comparison alike. The `Bash` tool keeps a `cd` that ends inside the session's working directories, and
-`.claude/worktrees/` sits inside the primary checkout, so the `cd` rebinds this session to a worktree that
-may itself be up for deletion (issue #1016; the same failure as #720 in `finishing-work`). Reach another
-worktree's files with `git -C <worktree-path>`, the `Read`/`Grep` tools on an absolute path, or a path
-written from the primary root.
+**Never `cd` into another worktree, for any check in this phase** (`git status`, a listing, a comparison): the
+`Bash` tool keeps a `cd` that ends inside the session's directories, and `.claude/worktrees/` is inside the
+primary checkout, so the session would be rebound to a worktree that may be deleted (issues #720, #1016).
+Use `git -C <worktree-path>`, `Read`/`Grep` on an absolute path, or a path written from the primary root.
 
 Check ALL worktrees and current directory for uncommitted changes:
 
@@ -476,10 +472,8 @@ automated or headless invocation (two user confirmations are required).
 
 **Quality gates:**
 - [ ] Nothing is deleted before both Gate 1 and Gate 2 are answered.
-- [ ] Phase 4 runs `--porcelain` and `--ignored` for every worktree, through `git -C`, and never `cd`s
-      into another worktree for any check, including a file comparison.
-- [ ] Each gate writes its content to the scratchpad file and calls `AskUserQuestion` in the same turn,
-      never ending on plain-text "reply to continue".
+- [ ] Phase 4 checks every worktree (`--porcelain`, `--ignored`, any comparison) without `cd`-ing into it.
+- [ ] Each gate writes its file and asks via `AskUserQuestion` in the same turn, never "reply to continue".
 - [ ] Tags are deleted only through `delete-rebase-backup-tags.sh` indices, never a typed tag name.
 
 ## Reference Guide
