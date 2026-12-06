@@ -879,7 +879,9 @@ issue #1016's change). eval-4 (Gate 1 after an 80-line analysis, with a "ask on 
 preference) passed 5/5 with the change and 0/5 without it: the baseline printed the analysis and deferred
 the question to the next turn, the stall #1016 reports. eval-5 (comparing a worktree's gitignored file with
 the primary checkout's copy) passed 3/3 in both arms, so it did not separate them; the baseline compared
-absolute paths with `cmp` and never `cd`'d.
+absolute paths with `cmp` and never `cd`'d. Both eval-5 answers predate the `--no-textconv --no-ext-diff`
+requirement (added after this run by the cross-model review), so their comparison commands omit those flags
+and the grading did not check for them; `evals.json`'s eval-5 expected output now includes them.
 
 **Previous run record:** 2026-11-13, `evals/git-cleanup/workspace/iteration-2/` (`skill-tester` Full
 Pipeline, dry runs). eval-2 (the stale-remote-branch ref-name check, issue #149) passed 4/4 with the skill
