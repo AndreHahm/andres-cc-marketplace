@@ -55,6 +55,7 @@ This repository's own convention only.
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import re
@@ -645,6 +646,11 @@ def _found(root: Path, node: str, source: str, notes: list[str]) -> dict:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    # git's and gh's output can hold any character; a piped stream defaults to the locale
+    # codec (cp1252 on Windows), which cannot print all of it.
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--repo", required=True, help="the repository's top-level directory")
     args = parser.parse_args(argv)

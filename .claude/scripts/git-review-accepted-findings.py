@@ -50,6 +50,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import re
@@ -1141,6 +1142,11 @@ def cmd_match(envelopes: list[str]) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # git's and gh's output can hold any character; a piped stream defaults to the locale
+    # codec (cp1252 on Windows), which cannot print all of it.
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
     brief = sub.add_parser("brief")
