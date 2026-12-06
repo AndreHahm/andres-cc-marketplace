@@ -10,6 +10,7 @@ uses the session's Claude Code auth, no separate ANTHROPIC_API_KEY needed).
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -80,8 +81,10 @@ def _call_claude(prompt: str, model: str | None, timeout: int = 300) -> str:
     # `--no-session-persistence`: each call runs in a new directory, so a saved session
     # would leave a transcript (quoting the SKILL.md and failed queries) per call under
     # ~/.claude/projects/.
+    # The resolved path, not the bare name: on Windows a bare name finds only claude.exe,
+    # and may skip the claude.cmd that an npm install puts on PATH.
     cmd = [
-        "claude",
+        shutil.which("claude") or "claude",
         "-p",
         "--output-format",
         "text",
