@@ -68,11 +68,14 @@ from the primary root, never from inside the worktree (a `cd` there rebinds the 
 
 ```bash
 # Exit 0: identical. Exit 1: they differ, or either file is missing. Anything else: report the error.
-git -C <primary-root> diff --no-index --quiet --no-textconv --no-ext-diff -- <worktree-relative-path>/<file> <file>
+git -C '<primary-root>' diff --no-index --quiet --no-textconv --no-ext-diff -- '<worktree-relative-path>/<file>' '<file>'
 ```
 
 `<worktree-relative-path>` is the worktree's path relative to the primary root (e.g.
-`.claude/worktrees/<name>`). Only exit 0 lets Phase 4 report that file as "already in the primary
+`.claude/worktrees/<name>`). A file name comes from the worktree, so it is untrusted: pass every path as one
+single-quoted argument, each `'` inside it written as `'\''`, never unquoted. If `git status` prints the
+name in double quotes (git's escaping for unusual characters), don't compare it: keep it under "will also
+be deleted". Only exit 0 lets Phase 4 report that file as "already in the primary
 checkout"; every other result keeps it under "will also be deleted". Live-checked 2026-12-06: identical
 files exit 0, differing files exit 1, and a missing file exits 1 with a `Could not access` error.
 

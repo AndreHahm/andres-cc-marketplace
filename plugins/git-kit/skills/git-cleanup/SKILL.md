@@ -3,7 +3,7 @@ name: git-cleanup
 description: >-
   Safely analyzes and cleans up local git branches and worktrees by categorizing them as merged, squash-merged, superseded, or active work.
 disable-model-invocation: true
-allowed-tools: Bash(git branch:*), Bash(git worktree:*), Bash(git fetch:*), Bash(git log:*), Bash(git status:*), Bash(git symbolic-ref:*), Bash(git -C:*), Bash(gh pr view:*), Bash(gh repo view:*), Bash(gh api -X DELETE repos/*/git/refs/heads/*:*), Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/git-write-marker.sh:*), Bash(*/git-kit/skills/git-cleanup/scripts/phase1-analysis.sh:*), Bash(*/git-kit/skills/git-cleanup/scripts/delete-rebase-backup-tags.sh:*), Read, Grep, Edit(//tmp/claude-*/*/*/scratchpad/**)
+allowed-tools: Bash(git branch:*), Bash(git worktree:*), Bash(git fetch:*), Bash(git log:*), Bash(git status:*), Bash(git symbolic-ref:*), Bash(git -C:*), Bash(gh pr view:*), Bash(gh repo view:*), Bash(gh api -X DELETE repos/*/git/refs/heads/*:*), Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/git-write-marker.sh:*), Bash(*/git-kit/skills/git-cleanup/scripts/phase1-analysis.sh:*), Bash(*/git-kit/skills/git-cleanup/scripts/delete-rebase-backup-tags.sh:*), Read, Grep, Edit(//tmp/claude-*/*/*/scratchpad/git-cleanup-*.md)
 ---
 
 # Git Cleanup
@@ -16,7 +16,7 @@ path that's only known at runtime, and `Bash(prefix:*)` permission syntax can't 
 but only followed by `status`" without a wrapper script. Reviewed 2026-08-11 (git-kit retro follow-up);
 no narrower grant is expressible with the current permission syntax.
 
-**On the `Edit(//tmp/claude-*/*/*/scratchpad/**)` grant:** only the gate contract's scratchpad file (it also
+**On the `Edit(//tmp/claude-*/*/*/scratchpad/git-cleanup-*.md)` grant:** only the gate contract's file (it also
 covers `Write`); where the scratchpad isn't laid out that way (e.g. on Windows), the write prompts instead.
 
 ## Quick Start
@@ -307,8 +307,8 @@ Gate 1 question on their next message. **Do not proceed until user responds.**
 ### GATE 2: Final Confirmation with Exact Commands
 
 Append the EXACT commands that will run, with correct flags, to the same file (layout:
-`assets/gate2-commands-template.md`). Then use AskUserQuestion: the question text lists every command when
-they fit in about 10 lines, otherwise the count per command type plus the file path. Options: "Execute these
+`assets/gate2-commands-template.md`). Then use AskUserQuestion: the question text always lists every command,
+one per line, exactly as it will run, never a count in place of a command. Options: "Execute these
 commands", "Change the selection" (back to Gate 1) and "Cancel".
 
 **IMPORTANT:** This is the ONLY confirmation needed for deletion. Do not add extra confirmations if `-D` is required.
