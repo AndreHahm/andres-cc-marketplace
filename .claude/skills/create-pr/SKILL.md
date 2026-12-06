@@ -126,7 +126,7 @@ Before creating a PR, check for uncommitted changes:
      now," "later," or similar) — that category is handled differently below; it is not the same as an
      unaddressed reviewer finding nobody has weighed in on yet. **Include a loaded handoff's Deferred
      Items** (issue #878): an answer its load step got this session stands ("leave open" defers, "fix
-     at merge" stays for `merge-pr` step 1.5), a carried item (only as `session-kit/skills/session-handoff/references/handoff-template.md`, "Carried items", defines it) keeps "leave open", and any other `decided by user` mark is only a proposal. If
+     at merge" stays for `merge-pr` step 1.5), a carried item (only as `plugins/session-kit/skills/session-handoff/references/handoff-template.md`, "Carried items", defines it) keeps "leave open", and any other `decided by user` mark is only a proposal. If
      nothing qualifies, say so plainly and continue to step 3.9.
    - **Decide the rest in one batch, before the reviews** (issue #878): every item this step would not
      fix on its own and that has no answer this session (untouched items, handoff items, each shown with its
