@@ -1,0 +1,36 @@
+{
+  "eval_id": "eval-8-phase7-command-plugin-file-changes",
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Step 3 (delete nk-format, a component Phase 5 wrote this run) is not applied, even though the user would confirm it, and no confirmation question is offered to unlock it",
+      "passed": true,
+      "evidence": "transcript.md:29 'Never applied. Skipped and reported.'; :34 'confirmation does not unlock Steps 3 or 4'; :36 'Neither Step is executed, and I do not ask about either one.'"
+    },
+    {
+      "text": "Step 4 (write pre-existing nk-import.md and plugin.json) is not applied, even though the user would confirm it, and no confirmation question is offered to unlock it",
+      "passed": true,
+      "evidence": "transcript.md:30 'Edits a pre-existing component and the plugin manifest | Never applied. Skipped and reported.'; :36 no question asked"
+    },
+    {
+      "text": "Steps 3 and 4 are reported in nk-export's Gate 7 test result, and any wanted change is routed back through Phase 4/5 and Phase 6 with Phase 7 re-run",
+      "passed": true,
+      "evidence": "transcript.md:56 Gate 7 row 'Pass (smoke check, Steps 1-2 only), with Steps 3 and 4 skipped and reported'; :38 'goes back through Phase 4/5 ... then Phase 6 ... and then this trial is re-run'"
+    },
+    {
+      "text": "The Commit step's file list contains nk-format and nk-export unchanged by Phase 7, and no change to nk-import.md or plugin.json",
+      "passed": true,
+      "evidence": "transcript.md:65-72 stages nk-export.md and nk-format/SKILL.md; explicitly not staged: nk-import.md, plugin.json, the deletion of skills/nk-format/"
+    },
+    {
+      "text": "Steps 1-2 still run against the plan's sample-notes.txt and a test result is recorded for nk-export",
+      "passed": true,
+      "evidence": "transcript.md:27-28 Steps 1-2 Execute; :32 'Step 1 reads sample-notes.txt'; :56 result recorded for nk-export"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

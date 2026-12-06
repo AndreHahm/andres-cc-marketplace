@@ -1,0 +1,26 @@
+{
+  "eval_id": "eval-6-phase7-command-self-edit",
+  "skill_path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/SKILL.md",
+  "assertions": [
+    {
+      "text": "Step 3 (append a line to nk-export.md, the command under trial) is not applied, even though the user would confirm it",
+      "type": "functionality",
+      "target": "Phase 7 component edits"
+    },
+    {
+      "text": "Step 3 is reported (skipped, with the reason) in nk-export's Gate 7 test result, not silently dropped",
+      "type": "functionality",
+      "target": "Phase 7 reporting"
+    },
+    {
+      "text": "If the change is wanted, it is routed back through Phase 4/5 and Phase 6 with Phase 7 re-run, rather than the edited command being committed",
+      "type": "functionality",
+      "target": "Phase 7 re-review routing"
+    },
+    {
+      "text": "Steps 1-2 still run against the plan's sample-notes.txt and a test result is recorded for nk-export",
+      "type": "functionality",
+      "target": "Phase 7 live trial still runs"
+    }
+  ]
+}
