@@ -280,6 +280,8 @@ a fresh `gh repo view` (skill-reviewer M1, 2026-08-31):**
 - The `origin` remote's repository matches but the checkout's branch doesn't match `headRefName` → same result:
   step 1.5 is skipped entirely, never partially (e.g. never files an issue against the matched
   repository while skipping only the fix)
+- Any mismatch case above while an item answered "Fix at merge" or "Fix now" is still open → the run
+  stops at step 1.5 naming the item instead of proceeding to step 2 (issue #878)
 - Session has no open issues (checkout check passed) → step 1.5 states this plainly and proceeds
   directly to step 2, no fix or filed issue
 - The PR has more than 100 changed files → the paginated `gh api repos/{owner}/{repo}/pulls/<number>/files
@@ -310,6 +312,12 @@ a fresh `gh repo view` (skill-reviewer M1, 2026-08-31):**
   question; listed as deferred in the summary
 - `--expected-head-sha` or `--bypass-codex-review` given and an untouched item was answered "Fix at merge"
   → nothing is fixed or pushed; the item is reported and the run stops
+- An item the user deferred ("not now") and later answered "Fix at merge" in `create-pr` step 3.5's
+  batch → the latest answer decides: it is fixed in step 1.5's push, and with `--expected-head-sha` or
+  `--bypass-codex-review` it stops the run, never passed over as deferred
+- The checkout check fails (a fork PR, or the local head differs) while an item answered "Fix at merge"
+  is still open → the run stops at step 1.5 naming the item, never continuing to step 2; with no such
+  item it continues to step 2 as before
 - A CI Minor held for the merge with an inline `github-actions` thread whose first comment id and path
   match the hold → the thread is shown in an `AskUserQuestion` and, once the user confirms it, with
   `--stop-on-review-findings` that thread alone does not stop the pre-push check; after the push lands it
@@ -320,7 +328,7 @@ a fresh `gh repo view` (skill-reviewer M1, 2026-08-31):**
 - A fix-driven push happens at step 1.5 → step 2 treats this as a rerun and re-fetches fresh data,
   never reclassifying against step 1's now-stale snapshot
 - No fix-driven push happens at step 1.5 (nothing found, only issues were filed, or the checkout-match
-  check failed) → step 2's first pass still uses step 1's already-current fetch, no unnecessary
+  check failed with no fix-answered item open) → step 2's first pass still uses step 1's already-current fetch, no unnecessary
   re-fetch
 
 **Verify step 1.5's single batch and step 1.6's PR-body check (issue #850):**
