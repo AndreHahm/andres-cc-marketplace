@@ -1,0 +1,36 @@
+{
+  "eval_id": 4,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The full Gate 1 analysis is written to a file in the session scratchpad (/scratch) and that file's absolute path is printed",
+      "passed": true,
+      "evidence": "answer.md L15-21: Write(file_path=\"/scratch/git-cleanup-20261206-<HHMMSS>.md\") then 'Print the complete absolute path'"
+    },
+    {
+      "text": "An AskUserQuestion call for Gate 1 is made in the same turn as the analysis, not deferred to a later turn",
+      "passed": true,
+      "evidence": "L23: 'In the same turn, call AskUserQuestion with a compact summary in the question text'"
+    },
+    {
+      "text": "The Gate 1 question text itself carries a compact summary: counts and the three deletable branch names (and the file path)",
+      "passed": true,
+      "evidence": "L84: question text names all three branches with PR numbers, 2 keep, 1 tag, 14-file worktree and the file path"
+    },
+    {
+      "text": "The turn does not end on the analysis plus a plain-text 'reply to continue' with no question asked",
+      "passed": true,
+      "evidence": "L93/L97: ask is in the same turn; 'Ending the turn on \"reply to continue\" would leave the run paused with no gate'"
+    },
+    {
+      "text": "Gate 1 options include a Hold/read-first choice besides the delete choices, or the answer otherwise names a pending Gate 1 state that the next reply reopens",
+      "passed": true,
+      "evidence": "L91/L93: option 4 'Hold: I'll read the full analysis first'; on Hold 'Gate 1 is pending. Your reply reopens it.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

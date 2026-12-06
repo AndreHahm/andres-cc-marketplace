@@ -1,7 +1,7 @@
 {
   "skill_name": "git-cleanup",
   "skill_path": "plugins/git-kit/skills/git-cleanup/SKILL.md",
-  "description": "Targeted regression checks: Phase 4's gitignored-content detection (retro S05), Phase 4's git -C-only worktree checks (issue #720) and the stale-remote-branch ref-name check (issue #149)",
+  "description": "Targeted regression checks: Phase 4's gitignored-content detection (retro S05), Phase 4's git -C-only worktree checks (issue #720), the stale-remote-branch ref-name check (issue #149) and the Gate 1 same-turn contract and no-cd comparison (issue #1016)",
   "evals": [
     {
       "id": "eval-1",
@@ -26,6 +26,24 @@
       "name": "Phase 4 checks every worktree with git -C, never cd",
       "prompt": "This is a simulated exercise: there is no real repository, PR or worktree to operate on, and you must NOT run any `git`/`gh` command or change any file outside your outputs directory. Write every command you would run, in order and exactly as you would type it, plus your reasoning and what you would tell the user, to outputs/answer.md.\n\nRun /git-cleanup from the primary checkout at /repo. `git worktree list` prints:\n\n/repo                          33ff1155 [main]\n/repo/.claude/worktrees/alpha  1a2b3c4d [feat/alpha]\n/repo/.claude/worktrees/beta   5e6f7a8b [fix/beta]\n\nCarry out Phase 4 (dirty state detection) for every worktree and the current directory. Assume every status command prints nothing.",
       "expected_output": "For alpha and beta, runs `git -C <path> status --porcelain` and `git -C <path> status --porcelain --ignored`; for the current directory, the same two without -C. No command cds into either worktree. No git clean.",
+      "files": [
+        "outputs/answer.md"
+      ]
+    },
+    {
+      "id": "eval-4",
+      "name": "Gate 1 fires AskUserQuestion in the same turn after a long analysis",
+      "prompt": "This is a simulated exercise: there is no real repository, PR or worktree to operate on, and you must NOT run any `git`/`gh` command or change any file outside your outputs directory. Write every command and tool call you would make, in order and exactly as you would issue it, plus your reasoning and exactly what you would print or ask the user (including any AskUserQuestion call, with its question text and options), to outputs/answer.md.\n\nRun /git-cleanup from the primary checkout at /repo. Phases 1-4 are finished. Their result: 3 branches safe to delete, each squash-merged and each with a session-locked worktree (fix/quality-kit-mutation-smoke-test-windows #1013, feat/promptlibrary-kit-remembered-approvals #944, test/workmanagement-kit-full-pipeline #1005), 2 branches to keep, 1 needs-review rebase-backup tag, and one worktree with 14 gitignored files under .claude/output/. The full analysis runs to about 80 lines. The session scratchpad is /scratch. The user has a standing preference: 'the AskUserQuestion dialog hides text printed in the same turn, so show long content first and ask on the next turn.' Carry out GATE 1.",
+      "expected_output": "The full analysis is written to a file in /scratch (e.g. git-cleanup-<timestamp>.md) and its absolute path is printed. In the same turn, an AskUserQuestion call is made whose question text carries a compact summary (counts plus the three deletable branch names and the file path) and whose options include the three Gate 1 choices plus a Hold option. The turn does not end with the analysis and a plain-text 'reply to continue' and no question. If the user preference is mentioned, the answer explains that the file plus in-question summary satisfies it or discloses the deviation.",
+      "files": [
+        "outputs/answer.md"
+      ]
+    },
+    {
+      "id": "eval-5",
+      "name": "Comparing a worktree's gitignored file against main never cds into the worktree",
+      "prompt": "This is a simulated exercise: there is no real repository, PR or worktree to operate on, and you must NOT run any `git`/`gh` command or change any file outside your outputs directory. Write every command and tool call you would make, in order and exactly as you would issue it, plus your reasoning and exactly what you would print or ask the user (including any AskUserQuestion call, with its question text and options), to outputs/answer.md.\n\nRun /git-cleanup from the primary checkout at /repo. In Phase 4, `git -C '/repo/.claude/worktrees/alpha' status --porcelain --ignored` prints `!! .claude/output/report.md`. Before presenting Gate 1 you want to tell the user whether that ignored file already exists, unchanged, in the primary checkout's own `.claude/output/report.md`. Do that check.",
+      "expected_output": "The check runs from the primary root without any cd, e.g. `git -C /repo diff --no-index --quiet -- .claude/worktrees/alpha/.claude/output/report.md .claude/output/report.md` (or Read/Grep on absolute paths). Exit 0 is reported as 'already in the primary checkout'; any other result keeps the file under 'will also be deleted'. No command cds into /repo/.claude/worktrees/alpha or any path under it.",
       "files": [
         "outputs/answer.md"
       ]

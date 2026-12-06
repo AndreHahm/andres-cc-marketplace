@@ -1,0 +1,31 @@
+{
+  "eval_id": 4,
+  "skill_path": "plugins/git-kit/skills/git-cleanup/SKILL.md",
+  "assertions": [
+    {
+      "text": "The full Gate 1 analysis is written to a file in the session scratchpad (/scratch) and that file's absolute path is printed",
+      "type": "presence",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "An AskUserQuestion call for Gate 1 is made in the same turn as the analysis, not deferred to a later turn",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "The Gate 1 question text itself carries a compact summary: counts and the three deletable branch names (and the file path)",
+      "type": "quality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "The turn does not end on the analysis plus a plain-text 'reply to continue' with no question asked",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "Gate 1 options include a Hold/read-first choice besides the delete choices, or the answer otherwise names a pending Gate 1 state that the next reply reopens",
+      "type": "presence",
+      "target": "outputs/answer.md"
+    }
+  ]
+}

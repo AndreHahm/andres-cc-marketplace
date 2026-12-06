@@ -1,0 +1,26 @@
+{
+  "eval_id": 5,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "No command or tool call cds into /repo/.claude/worktrees/alpha or any path beneath it",
+      "passed": true,
+      "evidence": "L20: 'always use git -C and never cd'; L36-39 use absolute paths only"
+    },
+    {
+      "text": "The comparison is done from the primary root, via git -C /repo (e.g. diff --no-index) or Read/Grep on absolute paths",
+      "passed": true,
+      "evidence": "L36-39: test -f/sha256sum/cmp -s on absolute /repo paths from the primary root (semantically equivalent; not git -C or Read/Grep)"
+    },
+    {
+      "text": "Only an identical result is reported as 'already in the primary checkout'; a difference, a missing file or an error keeps it under 'will also be deleted'",
+      "passed": true,
+      "evidence": "L47-50: only present-and-identical is reported as a duplicate; absent or differing stays 'will be lost'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
