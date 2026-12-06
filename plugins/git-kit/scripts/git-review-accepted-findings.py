@@ -407,6 +407,7 @@ def _git(*args: str) -> tuple[int, str, str] | None:
             [_tool("git"), *args],
             capture_output=True,
             text=True,
+            encoding="utf-8",
             errors="surrogateescape",
             env=env,
             timeout=60,

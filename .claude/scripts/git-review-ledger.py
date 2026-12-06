@@ -174,6 +174,7 @@ def _git(
         env=env or _clean_env(),
         capture_output=True,
         text=text,
+        encoding="utf-8" if text else None,
     )
 
 
