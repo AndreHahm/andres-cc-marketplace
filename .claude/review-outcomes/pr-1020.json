@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "4815764726",
+      "line": 286,
+      "note": "Phase 7 now never reads credentials, secret paths or environment even with confirmation; other outside files a trial-input Step needs wait for confirmation (evals 5 and 10, iteration 8, 4/4 each).",
+      "path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/SKILL.md",
+      "pr": 1020,
+      "recorded_at": "2026-12-06T08:35:01+00:00",
+      "rule": "claude-general"
+    }
+  ]
+}
