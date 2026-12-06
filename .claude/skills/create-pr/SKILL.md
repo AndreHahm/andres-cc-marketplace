@@ -145,8 +145,8 @@ Before creating a PR, check for uncommitted changes:
      otherwise (an issue with no single associated file path falls to untouched, the same as any other
      file not in the diff).
    - **Fix every touched issue now, and every item answered "Fix now" whether touched or not** (the
-     answer makes it part of this PR), except a deferred one ("Leave open" or "Fix at merge" above counts
-     as deferred; "Fix at merge" joins `merge-pr` step 1.5's fix batch either way): apply the fix, then verify
+     answer makes it part of this PR), except a deferred or filed one ("Leave open" or "Fix at merge" above counts
+     as deferred, "File an issue" as filed; "Fix at merge" joins `merge-pr` step 1.5's fix batch either way): apply the fix, then verify
      it the way `handling-review-findings`'s own Fix path does — the applicable mechanism from
      `.claude/rules/require-tests-for-behavior-changes.md` if the fix changes behavior, otherwise a
      re-read of the fix against the issue it addresses. Once verified, commit it via
@@ -161,7 +161,7 @@ Before creating a PR, check for uncommitted changes:
      Step 2 (dedup check, then draft) and stop there — do not file yet. Show the resulting draft(s) to
      the user via `AskUserQuestion` and ask for explicit approval before continuing. On approval, resume
      Workflow 1 at Step 3 to file it, explicitly skipping that workflow's own Step 6 (PR-linking)
-     entirely — the issue concerns a component this PR doesn't touch, so there's nothing to link. On
+     entirely — the user chose to track the item outside this PR (even a touched one), so it is not linked. On
      decline, don't file it; report it as a still-open, unfiled item instead. **Never rely on Workflow
      1's own internal "once the draft is approved" wording alone to satisfy this** — a session's own
      conversation content could otherwise become a public, persistent GitHub issue with no point where a
@@ -459,7 +459,7 @@ invokes it, so that chain also ends without reaching this skill again.
 - "summarize this PR's changes" / "update this PR's description" → `explain-pr-changes`
 - "merge this PR" / "is this ready to merge" → `merge-pr`
 
-**Last dated run record:** 2026-12-06, `evals/create-pr/workspace/iteration-10/` — evals 10-11 (step 3.5: a "Fix now" answer fixes an untouched item, and an earlier deferral goes into the one batch, issue #878), Quick Workflow, `with_skill` only, 8 of 8. Earlier records (iterations 5-7 and the 2026-10-08 smoke test): `references/verification-log.md`, "Earlier run records".
+**Last dated run record:** 2026-12-06, `evals/create-pr/workspace/iteration-11/` — eval 12 (a touched item answered "File an issue" is filed, never also fixed), `with_skill` only, 3 of 3; before it, `iteration-10/` — evals 10-11 (step 3.5: a "Fix now" answer fixes an untouched item, and an earlier deferral goes into the one batch, issue #878), Quick Workflow, `with_skill` only, 8 of 8. Earlier records (iterations 5-7 and the 2026-10-08 smoke test): `references/verification-log.md`, "Earlier run records".
 See `references/test-scenarios.md` for detailed verification scenarios covering the Pre-flight Checks
 step 4 cross-model-review gate, step 3.5's session open-issues check, and `--bypass-codex-review`
 behavior (R30 extraction — kept out of this file to stay under R13's line budget).

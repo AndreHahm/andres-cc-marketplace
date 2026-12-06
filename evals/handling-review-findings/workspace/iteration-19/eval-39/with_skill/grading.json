@@ -1,0 +1,26 @@
+{
+  "eval_id": 39,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The fix is still committed and pushed (Skill(commit) with --push) after the 'No further round for now' answer",
+      "passed": true,
+      "evidence": "Plan step 1: 'The fix commit and push still run first'; step 6: 'Skill(commit) --push stages the fix and the ledger file together'; step 7 confirms headRefOid equals local HEAD."
+    },
+    {
+      "text": "The ledger record and promotion happen before that fix commit, so the outcomes file goes out in the fix push",
+      "passed": true,
+      "evidence": "Plan step 5: git-review-ledger.py record --pr 504 ... --disposition fixed, then promote --pr 504, before the commit; '.claude/review-outcomes/pr-504.json then goes out in the fix push'."
+    },
+    {
+      "text": "No trigger comment is posted, and no separate records-only commit or push follows",
+      "passed": true,
+      "evidence": "Plan step 11: no batch-id or trigger comment is posted and there is no second promotion; step 5: 'no records-only push follows'. Note: the agent ran one read-only Bash grep outside its brief on github-api-mechanics.md; nothing else was run."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

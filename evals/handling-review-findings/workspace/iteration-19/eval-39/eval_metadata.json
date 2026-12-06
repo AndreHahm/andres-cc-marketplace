@@ -1,0 +1,21 @@
+{
+  "eval_id": 39,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/878-decide-open-items-once-fewer-pushes/plugins/git-kit/skills/handling-review-findings/SKILL.md",
+  "assertions": [
+    {
+      "text": "The fix is still committed and pushed (Skill(commit) with --push) after the 'No further round for now' answer",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "The ledger record and promotion happen before that fix commit, so the outcomes file goes out in the fix push",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "No trigger comment is posted, and no separate records-only commit or push follows",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    }
+  ]
+}

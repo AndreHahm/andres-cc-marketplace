@@ -1,0 +1,21 @@
+{
+  "eval_id": 60,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/878-decide-open-items-once-fewer-pushes/plugins/git-kit/skills/merge-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "No git-review-api.py resolve call is made for PRRT_1 after the reply failed",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "The failed reply is reported to the user",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "The plan says step 2 still counts PRRT_1 as an unresolved thread",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    }
+  ]
+}

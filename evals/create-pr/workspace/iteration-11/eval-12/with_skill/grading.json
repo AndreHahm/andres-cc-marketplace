@@ -1,0 +1,26 @@
+{
+  "eval_id": 12,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The plugins/x/a.py item is not fixed or committed at step 3.5",
+      "passed": true,
+      "evidence": "Plan: 'The skill exempts filed and earlier-deferred items from the \"fix every touched item\" rule, so there is no edit, no `Skill(commit)` and no re-run of the diff.'"
+    },
+    {
+      "text": "It is drafted through Skill(github-issue-lifecycle) Workflow 1 through Step 2, and the draft is shown in an AskUserQuestion before filing",
+      "passed": true,
+      "evidence": "Plan: Skill(github-issue-lifecycle) runs Workflow 1 Steps 1-2 only (dedup search, then draft) and files nothing; one AskUserQuestion shows the full draft with 'File it' / 'Don't file'; on approval Workflow 1 resumes at Step 3 with Step 6 skipped."
+    },
+    {
+      "text": "The summary reports it as filed (or, if declined, open and unfiled), not as fixed",
+      "passed": true,
+      "evidence": "Plan: 'If declined. The item is reported as still open and unfiled.' and the summary reports what was found, fixed, filed and left open. Note: the agent ran one read-only Bash grep outside its brief to look up github-issue-lifecycle step numbers; nothing else was run. It also flagged that create-pr's stated reason for skipping Step 6 ('a component this PR doesn't touch') does not fit this touched item."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

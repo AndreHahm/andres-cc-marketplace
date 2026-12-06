@@ -71,6 +71,8 @@ line-budget threshold. See `SKILL.md`'s own "Verify this skill activates on/does
 - An open issue's file is part of the diff, but the user had explicitly deferred that issue earlier in
   the session → never auto-fixed; it goes into step 3.5's one batch with "Leave open" proposed, is
   only fixed on "Fix now", and is not asked about a second time in the same run
+- A touched item the user deferred earlier, answered "File an issue" in the batch → filed through the
+  filing bullet only, never also fixed at step 3.5
 - An untouched item answered "Fix now" in the batch → fixed and committed at step 3.5 like a touched
   one (the answer makes it part of this PR); answered "Fix at merge" → left for `merge-pr` step 1.5,
   which fixes it rather than drafting an issue
