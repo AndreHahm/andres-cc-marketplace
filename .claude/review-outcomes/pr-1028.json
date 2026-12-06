@@ -1,0 +1,21 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "7455161480-env-leak",
+      "note": "Streams test called git-verify-fix-diff main(--help), whose GIT_* drop and env pinning ran on the real os.environ before argparse; the test now patches os.environ with a copy.",
+      "path": "tests/marketplace_ci/test_git_kit_script_utf8_streams.py",
+      "pr": 1028,
+      "recorded_at": "2026-12-06T09:39:55+00:00"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "7455161480-ledger-utf8",
+      "line": 178,
+      "note": "Not a defect: the text-mode calls read rev-parse paths, which git writes as UTF-8; locale cp1252 decoding was the bug on Windows, and Linux locales are already UTF-8.",
+      "path": "plugins/git-kit/scripts/git-review-ledger.py",
+      "pr": 1028,
+      "recorded_at": "2026-12-06T09:39:55+00:00"
+    }
+  ]
+}

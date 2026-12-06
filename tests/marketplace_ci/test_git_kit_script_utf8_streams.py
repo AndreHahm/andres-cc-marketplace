@@ -8,6 +8,7 @@ first thing in main(), before argument parsing, so even --help goes through the 
 
 import importlib.util
 import io
+import os
 import sys
 from pathlib import Path
 
@@ -37,6 +38,9 @@ def _load(name):
 @pytest.mark.parametrize("name", NAMES)
 def test_main_switches_a_cp1252_stdout_and_stderr_to_utf8(name, monkeypatch):
     module = _load(name)
+    # git-verify-fix-diff's main() drops GIT_* and pins git's environment before parsing
+    # arguments; give it a copy so --help leaves the pytest process's environment alone.
+    monkeypatch.setattr(os, "environ", os.environ.copy())
     out, err = io.BytesIO(), io.BytesIO()
     monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(out, encoding="cp1252"))
     monkeypatch.setattr(sys, "stderr", io.TextIOWrapper(err, encoding="cp1252"))
