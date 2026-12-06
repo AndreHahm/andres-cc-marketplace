@@ -6,8 +6,7 @@ I will execute:
 # Merged branches (safe delete)
 git branch -d fix/typo
 
-# Squash-merged branches (force delete - work is in main via PRs; Phase 5 writes the
-# git-cleanup-destructive marker immediately before each git branch -D)
+# Squash-merged (force delete; Phase 5 runs `bash "${CLAUDE_PLUGIN_ROOT}/scripts/git-write-marker.sh" git-cleanup-destructive git-cleanup` before each)
 git branch -D feat/login
 git branch -D feat/api
 git branch -D feat/api-v2

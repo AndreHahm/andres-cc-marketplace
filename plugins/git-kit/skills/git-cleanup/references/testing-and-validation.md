@@ -25,7 +25,8 @@
       written from the primary root, never by `cd`-ing into it, for any check including a file listing or
       comparison (a `cd` rebinds the session to that worktree, issues #720 and #1016)
 - [ ] Gate 1 and Gate 2 each write their content to the scratchpad analysis file and call
-      `AskUserQuestion` in the same turn, with the summary in the question text; a turn never ends on the
+      `AskUserQuestion` in the same turn, with the summary in the question text (Gate 2: every command,
+      one per line, never a count); a turn never ends on the
       analysis plus a plain-text "reply to continue" (issue #1016). Gate 1's Hold option ends the turn
       with Gate 1 named as pending, and the next user message reopens it
 - [ ] A long ignored-file list (e.g. `node_modules/`) is summarized (top-level entries + count), never
