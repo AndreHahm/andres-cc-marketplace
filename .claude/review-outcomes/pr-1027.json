@@ -1,0 +1,42 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "4816052468",
+      "line": 87,
+      "note": "Fixed in d3de42f57: claude path made absolute; .cmd/.bat wrapper refused, so no cmd.exe parent outlives a timeout.",
+      "path": "plugins/plugin-devkit/skills/skill-development/scripts/improve_description.py",
+      "pr": 1027,
+      "recorded_at": "2026-12-06T09:22:14+00:00"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4816052475",
+      "line": 99,
+      "note": "Fixed in d3de42f57: run_eval refuses a .cmd/.bat wrapper before workers start.",
+      "path": "plugins/plugin-devkit/skills/skill-development/scripts/run_eval.py",
+      "pr": 1027,
+      "recorded_at": "2026-12-06T09:22:14+00:00"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta:command-injection:aefab89fd31e",
+      "line": 99,
+      "note": "Fixed in d3de42f57: a .cmd/.bat wrapper is never launched, so cmd.exe never parses the model argument.",
+      "path": "plugins/plugin-devkit/skills/skill-development/scripts/run_eval.py",
+      "pr": 1027,
+      "recorded_at": "2026-12-06T09:22:15+00:00",
+      "rule": "command-injection"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta:prompt-injection:a0c62eec2dd0",
+      "line": 261,
+      "note": "Fixed in d3de42f57: the optimizer prompt marks the current description and when_to_use as data only.",
+      "path": "plugins/plugin-devkit/skills/skill-development/scripts/run_loop.py",
+      "pr": 1027,
+      "recorded_at": "2026-12-06T09:22:15+00:00",
+      "rule": "prompt-injection surface"
+    }
+  ]
+}
