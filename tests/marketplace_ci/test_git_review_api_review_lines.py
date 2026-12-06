@@ -471,3 +471,19 @@ def test_every_text_mode_call_decodes_as_utf8(env, argv):
         argv = ["add-waiver", *COMMON, "--body-file", _file(scratch, WAIVER)]
     M.main(argv, run=run)
     assert seen and all(encoding == "utf-8" for _, encoding in seen), seen
+
+
+def test_add_waiver_reports_a_reason_the_console_codec_cannot_encode(env, monkeypatch):
+    # A piped stdout on Windows is cp1252; printing the added line must not fail after the write.
+    import io
+
+    git_dir, scratch = env
+    _marker(git_dir)
+    line = f"- security-reviewer plugins/x/a.py:12 @{FP} – accepted: maps a → b"
+    fake = SeqRun(git_dir, [TEMPLATE])
+    out = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(out, encoding="cp1252"))
+    assert M.main(["add-waiver", *COMMON, "--body-file", _file(scratch, line)], run=fake) == 0
+    sys.stdout.flush()
+    assert ("added: " + line) in out.getvalue().decode("utf-8")
+    assert [a for a, _ in fake.calls if "PATCH" in a]

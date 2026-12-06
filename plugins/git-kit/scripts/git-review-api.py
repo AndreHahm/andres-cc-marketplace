@@ -57,6 +57,7 @@ local path or personal information before approving it.
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import re
@@ -726,6 +727,11 @@ def add_waiver(run, read_argv: list[str], payload: bytes) -> int:
 
 
 def main(argv=None, *, run=subprocess.run, now=time.time) -> int:
+    # gh's output and the added lines can hold any character; a piped stream defaults to the
+    # locale codec (cp1252 on Windows), which would fail on one after a write already landed.
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     try:
         args = build_parser().parse_args(argv)
         gh_argv, stdin = build_call(args)
