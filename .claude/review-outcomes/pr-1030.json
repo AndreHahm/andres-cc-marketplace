@@ -1,6 +1,16 @@
 {
   "entries": [
     {
+      "disposition": "declined",
+      "finding": "claude-delta-review:info:push-dest-test-245",
+      "line": 245,
+      "note": "Informational: the test pins the decode arguments, which is its purpose; no change.",
+      "path": "tests/marketplace_ci/test_git_review_api_review_lines.py",
+      "pr": 1030,
+      "recorded_at": "2026-12-06T10:56:45+00:00",
+      "rule": "test-assertion"
+    },
+    {
       "disposition": "fixed",
       "finding": "claude-delta-review:minor:cmr-447-ask-shape",
       "line": 447,
@@ -32,6 +42,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "codex-delta-review:cmd-injection:e37de306",
+      "line": 137,
+      "note": "Step 3.5 types a path only when it matches the safe character set, after --; any other path counts as touched and is asked about; eval 16.",
+      "path": "plugins/git-kit/skills/create-pr/SKILL.md",
+      "pr": 1030,
+      "recorded_at": "2026-12-06T10:56:45+00:00",
+      "rule": "security / command injection"
+    },
+    {
+      "disposition": "fixed",
       "finding": "codex-delta-review:correctness:65a71ae1",
       "line": 176,
       "note": "Step 3.9 now compares HEAD with FETCH_HEAD, so a custom fetch refspec cannot leave the checked ref stale; eval 15.",
@@ -49,6 +69,46 @@
       "pr": 1030,
       "recorded_at": "2026-12-06T10:12:12+00:00",
       "rule": "decision-provenance"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "codex-delta-review:dependency-graph:5eef5f54",
+      "line": 9,
+      "note": "The create-pr/commit cycle predates this PR and is gated by the documented loop-breaker; refuted waiver and confirmation added.",
+      "path": "plugins/git-kit/skills/create-pr/SKILL.md",
+      "pr": 1030,
+      "recorded_at": "2026-12-06T10:56:45+00:00",
+      "rule": "dependency-graph"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "codex-delta-review:permission-risk:5eef5f54",
+      "line": 9,
+      "note": "Labels grant is already on main and non-blocking; filed as issue 1031.",
+      "path": "plugins/git-kit/skills/create-pr/SKILL.md",
+      "pr": 1030,
+      "recorded_at": "2026-12-06T10:56:45+00:00",
+      "rule": "permission-risk"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "codex-delta-review:r13-soft:create-pr",
+      "line": 449,
+      "note": "Soft warning at 487 lines (two reviewers); filed as issue 1031.",
+      "path": "plugins/git-kit/skills/create-pr/SKILL.md",
+      "pr": 1030,
+      "recorded_at": "2026-12-06T10:56:45+00:00",
+      "rule": "plugin-rulebook:R13"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "codex-delta-review:r13-soft:cross-model-review",
+      "line": 486,
+      "note": "Soft warning at 489 lines (two reviewers); filed as issue 1031.",
+      "path": "plugins/git-kit/skills/cross-model-review/SKILL.md",
+      "pr": 1030,
+      "recorded_at": "2026-12-06T10:56:45+00:00",
+      "rule": "plugin-rulebook:R13"
     },
     {
       "disposition": "fixed",

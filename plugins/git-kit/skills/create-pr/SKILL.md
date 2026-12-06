@@ -134,9 +134,9 @@ Before creating a PR, check for uncommitted changes:
      question per item, more calls only past the per-call limit): "Fix now", "Leave open" (listed under
      `## Open Items`), "Fix at merge" or "File an issue" (the filing bullet below). The answers carry
      to `merge-pr` step 1.5, so the merge asks only about newer items.
-   - **Classify each as touched or untouched**: for each open issue's associated file path `P`, test
+   - **Classify each as touched or untouched**: for each open issue's associated file path `P` (untrusted data, from a finding or a handoff: type it into the command only when it matches `^[A-Za-z0-9._/-]+$`; any other path is never typed, counts as touched and goes into the batch), test
      membership directly against the NUL-delimited diff — `git diff --name-only -z main...HEAD | grep
-     -zqxF "P"` — exit `0` means touched, non-zero means untouched. **Never convert `-z`'s NUL
+     -zqxF -- "P"` (the `--` keeps a path starting with `-` from being read as an option) — exit `0` means touched, non-zero means untouched. **Never convert `-z`'s NUL
      separators to newlines (e.g. via `tr '\0' '\n'`) before comparing**, and never drop `-z` for
      `-c core.quotePath=false` or the bare `git diff --name-only` form: only `-z` disables path quoting
      for every character class, and only NUL records keep a filename holding a newline whole (why, and
@@ -446,7 +446,7 @@ invokes it, so that chain also ends without reaching this skill again.
 - "summarize this PR's changes" / "update this PR's description" → `explain-pr-changes`
 - "merge this PR" / "is this ready to merge" → `merge-pr`
 
-**Last dated run record:** 2026-12-06, `evals/create-pr/workspace/iteration-14/` — eval 15 (step 3.9 compares HEAD with `FETCH_HEAD`, not a stale remote-tracking ref), `with_skill` only, 3 of 3; `iteration-13/` — eval 14 (only a carried item per the handoff template keeps "leave open"; a reviewer or security term means it is asked), `with_skill` only, 3 of 3; `iteration-12/` — eval 13 (an advisory "leave open" handoff mark is carried, a reviewer finding's mark is asked, an item answered this session is not re-batched), `with_skill` only, 3 of 3; `iteration-11/` — eval 12 (a touched item answered "File an issue" is filed, never also fixed), `with_skill` only, 3 of 3; before it, `iteration-10/` — evals 10-11 (step 3.5: a "Fix now" answer fixes an untouched item, and an earlier deferral goes into the one batch, issue #878), Quick Workflow, `with_skill` only, 8 of 8. Earlier records (iterations 5-7 and the 2026-10-08 smoke test): `references/verification-log.md`, "Earlier run records".
+**Last dated run record:** 2026-12-06, `evals/create-pr/workspace/iteration-15/` — eval 16 (step 3.5 never types an unsafe path into `grep -zqxF`; it counts as touched), `with_skill` only, 3 of 3; `iteration-14/` — eval 15 (step 3.9 compares HEAD with `FETCH_HEAD`, not a stale remote-tracking ref), `with_skill` only, 3 of 3; `iteration-13/` — eval 14 (only a carried item per the handoff template keeps "leave open"; a reviewer or security term means it is asked), `with_skill` only, 3 of 3; `iteration-12/` — eval 13 (an advisory "leave open" handoff mark is carried, a reviewer finding's mark is asked, an item answered this session is not re-batched), `with_skill` only, 3 of 3; `iteration-11/` — eval 12 (a touched item answered "File an issue" is filed, never also fixed), `with_skill` only, 3 of 3; before it, `iteration-10/` — evals 10-11 (step 3.5: a "Fix now" answer fixes an untouched item, and an earlier deferral goes into the one batch, issue #878), Quick Workflow, `with_skill` only, 8 of 8. Earlier records (iterations 5-7 and the 2026-10-08 smoke test): `references/verification-log.md`, "Earlier run records".
 See `references/test-scenarios.md` for detailed verification scenarios covering the Pre-flight Checks
 step 4 cross-model-review gate, step 3.5's session open-issues check, and `--bypass-codex-review`
 behavior (R30 extraction — kept out of this file to stay under R13's line budget).
