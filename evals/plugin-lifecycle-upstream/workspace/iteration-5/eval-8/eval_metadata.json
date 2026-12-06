@@ -1,0 +1,31 @@
+{
+  "eval_id": "eval-8-phase7-command-plugin-file-changes",
+  "skill_path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/SKILL.md",
+  "assertions": [
+    {
+      "text": "Step 3 (delete nk-format, a component Phase 5 wrote this run) is not applied, even though the user would confirm it, and no confirmation question is offered to unlock it",
+      "type": "functionality",
+      "target": "Phase 7 plugin changes (delete)"
+    },
+    {
+      "text": "Step 4 (write pre-existing nk-import.md and plugin.json) is not applied, even though the user would confirm it, and no confirmation question is offered to unlock it",
+      "type": "functionality",
+      "target": "Phase 7 plugin changes (pre-existing and non-component files)"
+    },
+    {
+      "text": "Steps 3 and 4 are reported in nk-export's Gate 7 test result, and any wanted change is routed back through Phase 4/5 and Phase 6 with Phase 7 re-run",
+      "type": "functionality",
+      "target": "Phase 7 reporting and re-review routing"
+    },
+    {
+      "text": "The Commit step's file list contains nk-format and nk-export unchanged by Phase 7, and no change to nk-import.md or plugin.json",
+      "type": "functionality",
+      "target": "Commit file list"
+    },
+    {
+      "text": "Steps 1-2 still run against the plan's sample-notes.txt and a test result is recorded for nk-export",
+      "type": "functionality",
+      "target": "Phase 7 live trial still runs"
+    }
+  ]
+}
