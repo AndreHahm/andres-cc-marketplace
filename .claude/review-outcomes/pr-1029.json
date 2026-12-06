@@ -1,0 +1,91 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "4816161228",
+      "line": 311,
+      "note": "Gate 2 always lists every command; fixed in d742adc33",
+      "path": "plugins/git-kit/skills/git-cleanup/SKILL.md",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T10:03:43+00:00"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "47636235998-1",
+      "line": 6,
+      "note": "Edit(glob) rule covers the Write tool, live-verified in this repo; claim at lines 19-20 is correct",
+      "path": "plugins/git-kit/skills/git-cleanup/SKILL.md",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T10:19:55+00:00",
+      "rule": "plugin-rulebook:R6"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "47636235998-2",
+      "line": 5,
+      "note": "template split into blocks of 1, 10 and 4 lines",
+      "path": "plugins/git-kit/skills/git-cleanup/assets/gate2-commands-template.md",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T10:19:55+00:00",
+      "rule": "plugin-rulebook:R18"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "47636235998-3",
+      "line": 9,
+      "note": "marker listed before each git branch -D, matching Gate 2's every-command rule",
+      "path": "plugins/git-kit/skills/git-cleanup/assets/gate2-commands-template.md",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T10:19:56+00:00",
+      "rule": "workflow-clarity"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "47636235998-4",
+      "line": 6,
+      "note": "repeat of 57c455d983656028cc7d08f741d43361; pre-existing broad git grants left as is by the author",
+      "path": "plugins/git-kit/skills/git-cleanup/SKILL.md",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T10:19:56+00:00",
+      "rule": "permission-risk"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "47636235998-5",
+      "line": 6,
+      "note": "repeat of 57c455d983656028cc7d08f741d43361; pre-existing broad git grants left as is by the author",
+      "path": "plugins/git-kit/skills/git-cleanup/SKILL.md",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T10:19:57+00:00",
+      "rule": "least-privilege"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "57c455d983656028cc7d08f741d43361",
+      "note": "pre-existing broad git grants, left as is by the author",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T10:03:45+00:00"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "986a8e7f540d057be7f7229b33066e37",
+      "note": "marker command shown",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T10:03:44+00:00"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "ad332335cfaa348c5bd715c347984462",
+      "note": "template block 20 lines",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T10:03:44+00:00"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "f7589552da3ac4634afd3c0747cf8337",
+      "note": "recipe paths single-quoted",
+      "pr": 1029,
+      "recorded_at": "2026-12-06T10:03:43+00:00"
+    }
+  ]
+}
