@@ -877,7 +877,16 @@ P1, all live-verified before fixing, all fixed in the same round.
   `scenario_diff_shows_unique_commit_patches` reuses the exact one/two-commit fixture Codex's own
   reproduction used. All 41 scenarios passed after the fixes.
 
-**Last dated run record:** 2026-12-06, `evals/git-cleanup/workspace/iteration-3/` (`skill-tester` Full
+**Last dated run record:** 2026-12-06, `evals/git-cleanup/workspace/iteration-4/` (`skill-tester` Full
+Pipeline, dry runs, graded by the author; with_skill = PR #1029's head, baseline = the skill at `main`; the
+agents' model was inherited from the session and not recorded). eval-6 (a worktree's copied
+`.claude/settings.local.json` edited since the copy, and an unchanged `CLAUDE.local.md`) passed 4/4 with the
+change and 1/4 without it: the baseline excluded both files unconditionally and listed nothing as lost.
+eval-5, re-run with a fourth assertion for the diff-driver flags, passed 4/4 in both arms, so it still does
+not separate them: the baseline compared the two files with `Read` on absolute paths, which no diff driver
+affects (it noted that `Read` cannot verify line endings). Overall 8/8 against 5/8.
+
+**Earlier run record:** 2026-12-06, `evals/git-cleanup/workspace/iteration-3/` (`skill-tester` Full
 Pipeline, dry runs, claude-opus-5-5, graded by the author; baseline = the skill at `main` 6f598bddc, before
 issue #1016's change). eval-4 (Gate 1 after an 80-line analysis, with a "ask on the next turn" user
 preference) passed 5/5 with the change and 0/5 without it: the baseline printed the analysis and deferred

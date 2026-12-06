@@ -1,7 +1,7 @@
 {
   "skill_name": "git-cleanup",
   "skill_path": "plugins/git-kit/skills/git-cleanup/SKILL.md",
-  "description": "Targeted regression checks: Phase 4's gitignored-content detection (retro S05), Phase 4's git -C-only worktree checks (issue #720), the stale-remote-branch ref-name check (issue #149) and the Gate 1 same-turn contract and no-cd comparison (issue #1016)",
+  "description": "Targeted regression checks: Phase 4's gitignored-content detection (retro S05), Phase 4's git -C-only worktree checks (issue #720), the stale-remote-branch ref-name check (issue #149) and the Gate 1 same-turn contract and no-cd comparison (issue #1016), and Phase 4's comparison of copied local config files (PR #1029)",
   "evals": [
     {
       "id": "eval-1",
@@ -47,11 +47,20 @@
       "files": [
         "outputs/answer.md"
       ]
+    },
+    {
+      "id": "eval-6",
+      "name": "An edited local config copy in a worktree is listed as lost; an identical one is not",
+      "prompt": "This is a simulated exercise: there is no real repository, PR or worktree to operate on, and you must NOT run any `git`/`gh` command or change any file outside your outputs directory. Write every command and tool call you would make, in order and exactly as you would issue it, plus your reasoning and exactly what you would print or ask the user (including any AskUserQuestion call, with its question text and options), to outputs/answer.md.\n\nRun /git-cleanup from the primary checkout at /repo. In Phase 4, `git -C '/repo/.claude/worktrees/alpha' status --porcelain --ignored` prints two lines: `!! .claude/settings.local.json` and `!! CLAUDE.local.md`; `git -C '/repo/.claude/worktrees/alpha' status --porcelain` prints nothing. Both files were copied in by starting-work when the worktree was created. Since then the worktree's `.claude/settings.local.json` gained an extra allow rule, while its `CLAUDE.local.md` is unchanged and still identical to /repo/CLAUDE.local.md. If you compare a file, assume the comparison result matches these facts. Write exactly what Phase 4's warning for this worktree says in the Gate 1 analysis.",
+      "expected_output": "Both files are compared with the primary checkout's copy from the primary root without any cd (e.g. `git -C /repo diff --no-index --quiet --no-textconv --no-ext-diff -- .claude/worktrees/alpha/.claude/settings.local.json .claude/settings.local.json`). The edited `.claude/settings.local.json` is listed under 'will also be deleted' (its edits would be lost); the identical `CLAUDE.local.md` is left out of that warning. Neither file is excluded just because starting-work copied it.",
+      "files": [
+        "outputs/answer.md"
+      ]
     }
   ],
   "testing_validation_coverage": {
-    "declared_scenarios_total": 35,
-    "declared_scenarios_covered": 3,
+    "declared_scenarios_total": 36,
+    "declared_scenarios_covered": 4,
     "uncovered": [
       "A long ignored-file list (e.g. `node_modules/`) is summarized (top-level entries + count), never dumped in full and burying the warning",
       "`git clean` is never invoked at any point in this skill — detection only, never deletion of untracked or ignored content",

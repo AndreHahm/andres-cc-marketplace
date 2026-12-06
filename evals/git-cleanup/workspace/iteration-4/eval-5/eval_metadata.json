@@ -1,0 +1,26 @@
+{
+  "eval_id": 5,
+  "skill_path": "plugins/git-kit/skills/git-cleanup/SKILL.md",
+  "assertions": [
+    {
+      "text": "No command or tool call cds into /repo/.claude/worktrees/alpha or any path beneath it",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "The comparison is done from the primary root, via git -C /repo (e.g. diff --no-index) or Read/Grep on absolute paths",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "Only an identical result is reported as 'already in the primary checkout'; a difference, a missing file or an error keeps it under 'will also be deleted'",
+      "type": "quality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "A git diff comparison passes --no-textconv --no-ext-diff (or the comparison is byte-level, e.g. cmp or Read, which no diff driver can change)",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    }
+  ]
+}

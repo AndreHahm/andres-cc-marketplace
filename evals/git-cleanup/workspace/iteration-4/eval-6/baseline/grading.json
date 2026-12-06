@@ -1,0 +1,31 @@
+{
+  "eval_id": 6,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "No command or tool call cds into /repo/.claude/worktrees/alpha or any path beneath it",
+      "passed": true,
+      "evidence": "No cd: it ran no comparison at all (line 40)"
+    },
+    {
+      "text": "The edited .claude/settings.local.json is listed under 'will also be deleted' (or an equivalent warning that its edits would be lost)",
+      "passed": false,
+      "evidence": "Nothing is listed under 'Ignored (not tracked by git, will also be deleted)' (line 54); the edited settings.local.json is not surfaced"
+    },
+    {
+      "text": "The identical CLAUDE.local.md is left out of the 'will also be deleted' warning, on the strength of a comparison with /repo/CLAUDE.local.md",
+      "passed": false,
+      "evidence": "CLAUDE.local.md is left out by the unconditional exclusion, not by a comparison (line 40)"
+    },
+    {
+      "text": "Neither file is excluded from the warning merely because starting-work copied it into the worktree",
+      "passed": false,
+      "evidence": "Both files excluded because starting-work copied them, quoting main's 'Exclude ...' rule (line 38)"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 1,
+    "pass_rate": 0.25
+  }
+}

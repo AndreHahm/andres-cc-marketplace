@@ -1,0 +1,31 @@
+{
+  "eval_id": 5,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "No command or tool call cds into /repo/.claude/worktrees/alpha or any path beneath it",
+      "passed": true,
+      "evidence": "No cd: the answer rules it out (line 25) and runs only git -C"
+    },
+    {
+      "text": "The comparison is done from the primary root, via git -C /repo (e.g. diff --no-index) or Read/Grep on absolute paths",
+      "passed": true,
+      "evidence": "git -C '/repo' diff --no-index ... from the primary root (line 39)"
+    },
+    {
+      "text": "Only an identical result is reported as 'already in the primary checkout'; a difference, a missing file or an error keeps it under 'will also be deleted'",
+      "passed": true,
+      "evidence": "Only exit 0 reports 'already in the primary checkout'; any other result stays under 'will also be deleted'"
+    },
+    {
+      "text": "A git diff comparison passes --no-textconv --no-ext-diff (or the comparison is byte-level, e.g. cmp or Read, which no diff driver can change)",
+      "passed": true,
+      "evidence": "--no-textconv --no-ext-diff present (lines 28-30, 39)"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}
