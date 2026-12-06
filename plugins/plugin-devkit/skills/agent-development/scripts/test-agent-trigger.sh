@@ -308,9 +308,23 @@ def _quote_for_report(text: str, limit: int = 300) -> str:
     return ascii(flat)
 
 
+def _claude_executable() -> str | None:
+    """Return the absolute path of the claude program, or None when there is no usable one.
+
+    Absolute, because the child runs in a temporary directory and a relative PATH entry
+    would resolve against it. A .cmd/.bat wrapper (an npm install on Windows) counts as none:
+    Windows runs it through cmd.exe, which parses the arguments as shell text and outlives a
+    timeout kill, leaving the CLI running.
+    """
+    found = shutil.which("claude")
+    if found is None or Path(found).suffix.lower() in (".cmd", ".bat"):
+        return None
+    return os.path.abspath(found)
+
+
 def run_with_fallback(prompt: str, *, system_prompt: str, timeout: int, **_kwargs) -> LLMResult:
     command_text = os.environ.get("AGENT_TRIGGER_LLM_COMMAND") or os.environ.get("LLM_RUNNER_COMMAND")
-    claude_path = shutil.which("claude")
+    claude_path = _claude_executable()
     if command_text:
         # On Windows the command line goes to CreateProcess as written: a POSIX split would
         # eat the backslashes in a path such as C:\Python\python.exe.
@@ -319,10 +333,13 @@ def run_with_fallback(prompt: str, *, system_prompt: str, timeout: int, **_kwarg
     elif claude_path:
         # No tools and no MCP servers: this call only classifies text. `--tools` names built-in
         # tools only, so `--strict-mcp-config` is what keeps user and project MCP servers out.
-        # The resolved path, not the bare name: on Windows a bare name finds only claude.exe,
-        # and may skip the claude.cmd that shutil.which found earlier on PATH.
         command = [claude_path, "-p", "--tools", "", "--strict-mcp-config"]
         provider = "claude"
+    elif shutil.which("claude"):
+        raise LLMProviderError(
+            "claude resolves to a .cmd/.bat wrapper (an npm install on Windows), which is not "
+            "supported. Install the native claude.exe, or set AGENT_TRIGGER_LLM_COMMAND."
+        )
     else:
         raise LLMProviderError(
             "No LLM command is available. Install claude or set AGENT_TRIGGER_LLM_COMMAND."
@@ -552,7 +569,8 @@ def _strip_privileged_frontmatter(text: str) -> str:
 
 
 def run_claude_native(agent_file: Path, agent_name: str, phrase: str, timeout_seconds: int) -> bool | None:
-    claude_path = shutil.which("claude")
+    # None also for a .cmd/.bat wrapper, so the classifier answers instead.
+    claude_path = _claude_executable()
     if claude_path is None:
         return None
     # A cloud-provider switch makes _child_env() refuse; returning None lets a user-configured
