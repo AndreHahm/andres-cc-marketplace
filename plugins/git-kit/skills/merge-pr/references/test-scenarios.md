@@ -304,6 +304,12 @@ a fresh `gh repo view` (skill-reviewer M1, 2026-08-31):**
   unfiled item instead
 - An untouched item the user answered "Fix at merge" (issue #878) → not drafted as an issue; fixed in
   step 1.5's one push like a touched "fix now" item
+- A still-open item the user answered "Fix now" at a handoff's load step after the PR opened → fixed in
+  step 1.5's one push without a question, touched or not; never drafted as an issue
+- An untouched item the user answered "Leave open" earlier in this session → not put in the drafting
+  question; listed as deferred in the summary
+- `--expected-head-sha` or `--bypass-codex-review` given and an untouched item was answered "Fix at merge"
+  → nothing is fixed or pushed; the item is reported and the run stops
 - A CI Minor held for the merge with an inline `github-actions` thread whose first comment id and path
   match the hold → the thread is shown in an `AskUserQuestion` and, once the user confirms it, with
   `--stop-on-review-findings` that thread alone does not stop the pre-push check; after the push lands it

@@ -225,7 +225,7 @@ Before creating a PR, check for uncommitted changes:
        manual pass applies just as much to a diff this run itself just changed. Never pass prior
        findings' text into the next invocation (its only inputs are `BASE` and `SCOPE`); a declined
        finding may be raised again. **Ask once per pass, and once per finding across passes** (issue
-       #878): every finding of a pass is decided in one `AskUserQuestion` batch, and a Minor or nit
+       #878): every finding of a pass is decided in one `AskUserQuestion` call (a further call only once its 4 questions are full), and a Minor or nit
        raised again with the same described defect keeps the answer it got on an earlier pass instead of
        being asked about again; "leave open" answers feed step 3.5's Open Items. The exit condition below handles repeats
        without needing the gate to remember anything: it's about *newly* accepted findings on a given
