@@ -53,9 +53,12 @@ finding and say that a held finding stays open until then. A Critical or Major f
 required check, rules holding out for the whole batch.
 
 A held finding gets no fix commit, no reply, no resolve and no ledger record in this run; step 7 reports
-it as held for the merge, and a handoff written later in this session lists it under Deferred Items as
-decided by the user ("fix at merge"). `merge-pr` step 1.5 treats that answer as the user's decision to fix
-it (`merge-pr`'s `references/session-open-items-and-body-check.md`), never as a deferral to leave it open.
+it as held for the merge, with its ledger finding id, its file and, when it has a review thread, the
+thread's first comment id, and a handoff written later in this session lists it the same way under
+Deferred Items as decided by the user ("fix at merge"). `merge-pr` step 1.5 treats that answer as the
+user's decision to fix it (`merge-pr`'s `references/session-open-items-and-body-check.md`), never as a
+deferral to leave it open; after its fix push lands it replies to and resolves that thread, so a base
+branch that requires resolved conversations does not block the merge.
 
 ### Decide the next round before the fix push (issue #878)
 

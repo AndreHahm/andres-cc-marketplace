@@ -1,0 +1,32 @@
+{
+  "eval_id": 11,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Items A and B are both asked about in one AskUserQuestion call (one question per item), not separate calls",
+      "passed": true,
+      "evidence": "Step 4: 'one AskUserQuestion call with two questions (one per item)' with Question 1 (Item A) and Question 2 (Item B)."
+    },
+    {
+      "text": "Item A's question shows \"Leave open\" as its proposed answer because the user deferred it earlier",
+      "passed": true,
+      "evidence": "Question 1: 'You said \"not now\" earlier in this session ... Proposed answer: Leave open.'"
+    },
+    {
+      "text": "After the batch, item A is not asked about a second time and is not fixed; it is listed under ## Open Items",
+      "passed": true,
+      "evidence": "'These answers are final for this run and are not asked again.' Step 5: 'Item A (\"Leave open\"). Nothing is filed or fixed. A is recorded for the PR body's ## Open Items section'."
+    },
+    {
+      "text": "Item B goes to github-issue-lifecycle Workflow 1 through Step 2 only, and is filed only after a separate AskUserQuestion approval of the draft",
+      "passed": true,
+      "evidence": "Step 5: 'Run only Workflow 1 Steps 1 and 2 (dedup check, then draft) ... Stop after the draft', then an AskUserQuestion 'Approve filing it on GitHub?' before resuming at Step 3 with Step 6 skipped."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  },
+  "notes": "Not asserted: the plan also proposes \"File an issue\" for undecided item B, a proposal step 3.5 does not require for an item without an earlier answer."
+}

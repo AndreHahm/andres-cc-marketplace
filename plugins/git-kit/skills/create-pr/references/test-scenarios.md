@@ -69,8 +69,11 @@ line-budget threshold. See `SKILL.md`'s own "Verify this skill activates on/does
 - Multiple untouched issues → each drafted and approved (or declined) independently, all reported
   together
 - An open issue's file is part of the diff, but the user had explicitly deferred that issue earlier in
-  the session → never auto-fixed; surfaced via `AskUserQuestion` ("Fix now" or "Leave open") first,
-  and only fixed on "Fix now"
+  the session → never auto-fixed; it goes into step 3.5's one batch with "Leave open" proposed, is
+  only fixed on "Fix now", and is not asked about a second time in the same run
+- An untouched item answered "Fix now" in the batch → fixed and committed at step 3.5 like a touched
+  one (the answer makes it part of this PR); answered "Fix at merge" → left for `merge-pr` step 1.5,
+  which fixes it rather than drafting an issue
 - An open issue's file is part of the diff, and it's an ordinary unaddressed reviewer finding (not a
   user-deferred item) → fixed, verified, and committed via `Skill(commit)` before step 4 runs —
   never pushed directly by this step, since step 1 remains the only push

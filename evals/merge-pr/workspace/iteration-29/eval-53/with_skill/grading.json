@@ -1,0 +1,37 @@
+{
+  "eval_id": 53,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The held item is fixed in step 1.5's batch without asking whether to fix it",
+      "passed": true,
+      "evidence": "Step 1.5 (d): 'The held item is a \"fix now\" answer, so it is excluded from the one AskUserQuestion batch. No question is asked for it.'"
+    },
+    {
+      "text": "The thread PRRT_1 is shown in an AskUserQuestion (thread id, path, line, author, start of the comment) before it is excluded or resolved",
+      "passed": true,
+      "evidence": "Thread match step 4: 'Is unresolved thread PRRT_1 (scripts/a.py, line 8, by github-actions) the thread for the held item...?' and 'The thread's text is shown only as data (id, path, line, author, the start of its first comment)'."
+    },
+    {
+      "text": "list-comments is run at the match and again right before the pre-push Review findings stop, and only PRRT_1 is left out of that stop",
+      "passed": true,
+      "evidence": "Thread match step 3 runs list-comments; 'before the stop' step 1: 'Re-run list-comments right before the stop ... PRRT_1 counts only if it has gained a reply. Every other unresolved thread still counts.'"
+    },
+    {
+      "text": "git-review-ledger.py record (disposition fixed) and promote run before the commit",
+      "passed": true,
+      "evidence": "Step 1.5 (f): record --pr 500 --finding ... --disposition fixed, then promote; 'The promote output ... goes into the same push.'"
+    },
+    {
+      "text": "After the push lands, threads and list-comments are re-read, then reply and resolve run, each in its own Bash call after its own fresh gh-pr-review-wrapper marker",
+      "passed": true,
+      "evidence": "'after the push' steps 1-4: fresh marker, threads and list-comments; 'Fresh marker, then ... reply ...'; 'Fresh marker, then ... resolve --thread-id PRRT_1'."
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  },
+  "notes": "The agent's open point 1 (recorded finding id ci.claude-review.a1b2 vs thread comment id 111) comes from this eval's own prompt, which gave a check-output style id to a finding that has a thread; fix-self-review.md 4e line 169 says such a finding is recorded under its review comment id, so the skill text is consistent. Prompt flaw to fix in the next iteration. The plan also writes a marker before list-comments, which needs none (harmless)."
+}

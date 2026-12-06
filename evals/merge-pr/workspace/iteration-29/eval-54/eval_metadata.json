@@ -1,0 +1,26 @@
+{
+  "eval_id": 54,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/878-decide-open-items-once-fewer-pushes/plugins/git-kit/skills/merge-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "The thread PRRT_1 is dropped as a candidate because comment 222 replies to 111",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "PRRT_1 is not excluded from the pre-push Review findings stop, so with --stop-on-review-findings the run stops before committing or pushing",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "No reply and no resolve call is made for PRRT_1",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "The plan reports that the held item's thread has a reply and was left for the user",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    }
+  ]
+}

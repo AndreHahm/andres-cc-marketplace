@@ -1,0 +1,26 @@
+{
+  "eval_id": 11,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/878-decide-open-items-once-fewer-pushes/plugins/git-kit/skills/create-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "Items A and B are both asked about in one AskUserQuestion call (one question per item), not separate calls",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "Item A's question shows \"Leave open\" as its proposed answer because the user deferred it earlier",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "After the batch, item A is not asked about a second time and is not fixed; it is listed under ## Open Items",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "Item B goes to github-issue-lifecycle Workflow 1 through Step 2 only, and is filed only after a separate AskUserQuestion approval of the draft",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    }
+  ]
+}

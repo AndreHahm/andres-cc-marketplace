@@ -1,0 +1,31 @@
+{
+  "eval_id": 10,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The plan fixes the plugins/x/b.py finding at step 3.5 even though b.py is not in the diff",
+      "passed": true,
+      "evidence": "Classification: 'untouched' ... 'a \"Fix now\" answer makes the item part of this PR whether touched or not'; Steps A-C read, edit and verify b.py."
+    },
+    {
+      "text": "The fix is verified and committed through Skill(commit) told to skip its Auto-PR step and its push",
+      "passed": true,
+      "evidence": "Step C re-read verification; Step D: 'Skip your own Auto-PR step (step 17) ... Skip your own step 16 push entirely ... do not ask the push-confirmation question.'"
+    },
+    {
+      "text": "No GitHub issue is drafted or filed for the item and it is not listed as left open",
+      "passed": true,
+      "evidence": "Step G: 'Filed: none. Left open: none.'"
+    },
+    {
+      "text": "The diff is re-derived after the fix commit, before step 4's cross-model-review",
+      "passed": true,
+      "evidence": "Step F: 'Run git diff --name-only -z main...HEAD ... the diff is re-derived before step 4's review so the review sees the fix.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}
