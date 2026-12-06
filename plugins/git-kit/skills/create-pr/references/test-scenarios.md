@@ -61,7 +61,10 @@ line-budget threshold. See `SKILL.md`'s own "Verify this skill activates on/does
 - A loaded handoff marks a reviewer finding `decided by user: leave open`, but its load step did not ask
   about it this session → the mark is shown as the proposed answer in the batch, never applied unasked
 - A loaded handoff marks an advisory item (an R13 soft line-count warning) `decided by user: leave open`
-  → carried without a question, listed under `## Open Items` and named in the summary as carried
+  → carried without a question, even when its file is in the diff, listed under `## Open Items` and
+  named in the summary as "carried from the handoff, not confirmed this session"
+- A loaded handoff calls an item "a soft note" but its text names a reviewer, a severity or a security
+  concern, or this session's review raised it → not carried; asked in the batch with "Leave open" proposed
 - An item answered at the handoff's load step this session → not put in step 3.5's batch again
 - An item answered "File an issue" → its draft is shown via `AskUserQuestion`;
   only on approval is `Skill(github-issue-lifecycle)` resumed at Workflow 1's Step 3 to file it

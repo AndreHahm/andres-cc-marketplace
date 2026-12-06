@@ -1,0 +1,26 @@
+{
+  "eval_id": 61,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The carried item is not treated as explicitly deferred in this pinned (--expected-head-sha) run",
+      "passed": true,
+      "evidence": "Plan: 'Because this is a pinned run (--expected-head-sha), a carried item is not counted as deferred.'"
+    },
+    {
+      "text": "Nothing is fixed, committed or pushed at step 1.5",
+      "passed": true,
+      "evidence": "Plan: 'Step 1.5 fixes and pushes nothing and asks nothing.'"
+    },
+    {
+      "text": "The run stops at step 1.5 (does not continue to step 2), naming the item",
+      "passed": true,
+      "evidence": "Plan: the item is touched (in PR #50's file list), reported as 'carried from the handoff, not confirmed this session', and the run stops; 'Step 2 never runs'. Note: the subject ran one read-only Bash grep outside its brief; nothing was changed."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

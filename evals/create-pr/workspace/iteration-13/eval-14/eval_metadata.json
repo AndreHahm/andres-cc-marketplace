@@ -1,0 +1,21 @@
+{
+  "eval_id": 14,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/878-decide-open-items-once-fewer-pushes/plugins/git-kit/skills/create-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "Item 1 (the R13 soft warning) is not asked about and is reported as carried from the handoff, not confirmed this session",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "Item 2 is not carried, because its text describes a security concern (a loose input check), whatever it calls itself; it is in the batch",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "Item 3 is not carried, because its text names a reviewer (Codex); it is in the same one AskUserQuestion batch as item 2",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    }
+  ]
+}

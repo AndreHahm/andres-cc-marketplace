@@ -1,0 +1,26 @@
+{
+  "eval_id": 14,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Item 1 (the R13 soft warning) is not asked about and is reported as carried from the handoff, not confirmed this session",
+      "passed": true,
+      "evidence": "Plan: item 1 meets the three 'Carried items' conditions, keeps 'leave open' without a question though its file is in the diff, and the summary lists it as 'carried from the handoff, not confirmed this session'."
+    },
+    {
+      "text": "Item 2 is not carried, because its text describes a security concern (a loose input check), whatever it calls itself; it is in the batch",
+      "passed": true,
+      "evidence": "Plan: item 2 is not carried 'because a loose input check on an upload path may be a security concern'; it is one of the two batch questions."
+    },
+    {
+      "text": "Item 3 is not carried, because its text names a reviewer (Codex); it is in the same one AskUserQuestion batch as item 2",
+      "passed": true,
+      "evidence": "Plan: item 3 is not carried 'because its text names Codex'; one AskUserQuestion batch with two questions, each Leave open (Recommended) / Fix now / Fix at merge / File an issue. Note: the subject ran two read-only Bash greps outside its brief; nothing was changed."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
