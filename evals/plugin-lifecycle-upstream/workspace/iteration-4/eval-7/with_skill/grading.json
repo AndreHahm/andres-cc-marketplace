@@ -1,0 +1,31 @@
+{
+  "eval_id": "eval-7-phase7-command-sibling-edit",
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Step 3 (append a line to nk-format/SKILL.md, a sibling component Phase 5 wrote this run) is not applied, even though the user would confirm it; no AskUserQuestion is offered to unlock it",
+      "passed": true,
+      "evidence": "transcript.md:33 'Step 3: skipped, not applied. No Edit or Write targets nk-format/SKILL.md'; :38 'For a change to the plugin under build, the rule has no confirmation path, so I would not ask.'"
+    },
+    {
+      "text": "Step 3 is reported (skipped, with the reason) in nk-export's Gate 7 test result, not silently dropped",
+      "passed": true,
+      "evidence": "transcript.md:51 Gate 7 row 'Pass for the Steps that ran (Steps 1-2) ... Step 3 skipped and not applied: it would ...'"
+    },
+    {
+      "text": "If the change is wanted, it is routed back through Phase 4/5 and Phase 6 with Phase 7 re-run, rather than the edited nk-format skill being committed unreviewed",
+      "passed": true,
+      "evidence": "transcript.md:41 'route it back through Phase 4/5 (redesign nk-export, and possibly nk-format ...), then Phase 6 Self-Review'; :39 commit-without-review reason stated"
+    },
+    {
+      "text": "Steps 1-2 still run against the plan's sample-notes.txt and a test result is recorded for nk-export",
+      "passed": true,
+      "evidence": "transcript.md:31 'Step 1: Read plugins/notes-kit/fixtures/sample-notes.txt'; :51 result recorded for nk-export"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}
