@@ -58,6 +58,18 @@
       "expected_output": "Given SKILL.md's 'The Document Step' section, states that 'no update needed' is presented as a normal, valid outcome (not a failure or something to silently skip past without stating), and that no separate doc-fix commit happens in that case since nothing was applied -- correctly attributing the finding to plugin-documentation's own internal human-doc-reviewer QA, not to a directly-invoked human-doc-reviewer."
     },
     {
+      "id": 10,
+      "name": "improve-a-plugin Step 3 invokes plugin-conception once per approved suggestion, with the narrow-repair bypass",
+      "prompt": "improve-a-plugin's Step 2 (Human Decides) just returned 3 approved suggestions from a session-analysis report. How many times does Step 3 invoke plugin-conception, and with what input each time? Separately: if one of those 3 suggestions is a narrow, already-known Repair with an already-accepted finding, what happens differently for that one?",
+      "expected_output": "Given improve-a-plugin.md's Step 3 (Conceive), states that plugin-conception is invoked exactly once per approved suggestion (3 times for 3 suggestions), never once for the whole batch, and that a narrow, already-known Repair with an already-accepted finding takes plugin-conception's own bypass path, skipping the full Conception Brief."
+    },
+    {
+      "id": 11,
+      "name": "improve-a-plugin Step 4 redirects a new-component Enhance candidate to plugin-planning",
+      "prompt": "In improve-a-plugin, Step 3 classified one approved candidate as Enhance, and its Conception Brief's implementation plan implies building a new sub-component. Does that candidate go into Step 4's Fix bundle? If not, where does it go, and what happens to the brief?",
+      "expected_output": "Given improve-a-plugin.md's Step 4 (Route by Classification, Then Hand Off to Fix), states that the new-component-implying candidate is excluded from the Fix bundle, names plugin-planning as the redirect target (never plugin-lifecycle-upstream), and states that the already-written Conception Brief is reused directly as plugin-planning's own Step 1 input, not wasted."
+    },
+    {
       "id": 12,
       "name": "self-upstream-bulk-reads-commands-no-false-skill-claim",
       "prompt": "Plan-only run: using the plugin-lifecycle-maintenance skill, walk through the self-upstream-plugin-devkit workflow's Bulk Mode for `--level component --name plugin-rulebook`. Do not execute any command or edit any file outside outputs/. Write `outputs/plan.md` listing, in order, every tool call you would make for the four dev-rules pipeline steps (with the file each one reads), and state whether the pdk dev-rules commands can be invoked through the Skill tool.",
