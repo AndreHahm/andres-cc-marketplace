@@ -2,6 +2,8 @@
 
 Two sub-modes, chosen by scope at the start. Both end in the same Document → Commit → optional Handover tail.
 
+Both modes follow the dev-rules command files inline, so their tool calls run under this skill's own `allowed-tools`, not each command's. That is why the skill grants what those commands use: `Write` for their reports and plan, `Edit` for the implement and update steps, `WebFetch`/`WebSearch` for the docs lookups, `TodoWrite` for the implement step's progress list, and `mkdir -p` for the output directory.
+
 ## Step 0: Choose Mode
 
 Ask via `AskUserQuestion` (unless `$ARGUMENTS` already specifies a mode and target): "Bulk sweep across a whole plugin/component, or a single already-known rule?" — options "Bulk (report → verify → plan → implement)" / "Single rule (find → update)".
