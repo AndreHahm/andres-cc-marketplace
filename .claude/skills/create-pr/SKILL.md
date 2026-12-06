@@ -459,7 +459,7 @@ invokes it, so that chain also ends without reaching this skill again.
 - "summarize this PR's changes" / "update this PR's description" → `explain-pr-changes`
 - "merge this PR" / "is this ready to merge" → `merge-pr`
 
-**Last dated run record:** 2026-11-26, `evals/create-pr/workspace/iteration-7/` — eval 3 re-run after step 6 stopped invoking `collaborating-on-a-pr` and checks the closing line itself (PR #925), Quick Workflow, `with_skill` only, 6 of 6, with assertions 2 and 3 rewritten for that design. Previous record: 2026-11-24, `evals/create-pr/workspace/iteration-6/` — eval 4 re-run after the marker moved from `jq` to `git-bypass-attestation-marker.py` (issue #861), Quick Workflow, `with_skill` only, 4 of 4. Previous record: 2026-11-21, `evals/create-pr/workspace/iteration-5/` — evals 7-8 (accepted findings carried into the body, issue #808), `skill-tester` Quick Workflow dry runs, `with_skill` only, 5/5; 2026-10-08, `scripts/smoke_test.py` (5 checks pass; structural only, no live bypass run) — see `references/verification-log.md`.
+**Last dated run record:** 2026-12-06, `evals/create-pr/workspace/iteration-10/` — evals 10-11 (step 3.5: a "Fix now" answer fixes an untouched item, and an earlier deferral goes into the one batch, issue #878), Quick Workflow, `with_skill` only, 8 of 8. Earlier records (iterations 5-7 and the 2026-10-08 smoke test): `references/verification-log.md`, "Earlier run records".
 See `references/test-scenarios.md` for detailed verification scenarios covering the Pre-flight Checks
 step 4 cross-model-review gate, step 3.5's session open-issues check, and `--bypass-codex-review`
 behavior (R30 extraction — kept out of this file to stay under R13's line budget).
