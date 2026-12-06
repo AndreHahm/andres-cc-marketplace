@@ -10,6 +10,7 @@ import json
 import os
 import queue
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -92,8 +93,10 @@ def run_single_query(
         # Use YAML block scalar to avoid breaking on quotes in description
         command_file.write_text(command_file_text(skill_name, skill_description), encoding="utf-8")
 
+        # The resolved path, not the bare name: on Windows a bare name finds only claude.exe,
+        # and may skip the claude.cmd that an npm install puts on PATH.
         cmd = [
-            "claude",
+            shutil.which("claude") or "claude",
             "-p",
             "--output-format",
             "stream-json",
