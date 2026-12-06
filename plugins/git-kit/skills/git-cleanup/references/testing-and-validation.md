@@ -17,6 +17,9 @@
   clearly separated
 - A worktree with neither — confirm no warning fires and the worktree proceeds through normal
   categorization
+- A worktree whose `.claude/*.local.json` or `CLAUDE.local.md` copy is identical to the primary checkout's
+  — confirm it is left out of the warning; edited, differing or missing from the primary checkout — confirm
+  it is listed under "will also be deleted"
 
 **Quality gates:**
 - [ ] Phase 4 always runs `--ignored` alongside the plain `--porcelain` check for every worktree, never
