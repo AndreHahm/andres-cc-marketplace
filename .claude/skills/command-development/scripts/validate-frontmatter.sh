@@ -34,6 +34,10 @@ fi
 
 if echo "$FRONTMATTER" | grep -q "^model:"; then
   MODEL=$(echo "$FRONTMATTER" | grep "^model:" | cut -d: -f2 | tr -d ' ')
+  if [ -z "$MODEL" ]; then
+    echo "ERROR: Empty model field (remove the line to inherit the session model, or set a value)"
+    exit 1
+  fi
   if ! echo "sonnet opus haiku fable inherit" | grep -qw "$MODEL" && [[ "$MODEL" != claude-* ]]; then
     echo "ERROR: Invalid model '$MODEL' (must be sonnet, opus, haiku, fable, inherit, or a full model ID string e.g. claude-sonnet-4-5)"
     exit 1

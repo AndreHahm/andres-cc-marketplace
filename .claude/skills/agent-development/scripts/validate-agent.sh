@@ -29,8 +29,12 @@ if [ ! -f "$AGENT_FILE" ]; then
 fi
 echo "✅ File exists"
 
+# Read the file once with carriage returns stripped, so a file with CRLF line
+# endings matches the "---" delimiters in every check below.
+CONTENT=$(tr -d '\r' < "$AGENT_FILE")
+
 # Check 2: Starts with ---
-FIRST_LINE=$(head -1 "$AGENT_FILE")
+FIRST_LINE=$(printf '%s\n' "$CONTENT" | awk 'NR == 1 { print }')
 if [ "$FIRST_LINE" != "---" ]; then
   echo "❌ File must start with YAML frontmatter (---)"
   exit 1
@@ -39,15 +43,15 @@ echo "✅ Starts with frontmatter"
 
 # Check 3: Has closing ---
 # One awk pass, not `tail | grep -q`: under pipefail, grep's early exit can SIGPIPE tail (exit 141).
-if ! awk 'NR > 1 && /^---$/ { found = 1; exit } END { exit !found }' "$AGENT_FILE"; then
+if ! printf '%s\n' "$CONTENT" | awk 'NR > 1 && /^---$/ { found = 1 } END { exit !found }'; then
   echo "❌ Frontmatter not closed (missing second ---)"
   exit 1
 fi
 echo "✅ Frontmatter properly closed"
 
 # Extract frontmatter and system prompt
-FRONTMATTER=$(sed -n '/^---$/,/^---$/{ /^---$/d; p; }' "$AGENT_FILE")
-SYSTEM_PROMPT=$(awk '/^---$/{i++; next} i>=2' "$AGENT_FILE")
+FRONTMATTER=$(printf '%s\n' "$CONTENT" | sed -n '/^---$/,/^---$/{ /^---$/d; p; }')
+SYSTEM_PROMPT=$(printf '%s\n' "$CONTENT" | awk '/^---$/{i++; next} i>=2')
 
 # Check 4: Required fields
 echo ""

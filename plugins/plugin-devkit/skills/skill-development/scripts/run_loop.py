@@ -20,7 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.generate_report import generate_html  # noqa: E402
-from scripts.improve_description import improve_description
+from scripts.improve_description import _extract_when_to_use, improve_description
 from scripts.run_eval import run_eval, validate_eval_set
 from scripts.utils import parse_skill_md
 
@@ -84,6 +84,8 @@ def run_loop(
     """Run the eval + improvement loop."""
     name, original_description, content = parse_skill_md(skill_path)
     current_description = description_override or original_description
+    # The 1536-character limit covers description and when_to_use together.
+    current_when_to_use = _extract_when_to_use(content)
 
     # Checked before the split, which reads should_trigger on every entry.
     validate_eval_set(eval_set)
@@ -256,6 +258,7 @@ def run_loop(
             current_description=current_description,
             eval_results=train_results,
             history=blinded_history,
+            current_when_to_use=current_when_to_use,
             model=model,
             log_dir=log_dir,
             iteration=iteration,
@@ -318,7 +321,11 @@ def main():
     parser.add_argument(
         "--report",
         default="auto",
-        help="Generate HTML report at this path (default: 'auto' for temp file, 'none' to disable)",
+        help=(
+            "Generate HTML report at this path (default: 'auto' for a file in a new private "
+            "temporary directory, 'none' to disable). The report quotes every eval query and is "
+            "never deleted; remove it yourself, or pass 'none' to skip it"
+        ),
     )
     parser.add_argument(
         "--results-dir",
@@ -392,7 +399,11 @@ def main():
         live_report_path.write_text(
             generate_html(output, auto_refresh=False, skill_name=name), encoding="utf-8"
         )
-        print(f"\nReport: {live_report_path}", file=sys.stderr)
+        print(
+            f"\nReport: {live_report_path} (quotes every eval query and is not deleted; "
+            "remove it when done, or pass --report none next time)",
+            file=sys.stderr,
+        )
 
     if results_dir and live_report_path:
         (results_dir / "report.html").write_text(
