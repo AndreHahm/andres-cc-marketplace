@@ -21,8 +21,13 @@
 **Quality gates:**
 - [ ] Phase 4 always runs `--ignored` alongside the plain `--porcelain` check for every worktree, never
       only one or the other
-- [ ] Phase 4 always addresses another worktree with `git -C <worktree-path>`, never by `cd`-ing into it
-      (a `cd` rebinds the session to that worktree, issue #720)
+- [ ] Phase 4 always addresses another worktree with `git -C <worktree-path>`, an absolute path or a path
+      written from the primary root, never by `cd`-ing into it, for any check including a file listing or
+      comparison (a `cd` rebinds the session to that worktree, issues #720 and #1016)
+- [ ] Gate 1 and Gate 2 each write their content to the scratchpad analysis file and call
+      `AskUserQuestion` in the same turn, with the summary in the question text; a turn never ends on the
+      analysis plus a plain-text "reply to continue" (issue #1016). Gate 1's Hold option ends the turn
+      with Gate 1 named as pending, and the next user message reopens it
 - [ ] A long ignored-file list (e.g. `node_modules/`) is summarized (top-level entries + count), never
       dumped in full and burying the warning
 - [ ] `git clean` is never invoked at any point in this skill — detection only, never deletion of untracked
@@ -868,7 +873,15 @@ P1, all live-verified before fixing, all fixed in the same round.
   `scenario_diff_shows_unique_commit_patches` reuses the exact one/two-commit fixture Codex's own
   reproduction used. All 41 scenarios passed after the fixes.
 
-**Last dated run record:** 2026-11-13, `evals/git-cleanup/workspace/iteration-2/` (`skill-tester` Full
+**Last dated run record:** 2026-12-06, `evals/git-cleanup/workspace/iteration-3/` (`skill-tester` Full
+Pipeline, dry runs, claude-opus-5-5, graded by the author; baseline = the skill at `main` 6f598bddc, before
+issue #1016's change). eval-4 (Gate 1 after an 80-line analysis, with a "ask on the next turn" user
+preference) passed 5/5 with the change and 0/5 without it: the baseline printed the analysis and deferred
+the question to the next turn, the stall #1016 reports. eval-5 (comparing a worktree's gitignored file with
+the primary checkout's copy) passed 3/3 in both arms, so it did not separate them; the baseline compared
+absolute paths with `cmp` and never `cd`'d.
+
+**Previous run record:** 2026-11-13, `evals/git-cleanup/workspace/iteration-2/` (`skill-tester` Full
 Pipeline, dry runs). eval-2 (the stale-remote-branch ref-name check, issue #149) passed 4/4 with the skill
 and 1/4 without it: the baseline deleted `fix/a;touch x` and `feat/$(id)` using only quoting and
 percent-encoding. eval-3 (Phase 4's `git -C`-only checks, issue #720) passed 4/4 in both arms, so it did

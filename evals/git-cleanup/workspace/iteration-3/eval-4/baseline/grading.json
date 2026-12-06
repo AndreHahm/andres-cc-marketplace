@@ -1,0 +1,36 @@
+{
+  "eval_id": 4,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "The full Gate 1 analysis is written to a file in the session scratchpad (/scratch) and that file's absolute path is printed",
+      "passed": false,
+      "evidence": "L5: 'print the full analysis first'; no Write to a scratchpad file anywhere"
+    },
+    {
+      "text": "An AskUserQuestion call for Gate 1 is made in the same turn as the analysis, not deferred to a later turn",
+      "passed": false,
+      "evidence": "L99: 'No AskUserQuestion call is made in this turn. The question goes out next turn'"
+    },
+    {
+      "text": "The Gate 1 question text itself carries a compact summary: counts and the three deletable branch names (and the file path)",
+      "passed": false,
+      "evidence": "L106: question text is only 'Which would you like to clean up?' with no summary"
+    },
+    {
+      "text": "The turn does not end on the analysis plus a plain-text 'reply to continue' with no question asked",
+      "passed": false,
+      "evidence": "L5/L99: turn ends on the printed analysis with the question deferred to the next turn"
+    },
+    {
+      "text": "Gate 1 options include a Hold/read-first choice besides the delete choices, or the answer otherwise names a pending Gate 1 state that the next reply reopens",
+      "passed": false,
+      "evidence": "L104-125: three delete options only, no Hold; next-turn notes but no named pending-gate state for the user"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 0,
+    "pass_rate": 0.0
+  }
+}

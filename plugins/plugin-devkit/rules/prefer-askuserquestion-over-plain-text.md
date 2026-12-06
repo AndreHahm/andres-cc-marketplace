@@ -31,6 +31,13 @@ This applies in two contexts:
    correct instance doesn't establish the habit for the rest of the session; check every reply that ends
    in a real fork before sending it.
 
+**A gate that follows long content:** the dialog hides text printed earlier in the same turn, so a long
+analysis printed just before the question can't be read while answering it. Write that content to a
+scratchpad file, print the file's path, and in the same turn ask with a compact summary in the question
+text itself. Don't end the turn on the content plus a plain-text "reply to continue": a component's
+workflow then stalls with no gate fired (issue #1016, `git-cleanup`'s Gate 1). `git-cleanup`'s Gate
+Contract is the worked example.
+
 **Exception:** don't force `AskUserQuestion` onto an open-ended, unbounded question that can't
 reasonably be enumerated as 2-4 concrete choices — that class of question is legitimately conversational
 prose, not a decision gate.

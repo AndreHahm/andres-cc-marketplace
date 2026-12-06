@@ -60,3 +60,18 @@ deleted at some point after the merge-base.
 
 See `delete-rebase-backup-tags.sh`'s own `is_tag_content_reachable`/`is_path_blob_reachable` for the full
 mechanism, including its fail-closed handling of merge commits and `git diff-tree` failures.
+
+### Comparing a Worktree's Gitignored File Against the Primary Checkout (Phase 4)
+
+To check whether a worktree's gitignored file already exists, unchanged, in the primary checkout, compare
+from the primary root, never from inside the worktree (a `cd` there rebinds the session to it, issue #1016):
+
+```bash
+# Exit 0: identical. Exit 1: they differ, or either file is missing. Anything else: report the error.
+git -C <primary-root> diff --no-index --quiet -- <worktree-relative-path>/<file> <file>
+```
+
+`<worktree-relative-path>` is the worktree's path relative to the primary root (e.g.
+`.claude/worktrees/<name>`). Only exit 0 lets Phase 4 report that file as "already in the primary
+checkout"; every other result keeps it under "will also be deleted". Live-checked 2026-12-06: identical
+files exit 0, differing files exit 1, and a missing file exits 1 with a `Could not access` error.

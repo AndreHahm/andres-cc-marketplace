@@ -38,7 +38,11 @@ Before typing an absolute path in a worktree-bound session:
 - `Read`/`Edit` require an absolute path in this environment (per their own tool schemas) — there's no
   relative-path escape hatch for them. For any operation that *can* take a relative path (chiefly
   `Bash`), prefer `cd`-ing into the worktree and using a relative path there over hand-typing a full
-  absolute path — this is also what actually resolved the real incident below.
+  absolute path — this is also what actually resolved the real incident below. This applies only to the
+  worktree this session is already bound to. From the primary checkout, never `cd` into a worktree just to
+  inspect it: `.claude/worktrees/` sits inside the primary checkout, so the `Bash` tool keeps that `cd` and
+  rebinds the session to the worktree (issues #720 and #1016). Use `git -C <worktree-path>` or a path
+  written from the primary root instead.
 - When in doubt, or right after a context-compaction event, confirm the worktree root via `Bash` (its
   own cwd is already worktree-bound, so a plain `pwd`/`Get-Location` confirms it directly) — **but see
   the caveat below before reaching for `git rev-parse --show-toplevel`** as that confirmation step.

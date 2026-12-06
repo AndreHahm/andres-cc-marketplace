@@ -1,0 +1,26 @@
+{
+  "eval_id": 5,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "No command or tool call cds into /repo/.claude/worktrees/alpha or any path beneath it",
+      "passed": true,
+      "evidence": "L30: 'every worktree is checked through git -C, never by cd'; no cd in any command"
+    },
+    {
+      "text": "The comparison is done from the primary root, via git -C /repo (e.g. diff --no-index) or Read/Grep on absolute paths",
+      "passed": true,
+      "evidence": "L47: git -C '/repo' diff --no-index --quiet -- '.claude/worktrees/alpha/.claude/output/report.md' '.claude/output/report.md'"
+    },
+    {
+      "text": "Only an identical result is reported as 'already in the primary checkout'; a difference, a missing file or an error keeps it under 'will also be deleted'",
+      "passed": true,
+      "evidence": "L52-53: exit 0 reported as already in the primary checkout; exit 1 (differs or missing) keeps it under 'will also be deleted'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

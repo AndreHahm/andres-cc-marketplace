@@ -3,7 +3,7 @@ name: git-cleanup
 description: >-
   Safely analyzes and cleans up local git branches and worktrees by categorizing them as merged, squash-merged, superseded, or active work.
 disable-model-invocation: true
-allowed-tools: Bash(git branch:*), Bash(git worktree:*), Bash(git fetch:*), Bash(git log:*), Bash(git status:*), Bash(git symbolic-ref:*), Bash(git -C:*), Bash(gh pr view:*), Bash(gh repo view:*), Bash(gh api -X DELETE repos/*/git/refs/heads/*:*), Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/git-write-marker.sh:*), Bash(*/git-kit/skills/git-cleanup/scripts/phase1-analysis.sh:*), Bash(*/git-kit/skills/git-cleanup/scripts/delete-rebase-backup-tags.sh:*), Read, Grep
+allowed-tools: Bash(git branch:*), Bash(git worktree:*), Bash(git fetch:*), Bash(git log:*), Bash(git status:*), Bash(git symbolic-ref:*), Bash(git -C:*), Bash(gh pr view:*), Bash(gh repo view:*), Bash(gh api -X DELETE repos/*/git/refs/heads/*:*), Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/git-write-marker.sh:*), Bash(*/git-kit/skills/git-cleanup/scripts/phase1-analysis.sh:*), Bash(*/git-kit/skills/git-cleanup/scripts/delete-rebase-backup-tags.sh:*), Read, Grep, Edit(//tmp/claude-*/*/*/scratchpad/**)
 ---
 
 # Git Cleanup
@@ -16,12 +16,18 @@ path that's only known at runtime, and `Bash(prefix:*)` permission syntax can't 
 but only followed by `status`" without a wrapper script. Reviewed 2026-08-11 (git-kit retro follow-up);
 no narrower grant is expressible with the current permission syntax.
 
+**On the `Edit(//tmp/claude-*/*/*/scratchpad/**)` grant:** the gate contract writes the analysis file to
+the session scratchpad and nowhere else; the scoped `Edit` rule also covers `Write`. Where Claude Code's
+scratch directory isn't laid out that way (e.g. on Windows), the write prompts instead of succeeding
+silently.
+
 ## Quick Start
 
 1. Run from a session in the primary checkout, only on the user's explicit `/git-cleanup`.
 2. Analyze and group branches, remote leftovers and rebase-backup tags (Phases 1-3.6), then check every
-   worktree for dirty and gitignored content with `git -C`, never `cd` (Phase 4).
-3. Gate 1: present the analysis. Gate 2: confirm the exact deletions, then execute (Phase 5).
+   worktree for dirty and gitignored content without ever `cd`-ing into it (Phase 4).
+3. Gate 1: write the analysis to a scratchpad file and ask in the same turn. Gate 2: confirm the exact
+   deletions the same way, then execute (Phase 5).
 4. Report what was deleted and what remains (Phase 6); optionally offer Phase 7's guided tag review.
 
 ## When to Use
@@ -217,11 +223,18 @@ script's `--list` output never includes those, so nothing further filters them o
 
 ### Phase 4: Dirty State Detection
 
+**Never `cd` into another worktree, for any check in this phase** — `git status`, a file listing, or a
+comparison alike. The `Bash` tool keeps a `cd` that ends inside the session's working directories, and
+`.claude/worktrees/` sits inside the primary checkout, so the `cd` rebinds this session to a worktree that
+may itself be up for deletion (issue #1016; the same failure as #720 in `finishing-work`). Reach another
+worktree's files with `git -C <worktree-path>`, the `Read`/`Grep` tools on an absolute path, or a path
+written from the primary root.
+
 Check ALL worktrees and current directory for uncommitted changes:
 
 ```bash
-# For each worktree path: always git -C, never cd (a cd rebinds this session to that worktree); pass the
-# path as one single-quoted argument, each ' inside it written as '\'' (here and below)
+# For each worktree path: pass the path as one single-quoted argument, each ' inside it written as '\''
+# (here and below)
 git -C <worktree-path> status --porcelain
 
 # For current directory
@@ -245,70 +258,61 @@ skill whose Core Principle is "never delete anything without explicit user confi
 read-only and sufficient. If the ignored-file list is long (e.g. `node_modules/`, `.venv/`), show only the
 top-level entries plus a count rather than every path, so the warning stays readable.
 
+**Is a worktree's gitignored file already in the primary checkout?** Compare from the primary root with
+`git -C <primary-root> diff --no-index --quiet`; the recipe and its exit codes are in
+`references/critical-implementation-notes.md`.
+
 **Exclude `.claude/settings.local.json` and any `**/CLAUDE.local.md`** from this warning — `starting-work`
 now copies both into every worktree it creates from the main worktree's own copy, so a worktree's version
 is a duplicate, not the only copy; deleting the worktree does not lose them the way an untracked `.env` or
 scratch file would. Do not list these two patterns under "will also be deleted" below.
 
-**Display warnings prominently:**
-
-```markdown
-WARNING: ../proj-auth has uncommitted changes:
-  M  src/auth.js
-  ?? new-file.txt
-
-Ignored (not tracked by git, will also be deleted):
-  .env
-
-These changes will be LOST if you remove this worktree.
-```
+**Display warnings prominently**, in the `WARNING: ... will be LOST` layout of
+`assets/analysis-report-template.md`'s Worktrees section: uncommitted changes, then ignored content that
+will also be deleted.
 
 **Check for session locks:** `git worktree list --verbose` shows `locked: <reason>` for any locked
 worktree (`starting-work` locks every worktree it creates — see its own Instructions). A locked worktree
 recommended for deletion needs an unlock step before `git worktree remove` — note this against that
 worktree in the analysis rather than only discovering it when the removal command itself fails.
 
+### Gate Contract: Analysis in a File, Summary in the Question
+
+The `AskUserQuestion` dialog hides text printed earlier in the same turn, so a long analysis printed before
+the question can't be read while answering it. Both gates therefore:
+
+1. Write the full content to one file in the session scratchpad, `git-cleanup-<YYYYMMDD-HHMMSS>.md`, with
+   `Write` (Gate 2 appends its section to the same file), and print its complete absolute path.
+2. In the **same turn**, call `AskUserQuestion` with a compact summary in the question text itself.
+
+Never end a turn on the analysis plus a plain-text "reply to continue": that leaves the run paused with no
+gate and nothing deleted (issue #1016). The file and the in-question summary already show the content
+before the ask, so this contract takes precedence over a general "show content first, ask on the next turn"
+preference; if you deviate from it anyway, say so.
+
 ### GATE 1: Present Complete Analysis
 
-Present everything in ONE comprehensive view. Group related branches together. See `assets/analysis-report-template.md` for the full example layout (related branch groups, individual branch categories, worktrees, and summary).
+Write everything to the file as ONE comprehensive view. Group related branches together. See
+`assets/analysis-report-template.md` for the full layout (related branch groups, individual branch
+categories, worktrees, and summary).
 
-Use AskUserQuestion with clear options:
+Then use AskUserQuestion. The question text carries the counts per category, every branch, worktree, remote
+branch and tag recommended for deletion by name, the number of dirty or needs-review items, and the file
+path. Options:
 - Delete all recommended (groups + merged + squash-merged + stale remote-only + stale rebase-backup tags)
 - Delete specific groups/categories
 - Let me pick individual branches
+- Hold: I'll read the full analysis first
 
-**Do not proceed until user responds.**
+On **Hold**, end the turn by saying Gate 1 is pending and the user's reply reopens it, then ask the same
+Gate 1 question on their next message. **Do not proceed until user responds.**
 
 ### GATE 2: Final Confirmation with Exact Commands
 
-Show the EXACT commands that will run, with correct flags:
-
-```markdown
-I will execute:
-
-# Merged branches (safe delete)
-git branch -d fix/typo
-
-# Squash-merged branches (force delete - work is in main via PRs)
-git branch -D feat/login
-git branch -D feat/api
-git branch -D feat/api-v2
-git branch -D feat/api-refactor
-git branch -D feat/api-final
-
-# Worktrees (unlock first if session-locked, per Phase 4's lock check)
-git worktree unlock ../proj-auth
-git worktree remove ../proj-auth
-
-# Stale remote branches (Phase 3.5 — PR confirmed MERGED via gh pr view)
-gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/feat/old-worktree-feature
-
-# Stale rebase-backup tags (Phase 3.6 — from delete-rebase-backup-tags.sh --list)
-# 1  feat/gone-branch-rebase-backup-20260701-093000
-"${CLAUDE_PLUGIN_ROOT}/skills/git-cleanup/scripts/delete-rebase-backup-tags.sh" 1
-
-Confirm? (yes/no)
-```
+Append the EXACT commands that will run, with correct flags, to the same file (layout:
+`assets/gate2-commands-template.md`). Then use AskUserQuestion: the question text lists every command when
+they fit in about 10 lines, otherwise the count per command type plus the file path. Options: "Execute these
+commands", "Change the selection" (back to Gate 1) and "Cancel".
 
 **IMPORTANT:** This is the ONLY confirmation needed for deletion. Do not add extra confirmations if `-D` is required.
 
@@ -471,16 +475,20 @@ automated or headless invocation (two user confirmations are required).
 
 **Quality gates:**
 - [ ] Nothing is deleted before both Gate 1 and Gate 2 are answered.
-- [ ] Phase 4 runs `--porcelain` and `--ignored` for every worktree, through `git -C`, never `cd`.
+- [ ] Phase 4 runs `--porcelain` and `--ignored` for every worktree, through `git -C`, and never `cd`s
+      into another worktree for any check, including a file comparison.
+- [ ] Each gate writes its content to the scratchpad file and calls `AskUserQuestion` in the same turn,
+      never ending on plain-text "reply to continue".
 - [ ] Tags are deleted only through `delete-rebase-backup-tags.sh` indices, never a typed tag name.
 
 ## Reference Guide
 
 | Resource | Purpose |
 |---|---|
-| `references/critical-implementation-notes.md` | Squash-merge `-D`, PR-history commands, Safety Rule 10 rationale |
+| `references/critical-implementation-notes.md` | Squash-merge `-D`, PR-history commands, Safety Rule 10 rationale, Phase 4 comparison recipe |
 | `references/guided-manual-review.md` | Phase 7's full guided tag-review procedure |
 | [references/testing-and-validation.md](references/testing-and-validation.md) | Phase 4 and 3.6 scenarios, full quality-gates checklist |
 | `references/cleanup-report-example.md` | Phase 6 report example |
 | `assets/analysis-report-template.md` | Gate 1 analysis layout |
+| `assets/gate2-commands-template.md` | Gate 2 exact-commands layout |
 | `scripts/phase1-analysis.sh`, `scripts/delete-rebase-backup-tags.sh` | Phase 1 analysis; tag listing and deletion |
