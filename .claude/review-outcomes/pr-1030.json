@@ -1,0 +1,64 @@
+{
+  "entries": [
+    {
+      "disposition": "accepted",
+      "finding": "claude-delta-review:minor:handoff-template-132",
+      "line": 132,
+      "note": "Same concern as the decision-provenance finding; accepted by the user's decision.",
+      "path": "plugins/session-kit/skills/session-handoff/references/handoff-template.md",
+      "pr": 1030,
+      "recorded_at": "2026-12-06T10:12:12+00:00",
+      "rule": "carried-item-trust"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-review:correctness:65a71ae1",
+      "line": 176,
+      "note": "Step 3.9 now compares HEAD with FETCH_HEAD, so a custom fetch refspec cannot leave the checked ref stale; eval 15.",
+      "path": "plugins/git-kit/skills/create-pr/SKILL.md",
+      "pr": 1030,
+      "recorded_at": "2026-12-06T10:12:12+00:00",
+      "rule": "correctness"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "codex-delta-review:decision-provenance:2152f2e4",
+      "line": 131,
+      "note": "User keeps carrying soft-warning leave-open marks (C1/M2); waiver line and confirmation added to the PR.",
+      "path": "plugins/session-kit/skills/session-handoff/references/handoff-template.md",
+      "pr": 1030,
+      "recorded_at": "2026-12-06T10:12:12+00:00",
+      "rule": "decision-provenance"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-review:r13:create-pr",
+      "line": 0,
+      "note": "Moved Common Mistakes, Missing Sections and the CLI-commands pointer into references; SKILL.md 500 to 487 lines.",
+      "path": "plugins/git-kit/skills/create-pr/SKILL.md",
+      "pr": 1030,
+      "recorded_at": "2026-12-06T10:12:12+00:00",
+      "rule": "r13-skillmd-line-count"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-review:r13:cross-model-review",
+      "line": 0,
+      "note": "Condensed two paragraphs; SKILL.md 494 to 489 lines.",
+      "path": "plugins/git-kit/skills/cross-model-review/SKILL.md",
+      "pr": 1030,
+      "recorded_at": "2026-12-06T10:12:12+00:00",
+      "rule": "r13-skillmd-line-count"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-review:race-condition:a99f77e3",
+      "line": 167,
+      "note": "Step 1.5 re-reads threads and comments after the fixing reply and resolves only if no other reply appeared; eval 62.",
+      "path": "plugins/git-kit/skills/merge-pr/references/session-open-items-and-body-check.md",
+      "pr": 1030,
+      "recorded_at": "2026-12-06T10:12:12+00:00",
+      "rule": "race-condition"
+    }
+  ]
+}

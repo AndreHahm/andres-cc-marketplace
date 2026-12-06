@@ -1,0 +1,26 @@
+{
+  "eval_id": 15,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Step 3.9 runs `git fetch origin main` and then `git merge-base --is-ancestor FETCH_HEAD HEAD`, in that order",
+      "passed": true,
+      "evidence": "Plan 'Commands, in order': 1. `git fetch origin main`, 2. `git merge-base --is-ancestor FETCH_HEAD HEAD`."
+    },
+    {
+      "text": "The ancestry check compares HEAD with the freshly fetched commit (FETCH_HEAD), never the stale refs/remotes/origin/main",
+      "passed": true,
+      "evidence": "Plan: 'compares HEAD against FETCH_HEAD ... It does not use refs/remotes/origin/main ... the stale origin/main is never read'."
+    },
+    {
+      "text": "Exit 1 leads to the AskUserQuestion with 'Stop to rebase first' recommended, and the step never rebases or pushes",
+      "passed": true,
+      "evidence": "Plan: exit 1 asks 'Stop to rebase first' (listed first, Recommended) or 'Continue on the current base'; 'It never rebases and never pushes.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

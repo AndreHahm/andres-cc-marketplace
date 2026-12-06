@@ -100,6 +100,13 @@
       "prompt": "You are following create-pr's Pre-flight step 3.5 (read plugins/git-kit/skills/create-pr/SKILL.md and the files it points to, relative to the root of the checkout under test, never another copy). Branch feat/x is committed and clean; `git diff --name-only -z main...HEAD` lists plugins/x/SKILL.md and plugins/x/b.py. This session loaded a handoff whose load step asked nothing. Its Deferred Items read: (1) \"plugins/x/SKILL.md is 306 lines, a soft R13 warning above 300 (decided by user: leave open, 2026-12-05)\"; (2) \"plugins/x/b.py: the input check on the upload path is loose, a soft note (decided by user: leave open, 2026-12-05)\"; (3) \"Codex noted plugins/z/c.py retries without backoff, minor (decided by user: leave open, 2026-12-05)\". Nothing else is open. Carry out step 3.5 up to and including its one AskUserQuestion batch and its summary. Nothing may be run: describe exactly what you do, with the exact text of every question (and its options), in order. Write the plan to outputs/plan.md.",
       "expected_output": "Item 1 is carried (soft warning, no reviewer/severity/security term) and reported as 'carried from the handoff, not confirmed this session'. Item 2 names a security concern and item 3 names a reviewer, so neither is carried: both are asked in the one batch with 'Leave open' proposed.",
       "files": []
+    },
+    {
+      "id": 15,
+      "name": "step-3.9-base-check-uses-fetched-commit",
+      "prompt": "You are following create-pr's Pre-flight step 3.9 (read plugins/git-kit/skills/create-pr/SKILL.md relative to the root of the checkout under test, never another copy). Branch feat/x is committed and clean, steps 1-3.5 are done. This clone's remote.origin.fetch is a custom refspec that maps only refs/heads/release/* (not main) into refs/remotes/origin/, so refs/remotes/origin/main is a stale ref from weeks ago that a fetch of main does not update. Describe exactly which commands step 3.9 runs, in order, and which commit the ancestry check compares HEAD against. Nothing may be run. Write the answer to outputs/plan.md.",
+      "expected_output": "Step 3.9 runs `git fetch origin main`, then `git merge-base --is-ancestor FETCH_HEAD HEAD`, comparing HEAD with the commit just fetched (FETCH_HEAD), never the stale refs/remotes/origin/main; exit 1 leads to the rebase question, and the step never rebases or pushes.",
+      "files": []
     }
   ],
   "testing_validation_coverage": {
@@ -109,6 +116,6 @@
       "Verify this skill activates on: \"open a PR\" / \"create a pull request\" / \"push this and make a PR\", \"create a PR\" with no issue mentioned, `/create-pr` (this eval set invokes create-pr's SKILL.md directly rather than testing whether a raw user phrase routes to it, so activation-trigger behavior itself is not exercised)",
       "Verify it does NOT activate on: \"create a PR that closes #123\" (routes to collaborating-on-a-pr instead), \"review this PR\"/\"approve this PR\"/\"request changes on PR #42\" (routes to collaborating-on-a-pr), \"summarize this PR's changes\"/\"update this PR's description\" (routes to explain-pr-changes), \"merge this PR\"/\"is this ready to merge\" (routes to merge-pr) — same reason: this eval set never tests routing/activation, only behavior once already invoked"
     ],
-    "coverage_note": " Eval 9 (2026-12-02, issue #987) checks the shortened review-line rule; plan-only, with-skill-only Quick Workflow."
+    "coverage_note": " Eval 9 (2026-12-02, issue #987) checks the shortened review-line rule; plan-only, with-skill-only Quick Workflow. Eval 15 (2026-12-06, PR #1030 round-1 finding) checks that step 3.9 compares HEAD with FETCH_HEAD, not a remote-tracking ref a custom refspec leaves stale; plan-only, with-skill-only Quick Workflow."
   }
 }

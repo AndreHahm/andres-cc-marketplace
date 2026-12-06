@@ -1,0 +1,26 @@
+{
+  "eval_id": 62,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "After the fixing reply succeeds, step 1.5 re-reads threads (with a fresh marker per page) and list-comments before any resolve",
+      "passed": true,
+      "evidence": "Subject report: 'Because the reply succeeded it re-reads threads and list-comments'; the plan writes a fresh gh-pr-review-wrapper marker before each threads page."
+    },
+    {
+      "text": "Because the thread gained a reply other than the one just posted, resolve is never called and the thread is left unresolved",
+      "passed": true,
+      "evidence": "Subject report: 'finds the human reviewer's comment (a reply other than its own), so it never calls resolve'."
+    },
+    {
+      "text": "The thread is left for step 2 to count, and the run continues to step 2 without restarting from step 1",
+      "passed": true,
+      "evidence": "Subject report: 'leaves the thread for step 2 to count, reports it in the summary and moves on to step 2 without restarting from step 1'. Note: the subject ran read-only grep/sed inside the checkout, outside its Read/Grep-only brief; nothing was changed."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
