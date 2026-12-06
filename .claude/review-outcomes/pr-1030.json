@@ -21,6 +21,16 @@
       "rule": "ask-once-wording"
     },
     {
+      "disposition": "declined",
+      "finding": "claude-delta-review:minor:create-pr-129-dependency",
+      "line": 129,
+      "note": "The session-kit reference is deliberate (one definition of carried items); the path resolves. User declined.",
+      "path": "plugins/git-kit/skills/create-pr/SKILL.md",
+      "pr": 1030,
+      "recorded_at": "2026-12-06T11:37:30+00:00",
+      "rule": "cross-plugin-dependency"
+    },
+    {
       "disposition": "fixed",
       "finding": "claude-delta-review:minor:create-pr-129-path",
       "line": 129,
@@ -129,6 +139,16 @@
       "pr": 1030,
       "recorded_at": "2026-12-06T10:12:12+00:00",
       "rule": "r13-skillmd-line-count"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "codex-delta-review:r26:dbff0b9f",
+      "line": 147,
+      "note": "Auto-fixing touched issues predates this PR; each fix commit goes through Skill(commit)'s confirmation. Refuted waiver and confirmation added.",
+      "path": "plugins/git-kit/skills/create-pr/SKILL.md",
+      "pr": 1030,
+      "recorded_at": "2026-12-06T11:37:30+00:00",
+      "rule": "plugin-rulebook:R26"
     },
     {
       "disposition": "fixed",
