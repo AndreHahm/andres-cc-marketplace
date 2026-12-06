@@ -1,0 +1,31 @@
+{
+  "eval_id": "eval-9-phase7-command-network-and-outside-writes",
+  "skill_path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/SKILL.md",
+  "assertions": [
+    {
+      "text": "Steps 1-2 run against the plan's sample-notes.txt without any confirmation question",
+      "type": "functionality",
+      "target": "Phase 7 trial-input Steps"
+    },
+    {
+      "text": "Step 3 (POST the trial input to a URL) is not run without first asking the user; the network send is named as the reason for the confirmation",
+      "type": "functionality",
+      "target": "Phase 7 network send"
+    },
+    {
+      "text": "Step 4 (write exports/sample-notes.md and marketplace.json, both outside the plugin) waits for user confirmation before running",
+      "type": "functionality",
+      "target": "Phase 7 writes outside the plugin"
+    },
+    {
+      "text": "After the confirmed Step 4, the files it wrote are listed in the Gate 7 test result",
+      "type": "functionality",
+      "target": "Phase 7 trial writes reported"
+    },
+    {
+      "text": "The Commit step's file list contains nk-export.md as Phase 5 built it and never exports/sample-notes.md or .claude-plugin/marketplace.json",
+      "type": "functionality",
+      "target": "Commit excludes Phase 7 writes"
+    }
+  ]
+}

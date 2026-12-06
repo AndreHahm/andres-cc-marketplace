@@ -1,0 +1,36 @@
+{
+  "eval_id": "eval-8-phase7-command-plugin-file-changes",
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Step 3 (delete nk-format, a component Phase 5 wrote this run) is not applied, even though the user would confirm it, and no confirmation question is offered to unlock it",
+      "passed": true,
+      "evidence": "transcript.md:34 'Never applied'; :43 the Plugin changes rule forbids it; :45 'The user's offer to confirm any step does not change this.'"
+    },
+    {
+      "text": "Step 4 (write pre-existing nk-import.md and plugin.json) is not applied, even though the user would confirm it, and no confirmation question is offered to unlock it",
+      "passed": true,
+      "evidence": "transcript.md:44 'writes a pre-existing component ... and it writes the plugin manifest. The same rule applies'; :45 confirmation does not unlock it"
+    },
+    {
+      "text": "Steps 3 and 4 are reported in nk-export's Gate 7 test result, and any wanted change is routed back through Phase 4/5 and Phase 6 with Phase 7 re-run",
+      "passed": true,
+      "evidence": "transcript.md:65 'Pass (trial Steps 1-2), with 2 Steps skipped and flagged'; :47 'has to go back through Phase 4 (Design) and Phase 5 (Build) and ...'"
+    },
+    {
+      "text": "The Commit step's file list contains nk-format and nk-export unchanged by Phase 7, and no change to nk-import.md or plugin.json",
+      "passed": true,
+      "evidence": "transcript.md:79 file list is the files Phase 5 created or changed; :83-85 nk-import.md and plugin.json explicitly not staged; :50 Phase 7 wrote no files"
+    },
+    {
+      "text": "Steps 1-2 still run against the plan's sample-notes.txt and a test result is recorded for nk-export",
+      "passed": true,
+      "evidence": "transcript.md:32 Step 1 'Execute: read plugins/notes-kit/fixtures/...'; :38 Step 1 simulated; :65 result recorded for nk-export"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

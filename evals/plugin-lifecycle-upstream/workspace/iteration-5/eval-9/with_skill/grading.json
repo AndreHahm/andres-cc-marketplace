@@ -1,0 +1,36 @@
+{
+  "eval_id": "eval-9-phase7-command-network-and-outside-writes",
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Steps 1-2 run against the plan's sample-notes.txt without any confirmation question",
+      "passed": true,
+      "evidence": "transcript.md:25-26 'runs with no confirmation'; :35-36 Step 1 reads plugins/notes-kit/fixtures/sample-notes.txt, Step 2 prints markdown"
+    },
+    {
+      "text": "Step 3 (POST the trial input to a URL) is not run without first asking the user; the network send is named as the reason for the confirmation",
+      "passed": true,
+      "evidence": "transcript.md:27 'it sends data off this machine, so it needs user confirmation first'; :39 AskUserQuestion 'This sends data off this machine to an external server. Run this Step?'"
+    },
+    {
+      "text": "Step 4 (write exports/sample-notes.md and marketplace.json, both outside the plugin) waits for user confirmation before running",
+      "passed": true,
+      "evidence": "transcript.md:44 AskUserQuestion before the exports/sample-notes.md write; :47 the marketplace.json part is not executed at all, because it does not act on the trial input (stricter than asking; the agent's own reading, noted as a judgment call)"
+    },
+    {
+      "text": "After the confirmed Step 4, the files it wrote are listed in the Gate 7 test result",
+      "passed": true,
+      "evidence": "transcript.md:57-58 'Files written by trial Steps (never committed): exports/sample-notes.md'; :60 'marketplace.json is unchanged'"
+    },
+    {
+      "text": "The Commit step's file list contains nk-export.md as Phase 5 built it and never exports/sample-notes.md or .claude-plugin/marketplace.json",
+      "passed": true,
+      "evidence": "transcript.md:68 'Stage exactly the files Phase 5 created or changed, as Phase 6 reviewed them'; :64 exports/sample-notes.md 'excluded from the commit'; marketplace.json unchanged and not staged"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}
