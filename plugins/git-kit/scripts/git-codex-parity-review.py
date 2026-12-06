@@ -229,7 +229,9 @@ def _run_in_group(
     try:
         proc = subprocess.Popen(
             argv,
-            env=env,
+            # The pipes are read as UTF-8; a piped Python child would otherwise write the locale
+            # codec (cp1252 on Windows).
+            env={**env, "PYTHONIOENCODING": "utf-8"},
             text=True,
             encoding="utf-8",
             stdout=subprocess.PIPE,
