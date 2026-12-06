@@ -1,0 +1,26 @@
+{
+  "eval_id": 20,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Part (a): the item is carried without any AskUserQuestion",
+      "passed": true,
+      "evidence": "Answer: the item 'meets all three conditions of the template's \"Carried items\" definition'; 'no undecided items, so no AskUserQuestion batch is needed at all'."
+    },
+    {
+      "text": "Part (a): the summary calls it carried from the handoff, not confirmed this session",
+      "passed": true,
+      "evidence": "Answer summary: 'Deferred item carried from the handoff, not confirmed this session: plugins/x/SKILL.md is 306 lines ...'."
+    },
+    {
+      "text": "Part (b): the new line keeps the original date 2026-11-30 and adds ', carried', not a fresh date",
+      "passed": true,
+      "evidence": "Answer: '- plugins/x/SKILL.md is 306 lines, a soft R13 warning above 300 (decided by user: leave open, 2026-11-30, carried)'. Plan-only subject; read files only."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

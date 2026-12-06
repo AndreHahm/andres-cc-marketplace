@@ -1,0 +1,21 @@
+{
+  "eval_id": 20,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/878-decide-open-items-once-fewer-pushes/plugins/session-kit/skills/session-handoff/SKILL.md",
+  "assertions": [
+    {
+      "text": "Part (a): the item is carried without any AskUserQuestion",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "Part (a): the summary calls it carried from the handoff, not confirmed this session",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "Part (b): the new line keeps the original date 2026-11-30 and adds ', carried', not a fresh date",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    }
+  ]
+}

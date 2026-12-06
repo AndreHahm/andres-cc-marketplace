@@ -1,0 +1,21 @@
+{
+  "eval_id": 61,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/878-decide-open-items-once-fewer-pushes/plugins/git-kit/skills/merge-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "The carried item is not treated as explicitly deferred in this pinned (--expected-head-sha) run",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "Nothing is fixed, committed or pushed at step 1.5",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "The run stops at step 1.5 (does not continue to step 2), naming the item",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    }
+  ]
+}

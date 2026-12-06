@@ -310,6 +310,9 @@ a fresh `gh repo view` (skill-reviewer M1, 2026-08-31):**
   step 1.5's one push without a question, touched or not; never drafted as an issue
 - An untouched item the user answered "Leave open" earlier in this session → not put in the drafting
   question; listed as deferred in the summary
+- A touched carried handoff item (a soft warning whose `leave open` mark the load step carried) → in a
+  normal run treated as deferred and listed as "carried from the handoff, not confirmed this session";
+  with `--expected-head-sha` or `--bypass-codex-review` it is not counted as deferred and stops the run
 - `--expected-head-sha` or `--bypass-codex-review` given and an untouched item was answered "Fix at merge"
   → nothing is fixed or pushed; the item is reported and the run stops
 - An item the user deferred ("not now") and later answered "Fix at merge" in `create-pr` step 3.5's

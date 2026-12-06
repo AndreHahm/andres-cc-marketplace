@@ -12,10 +12,12 @@ to keep SKILL.md under R13's line budget (R30). SKILL.md keeps the key gates inl
       without an answer this session, disclosed limits) is decided in one `AskUserQuestion` batch before
       step 4 — "Fix now", "Leave open", "Fix at merge" or "File an issue" — never one question at a time
       and never left for `merge-pr` to ask first (issue #878)
-- [ ] A handoff's `decided by user` mark is never treated as a decision on its own, except a "leave open"
-      mark on an advisory item (not a reviewer finding, not Critical or Major), which is carried without a
-      question; otherwise only an answer the user gave in this session (at the handoff's load step or in
-      step 3.5's batch) counts, and an item answered this session is never put in the batch again
+- [ ] A handoff's `decided by user` mark is never treated as a decision on its own, except a carried item
+      (only as `session-handoff`'s handoff template, "Carried items", defines it), which keeps "leave
+      open" without a question and is reported as "carried from the handoff, not confirmed this
+      session"; otherwise only an answer the user
+      gave in this session (at the handoff's load step or in step 3.5's batch) counts, and an item answered
+      this session is never put in the batch again
 - [ ] An item answered "File an issue" is filed via `Skill(github-issue-lifecycle)`'s Workflow 1 only,
       with its own Step 6 (PR-linking) explicitly skipped
 - [ ] Such an item's draft is always shown via `AskUserQuestion` and explicitly approved before
