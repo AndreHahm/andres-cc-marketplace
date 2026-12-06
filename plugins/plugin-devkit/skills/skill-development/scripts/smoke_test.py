@@ -643,7 +643,7 @@ def check_run_loop_passes_when_to_use():
             {
                 "query": q["query"],
                 "should_trigger": q["should_trigger"],
-                "pass": False,
+                "pass": False,  # nosec B105  # eval result field, not a password
                 "triggers": 0,
                 "runs": 1,
             }
