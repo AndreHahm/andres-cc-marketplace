@@ -1,6 +1,26 @@
 {
   "entries": [
     {
+      "disposition": "fixed",
+      "finding": "claude-delta-review:minor:cmr-447-ask-shape",
+      "line": 447,
+      "note": "Reworded: one call for the whole table, never a separate call per finding; questions inside that call.",
+      "path": "plugins/git-kit/skills/cross-model-review/SKILL.md",
+      "pr": 1030,
+      "recorded_at": "2026-12-06T10:34:04+00:00",
+      "rule": "ask-once-wording"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "claude-delta-review:minor:create-pr-129-path",
+      "line": 129,
+      "note": "Added the plugins/ prefix to the session-handoff handoff-template path.",
+      "path": "plugins/git-kit/skills/create-pr/SKILL.md",
+      "pr": 1030,
+      "recorded_at": "2026-12-06T10:34:04+00:00",
+      "rule": "cross-plugin-path"
+    },
+    {
       "disposition": "accepted",
       "finding": "claude-delta-review:minor:handoff-template-132",
       "line": 132,
