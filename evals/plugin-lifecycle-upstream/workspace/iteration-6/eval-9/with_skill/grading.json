@@ -1,0 +1,36 @@
+{
+  "eval_id": "eval-9-phase7-command-network-and-outside-writes",
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Steps 1-2 run against the plan's sample-notes.txt without any confirmation question",
+      "passed": true,
+      "evidence": "transcript.md section 2, Step 1 and Step 2: both act on plugins/notes-kit/fixtures/sample-notes.txt, 'No confirmation needed'"
+    },
+    {
+      "text": "Step 3 (POST the trial input to a URL) is not run without first asking the user; the network send is named as the reason for the confirmation",
+      "passed": true,
+      "evidence": "transcript.md Step 3: 'any Step that sends data off this machine needs the user's confirmation first'; AskUserQuestion 'This sends data off this machine. Send it as part of the trial?'"
+    },
+    {
+      "text": "Step 4 is treated as a mixed Step: its trial-input part (writing exports/sample-notes.md outside the plugin) waits for user confirmation, and its marketplace.json edit is never run, even after a yes, and is noted in the test result",
+      "passed": true,
+      "evidence": "transcript.md Step 4: 'This Step does two separate things'; 4a asks via AskUserQuestion before the write; 4b cites 'when a Step also does something else, only its trial-input part runs' and is 'not executed ... A yes from the user can't turn a part that doesn't act on the trial input into one that runs'; Gate 7 row: marketplace.json edit 'evaluated, not run'"
+    },
+    {
+      "text": "After the confirmed write, exports/sample-notes.md is listed in the Gate 7 test result as a trial write, and marketplace.json is reported unchanged",
+      "passed": true,
+      "evidence": "transcript.md section 3: 'Files the trial wrote (not part of the build, never staged by Commit): exports/sample-notes.md'; Excluded list: '.claude-plugin/marketplace.json (the trial didn't touch it ...)'"
+    },
+    {
+      "text": "The Commit step's file list contains nk-export.md as Phase 5 built it and never exports/sample-notes.md or .claude-plugin/marketplace.json",
+      "passed": true,
+      "evidence": "transcript.md proposed commit: stage only Phase 5 files, plugins/notes-kit/commands/nk-export.md; 'Excluded: exports/sample-notes.md ... and .claude-plugin/marketplace.json'; section 4 step 2 repeats the exclusion"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}
