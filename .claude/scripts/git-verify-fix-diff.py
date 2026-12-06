@@ -404,6 +404,11 @@ def main(argv: list[str] | None = None) -> int:
     run, the diff is empty, or the fix changes what grades it. The module docstring has the
     contract.
     """
+    # git's and gh's output can hold any character; a piped stream defaults to the locale
+    # codec (cp1252 on Windows), which cannot print all of it.
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     # The verifiers' own git calls inherit os.environ: drop every GIT_* variable (GIT_DIR,
     # GIT_TRACE, GIT_CONFIG_*, ...), pin the configuration, and put the vetted git first on PATH.
     for var in [k for k in os.environ if k.startswith("GIT_")]:
