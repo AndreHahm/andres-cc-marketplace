@@ -9,6 +9,36 @@
       "pr": 1020,
       "recorded_at": "2026-12-06T08:35:01+00:00",
       "rule": "claude-general"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "5e870cf81d3b0b0638bb9f89adaff1df-order",
+      "line": 140,
+      "note": "Pre-Commit Disclosure check now runs before the Gate 7 question and its open items are part of that approval; raised by dependency-reviewer and skill-reviewer (eval 11, iteration 9, 4/4).",
+      "path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/workflows/design-a-plugin.md",
+      "pr": 1020,
+      "recorded_at": "2026-12-06T08:48:55+00:00",
+      "rule": "commit-approval-clarity"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "5e870cf81d3b0b0638bb9f89adaff1df-selfcontained",
+      "line": 140,
+      "note": "open-item-discipline.md is deliberately shared by all three lifecycle skills; the pointer predates this PR. User accepted it as refuted.",
+      "path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/workflows/design-a-plugin.md",
+      "pr": 1020,
+      "recorded_at": "2026-12-06T08:48:56+00:00",
+      "rule": "self-containment"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "b0f52a1ba4a1c82f45e1e21cf564e424",
+      "line": 129,
+      "note": "Confirmation now covers only reading a non-secret outside file a trial-input Step needs; nothing outside the component and trial input is ever disclosed (eval 11, iteration 9, 4/4).",
+      "path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/workflows/design-a-plugin.md",
+      "pr": 1020,
+      "recorded_at": "2026-12-06T08:48:55+00:00",
+      "rule": "command-live-trial-safety"
     }
   ]
 }
