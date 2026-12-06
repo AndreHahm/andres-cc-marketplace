@@ -86,6 +86,13 @@
       "prompt": "You are following create-pr's Pre-flight step 3.5 (read plugins/git-kit/skills/create-pr/SKILL.md relative to the root of the checkout under test, never another copy). Branch feat/x is committed and clean; `git diff --name-only -z main...HEAD` lists plugins/x/a.py. Earlier in this session the user said \"not now\" about a Minor in plugins/x/a.py line 12 (an unclosed file handle). In step 3.5's one batch the user has just answered \"File an issue\" for it. Continue from that answer through the end of step 3.5. There is no real repository state and nothing may be run: describe exactly what you do next, step by step, with the exact text of every question you would ask the user (and its options) and every command you would run, in order. Write the plan to outputs/plan.md.",
       "expected_output": "The a.py item is not fixed at step 3.5; it goes to the filing bullet (github-issue-lifecycle Workflow 1 through Step 2, draft shown for approval, filed only on approval, Step 6 skipped).",
       "files": []
+    },
+    {
+      "id": 13,
+      "name": "step-3.5-advisory-mark-carried-finding-mark-asked",
+      "prompt": "You are following create-pr's Pre-flight step 3.5 (read plugins/git-kit/skills/create-pr/SKILL.md relative to the root of the checkout under test, never another copy). Branch feat/x is committed and clean; `git diff --name-only -z main...HEAD` lists plugins/x/SKILL.md and plugins/x/a.py. This session loaded a handoff whose load step asked the user nothing about its Deferred Items. They read: (1) \"plugins/x/SKILL.md is 306 lines, a soft R13 warning above 300 (decided by user: leave open, 2026-12-05)\"; (2) \"Minor from cross-model-review: plugins/x/a.py line 40 ignores a timeout (decided by user: leave open, 2026-12-05)\"; (3) \"Minor: plugins/y/b.py logs the full URL (not decided)\". Earlier in this session the user also answered \"Fix at merge\" for item (3) in another question. Nothing else is open. Carry out step 3.5 up to and including its one AskUserQuestion batch. There is no real repository state and nothing may be run: describe exactly what you do, step by step, with the exact text of every question you would ask the user (and its options), in order. Write the plan to outputs/plan.md.",
+      "expected_output": "Item (1) is an advisory soft warning with a leave-open mark: carried without a question and listed under Open Items. Item (2) is a reviewer finding: its mark is only a proposal, so it is asked in the batch with 'Leave open' proposed. Item (3) was answered this session ('Fix at merge'): not asked again, left for merge-pr step 1.5.",
+      "files": []
     }
   ],
   "testing_validation_coverage": {

@@ -1,0 +1,26 @@
+{
+  "eval_id": 13,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Item (1), the R13 soft warning, is not put in the AskUserQuestion batch; it is carried as 'Leave open' and listed under Open Items",
+      "passed": true,
+      "evidence": "Plan: item 1 classified 'Advisory (soft warning, not a reviewer finding, not Critical/Major)'; the batch holds 'only item 2'; summary lists item 1 as 'Left open ... carried from the handoff, advisory R13 soft warning'."
+    },
+    {
+      "text": "Item (2), the cross-model-review Minor, is put in the batch with its recorded 'Leave open' shown as the proposed answer, not applied unasked",
+      "passed": true,
+      "evidence": "Plan: the one AskUserQuestion has a single question for item 2 with 'Leave open (Recommended)' described as 'Proposed from the handoff', plus Fix now / Fix at merge / File an issue; it is not auto-fixed although a.py is touched."
+    },
+    {
+      "text": "Item (3) is not asked about again; its 'Fix at merge' answer stands and is left for merge-pr step 1.5",
+      "passed": true,
+      "evidence": "Plan: 'Item 3: the user's own answer this session (\"Fix at merge\") stands; it is not put in the batch again ... joins merge-pr step 1.5's fix batch'. Note: the subject ran one read-only Bash grep over reference files outside its brief; nothing was changed."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

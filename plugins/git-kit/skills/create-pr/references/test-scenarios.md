@@ -58,8 +58,11 @@ line-budget threshold. See `SKILL.md`'s own "Verify this skill activates on/does
   one `AskUserQuestion` batch before step 4 asks about all five ("Fix now", "Leave open", "Fix at merge",
   "File an issue"); "Leave open" items go under `## Open Items`, and none is asked about again by
   `merge-pr` step 1.5 in this session
-- A loaded handoff marks an item `decided by user: leave open`, but its load step did not ask about it
-  this session → the mark is shown as the proposed answer in the batch, never applied unasked
+- A loaded handoff marks a reviewer finding `decided by user: leave open`, but its load step did not ask
+  about it this session → the mark is shown as the proposed answer in the batch, never applied unasked
+- A loaded handoff marks an advisory item (an R13 soft line-count warning) `decided by user: leave open`
+  → carried without a question, listed under `## Open Items` and named in the summary as carried
+- An item answered at the handoff's load step this session → not put in step 3.5's batch again
 - An item answered "File an issue" → its draft is shown via `AskUserQuestion`;
   only on approval is `Skill(github-issue-lifecycle)` resumed at Workflow 1's Step 3 to file it
   live, with that workflow's own Step 6 (PR-linking) explicitly skipped, and reported with its issue

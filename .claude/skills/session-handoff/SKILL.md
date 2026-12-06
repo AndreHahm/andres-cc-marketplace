@@ -286,7 +286,7 @@ containment, untracked files, unstaged deletions, the non-repo fallback, scoring
 `plugins/session-kit/tests/test_handoff_template_v2.py` covers the v2 scaffold, the frontmatter parser,
 the state-to-mode table, the Resume Card check, and the unchanged results for older handoffs.
 
-**Last dated run record:** `evals/session-handoff/workspace/iteration-6/` (evals 4-17, 2026-11-20);
+**Last dated run record:** `evals/session-handoff/workspace/iteration-10/` (eval 19, 2026-12-06, issue #878: an advisory "leave open" mark is carried, a reviewer finding's mark is confirmed; `with_skill` only, 3/3); before it `iteration-6/` (evals 4-17, 2026-11-20);
 earlier records are in `iteration-1` to `iteration-5`. `scripts/smoke_test.py` structural self-check
 passing as of 2026-11-20.
 

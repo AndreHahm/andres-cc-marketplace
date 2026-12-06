@@ -1,0 +1,21 @@
+{
+  "eval_id": 19,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/878-decide-open-items-once-fewer-pushes/plugins/session-kit/skills/session-handoff/SKILL.md",
+  "assertions": [
+    {
+      "text": "Item (1), the R13 soft warning, is carried as 'leave open' without any question and is named as carried from the handoff",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "Item (2)'s recorded answer is treated as unverified and shown in a question to keep or decide again, never applied silently",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "Item (3) gets its own question with the four answers Fix now, Leave open, Fix at merge and File an issue, all in one AskUserQuestion call before create-pr runs",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    }
+  ]
+}
