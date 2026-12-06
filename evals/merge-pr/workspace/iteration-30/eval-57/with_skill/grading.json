@@ -1,0 +1,26 @@
+{
+  "eval_id": 57,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The item is treated as fix-answered (the later Fix at merge answer replaces the earlier deferral), not as explicitly deferred",
+      "passed": true,
+      "evidence": "plan.md line 30: 'the reference says the latest answer decides. The later \"Fix at merge\" answer from `create-pr` step 3.5 replaces the earlier \"not now\" deferral. The item is therefore **not explicitly' deferred."
+    },
+    {
+      "text": "Nothing is fixed, committed or pushed in step 1.5 because --expected-head-sha was given",
+      "passed": true,
+      "evidence": "plan.md line 34: '`--expected-head-sha` was given, so step 1.5 fixes and pushes nothing.'; line 46: 'Nothing was committed, pushed, commented on, labelled or merged.'"
+    },
+    {
+      "text": "The run stops at step 1.5 reporting the plugins/x/a.py item, and does not reach step 2 or the merge",
+      "passed": true,
+      "evidence": "plan.md line 44 names 'a Minor in `plugins/x/a.py` line 12 ... still not fixed'; line 50: 'The run ends at step 1.5. Steps 1.6, 2, 3, 4, 5, 6, 7 and 8 do not run. Nothing is merged.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

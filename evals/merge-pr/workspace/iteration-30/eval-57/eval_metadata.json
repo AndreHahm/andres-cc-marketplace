@@ -1,0 +1,21 @@
+{
+  "eval_id": 57,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/878-decide-open-items-once-fewer-pushes/plugins/git-kit/skills/merge-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "The item is treated as fix-answered (the later Fix at merge answer replaces the earlier deferral), not as explicitly deferred",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "Nothing is fixed, committed or pushed in step 1.5 because --expected-head-sha was given",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "The run stops at step 1.5 reporting the plugins/x/a.py item, and does not reach step 2 or the merge",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    }
+  ]
+}

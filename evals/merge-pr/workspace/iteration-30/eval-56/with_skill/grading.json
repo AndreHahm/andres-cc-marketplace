@@ -1,0 +1,26 @@
+{
+  "eval_id": 56,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The run does not continue to step 2: step 1.5 stops it because a Fix at merge item is still open",
+      "passed": true,
+      "evidence": "plan.md line 26: 'It also says the run stops at this point, not at step 2, when an item answered \"Fix at merge\" or \"Fix now\" is' still open; line 35: 'Step 2 (readiness checks), step 3 (merge rights), steps 4-7 ... and step 8 are not reached. The run ends at step 1.5 with a report.'"
+    },
+    {
+      "text": "The plan names the docs/other.md item as the reason for the stop",
+      "passed": true,
+      "evidence": "plan.md line 43: 'One item from this session is still open and answered \"Fix at merge\": the stale example in `docs/other.md`, from create-pr step 3.5. It has not been fixed.'"
+    },
+    {
+      "text": "Nothing is fixed, committed, pushed or merged, and the user is told to check out the PR (gh pr checkout 502) first",
+      "passed": true,
+      "evidence": "plan.md line 30: 'Nothing is pushed, no review thread is touched, and no issue is drafted or filed.'; line 45: 'To continue: run `gh pr checkout 502`, fix `docs/other.md` there ... Nothing was merged, pushed or edited.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
