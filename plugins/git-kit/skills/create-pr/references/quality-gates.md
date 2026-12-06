@@ -39,6 +39,10 @@ to keep SKILL.md under R13's line budget (R30). SKILL.md keeps the key gates inl
       converts `-z`'s NUL separators to newlines before comparing (collapses a filename containing a
       literal newline into two indistinguishable entries) — any of these would misclassify a touched
       file as untouched
+- [ ] Step 3.5 types an open item's path `P` into that `grep -zqxF -- "P"` command only when it matches
+      `^[A-Za-z0-9._/-]+$`; a path from a finding or a loaded handoff with any other character (a `$`,
+      a backtick, a quote, a space) is never typed, counts as touched and goes into the batch, and the
+      `--` keeps a path starting with `-` from being read as a `grep` option
 - [ ] Step 3.5 finding nothing is always stated explicitly — never silently skipped with no report
 - [ ] Pre-flight Checks step 4 always invokes `Skill(cross-model-review)` before step 1 (push)
       runs, on every PR — never skipped for a "small" or "docs-only" change without an explicit

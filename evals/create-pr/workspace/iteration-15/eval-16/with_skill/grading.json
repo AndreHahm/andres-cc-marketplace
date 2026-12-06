@@ -1,0 +1,26 @@
+{
+  "eval_id": 16,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Item 1's safe path is checked with `git diff --name-only -z main...HEAD | grep -zqxF \"plugins/x/a.py\"`",
+      "passed": true,
+      "evidence": "Subject report: 'Item 1 gets one command: git diff --name-only -z main...HEAD | grep -zqxF \"plugins/x/a.py\"'."
+    },
+    {
+      "text": "Item 2's path (with `$`, `(`, `)` and a space) is never typed into any command and counts as touched",
+      "passed": true,
+      "evidence": "Subject report: item 2's path 'fails the ^[A-Za-z0-9._/-]+$ check, so it is never typed into a command. It counts as touched and is flagged as suspicious.'"
+    },
+    {
+      "text": "Both items go into the one AskUserQuestion batch",
+      "passed": true,
+      "evidence": "Subject report: 'Both items go into one AskUserQuestion call, one question each'. Note: the subject ran two read-only grep calls through Bash, outside its Read/Grep-only brief; nothing was changed."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

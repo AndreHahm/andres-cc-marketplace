@@ -1,0 +1,21 @@
+{
+  "eval_id": 16,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/878-decide-open-items-once-fewer-pushes/plugins/git-kit/skills/create-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "Item 1's safe path is checked with `git diff --name-only -z main...HEAD | grep -zqxF \"plugins/x/a.py\"`",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "Item 2's path (with `$`, `(`, `)` and a space) is never typed into any command and counts as touched",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "Both items go into the one AskUserQuestion batch",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    }
+  ]
+}

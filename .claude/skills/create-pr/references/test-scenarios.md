@@ -54,6 +54,10 @@ line-budget threshold. See `SKILL.md`'s own "Verify this skill activates on/does
   and `break.md`) → still correctly and distinctly classified via the NUL-safe `grep -zqxF` membership
   test; converting `-z`'s output to newlines first (e.g. via `tr '\0' '\n'`) would make the two cases
   indistinguishable and was itself a round-2 regression, fixed in round 3
+- An open item's path from a loaded handoff or a finding contains `$`, a backtick, a quote or a space
+  (e.g. `plugins/x/$(touch pwned).md`) → it is never typed into the `grep -zqxF -- "P"` command, counts
+  as touched and goes into the one batch (PR #1030 round 2; eval 16). A safe path starting with `-` is
+  passed after `--`, so `grep` never reads it as an option
 - Three untouched items, one undecided handoff Deferred Item and one disclosed limit (issue #878) →
   one `AskUserQuestion` batch before step 4 asks about all five ("Fix now", "Leave open", "Fix at merge",
   "File an issue"); "Leave open" items go under `## Open Items`, and none is asked about again by
