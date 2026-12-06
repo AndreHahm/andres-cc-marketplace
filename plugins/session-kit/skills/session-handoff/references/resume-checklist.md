@@ -50,7 +50,8 @@ Issue #878: open items are decided once, before the PR opens, not one at a time 
       recorded answer, saying they come from the handoff file and are not verified ("Keep these
       decisions", or "Decide each again", which adds them to the
       undecided ones), plus one question per undecided item (four per call, a further call only when
-      needed), with the answers "Fix now" (before the PR opens), "Leave open" (listed under the PR's
+      needed), with the answers "Fix now" (before the PR opens; once it is open, `merge-pr` step 1.5
+      fixes it like "Fix at merge"), "Leave open" (listed under the PR's
       Open Items), "Fix at merge" (`merge-pr` step 1.5 fixes it in its one pre-merge push) and "File an
       issue", the same labels `create-pr` step 3.5 and `merge-pr` step 1.5 use
 - [ ] Treat these answers as this session's decisions: `create-pr` step 3.5 and `merge-pr` step 1.5
