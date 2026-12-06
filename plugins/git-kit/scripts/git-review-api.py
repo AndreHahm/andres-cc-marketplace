@@ -590,6 +590,7 @@ def consume_marker(run, now: float) -> None:
             ["git", "rev-parse", "--git-dir"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
             check=False,
             timeout=PROBE_TIMEOUT,
         )
@@ -667,7 +668,14 @@ def _print_push_destinations(output: str) -> bool:
 
 def _read_pr(run, read_argv: list[str]) -> dict:
     """The pull request's JSON, read live; raises BodyChanged when it cannot be read."""
-    result = run(read_argv, capture_output=True, text=True, check=False, timeout=CALL_TIMEOUT)
+    result = run(
+        read_argv,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=CALL_TIMEOUT,
+    )
     if result.returncode != 0:
         sys.stderr.write(result.stderr)
         raise BodyChanged("could not read the pull request")
@@ -738,7 +746,14 @@ def main(argv=None, *, run=subprocess.run, now=time.time) -> int:
                 print(f"git-review-api.py: {exc}", file=sys.stderr)
                 return 1
         if args.command == "push-destinations":
-            result = run(gh_argv, capture_output=True, text=True, check=False, timeout=CALL_TIMEOUT)
+            result = run(
+                gh_argv,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+                timeout=CALL_TIMEOUT,
+            )
             sys.stderr.write(result.stderr)
             if result.returncode != 0:
                 return result.returncode

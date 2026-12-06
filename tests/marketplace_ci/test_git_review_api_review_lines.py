@@ -405,3 +405,69 @@ def test_the_fingerprint_token_itself_is_not_a_mention(env):
     fake = SeqRun(git_dir, [TEMPLATE])
     line = "- security-reviewer plugins/x/a.py:0 @- – accepted: no line"
     assert M.main(["add-waiver", *COMMON, "--body-file", _file(scratch, line)], run=fake) == 0
+
+
+# --- gh output is UTF-8, whatever the platform's locale codec (issue #1011) ----------------------
+
+
+class _LocaleDecoded(SeqRun):
+    """Hands back stdout the way subprocess.run decodes it, from the raw UTF-8 bytes gh writes.
+
+    With `text=True` and no `encoding`, subprocess decodes with the locale codec, which is cp1252
+    on a Windows machine like the one #1011 was found on; a byte that codec leaves undefined makes
+    the reader thread fail and stdout come back None.
+    """
+
+    def __call__(self, argv, **kwargs):
+        result = super().__call__(argv, **kwargs)
+        if not isinstance(result.stdout, str) or not result.stdout:
+            return result
+        raw = result.stdout
+        if argv[:2] == ["gh", "api"]:
+            raw = json.dumps(json.loads(raw), ensure_ascii=False)  # gh does not escape non-ASCII
+        try:
+            result.stdout = raw.encode("utf-8").decode(kwargs.get("encoding") or "cp1252")
+        except UnicodeDecodeError:
+            result.stdout = None
+        return result
+
+
+def test_add_waiver_keeps_non_ascii_text_already_in_the_body(env):
+    git_dir, scratch = env
+    _marker(git_dir)
+    other = f"- codex plugins/y.py:3 @{FP} – refuted: wrong file"
+    body = TEMPLATE.replace("## Summary\n\nText.", "## Summary\n\nText — with dashes —.")
+    body = body.replace("None\n", other + "\n")
+    expected = body.replace(other + "\n", f"{other}\n{WAIVER}\n")
+    fake = _LocaleDecoded(git_dir, [body])
+    assert M.main(["add-waiver", *COMMON, "--body-file", _file(scratch, WAIVER)], run=fake) == 0
+    (sent,) = [s for a, s in fake.calls if "PATCH" in a]
+    assert sent.decode("utf-8") == expected
+    assert len(review.read_waiver_section(sent.decode(), lambda n: True).waivers) == 2
+
+
+def test_add_waiver_reads_a_body_the_locale_codec_cannot_decode(env, capsys):
+    git_dir, scratch = env
+    _marker(git_dir)
+    body = TEMPLATE.replace("Text.", "Text with a ”quote”.")  # U+201D is E2 80 9D in UTF-8
+    fake = _LocaleDecoded(git_dir, [body])
+    assert M.main(["add-waiver", *COMMON, "--body-file", _file(scratch, WAIVER)], run=fake) == 0
+    assert "added: " + WAIVER in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("argv", [["push-destinations"], ["add-waiver"]])
+def test_every_text_mode_call_decodes_as_utf8(env, argv):
+    git_dir, scratch = env
+    _marker(git_dir)
+    seen = []
+    fake = SeqRun(git_dir, [TEMPLATE])
+
+    def run(cmd, **kwargs):
+        if kwargs.get("text"):
+            seen.append((cmd[:2], kwargs.get("encoding")))
+        return fake(cmd, **kwargs)
+
+    if argv == ["add-waiver"]:
+        argv = ["add-waiver", *COMMON, "--body-file", _file(scratch, WAIVER)]
+    M.main(argv, run=run)
+    assert seen and all(encoding == "utf-8" for _, encoding in seen), seen

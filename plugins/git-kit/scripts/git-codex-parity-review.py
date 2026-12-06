@@ -160,6 +160,7 @@ def read_contract_pins(contract_text: str) -> tuple[str, str] | None:
 
 def _run(argv: list[str], **kwargs) -> subprocess.CompletedProcess[str] | None:
     kwargs.setdefault("timeout", _HELPER_TIMEOUT_SECONDS)
+    kwargs.setdefault("encoding", "utf-8")
     try:
         return subprocess.run(argv, capture_output=True, text=True, check=False, **kwargs)
     except (FileNotFoundError, subprocess.TimeoutExpired):
@@ -230,6 +231,7 @@ def _run_in_group(
             argv,
             env=env,
             text=True,
+            encoding="utf-8",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             start_new_session=os.name == "posix",

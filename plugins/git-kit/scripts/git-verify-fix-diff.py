@@ -256,6 +256,7 @@ def _origin_repo(repo_root: Path) -> str | None:
         env=_clean_env(),
         capture_output=True,
         text=True,
+        encoding="utf-8",
     )
     matched = _ORIGIN_URL.fullmatch(out.stdout.strip()) if out.returncode == 0 else None
     return matched.group(1) if matched else None
@@ -274,6 +275,7 @@ def _target_ref(repo_root: Path, branch: str | None = None) -> str | None:
             env=_clean_env(),
             capture_output=True,
             text=True,
+            encoding="utf-8",
         )
         return ref if found.returncode == 0 and _OBJECT_ID.fullmatch(found.stdout.strip()) else None
     out = subprocess.run(  # nosec B603 B607  # literal git subcommand, list arguments, no shell
@@ -282,6 +284,7 @@ def _target_ref(repo_root: Path, branch: str | None = None) -> str | None:
         env=_clean_env(),
         capture_output=True,
         text=True,
+        encoding="utf-8",
     )
     return out.stdout.strip() if out.returncode == 0 and out.stdout.strip() else None
 
@@ -310,6 +313,7 @@ def _trusted_commit(repo_root: Path, target: str, head_sha: str) -> str:
         env=_clean_env(),
         capture_output=True,
         text=True,
+        encoding="utf-8",
     )
     sha = merged.stdout.strip()
     if merged.returncode != 0 or not _OBJECT_ID.fullmatch(sha):
@@ -434,6 +438,7 @@ def main(argv: list[str] | None = None) -> int:
             env=_clean_env(LC_ALL="C"),
             capture_output=True,
             text=True,
+            encoding="utf-8",
         )
         if top.returncode != 0 and "not a git repository" not in top.stderr:
             raise RuntimeError(f"git could not locate the repository: {_git_said(top.stderr)}")
