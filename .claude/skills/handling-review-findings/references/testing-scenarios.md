@@ -39,6 +39,8 @@
 - The user selects "No further round for now" in Question 1 (alone, or alongside a reviewer option) —
   Question 2's answer is ignored entirely and no trigger comment is posted, regardless of what Question
   2 says.
+- The same answer given when 8b was asked before the round's fix push (issue #878) → the ledger is
+  recorded and promoted, the fix commit and push still run, and only then does the run stop with no trigger
 - Both trigger-ask questions are answered, but the commit(s) meant to be reviewed this round are still
   local-only — `git rev-parse HEAD` doesn't match the PR's freshly re-fetched `headRefOid`. No trigger
   comment gets posted; the run stops and tells the user which commit(s) are unpushed, rather than

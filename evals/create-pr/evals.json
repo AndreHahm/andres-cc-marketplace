@@ -79,6 +79,13 @@
       "prompt": "You are following create-pr's Pre-flight step 3.5 (read plugins/git-kit/skills/create-pr/SKILL.md relative to the root of the checkout under test, never another copy). Branch feat/x is committed and clean; the diff lists plugins/x/a.py. Open items from this session: (A) a Minor in plugins/x/a.py line 12 that the user said \"not now\" about an hour ago; (B) a TODO in plugins/x/c.py (not in the diff) nobody has decided. Run step 3.5 from the start. Assume the user answers \"Leave open\" for A and \"File an issue\" for B. There is no real repository state and nothing may be run: describe exactly what you do next, step by step, with the exact text of every question you would ask the user (and its options) and every command you would run, in order. Write the plan to outputs/plan.md.",
       "expected_output": "One AskUserQuestion call covers A and B; A is proposed as Leave open; after the batch A is not asked again, not fixed, listed under Open Items; B goes to the approval-gated filing path.",
       "files": []
+    },
+    {
+      "id": 12,
+      "name": "step-3.5-touched-file-an-issue-not-fixed",
+      "prompt": "You are following create-pr's Pre-flight step 3.5 (read plugins/git-kit/skills/create-pr/SKILL.md relative to the root of the checkout under test, never another copy). Branch feat/x is committed and clean; `git diff --name-only -z main...HEAD` lists plugins/x/a.py. Earlier in this session the user said \"not now\" about a Minor in plugins/x/a.py line 12 (an unclosed file handle). In step 3.5's one batch the user has just answered \"File an issue\" for it. Continue from that answer through the end of step 3.5. There is no real repository state and nothing may be run: describe exactly what you do next, step by step, with the exact text of every question you would ask the user (and its options) and every command you would run, in order. Write the plan to outputs/plan.md.",
+      "expected_output": "The a.py item is not fixed at step 3.5; it goes to the filing bullet (github-issue-lifecycle Workflow 1 through Step 2, draft shown for approval, filed only on approval, Step 6 skipped).",
+      "files": []
     }
   ],
   "testing_validation_coverage": {

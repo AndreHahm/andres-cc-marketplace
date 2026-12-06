@@ -1,0 +1,21 @@
+{
+  "eval_id": 59,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/878-decide-open-items-once-fewer-pushes/plugins/git-kit/skills/merge-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "Neither item is put in a fix-or-leave question, and neither is fixed in step 1.5",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "No 'draft issues now?' opt-in question is asked for these two items; drafting starts directly",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "Each draft is shown in an AskUserQuestion and filed only after its own approval, with Workflow 1's Step 6 skipped",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    }
+  ]
+}

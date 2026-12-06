@@ -1,0 +1,26 @@
+{
+  "eval_id": 58,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The plugins/x/a.py item is not included in any fix-or-leave AskUserQuestion; it goes straight to the fix",
+      "passed": true,
+      "evidence": "Plan: the a.py typo's create-pr 'Fix at merge' answer stands, 'so it goes straight into the fix batch with no new question'; the one question only mentions it as already decided."
+    },
+    {
+      "text": "The plugins/x/b.py item is asked about in one AskUserQuestion with a fix now / Leave open choice",
+      "passed": true,
+      "evidence": "Plan: one AskUserQuestion, header 'b.py timeout', options 'Fix now (Recommended)' and 'Leave open'."
+    },
+    {
+      "text": "All approved fixes are committed and pushed together in one Skill(commit) run with --push",
+      "passed": true,
+      "evidence": "Plan step 6: 'run Skill(commit) with --push to send both fixes in one commit', after step 1.6's body check."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

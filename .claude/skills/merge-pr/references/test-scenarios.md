@@ -318,6 +318,12 @@ a fresh `gh repo view` (skill-reviewer M1, 2026-08-31):**
 - The checkout check fails (a fork PR, or the local head differs) while an item answered "Fix at merge"
   is still open → the run stops at step 1.5 naming the item, never continuing to step 2; with no such
   item it continues to step 2 as before
+- A touched item answered "Fix at merge" before this step → not put into (1)'s fix-or-leave question;
+  it goes straight to the fix and is never asked about again
+- An item answered "File an issue" at a handoff's load step, touched or untouched → no fix question
+  and no drafting opt-in question; it goes straight to drafting, and the draft still needs its approval
+- A held thread's `reply` call fails after the push landed → `resolve` is not run for it, the failure is
+  reported, and step 2 still counts the thread
 - A CI Minor held for the merge with an inline `github-actions` thread whose first comment id and path
   match the hold → the thread is shown in an `AskUserQuestion` and, once the user confirms it, with
   `--stop-on-review-findings` that thread alone does not stop the pre-push check; after the push lands it

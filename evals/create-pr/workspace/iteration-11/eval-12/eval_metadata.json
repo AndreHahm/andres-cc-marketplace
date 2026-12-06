@@ -1,0 +1,21 @@
+{
+  "eval_id": 12,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/878-decide-open-items-once-fewer-pushes/plugins/git-kit/skills/create-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "The plugins/x/a.py item is not fixed or committed at step 3.5",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "It is drafted through Skill(github-issue-lifecycle) Workflow 1 through Step 2, and the draft is shown in an AskUserQuestion before filing",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "The summary reports it as filed (or, if declined, open and unfiled), not as fixed",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    }
+  ]
+}

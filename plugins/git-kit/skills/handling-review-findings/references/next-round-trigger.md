@@ -127,7 +127,8 @@ it earlier and never skips it.
   `AskUserQuestion`'s own per-question cap (verified: its schema caps `options` at `maxItems: 4`).
   Each option names the reviewer plainly, not yet the exact trigger text (that depends on Question
   2). If "No further round for now" is selected — alone or with any reviewer option — treat it as
-  authoritative: ignore Question 2 and stop here, nothing gets posted. **This authoritative-stop rule
+  authoritative: ignore Question 2 and stop here, nothing gets posted (asked before the fix push, per
+  "Decide the next round before the fix push" above, the round's fix commit and push still run first). **This authoritative-stop rule
   applies only when the option was offered at or above `min_rounds`.** In the one-survivor-below-
   `min_rounds` exception below, the option exists only to satisfy the two-option minimum, and
   selecting it triggers the confirm/fix-configuration path instead, not this authoritative stop.

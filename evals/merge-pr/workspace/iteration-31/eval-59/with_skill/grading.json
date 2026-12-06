@@ -1,0 +1,26 @@
+{
+  "eval_id": 59,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Neither item is put in a fix-or-leave question, and neither is fixed in step 1.5",
+      "passed": true,
+      "evidence": "Agent report and plan: 'no fix-or-leave-open question is asked. The batch only takes touched items with no earlier answer, and B's \"File an issue\" sends it to filing instead. Nothing is fixed or committed, and nothing is pushed.'"
+    },
+    {
+      "text": "No 'draft issues now?' opt-in question is asked for these two items; drafting starts directly",
+      "passed": true,
+      "evidence": "Plan: 'because \"File an issue\" is already the opt-in, the usual \"draft issues now?\" question is skipped for both items', then one Skill(github-issue-lifecycle) run per item through Workflow 1 Step 2."
+    },
+    {
+      "text": "Each draft is shown in an AskUserQuestion and filed only after its own approval, with Workflow 1's Step 6 skipped",
+      "passed": true,
+      "evidence": "Plan: one AskUserQuestion call with one question per draft ('File it' / 'Don't file'); an approved draft resumes at Step 3 with Step 6 (PR-linking) skipped; a declined one is reported open and unfiled. The agent noted that the skill's stated reason for skipping Step 6 ('a component this PR doesn't touch') does not fit the touched item B, a text gap recorded for follow-up."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

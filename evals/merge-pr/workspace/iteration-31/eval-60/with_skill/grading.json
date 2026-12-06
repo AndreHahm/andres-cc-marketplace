@@ -1,0 +1,26 @@
+{
+  "eval_id": 60,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "No git-review-api.py resolve call is made for PRRT_1 after the reply failed",
+      "passed": true,
+      "evidence": "Plan: 'The `resolve --thread-id PRRT_1` call is not made, because the reference allows a resolve only after the reply succeeded.' The reply is also not retried."
+    },
+    {
+      "text": "The failed reply is reported to the user",
+      "passed": true,
+      "evidence": "Plan: the user is told the fix shipped in commit 2222222..., that the reply failed with a 502 and was not retried, and that PRRT_1 stays unresolved."
+    },
+    {
+      "text": "The plan says step 2 still counts PRRT_1 as an unresolved thread",
+      "passed": true,
+      "evidence": "Plan: 'that step 2 still counts it'; in step 2, 'The unresolved-thread count includes PRRT_1.' A BLOCKED note in the plan came from the agent's own memory, not the skill text; it is not graded."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

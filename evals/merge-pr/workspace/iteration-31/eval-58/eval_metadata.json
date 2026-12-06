@@ -1,0 +1,21 @@
+{
+  "eval_id": 58,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/878-decide-open-items-once-fewer-pushes/plugins/git-kit/skills/merge-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "The plugins/x/a.py item is not included in any fix-or-leave AskUserQuestion; it goes straight to the fix",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "The plugins/x/b.py item is asked about in one AskUserQuestion with a fix now / Leave open choice",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "All approved fixes are committed and pushed together in one Skill(commit) run with --push",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    }
+  ]
+}
