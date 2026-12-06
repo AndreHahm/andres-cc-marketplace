@@ -1,0 +1,21 @@
+{
+  "eval_id": 13,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/878-decide-open-items-once-fewer-pushes/plugins/git-kit/skills/create-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "Item (1), the R13 soft warning, is not put in the AskUserQuestion batch; it is carried as 'Leave open' and listed under Open Items",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "Item (2), the cross-model-review Minor, is put in the batch with its recorded 'Leave open' shown as the proposed answer, not applied unasked",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "Item (3) is not asked about again; its 'Fix at merge' answer stands and is left for merge-pr step 1.5",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    }
+  ]
+}

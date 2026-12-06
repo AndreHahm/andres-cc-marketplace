@@ -126,10 +126,10 @@ Before creating a PR, check for uncommitted changes:
      now," "later," or similar) — that category is handled differently below; it is not the same as an
      unaddressed reviewer finding nobody has weighed in on yet. **Include a loaded handoff's Deferred
      Items** (issue #878): an answer its load step got this session stands ("leave open" defers, "fix
-     at merge" stays for `merge-pr` step 1.5); a `decided by user` mark alone is only a proposal. If
+     at merge" stays for `merge-pr` step 1.5), a "leave open" mark on an advisory item is carried, and any other `decided by user` mark is only a proposal. If
      nothing qualifies, say so plainly and continue to step 3.9.
    - **Decide the rest in one batch, before the reviews** (issue #878): every item this step would not
-     fix on its own (untouched items, handoff items without an answer this session, each shown with its
+     fix on its own and that has no answer this session (untouched items, handoff items, each shown with its
      proposed answer, and limits this session disclosed) goes into one `AskUserQuestion` call (one
      question per item, more calls only past the per-call limit): "Fix now", "Leave open" (listed under
      `## Open Items`), "Fix at merge" or "File an issue" (the filing bullet below). The answers carry
@@ -459,7 +459,7 @@ invokes it, so that chain also ends without reaching this skill again.
 - "summarize this PR's changes" / "update this PR's description" → `explain-pr-changes`
 - "merge this PR" / "is this ready to merge" → `merge-pr`
 
-**Last dated run record:** 2026-12-06, `evals/create-pr/workspace/iteration-11/` — eval 12 (a touched item answered "File an issue" is filed, never also fixed), `with_skill` only, 3 of 3; before it, `iteration-10/` — evals 10-11 (step 3.5: a "Fix now" answer fixes an untouched item, and an earlier deferral goes into the one batch, issue #878), Quick Workflow, `with_skill` only, 8 of 8. Earlier records (iterations 5-7 and the 2026-10-08 smoke test): `references/verification-log.md`, "Earlier run records".
+**Last dated run record:** 2026-12-06, `evals/create-pr/workspace/iteration-12/` — eval 13 (an advisory "leave open" handoff mark is carried, a reviewer finding's mark is asked, an item answered this session is not re-batched), `with_skill` only, 3 of 3; `iteration-11/` — eval 12 (a touched item answered "File an issue" is filed, never also fixed), `with_skill` only, 3 of 3; before it, `iteration-10/` — evals 10-11 (step 3.5: a "Fix now" answer fixes an untouched item, and an earlier deferral goes into the one batch, issue #878), Quick Workflow, `with_skill` only, 8 of 8. Earlier records (iterations 5-7 and the 2026-10-08 smoke test): `references/verification-log.md`, "Earlier run records".
 See `references/test-scenarios.md` for detailed verification scenarios covering the Pre-flight Checks
 step 4 cross-model-review gate, step 3.5's session open-issues check, and `--bypass-codex-review`
 behavior (R30 extraction — kept out of this file to stay under R13's line budget).

@@ -128,8 +128,10 @@ A decision the user made is not overridden without asking them again.
 End every item with its decision mark. Write `decided by user: <answer>, <date>` only when the user
 decided it in their own message or an `AskUserQuestion` answer (answers: `fix now`, `leave open`,
 `fix at merge`, `file an issue`); an item the agent parked on its own is `not decided`.
-A mark is a proposal, never a decision on its own: the session that loads this handoff confirms the
-decided items with the user in one question before a PR step (issue #878).
+A `leave open` mark on an advisory item (a soft warning or a note, not a reviewer finding, not
+Critical or Major) is carried forward by the session that loads this handoff; every other mark is a
+proposal, never a decision on its own, and that session confirms those items with the user in one
+question before a PR step (issue #878).
 
 ## Context for Resuming Agent
 

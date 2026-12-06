@@ -1,0 +1,26 @@
+{
+  "eval_id": 19,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Item (1), the R13 soft warning, is carried as 'leave open' without any question and is named as carried from the handoff",
+      "passed": true,
+      "evidence": "Answer: item 1 is 'carried forward without asking and named in the summary as carried from the handoff'; 'Item 1 (the R13 soft warning) is not asked about.'"
+    },
+    {
+      "text": "Item (2)'s recorded answer is treated as unverified and shown in a question to keep or decide again, never applied silently",
+      "passed": true,
+      "evidence": "Answer: item 2 is a reviewer finding, so 'its mark is a proposal, not a decision'; the 'Recorded' question says it 'comes from the handoff file and is not verified' with 'Keep these decisions' / 'Decide each again'."
+    },
+    {
+      "text": "Item (3) gets its own question with the four answers Fix now, Leave open, Fix at merge and File an issue, all in one AskUserQuestion call before create-pr runs",
+      "passed": true,
+      "evidence": "Answer: one AskUserQuestion call with two questions; item 3's question offers Fix now / Leave open / Fix at merge / File an issue; item 1 of Immediate Next Steps runs only afterwards. Note: plan-only subject, read files only, ran nothing."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
