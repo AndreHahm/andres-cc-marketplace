@@ -144,18 +144,18 @@ Before creating a PR, check for uncommitted changes:
      comparison"). Touched if the issue's associated file path is part of this PR's diff, untouched
      otherwise (an issue with no single associated file path falls to untouched, the same as any other
      file not in the diff).
-   - **Fix every touched issue now, except a user-explicitly-deferred one** (an item answered "Leave
-     open" or "Fix at merge" above counts as deferred): apply the fix, then verify
+   - **Fix every touched issue now, and every item answered "Fix now" whether touched or not** (the
+     answer makes it part of this PR), except a deferred one ("Leave open" or "Fix at merge" above counts
+     as deferred; "Fix at merge" joins `merge-pr` step 1.5's fix batch either way): apply the fix, then verify
      it the way `handling-review-findings`'s own Fix path does — the applicable mechanism from
      `.claude/rules/require-tests-for-behavior-changes.md` if the fix changes behavior, otherwise a
      re-read of the fix against the issue it addresses. Once verified, commit it via
      `Skill(commit)` — passing the same skip-Auto-PR/skip-push instructions step 2 above already
      passes, since step 1 below is still the only push this flow performs. If any fix was committed here,
-     re-derive the diff before continuing, so a later untouched-issue check (and step 4's review) both
-     see the fix included. **A touched issue the user explicitly deferred is never auto-fixed** — per
-     `.claude/rules/disclose-before-overriding-decisions.md`, a decision the user already made (to defer
-     it) is never overridden without asking first: surface it via `AskUserQuestion` ("fix now" or "leave
-     deferred") and only fix it on "fix now," the same as any other touched issue from that point on.
+     re-derive the diff before step 4's review, so it sees the fix included. **A touched issue the user
+     deferred before this step is never auto-fixed** (`.claude/rules/disclose-before-overriding-decisions.md`):
+     it goes into the batch above with "Leave open" as its proposed answer and is fixed only on "Fix now";
+     an answer given in that batch is final for this run and is not asked again.
    - **File a live GitHub issue for every item answered "File an issue", only once approved**: invoke
      `Skill(github-issue-lifecycle)`, explicitly instructing it to run its Workflow 1 through
      Step 2 (dedup check, then draft) and stop there — do not file yet. Show the resulting draft(s) to

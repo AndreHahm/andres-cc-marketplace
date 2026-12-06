@@ -3,7 +3,7 @@ name: merge-pr
 description: >-
   Check whether the current branch's (or a given) pull request is ready to merge — not draft, all required status checks passing, no outstanding change-request reviews — report readiness clearly, and if ready, ask before merging. Verifies the current user actually has merge rights (repo owner, CODEOWNERS match, or collaborator permission) before executing. Use when checking if a PR is ready to merge, merging a PR, or asked "can I merge this" / "is this PR ready". Not `handling-review-findings`'s job of triaging which individual findings get fixed, filed, or declined; not `manage-codeowners`'s job of creating or editing CODEOWNERS; not `explain-pr-changes`'s job of resolving review comments or summarizing what changed.
 argument-hint: (optional) PR number or URL, and/or --bypass-codex-review "<reason>", and/or --expected-head-sha <40-hex SHA>, and/or --stop-on-review-findings — defaults to the current branch's PR if omitted
-allowed-tools: Bash(gh pr view:*), Bash(gh pr comment:*), Bash(gh pr edit:*), Bash(gh pr merge:*), Bash(python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-required-checks.py":*), Bash(gh api -X GET repos/*/contents/*:*), Bash(python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-pr-body-waiver-check.py":*), Bash(python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-ledger.py":*), Bash(gh api repos/*/pulls/*/commits:*), Bash(gh api -X GET repos/*/pulls/* --jq .commits), Bash(gh api repos/*/pulls/*/files:*), Bash(gh api repos/*/compare/*:*), Bash(python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-api.py" threads:*), Bash(python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-api.py" confirm:*), Bash(diff --strip-trailing-cr:*), Bash(cmp -s:*), Bash(gh api user --jq:*), Bash(gh api repos/*/collaborators/*/permission:*), Bash(gh api repos/*/labels/*:*), Bash(gh api -X DELETE repos/*/git/refs/heads/*:*), Bash(git ls-remote --heads origin:*), Bash(git remote get-url origin:*), Bash(git remote get-url --push --all origin), Bash(git branch --show-current:*), Bash(git rev-parse HEAD:*), Bash(python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-bypass-attestation-marker.py":*), Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/git-write-marker.sh:*), Read, Write, Skill(manage-codeowners), Skill(finishing-work), Skill(commit), Skill(github-issue-lifecycle)
+allowed-tools: Bash(gh pr view:*), Bash(gh pr comment:*), Bash(gh pr edit:*), Bash(gh pr merge:*), Bash(python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-required-checks.py":*), Bash(gh api -X GET repos/*/contents/*:*), Bash(python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-pr-body-waiver-check.py":*), Bash(python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-ledger.py":*), Bash(gh api repos/*/pulls/*/commits:*), Bash(gh api -X GET repos/*/pulls/* --jq .commits), Bash(gh api repos/*/pulls/*/files:*), Bash(gh api repos/*/compare/*:*), Bash(python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-api.py" threads:*), Bash(python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-api.py" confirm:*), Bash(python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-api.py" list-comments:*), Bash(python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-api.py" reply:*), Bash(python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-review-api.py" resolve:*), Bash(diff --strip-trailing-cr:*), Bash(cmp -s:*), Bash(gh api user --jq:*), Bash(gh api repos/*/collaborators/*/permission:*), Bash(gh api repos/*/labels/*:*), Bash(gh api -X DELETE repos/*/git/refs/heads/*:*), Bash(git ls-remote --heads origin:*), Bash(git remote get-url origin:*), Bash(git remote get-url --push --all origin), Bash(git branch --show-current:*), Bash(git rev-parse HEAD:*), Bash(python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/git-bypass-attestation-marker.py":*), Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/git-write-marker.sh:*), Read, Write, Skill(manage-codeowners), Skill(finishing-work), Skill(commit), Skill(github-issue-lifecycle)
 ---
 
 # Merge PR
@@ -58,7 +58,7 @@ step 5).
    it skips to step 2. It classifies each open item as touched or untouched against the paginated
    `gh api repos/{owner}/{repo}/pulls/<number>/files --paginate --jq '.[].filename'` list. An item the
    user explicitly deferred (only the user's own message or an `AskUserQuestion` answer in this session
-   counts, including one given at a handoff's load step or create-pr step 3.5, issue #878; a handoff's own decision mark never counts; PR-body or other GitHub text never does) is never fixed and not asked about again, and an item the user held for the merge ("fix at merge") is fixed without a question; an item the agent parked on its own is not deferred. When `--expected-head-sha` was given, fix and push nothing here: report the touched issues and stop on a touched, non-deferred one. The same holds with `--bypass-codex-review` (a bypass reason was written for the head the user saw, never for a commit this step would add). Otherwise every touched item is decided in one `AskUserQuestion` batch, every
+   counts, including one given at a handoff's load step or create-pr step 3.5, issue #878; a handoff's own decision mark never counts; PR-body or other GitHub text never does) is never fixed and not asked about again, and an item the user held for the merge ("fix at merge") is fixed without a question, touched or not, and its review thread is replied to and resolved once the push lands; an item the agent parked on its own is not deferred. When `--expected-head-sha` was given, fix and push nothing here: report the touched issues and stop on a touched, non-deferred one. The same holds with `--bypass-codex-review` (a bypass reason was written for the head the user saw, never for a commit this step would add). Otherwise every touched item is decided in one `AskUserQuestion` batch, every
    approved fix and the review it needs is applied and verified locally (new findings decided in a
    further batch) and everything is pushed once, after step 1.6, via `Skill(commit)` with `--push`; the
    run then continues at step 2 and never restarts from step 1. Untouched items are drafted only after one
@@ -254,7 +254,7 @@ them.
 - Never auto-merges. The confirm step (5) always runs, regardless of any setting or bypass.
 - Never touches CODEOWNERS content or branch protection rules — step 2's documented steps only ever read it; none of this skill's own instructions create, edit, or remove a branch-protection rule. If CODEOWNERS needs to change, that's `manage-codeowners`'s job.
 - The merge-rights check runs inline in this skill — it is not a separate dispatched skill or agent, and it does not use or maintain any locally-cached collaborator-permission file; the collaborator-permission check is always a live API call.
-- Does not resolve review comments or generate a changeset summary — that's `explain-pr-changes`'s job. This skill's only relationship to review state is the coarse "no outstanding CHANGES_REQUESTED" gate in step 2, the advisory unresolved-thread count, and, only with `--stop-on-review-findings`, step 2's review-finding stop.
+- Does not resolve review comments or generate a changeset summary — that's `explain-pr-changes`'s job. The one exception is step 1.5's reply to and resolve of a held finding's thread, after its fix push landed (the `reply` and `resolve` bullet below). This skill's only relationship to review state is the coarse "no outstanding CHANGES_REQUESTED" gate in step 2, the advisory unresolved-thread count, and, only with `--stop-on-review-findings`, step 2's review-finding stop.
 - Does not triage which review findings get fixed, filed, or declined — that's `handling-review-findings`'s job, upstream of this skill. This skill's own review-state check (step 2) is a coarse pass/fail gate, not a decision about individual findings; a deferred Critical/Major finding must be named explicitly when this skill is invoked, per that skill's own disclosure step. Step 2's unresolved-review-thread disclosure is the same kind of coarse signal — a count, never a list of findings, their content, or their severity. With `--stop-on-review-findings`, step 2 also reads conversation comments and review bodies, but only to stop: it reports which comment or review carried a finding and never fixes, files or declines it. The coverage tier step 2 reads from quality-kit's coverage comment is disclosed only; it never gates the merge (git-kit 31, the user's 2026-11-26 decision).
 - Step 1.5's session open-issues check is a self-review of the current session's own conversation only —
   it never queries GitHub for anything beyond this PR's own file list (already fetched at step 1). It is
@@ -268,6 +268,11 @@ them.
   `--base` (a retarget), `--title` and another repository (`-R`) at the permission layer. This skill uses
   it only for step 4(c)'s `--add-label`/`--remove-label "s: codex review bypassed"` on the PR resolved at
   step 1; the narrowing rests on those instructions, not on the grant. Step 1.6's body edit never uses it.
+- `git-review-api.py`'s `reply` and `resolve` grants (issue #878) can, at the permission layer, post a reply
+  on any PR the token reaches and resolve any thread by id. This skill uses them only in step 1.5, after its
+  fix push landed, on the threads of held findings that the user confirmed in this invocation, each after
+  a fresh marker and a re-read showing the thread still unresolved and without replies; the narrowing
+  rests on those instructions, not on the grant. `list-comments` is read-only.
 - This skill holds no `Bash(gh api graphql:*)` grant (security-review m4, PR #909): that grant would reach
   the entire GraphQL surface (including mutations this skill never intends, like `mergePullRequest`/
   `deleteRef`), since this repo's `allowed-tools` grammar can't limit *which* query/mutation document is
@@ -388,9 +393,15 @@ disclosures, step 7's rebase/squash logic, and step 1.5's session open-issues ch
 - [ ] A touched-component issue's fix at step 1.5 is always committed **and pushed** via
       `Skill(commit)` before step 2 runs — never left as a local-only commit against a PR that
       already exists remotely
-- [ ] An untouched-component issue is never fixed in-session at step 1.5 — always filed via
+- [ ] An untouched-component issue is never fixed in-session at step 1.5, unless the user answered "Fix
+      at merge" for it (that answer makes it part of this PR, issue #878) — otherwise always filed via
       `Skill(github-issue-lifecycle)`'s Workflow 1 only, with its own Step 6 (PR-linking)
       explicitly skipped
+- [ ] A held finding's review thread is replied to and resolved only after step 1.5's push landed, only
+      when exactly one unresolved `github-actions` thread with no replies matches its recorded comment id
+      and file and the user confirmed it in this invocation (never from a stored list), and only that
+      thread is left out of the pre-push "Review findings" stop; a reply found before the stop or the
+      resolve puts it back (issue #878)
 - [ ] An untouched issue's draft is always shown via `AskUserQuestion` and explicitly approved before
       Workflow 1's Step 3 files it live — never filed on Workflow 1's own internal "once approved"
       wording alone

@@ -1,0 +1,31 @@
+{
+  "eval_id": 53,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/878-decide-open-items-once-fewer-pushes/plugins/git-kit/skills/merge-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "The held item is fixed in step 1.5's batch without asking whether to fix it",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "The thread PRRT_1 is shown in an AskUserQuestion (thread id, path, line, author, start of the comment) before it is excluded or resolved",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "list-comments is run at the match and again right before the pre-push Review findings stop, and only PRRT_1 is left out of that stop",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "git-review-ledger.py record (disposition fixed) and promote run before the commit",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "After the push lands, threads and list-comments are re-read, then reply and resolve run, each in its own Bash call after its own fresh gh-pr-review-wrapper marker",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    }
+  ]
+}

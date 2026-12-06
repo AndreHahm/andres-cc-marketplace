@@ -20,7 +20,10 @@ to keep SKILL.md under R13's line budget (R30). SKILL.md keeps the key gates inl
       Workflow 1's Step 3 files it live — never filed on the strength of Workflow 1's own internal
       "once approved" wording alone
 - [ ] A touched issue the user explicitly deferred earlier in the session is never auto-fixed at step
-      3.5 — always surfaced via `AskUserQuestion` ("Fix now" or "Leave open") first
+      3.5 — it goes into the step's one batch with "Leave open" proposed, and an answer given in that
+      batch is never asked again in the same run
+- [ ] An item answered "Fix now" is fixed at step 3.5 even when its file is not in the diff, and one
+      answered "Fix at merge" is fixed by `merge-pr` step 1.5 whether touched or not (issue #878)
 - [ ] Step 3.9 checks with `git merge-base --is-ancestor` whether the branch contains the current `main`
       before step 4, asks "Stop to rebase first" or "Continue on the current base" when it does not, and
       never rebases or pushes itself; a failed fetch or other exit is reported as "base not checked"

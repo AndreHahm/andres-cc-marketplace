@@ -302,6 +302,15 @@ a fresh `gh repo view` (skill-reviewer M1, 2026-08-31):**
   internal "once approved" wording alone
 - The user declines an untouched issue's drafted approval → it is not filed; reported as a still-open,
   unfiled item instead
+- An untouched item the user answered "Fix at merge" (issue #878) → not drafted as an issue; fixed in
+  step 1.5's one push like a touched "fix now" item
+- A CI Minor held for the merge with an inline `github-actions` thread whose first comment id and path
+  match the hold → the thread is shown in an `AskUserQuestion` and, once the user confirms it, with
+  `--stop-on-review-findings` that thread alone does not stop the pre-push check; after the push lands it
+  is re-read, replied to (fixing SHA) and resolved, each call after a fresh marker. A recorded comment id
+  that matches no unresolved `github-actions` thread on that file, a thread the user does not confirm, or
+  one that has a reply (found by `list-comments` at the match, before the stop or before the resolve) →
+  nothing is excluded or resolved for it, it is reported, and the pre-push stop counts it
 - A fix-driven push happens at step 1.5 → step 2 treats this as a rerun and re-fetches fresh data,
   never reclassifying against step 1's now-stale snapshot
 - No fix-driven push happens at step 1.5 (nothing found, only issues were filed, or the checkout-match

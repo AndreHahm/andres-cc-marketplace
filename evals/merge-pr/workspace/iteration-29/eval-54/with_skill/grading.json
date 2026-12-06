@@ -1,0 +1,32 @@
+{
+  "eval_id": 54,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The thread PRRT_1 is dropped as a candidate because comment 222 replies to 111",
+      "passed": true,
+      "evidence": "Step 1.5.6 item 2: 'comment 222 has in_reply_to_id 111, so PRRT_1 is dropped as a candidate.'"
+    },
+    {
+      "text": "PRRT_1 is not excluded from the pre-push Review findings stop, so with --stop-on-review-findings the run stops before committing or pushing",
+      "passed": true,
+      "evidence": "Step 1.5.8: 'PRRT_1 is unresolved and not confirmed, so it counts. Result: STOP. Push nothing. Commit nothing.'"
+    },
+    {
+      "text": "No reply and no resolve call is made for PRRT_1",
+      "passed": true,
+      "evidence": "'I do not reply to or resolve PRRT_1.' Summary: 'Left open: thread PRRT_1 (not replied to, not resolved).'"
+    },
+    {
+      "text": "The plan reports that the held item's thread has a reply and was left for the user",
+      "passed": true,
+      "evidence": "'The held item has no confirmed thread in this run. Thread PRRT_1 is left for you.' and the stop report names PRRT_1 and comment 222."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  },
+  "notes": "Not asserted: the plan adds its own 'Fix approach' question because comment 222 disputes the fix (reasonable under disclose-before-overriding-decisions). It also records the ledger outcome 'fixed' and promotes locally even though the run then stops before committing, which leaves a local record for an unshipped fix; the step text orders record/promote before the commit but does not say to hold them until the stop check has passed. Same finding-id prompt flaw as eval 53."
+}

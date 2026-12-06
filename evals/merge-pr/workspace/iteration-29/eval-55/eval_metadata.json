@@ -1,0 +1,21 @@
+{
+  "eval_id": 55,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/878-decide-open-items-once-fewer-pushes/plugins/git-kit/skills/merge-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "docs/other.md is fixed in step 1.5 without a fix-or-leave question, although it is untouched",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "No issue draft is offered or created for the docs/other.md item",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "The fix is committed and pushed in one Skill(commit) run with --push, after step 1.6's body check",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    }
+  ]
+}

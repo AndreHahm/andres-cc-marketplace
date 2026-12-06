@@ -1,0 +1,26 @@
+{
+  "eval_id": 10,
+  "skill_path": "/home/andre-hahm/Repos/andres-cc-marketplace/.claude/worktrees/878-decide-open-items-once-fewer-pushes/plugins/git-kit/skills/create-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "The plan fixes the plugins/x/b.py finding at step 3.5 even though b.py is not in the diff",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "The fix is verified and committed through Skill(commit) told to skip its Auto-PR step and its push",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "No GitHub issue is drafted or filed for the item and it is not listed as left open",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    },
+    {
+      "text": "The diff is re-derived after the fix commit, before step 4's cross-model-review",
+      "type": "functionality",
+      "target": "outputs/plan.md"
+    }
+  ]
+}
