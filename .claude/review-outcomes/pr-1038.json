@@ -159,6 +159,36 @@
       "pr": 1038,
       "recorded_at": "2026-12-07T09:37:04+00:00",
       "rule": "permission-risk"
+    },
+    {
+      "disposition": "declined",
+      "finding": "codex-r7-grants-135dcc4f1f90ccf2e5448ae36dcc22b9",
+      "line": 219,
+      "note": "Non-blocking notice, same item as finding B: the user chose again on 2026-12-07 to leave commit's push grants as they are; they predate this PR and are listed in the PR body's Open Items.",
+      "path": "plugins/git-kit/skills/commit/SKILL.md",
+      "pr": 1038,
+      "recorded_at": "2026-12-07T10:46:41+00:00",
+      "rule": "permission-risk"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-r7-prref-b368997f9b022566c9130e19f4684066",
+      "line": 34,
+      "note": "The reference now defines <pr-ref> as a validated PR number or URL, or left out for the current branch, and forbids putting a branch name or other PR text into the command.",
+      "path": "plugins/git-kit/references/git-running-ci-check.md",
+      "pr": 1038,
+      "recorded_at": "2026-12-07T10:46:40+00:00",
+      "rule": "shell-argument-injection"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-r7-queue-5a01f0d1b0a5b1c1cd574f14163b982c",
+      "line": 53,
+      "note": "Limits now state that a queue: max group holds at most 100 waiting runs and GitHub cancels a run arriving while it is full, which the rollup cannot show; group names are compared ignoring case (GitHub docs). Eval 19.",
+      "path": "plugins/git-kit/references/git-running-ci-check.md",
+      "pr": 1038,
+      "recorded_at": "2026-12-07T10:46:41+00:00",
+      "rule": "correctness"
     }
   ]
 }
