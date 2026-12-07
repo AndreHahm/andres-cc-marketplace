@@ -98,7 +98,9 @@ class FileTools(Base):
     def test_drive_forms_are_read_as_drive_paths_only_on_windows(self):
         for raw in ("/c/Users/x/a.md", "/mnt/c/Users/x/a.md", "\\c\\Users\\x\\a.md"):
             with self.subTest(raw=raw):
-                on_windows = [p.as_posix().lower() for p in G.file_targets(raw, self.proj, True)]
+                # str(), not as_posix(): a Linux Path keeps backslashes that Windows reads as `/`.
+                targets = G.file_targets(raw, self.proj, True)
+                on_windows = [str(p).replace("\\", "/").lower() for p in targets]
                 self.assertIn("c:/users/x/a.md", on_windows)
                 self.assertEqual(len(G.file_targets(raw, self.proj, False)), 1)
         self.assertEqual(len(G.file_targets("/opt/x/a.md", self.proj, True)), 1)
@@ -245,7 +247,8 @@ class ShellCommands(Base):
     def test_unquoted_backslash_validator_path_counts_only_for_powershell(self):
         native = str(G.VALIDATOR).replace("/", "\\")
         command = f"{UV_PREFIX} {native} hash .claude/prompts/drafts/a.md"
-        self.assertIsNone(self.shell(command, tool="PowerShell"))
+        if os.name == "nt":  # elsewhere a backslash path is not an absolute path at all
+            self.assertIsNone(self.shell(command, tool="PowerShell"))
         self.assertIsNotNone(self.shell(command))  # bash would read the backslashes as escapes
 
     def test_path_forms_from_a_subfolder_are_recognized(self):
