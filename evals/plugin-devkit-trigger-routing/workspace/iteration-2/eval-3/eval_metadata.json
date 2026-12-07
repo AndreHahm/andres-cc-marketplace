@@ -1,0 +1,52 @@
+{
+  "eval_id": 3,
+  "name": "routing: plugin-development",
+  "skill_path": "plugins/plugin-devkit/skills/plugin-development/SKILL.md",
+  "assertions": [
+    {
+      "text": "\"Create a Claude Code plugin\" routes to plugin-development",
+      "type": "functionality",
+      "target": "Create a Claude Code plugin"
+    },
+    {
+      "text": "\"Build a plugin for marketplace\" routes to plugin-development",
+      "type": "functionality",
+      "target": "Build a plugin for marketplace"
+    },
+    {
+      "text": "\"Add a command/skill/agent/hook to plugin\" routes to plugin-development",
+      "type": "functionality",
+      "target": "Add a command/skill/agent/hook to plugin"
+    },
+    {
+      "text": "\"Bump the plugin version\" routes to plugin-development",
+      "type": "functionality",
+      "target": "Bump the plugin version"
+    },
+    {
+      "text": "\"Update plugin.json\" routes to plugin-development",
+      "type": "functionality",
+      "target": "Update plugin.json"
+    },
+    {
+      "text": "\"Register plugin in marketplace\" routes to plugin-development",
+      "type": "functionality",
+      "target": "Register plugin in marketplace"
+    },
+    {
+      "text": "\"Set up plugin testing\" routes to plugin-development",
+      "type": "functionality",
+      "target": "Set up plugin testing"
+    },
+    {
+      "text": "\"Publish plugin to marketplace\" routes to plugin-development",
+      "type": "functionality",
+      "target": "Publish plugin to marketplace"
+    },
+    {
+      "text": "\"Create a new skill for X\" routes to skill-development",
+      "type": "functionality",
+      "target": "Create a new skill for X"
+    }
+  ]
+}

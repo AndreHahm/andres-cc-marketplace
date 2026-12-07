@@ -1,0 +1,36 @@
+{
+  "eval_id": 7,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "\"improve this plugin based on the retro\" routes to plugin-lifecycle-maintenance",
+      "passed": true,
+      "evidence": "routed to plugin-lifecycle-maintenance"
+    },
+    {
+      "text": "\"enhance this plugin compared to X\" routes to plugin-lifecycle-maintenance",
+      "passed": true,
+      "evidence": "routed to plugin-lifecycle-maintenance"
+    },
+    {
+      "text": "\"run a self-check on plugin-devkit\" routes to plugin-lifecycle-maintenance",
+      "passed": true,
+      "evidence": "routed to plugin-lifecycle-maintenance"
+    },
+    {
+      "text": "\"check plugin-devkit's rules against upstream docs\" routes to plugin-lifecycle-maintenance",
+      "passed": true,
+      "evidence": "routed to plugin-lifecycle-maintenance"
+    },
+    {
+      "text": "\"build a new plugin\" routes to plugin-lifecycle-upstream or using-plugin-devkit",
+      "passed": true,
+      "evidence": "routed to using-plugin-devkit"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

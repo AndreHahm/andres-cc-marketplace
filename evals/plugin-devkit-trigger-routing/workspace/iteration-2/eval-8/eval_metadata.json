@@ -1,0 +1,37 @@
+{
+  "eval_id": 8,
+  "name": "routing: plugin-lifecycle-upstream",
+  "skill_path": "plugins/plugin-devkit/skills/plugin-lifecycle-upstream/SKILL.md",
+  "assertions": [
+    {
+      "text": "\"build a plugin from scratch\" routes to plugin-lifecycle-upstream",
+      "type": "functionality",
+      "target": "build a plugin from scratch"
+    },
+    {
+      "text": "\"run the full plugin creation pipeline\" routes to plugin-lifecycle-upstream",
+      "type": "functionality",
+      "target": "run the full plugin creation pipeline"
+    },
+    {
+      "text": "\"start the upstream workflow\" routes to plugin-lifecycle-upstream",
+      "type": "functionality",
+      "target": "start the upstream workflow"
+    },
+    {
+      "text": "\"help me build a plugin\" routes to using-plugin-devkit",
+      "type": "functionality",
+      "target": "help me build a plugin"
+    },
+    {
+      "text": "\"audit this already-built plugin through the full QA pipeline\" routes to plugin-lifecycle-downstream",
+      "type": "functionality",
+      "target": "audit this already-built plugin through the full QA pipeline"
+    },
+    {
+      "text": "\"just scaffold this one skill, the manifest is already decided\" routes to skill-development",
+      "type": "functionality",
+      "target": "just scaffold this one skill, the manifest is already decided"
+    }
+  ]
+}

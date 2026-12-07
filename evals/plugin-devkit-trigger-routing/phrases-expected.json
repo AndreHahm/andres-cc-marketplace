@@ -427,5 +427,13 @@
       "plugin-auditor"
     ],
     "source_skill": "plugin-lifecycle-downstream"
+  },
+  {
+    "id": 54,
+    "phrase": "which components should this plugin have? its name and purpose are already decided",
+    "accept": [
+      "plugin-planning"
+    ],
+    "source_skill": "plugin-conception"
   }
 ]

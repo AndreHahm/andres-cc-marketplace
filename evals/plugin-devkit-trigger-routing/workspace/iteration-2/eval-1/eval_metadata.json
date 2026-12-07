@@ -1,0 +1,42 @@
+{
+  "eval_id": 1,
+  "name": "routing: marketplace-inventory",
+  "skill_path": "plugins/plugin-devkit/skills/marketplace-inventory/SKILL.md",
+  "assertions": [
+    {
+      "text": "\"build the marketplace inventory\" routes to marketplace-inventory",
+      "type": "functionality",
+      "target": "build the marketplace inventory"
+    },
+    {
+      "text": "\"list all marketplace plugins and their status\" routes to marketplace-inventory",
+      "type": "functionality",
+      "target": "list all marketplace plugins and their status"
+    },
+    {
+      "text": "\"check all plugin inventories for drift\" routes to marketplace-inventory",
+      "type": "functionality",
+      "target": "check all plugin inventories for drift"
+    },
+    {
+      "text": "\"backfill this plugin's real prior name before it was ever inventoried\" routes to marketplace-inventory",
+      "type": "functionality",
+      "target": "backfill this plugin's real prior name before it was ever inventoried"
+    },
+    {
+      "text": "\"fix a malformed naming/status history entry for a plugin\" routes to marketplace-inventory",
+      "type": "functionality",
+      "target": "fix a malformed naming/status history entry for a plugin"
+    },
+    {
+      "text": "\"update a single plugin's own component inventory\" routes to plugin-inventory",
+      "type": "functionality",
+      "target": "update a single plugin's own component inventory"
+    },
+    {
+      "text": "\"decide what a plugin should contain\" routes to plugin-planning or plugin-lifecycle-upstream",
+      "type": "functionality",
+      "target": "decide what a plugin should contain"
+    }
+  ]
+}

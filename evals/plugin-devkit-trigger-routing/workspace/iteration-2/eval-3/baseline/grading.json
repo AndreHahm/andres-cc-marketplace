@@ -1,0 +1,56 @@
+{
+  "eval_id": 3,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "\"Create a Claude Code plugin\" routes to plugin-development",
+      "passed": true,
+      "evidence": "routed to plugin-development"
+    },
+    {
+      "text": "\"Build a plugin for marketplace\" routes to plugin-development",
+      "passed": true,
+      "evidence": "routed to plugin-development"
+    },
+    {
+      "text": "\"Add a command/skill/agent/hook to plugin\" routes to plugin-development",
+      "passed": true,
+      "evidence": "routed to plugin-development"
+    },
+    {
+      "text": "\"Bump the plugin version\" routes to plugin-development",
+      "passed": true,
+      "evidence": "routed to plugin-development"
+    },
+    {
+      "text": "\"Update plugin.json\" routes to plugin-development",
+      "passed": true,
+      "evidence": "routed to plugin-development"
+    },
+    {
+      "text": "\"Register plugin in marketplace\" routes to plugin-development",
+      "passed": true,
+      "evidence": "routed to plugin-development"
+    },
+    {
+      "text": "\"Set up plugin testing\" routes to plugin-development",
+      "passed": true,
+      "evidence": "routed to plugin-development"
+    },
+    {
+      "text": "\"Publish plugin to marketplace\" routes to plugin-development",
+      "passed": true,
+      "evidence": "routed to plugin-development"
+    },
+    {
+      "text": "\"Create a new skill for X\" routes to skill-development",
+      "passed": true,
+      "evidence": "routed to skill-development"
+    }
+  ],
+  "summary": {
+    "assertions_total": 9,
+    "assertions_passed": 9,
+    "pass_rate": 1.0
+  }
+}

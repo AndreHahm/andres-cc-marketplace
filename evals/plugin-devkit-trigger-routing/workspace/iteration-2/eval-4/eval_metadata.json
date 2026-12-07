@@ -1,0 +1,47 @@
+{
+  "eval_id": 4,
+  "name": "routing: plugin-documentation",
+  "skill_path": "plugins/plugin-devkit/skills/plugin-documentation/SKILL.md",
+  "assertions": [
+    {
+      "text": "\"write docs for this plugin\" routes to plugin-documentation",
+      "type": "functionality",
+      "target": "write docs for this plugin"
+    },
+    {
+      "text": "\"update the README\" routes to plugin-documentation",
+      "type": "functionality",
+      "target": "update the README"
+    },
+    {
+      "text": "\"create a CONTRIBUTING.md\" routes to plugin-documentation",
+      "type": "functionality",
+      "target": "create a CONTRIBUTING.md"
+    },
+    {
+      "text": "\"generate a changelog entry\" routes to plugin-documentation",
+      "type": "functionality",
+      "target": "generate a changelog entry"
+    },
+    {
+      "text": "\"document this plugin for humans\" routes to plugin-documentation",
+      "type": "functionality",
+      "target": "document this plugin for humans"
+    },
+    {
+      "text": "\"regenerate the marketplace README's plugin table\" routes to marketplace-documentation",
+      "type": "functionality",
+      "target": "regenerate the marketplace README's plugin table"
+    },
+    {
+      "text": "\"review the README for accuracy, no rewriting\" routes to human-doc-reviewer",
+      "type": "functionality",
+      "target": "review the README for accuracy, no rewriting"
+    },
+    {
+      "text": "\"write a handoff report for what we just built\" routes to build-handoff-writer",
+      "type": "functionality",
+      "target": "write a handoff report for what we just built"
+    }
+  ]
+}
