@@ -416,7 +416,7 @@ the human-readable text output.
 - "change a global config setting" → edit `settings.json` directly instead
 - "review this existing hook's quality/safety before I ship it" → the `hook-reviewer` agent instead
 
-**Last dated run record:** 2026-08-30, `evals/hook-development/` — 3/3 scenarios,
+**Last dated run record:** 2026-12-07, `evals/hook-development/workspace/iteration-4/` (Full Pipeline, new eval 6, issue #570 PR 10's prompt-hook example fixes, with_skill = this branch, baseline = the skill on main, one run per arm): 4 of 4 in both arms, so no measured effect. The baseline also used `$ARGUMENTS` and the `ok` answer, which main already documents elsewhere, and flagged the `$TOOL_INPUT` and `${ARGUMENTS}` examples the change removes. Previous record: 2026-08-30, `evals/hook-development/` — 3/3 scenarios,
 8/8 assertions passed (Quick Workflow, `with_skill` only — see `evals/hook-development/evals.json`).
 2 of 4 declared trigger scenarios aren't yet exercised by an eval (auto-format-on-write, session-context
 loading) — see `evals.json`'s `testing_validation_coverage` field. **eval-4 re-checked 2026-09-24**

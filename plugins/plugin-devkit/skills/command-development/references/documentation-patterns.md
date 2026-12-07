@@ -320,7 +320,7 @@ If $0 is empty:
 
   Exit.
 
-If $0 is not an existing file (check with the Read tool, never a shell test built from $0):
+If $0 is not an existing file, or resolves outside this repository through a symlink (never check it with a shell test built from $0):
   ❌ ERROR: File not found: $0
 
   The specified file does not exist or is not accessible.

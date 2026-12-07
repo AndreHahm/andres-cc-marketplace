@@ -2,7 +2,7 @@
 
 Comprehensive strategies for testing slash commands before deployment and distribution.
 
-**R18 exception (recorded):** the "Level 6: Bash Execution Testing" procedure (32 lines) and the "Command Test Suite" script (`test-commands.sh`, 38 lines) below intentionally exceed the rulebook's 30-line code-block threshold — each is a complete, coherent worked example; splitting either would break it.
+**R18 exception (recorded):** the "Level 6: Bash Execution Testing" procedure (32 lines) and the "Command Test Suite" script (`test-commands.sh`, 38 lines) below intentionally exceed the rulebook's 30-line code-block threshold. The blocks of 21-30 lines under "Level 4: Argument Testing", "Level 5: File Reference Testing", "Pre-Commit Hook", "Continuous Testing", "Response Time Testing" and "User Acceptance Testing", and the four blocks of 11-20 lines, are kept whole for the same reason: each is a complete, coherent worked example, and splitting one would break it.
 
 ## Overview
 
