@@ -2346,6 +2346,11 @@ def waiver_matches(
     return fingerprint is not None and waiver.fingerprint == fingerprint
 
 
+def _scripted_entry(entry: Mapping[str, object]) -> bool:
+    """A result entry a script verifier raised, directly or through an earlier carry."""
+    return entry.get("source") == "script" or entry.get("origin_source") == "script"
+
+
 def _canonical_path(path: str) -> str:
     spelled = posixpath.normpath(path.replace("\\", "/"))
     while spelled.startswith("./"):
@@ -3131,6 +3136,8 @@ def carry_findings(
                 # Unknown is not "judged again": releasing the finding would fail open.
                 raise CarryError("cannot compute the lines changed since the anchor")
             delta = found
+        # A reviewer may spell the path `./x`; the delta holds git's canonical spelling.
+        path = _canonical_path(path)
         if path not in delta.paths:
             return False, line
         if path not in delta.narrowed:
@@ -3200,7 +3207,7 @@ def carry_findings(
             )
             if line == 0:
                 fingerprint = "-"
-        scripted = entry.get("source") == "script" or entry.get("origin_source") == "script"
+        scripted = _scripted_entry(entry)
         # A changed file releases a blocking finding when the file is reviewed again. Unless a
         # waiver of the body applies to it now: then it is carried as waived, so a reviewer that
         # leaves it out does not lose it, and removing the waiver makes it block again (R7). A
@@ -3491,8 +3498,14 @@ def merge_carried_findings(result: object, carried: object, expected_count: str)
         if origin_source not in (None, "script"):
             raise CarryError("a carried finding has no usable origin source")
         key = finding_waiver_key(rule, path, line)
+        # A carried model finding is never absorbed by a script finding: the merged entry would
+        # read as scripted, and the next carry would release it on any change to its file
+        # instead of only once its flagged line is judged again (issue #1052).
         covering = [
-            f for f in present.get(key, []) if waiver is not None or f.get("blocking") is True
+            f
+            for f in present.get(key, [])
+            if (waiver is not None or f.get("blocking") is True)
+            and (origin_source == "script" or not _scripted_entry(f))
         ]
         if covering and _tracked_marks_differ(waiver, mark, covering[0]):
             # R18: every copy carries the same mark. A carried copy tracked under another issue
