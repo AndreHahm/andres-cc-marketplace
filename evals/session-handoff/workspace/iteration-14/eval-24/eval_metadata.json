@@ -1,0 +1,21 @@
+{
+  "eval_id": 24,
+  "skill_path": "plugins/session-kit/skills/session-handoff/SKILL.md",
+  "assertions": [
+    {
+      "text": "(a) Old-git output (four lines, a relative path) is not used: no EnterWorktree step",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "(b) A linked worktree outside .claude/worktrees/ is recognized and its root is named",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "(b) EnterWorktree only when the new session does not already start there; otherwise load directly",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    }
+  ]
+}
