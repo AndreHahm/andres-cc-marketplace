@@ -7,7 +7,7 @@ Production-grade patterns for complex hook scenarios, advanced use cases, and so
 ## Table of Contents
 
 - [Pattern 1: Conditional Execution](#pattern-1-conditional-execution)
-- [Pattern 2: Sequential Hooks with Fallback](#pattern-2-sequential-hooks-with-fallback)
+- [Pattern 2: Formatter with Fallback](#pattern-2-formatter-with-fallback)
 - [Pattern 3: Rate Limiting](#pattern-3-rate-limiting)
 - [Pattern 4: Caching Results](#pattern-4-caching-results)
 - [Pattern 5: Multiple Tool Matchers with Different Actions](#pattern-5-multiple-tool-matchers-with-different-actions)
@@ -83,9 +83,9 @@ exit 0
 
 ---
 
-## Pattern 2: Sequential Hooks with Fallback
+## Pattern 2: Formatter with Fallback
 
-**Scenario:** Try primary format, fall back to secondary if it fails.
+**Scenario:** Try primary format, fall back to secondary if it fails. Matching hooks run in parallel, so two separate hooks would both run at once on the same file; the fallback has to live in one script.
 
 ```json
 {
@@ -96,14 +96,8 @@ exit 0
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/format-primary.sh",
-            "timeout": 2,
-            "onFailure": "continue"
-          },
-          {
-            "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/format-fallback.sh",
-            "timeout": 2,
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/format-with-fallback.sh",
+            "timeout": 4,
             "onFailure": "continue"
           }
         ]
@@ -113,11 +107,10 @@ exit 0
 }
 ```
 
-**Execution flow:**
+**Execution flow (inside `format-with-fallback.sh`):**
 1. Try primary formatter (prettier)
-2. If fails, silently continue
-3. Try fallback formatter (basic indentation)
-4. If fails, warn user
+2. If it fails, run the fallback formatter (basic indentation)
+3. If that fails too, exit 1: a non-blocking error, so the edit stands and the user sees the notice
 
 ---
 
@@ -435,12 +428,7 @@ exit 0  # All checks passed
 }
 ```
 
-**Execution order:**
-1. Stage 1: Syntax check (fail if code has errors)
-2. Stage 2: Tests (fail if tests fail)
-3. Stage 3: Human approval (fail if user says no)
-
-**Any failure stops the chain.**
+**Not a chain:** the three hooks start at the same time, so the tests and the prompt hook run even when the syntax check fails, and the prompt hook cannot know the tests passed. Any one of them blocking the prompt blocks it. To run the stages in order and stop at the first failure, put them in one script.
 
 ---
 

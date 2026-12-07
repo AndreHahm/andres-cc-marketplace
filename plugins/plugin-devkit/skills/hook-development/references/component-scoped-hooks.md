@@ -262,7 +262,7 @@ Global hooks (in settings/plugin): Always active
 
 If both match an event:
 - All matching hooks run (global + component-scoped)
-- Execution order: Global hooks first, then component hooks
+- No order between them: all matching hooks run in parallel
 - Each can return decisions independently
 
 ## Practical Examples

@@ -730,7 +730,13 @@ REVIEWS_RE='(^|[^[:alnum:]_])repos/[^[:space:]]+/pulls/[^[:space:]]+/reviews([^[
 # over-match (fail-safe): a flag placed before the subcommand whose VALUE equals a guarded word is read
 # as the subcommand (`gh pr --label review list` is denied although gh runs `pr list`). Timing was
 # measured on Linux only (about 0.8s at the 32KB command cap); Git Bash on Windows, where the span
-# scan was already measured superlinear, is not measured for the new prefix.
+# scan was already measured superlinear, is not measured for the new prefix. Re-measured on Linux for
+# issue #1034, now that a timeout blocks the call ("onFailure": "block"): the whole-command greps
+# against PR_REVIEW_RE, PR_COMMENT_RE and API_SPAN_PREFIX_RE, which run before the API_SPAN_MAX_LEN
+# cap, stayed linear (at most 0.22s for a 256KB command of flags, quoted values or near-miss
+# `gh ... pr ... revie` text): GNU grep's ERE matcher does not backtrack, and Git Bash ships GNU grep.
+# The only slow path is the bash span scan (1.8s at 30KB of a quoted `gh api` value), which that cap
+# already bounds; above the cap the guard denies in under 0.25s.
 GH_FLAGS='([[:space:]]+-([^[:space:]"'"'"']|"[^"]*"|'"'"'[^'"'"']*'"'"')*([[:space:]]+([^-[:space:]"'"'"']|"[^"]*"|'"'"'[^'"'"']*'"'"')([^[:space:]"'"'"']|"[^"]*"|'"'"'[^'"'"']*'"'"')*)?)*'
 PR_REVIEW_RE='(^|[^[:alnum:]_.-])gh(\.exe)?['"'"'"]?'"$GH_FLAGS"'[[:space:]]+pr'"$GH_FLAGS"'[[:space:]]+review([^[:alnum:]_.-]|$)'
 PR_COMMENT_RE='(^|[^[:alnum:]_.-])gh(\.exe)?['"'"'"]?'"$GH_FLAGS"'[[:space:]]+pr'"$GH_FLAGS"'[[:space:]]+comment([^[:alnum:]_.-]|$)'

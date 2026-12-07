@@ -197,7 +197,7 @@ Run multiple handlers for same event:
 }
 ````
 
-Hooks execute in order; failure doesn't prevent subsequent hooks.
+Matching hooks run in parallel, not in array order; one hook's failure doesn't stop the others.
 
 ### Tool-Specific Hooks
 
