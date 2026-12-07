@@ -32,6 +32,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "codex-4982b671e78a3313e9b8cc995ae7d0c6",
+      "line": 6,
+      "note": "The reference now names synchronize and edited under both pull_request and pull_request_target. Eval 17.",
+      "path": "plugins/git-kit/references/git-running-ci-check.md",
+      "pr": 1038,
+      "recorded_at": "2026-12-07T10:00:54+00:00",
+      "rule": "coverage"
+    },
+    {
+      "disposition": "fixed",
       "finding": "codex-5d417d1046fa8b128fb495e45c0f85a4",
       "line": 38,
       "note": "A waiting run in a group without cancel-in-progress is replaced unless queue: max; now sorted as may be cancelled (GitHub concurrency docs). Eval 14.",
