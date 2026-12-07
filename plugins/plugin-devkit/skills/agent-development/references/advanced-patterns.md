@@ -8,7 +8,7 @@ section (SQL write-statement screening, rate-limiting, etc.) works only for non-
 For a plugin-scoped agent, the only working containment is its `tools`/`disallowedTools` allowlist itself
 — e.g. omit `Bash` entirely rather than granting it and trying to gate it with a hook.
 
-**R18 exception (recorded):** a few blocks below intentionally exceed the rulebook's 30-line code-block threshold — the rate-limiting validation script (Hook Validation Patterns) is a complete, coherent, runnable script, and the "Example Production Subagent" is a complete, coherent, copy-paste-ready agent file; splitting either would remove the pedagogical value of seeing the complete real example.
+**R18 exception (recorded):** one block below intentionally exceeds the rulebook's 30-line code-block threshold — the "Example Production Subagent" is a complete, coherent, copy-paste-ready agent file; splitting it would remove the pedagogical value of seeing the complete real example.
 
 ## Table of Contents
 
@@ -58,8 +58,9 @@ Use when analyzing data with SQL queries; not for any write/DDL operation.
 #!/bin/bash
 COMMAND=$(jq -r '.tool_input.command // empty')
 
-# Block write operations and PRAGMA statements anywhere in the command (case-insensitive)
-if echo "$COMMAND" | grep -iE '(INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|TRUNCATE|GRANT|REVOKE|PRAGMA)' > /dev/null; then
+# Block write and PRAGMA keywords as whole words anywhere in the command (case-insensitive),
+# so a column such as updated_at does not match UPDATE
+if echo "$COMMAND" | grep -iwE '(INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|TRUNCATE|GRANT|REVOKE|PRAGMA)' > /dev/null; then
   echo "Security: Write operations and PRAGMA not allowed. Use SELECT only." >&2
   exit 2
 fi
@@ -123,46 +124,32 @@ hooks:
 
 **Rate limiting script** (`./scripts/rate-limit.sh`):
 
-**R18 exception (recorded):** this 38-line block is one complete, runnable script; splitting it would leave fragments that do not run.
-
 ```bash
 #!/bin/bash
-
-# One counter per session, so every call in the session shares it. Not safe for parallel calls:
-# two hooks that run at once can both read the same count.
+# One counter per session, kept in a private directory that only this user can open.
+# Not safe for parallel calls: two hooks that run at once can both read the same count.
 SESSION=$(jq -r '.session_id // "default"' | tr -cd 'A-Za-z0-9_-')
-RATE_LIMIT_FILE="${TMPDIR:-/tmp}/subagent-rate-limit-${SESSION:-default}"
+STATE_DIR="$HOME/.cache/subagent-rate-limit"
+mkdir -p "$STATE_DIR" && chmod 700 "$STATE_DIR" || exit 2
+RATE_LIMIT_FILE="$STATE_DIR/${SESSION:-default}"
 MAX_COMMANDS_PER_MIN=10
 TIME_WINDOW=60
+NOW=$(date +%s)
 
-# Initialize or read count
-if [ ! -f "$RATE_LIMIT_FILE" ]; then
-  echo "1" > "$RATE_LIMIT_FILE"
-  touch -t "$(date +%Y%m%d%H%M.%S)" "$RATE_LIMIT_FILE"
-  exit 0
+# The file holds the window's start time and the number of calls in that window
+read -r START COUNT 2>/dev/null < "$RATE_LIMIT_FILE"
+if [[ ! "$START" =~ ^[1-9][0-9]*$ || ! "$COUNT" =~ ^[1-9][0-9]*$ ]] || ((NOW - START >= TIME_WINDOW)); then
+  START=$NOW  # no valid state yet, or the window is over: start a new window
+  COUNT=0
 fi
 
-# Check file age
-FILE_TIME=$(stat -f%m "$RATE_LIMIT_FILE" 2>/dev/null || stat -c%Y "$RATE_LIMIT_FILE")
-CURRENT_TIME=$(date +%s)
-AGE=$((CURRENT_TIME - FILE_TIME))
-
-if [ $AGE -gt $TIME_WINDOW ]; then
-  # Reset counter after time window
-  echo "1" > "$RATE_LIMIT_FILE"
-  exit 0
-fi
-
-# Increment counter
-COUNT=$(cat "$RATE_LIMIT_FILE")
 COUNT=$((COUNT + 1))
-
-if [ $COUNT -gt $MAX_COMMANDS_PER_MIN ]; then
+if ((COUNT > MAX_COMMANDS_PER_MIN)); then
   echo "Rate limit exceeded: $MAX_COMMANDS_PER_MIN commands per minute" >&2
   exit 2
 fi
 
-echo "$COUNT" > "$RATE_LIMIT_FILE"
+echo "$START $COUNT" > "$RATE_LIMIT_FILE"
 exit 0
 ```
 
@@ -403,8 +390,8 @@ exit 0
 #!/bin/bash
 # Close any open connections
 mysql --defaults-extra-file="$HOME/.db-client.cnf" -e "SELECT 1" 2>/dev/null
-# Clear temporary files
-rm -f /tmp/db-query-*.sql
+# Clear this agent's own query files only, from the private directory it writes them to
+rm -f "$HOME/.cache/db-agent/queries"/db-query-*.sql
 # Log completion
 echo "$(date): Database cleanup completed" >> logs/db-access.log
 
@@ -553,11 +540,12 @@ When preparing subagents for production:
 
 ### Security
 
-- [ ] Tool scoping: Only granted necessary tools
-- [ ] Hook validation: All dangerous tools (Bash, Write, Edit) have PreToolUse validation
-- [ ] Permission mode: Appropriate for use case (don't use `bypassPermissions` lightly)
-- [ ] File paths: Validated with hooks if Write/Edit allowed
-- [ ] Commands: Validated with hooks if Bash allowed
+- [ ] Tool scoping: Only granted necessary tools. For a plugin-scoped agent this is the only working
+  containment (hooks and `permissionMode` are ignored there), so leave out any tool it must not use.
+- [ ] Hook validation (project-level agents only): All dangerous tools (Bash, Write, Edit) have PreToolUse validation
+- [ ] Permission mode (project-level agents only): Appropriate for use case (don't use `bypassPermissions` lightly)
+- [ ] File paths (project-level agents only): Validated with hooks if Write/Edit allowed
+- [ ] Commands (project-level agents only): Validated with hooks if Bash allowed
 - [ ] Secrets: No credentials in prompts or default values
 
 ### Reliability
