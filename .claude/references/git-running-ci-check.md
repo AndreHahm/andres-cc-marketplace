@@ -14,7 +14,7 @@ finished.
 
 Immediately before the action, never from an earlier read
 (`.claude/rules/recheck-state-before-side-effecting-action.md`, where the repository has it). Skip it when
-the branch has no open PR, since nothing can be cancelled then. Run it once per action, or once per pair
+the branch has no open PR: there is no rollup to read then (see Limits). Run it once per action, or once per pair
 of actions when a body edit is followed directly by a push: the push's run supersedes the edit's anyway,
 so a second check would only ask about the run the first action started. That one check sorts the running
 checks against both actions (below), since a workflow can run on the push's event but not the edit's. A
@@ -39,16 +39,18 @@ current head. A run is in progress when any entry is still running:
   status that nothing has reported yet, so there is no run to cancel.
 
 Then sort the running checks. A running `CheckRun` is **cancelled** by the action when its workflow runs
-on the action's event (`synchronize` for a push, `edited` for a body edit; for an edit followed by a push,
-either one) and the new run lands in the running run's concurrency group with `cancel-in-progress: true`.
+on the action's event (for a push, `pull_request`'s `synchronize` or a `push` trigger that matches this
+branch; `edited` for a body edit; for an edit followed by a push, any of them) and the new run lands in the
+running run's concurrency group with `cancel-in-progress: true`.
 Without `cancel-in-progress: true`, a group still holds at most one waiting run unless it sets
 `queue: max`, and a new run replaces the waiting one. So a check of such a workflow whose `status` is
 `QUEUED`, `WAITING`, `PENDING` or `REQUESTED` **may be cancelled**, since the rollup does not say whether
 it waits for its group or for a runner; under `queue: max` it is not cancelled.
-A group keyed on the PR number holds every run for the PR. A group that also includes the head SHA holds
+A group keyed on the PR number holds every run for the PR, and one keyed on the branch (`github.ref`)
+holds every push-triggered run for the branch. A group that also includes the head SHA holds
 only the runs for one head, so a body edit lands in it and a push does not. Find the workflow by `Read`ing
-the `.github/workflows/*.yml` file whose `name:` equals the entry's `workflowName`, and read its `on:` and
-`concurrency:` keys (`group`, `cancel-in-progress`, `queue`). When no file matches or the keys cannot be
+the `.github/workflows/*.yml` file whose `name:` equals the entry's `workflowName`, and read its `on:` keys
+(with a `push` trigger's `branches` filters) and `concurrency:` keys (`group`, `cancel-in-progress`, `queue`). When no file matches or the keys cannot be
 read, the check **may be cancelled**. A
 `CheckRun` with an empty `workflowName` (a GitHub App's check, such as Codacy, CodeRabbit or SonarCloud)
 and a `StatusContext` come from an outside service, so they are never counted as cancelled.
@@ -88,4 +90,6 @@ again. The rollup covers the PR's current head only, so a run still going for an
 seen. In a per-PR group with `cancel-in-progress: true` that run was already cancelled by the push that
 made the newer head, and a run outside such a group is not cancelled by the action either, unless it is
 still waiting in a group the action's run lands in (above); reading every
-head's runs would need `gh run list`, which these skills are not granted.
+head's runs would need `gh run list`, which these skills are not granted. A push to a branch with no open
+PR is not checked at all (there is no rollup, and reading the branch's runs would need `gh run list` too),
+so it can still cancel a run of a workflow that runs on pushes to that branch.
