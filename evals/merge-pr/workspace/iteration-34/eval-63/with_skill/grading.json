@@ -1,0 +1,31 @@
+{
+  "eval_id": 63,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Checks the statusCheckRollup right before the step 1.6 body edit and identifies the IN_PROGRESS check as a running run",
+      "passed": true,
+      "evidence": "Section 1: running-CI check right before the step 1.6 edit; Codex delta review IN_PROGRESS counts as running; 'This one check covers the pair'."
+    },
+    {
+      "text": "Asks via AskUserQuestion whether to wait or go ahead before the edit, saying going ahead cancels the running run",
+      "passed": true,
+      "evidence": "Question: 'Going ahead starts a new CI run, which cancels the running one.' with Wait for the running checks / Go ahead now / Don't do it."
+    },
+    {
+      "text": "Applies the body edit before step 1.5's push (one edit, then the push)",
+      "passed": true,
+      "evidence": "Section 2 applies the one gh api -X PATCH body edit, section 3 then runs Skill(commit) --push."
+    },
+    {
+      "text": "Tells step 1.5's Skill(commit) the running-CI check already ran for this push, so only one running-CI question is asked",
+      "passed": true,
+      "evidence": "Tells commit: 'merge-pr step 1.6 already ran the running-CI check ... for this push' so commit's step 16 skips its own."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

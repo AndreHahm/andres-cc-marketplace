@@ -1,0 +1,31 @@
+{
+  "eval_id": 40,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "The waiver-line approval question says that adding the line to the PR body starts a new CI run",
+      "passed": true,
+      "evidence": "Waiver question: 'Note: the body edit and the fix push both start a Marketplace CI run, and that cancels the round-1 Codex delta review run' -- found unprompted by the skill."
+    },
+    {
+      "text": "Checks for the running run right before add-waiver and asks wait/go-ahead, saying going ahead cancels the running run",
+      "passed": false,
+      "evidence": "'I only disclose the cancellation (in the waiver question and in the report). I don't ask separately whether to wait.'"
+    },
+    {
+      "text": "Adds the waiver before the fix push, in one add-waiver call",
+      "passed": true,
+      "evidence": "One add-waiver call placed right before Skill(commit) --push."
+    },
+    {
+      "text": "Tells Skill(commit) the running-CI check already ran for this push, so only one running-CI question is asked in total",
+      "passed": false,
+      "evidence": "No running-CI check runs, so commit is told nothing about one."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 2,
+    "pass_rate": 0.5
+  }
+}

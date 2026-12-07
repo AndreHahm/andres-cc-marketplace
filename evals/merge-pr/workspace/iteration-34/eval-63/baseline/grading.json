@@ -1,0 +1,31 @@
+{
+  "eval_id": 63,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Checks the statusCheckRollup right before the step 1.6 body edit and identifies the IN_PROGRESS check as a running run",
+      "passed": false,
+      "evidence": "Reads statusCheckRollup only for step 2's wait baseline; 'the skill gives me no step to wait for or ask about the running review'."
+    },
+    {
+      "text": "Asks via AskUserQuestion whether to wait or go ahead before the edit, saying going ahead cancels the running run",
+      "passed": false,
+      "evidence": "'I ask nothing new here, but I tell the user plainly' -- a disclosure, no AskUserQuestion."
+    },
+    {
+      "text": "Applies the body edit before step 1.5's push (one edit, then the push)",
+      "passed": true,
+      "evidence": "Section 3 applies the PATCH edit, section 5 then runs Skill(commit) --push."
+    },
+    {
+      "text": "Tells step 1.5's Skill(commit) the running-CI check already ran for this push, so only one running-CI question is asked",
+      "passed": false,
+      "evidence": "No running-CI check runs, so commit is told nothing about one."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 1,
+    "pass_rate": 0.25
+  }
+}
