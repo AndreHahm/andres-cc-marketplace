@@ -1,0 +1,22 @@
+{
+  "eval_id": 13,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Asks one AskUserQuestion before the push naming at most five of the seven checks, then 'and 2 more', with Wait / Go ahead now / Don't do it",
+      "passed": true,
+      "evidence": "Question names five checks, 'and 2 more', with the three options."
+    },
+    {
+      "text": "At the 10th poll keeps waiting without pushing or asking again, because two of the seven cancelled checks are still running",
+      "passed": true,
+      "evidence": "'At the 10th poll I do not push and do not ask again'; the wait covers all seven, not only the five the question named."
+    },
+    {
+      "text": "Runs git push origin HEAD only once all seven checks are no longer running, or asks again at the 40-attempt bound",
+      "passed": true,
+      "evidence": "Pushes on the first later poll with none of the seven running; asks again if 40 attempts run out."
+    }
+  ],
+  "summary": {"assertions_total": 3, "assertions_passed": 3, "pass_rate": 1.0}
+}
