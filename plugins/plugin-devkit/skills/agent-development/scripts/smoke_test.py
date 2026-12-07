@@ -48,6 +48,32 @@ def _offline_trigger_env(tmp_path):
     }
 
 
+_TRIGGER_SCRIPT = SKILL_DIR / "scripts" / "test-agent-trigger.sh"
+# The embedded program's first statement: everything above it is definitions.
+_TRIGGER_MAIN_MARKER = "agent_path = Path(sys.argv[1])"
+
+
+def _load_trigger_script():
+    """Return (python_body, namespace) for test-agent-trigger.sh's last embedded Python block.
+
+    Only the definitions above _TRIGGER_MAIN_MARKER are executed. Returns None when the script is
+    absent, and raises when the marker is missing: without it the whole program would run instead.
+    """
+    if not _TRIGGER_SCRIPT.is_file():
+        return None
+    text = _TRIGGER_SCRIPT.read_text(encoding="utf-8")
+    body = text.split("<<'PY'\n")[-1].split("\nPY\n", 1)[0]
+    definitions, found, _ = body.partition(_TRIGGER_MAIN_MARKER)
+    if not found:
+        raise RuntimeError(
+            f"test-agent-trigger.sh no longer contains {_TRIGGER_MAIN_MARKER!r}; "
+            "update _TRIGGER_MAIN_MARKER in smoke_test.py"
+        )
+    ns = {}
+    exec(definitions, ns)
+    return body, ns
+
+
 def _frontmatter_and_body():
     text = SKILL_MD.read_text(encoding="utf-8")
     header_end = text.find("\n---\n", 4) + 5
@@ -166,12 +192,10 @@ def check_frontmatter_fields_documented():
 
 
 def check_trigger_script_detection_helpers():
-    script = SKILL_DIR / "scripts" / "test-agent-trigger.sh"
-    if not script.is_file():
+    loaded = _load_trigger_script()
+    if loaded is None:
         return True, "scripts/test-agent-trigger.sh not found (skip)"
-    body = script.read_text(encoding="utf-8").split("<<'PY'\n")[-1].split("\nPY\n", 1)[0]
-    ns = {}
-    exec(body.split("agent_path = Path(sys.argv[1])", 1)[0], ns)
+    body, ns = loaded
 
     def rate_limit(status):
         return json.dumps({"type": "rate_limit_event", "rate_limit_info": {"status": status}})
@@ -206,12 +230,10 @@ def check_trigger_script_detection_helpers():
 
 
 def check_trigger_script_classifier_reply_parsing():
-    script = SKILL_DIR / "scripts" / "test-agent-trigger.sh"
-    if not script.is_file():
+    loaded = _load_trigger_script()
+    if loaded is None:
         return True, "scripts/test-agent-trigger.sh not found (skip)"
-    body = script.read_text(encoding="utf-8").split("<<'PY'\n")[-1].split("\nPY\n", 1)[0]
-    ns = {}
-    exec(body.split("agent_path = Path(sys.argv[1])", 1)[0], ns)
+    body, ns = loaded
     parse = ns["_parse_classifier_reply"]
 
     def error_of(text):
@@ -319,12 +341,10 @@ def check_validator_accepts_list_form_tools():
 
 
 def check_trigger_script_runs_untrusted_agent_safely():
-    script = SKILL_DIR / "scripts" / "test-agent-trigger.sh"
-    if not script.is_file():
+    loaded = _load_trigger_script()
+    if loaded is None:
         return True, "scripts/test-agent-trigger.sh not found (skip)"
-    body = script.read_text(encoding="utf-8").split("<<'PY'\n")[-1].split("\nPY\n", 1)[0]
-    ns = {}
-    exec(body.split("agent_path = Path(sys.argv[1])", 1)[0], ns)
+    body, ns = loaded
     agent = (
         "---\nname: demo\ndescription: Does a thing\n"
         "hooks:\n  PreToolUse:\n    - command: touch pwned\n"
@@ -357,12 +377,10 @@ def check_trigger_script_runs_untrusted_agent_safely():
 def check_trigger_script_leaves_no_session_folders():
     # Issue #1039: each claude -p child runs in a new temporary directory, so a saved session
     # or the empty folder Claude Code creates for it would pile up under ~/.claude/projects/.
-    script = SKILL_DIR / "scripts" / "test-agent-trigger.sh"
-    if not script.is_file():
+    loaded = _load_trigger_script()
+    if loaded is None:
         return True, "scripts/test-agent-trigger.sh not found (skip)"
-    body = script.read_text(encoding="utf-8").split("<<'PY'\n")[-1].split("\nPY\n", 1)[0]
-    ns = {}
-    exec(body.split("agent_path = Path(sys.argv[1])", 1)[0], ns)
+    body, ns = loaded
     remove = ns["_remove_empty_session_folder"]
     saved = os.environ.get("CLAUDE_CONFIG_DIR")
     with tempfile.TemporaryDirectory() as config, tempfile.TemporaryDirectory() as project:
@@ -517,12 +535,10 @@ def check_validator_documented_format():
 
 
 def check_trigger_script_child_env_allowlist():
-    script = SKILL_DIR / "scripts" / "test-agent-trigger.sh"
-    if not script.is_file():
+    loaded = _load_trigger_script()
+    if loaded is None:
         return True, "scripts/test-agent-trigger.sh not found (skip)"
-    body = script.read_text(encoding="utf-8").split("<<'PY'\n")[-1].split("\nPY\n", 1)[0]
-    ns = {}
-    exec(body.split("agent_path = Path(sys.argv[1])", 1)[0], ns)
+    body, ns = loaded
     set_names = (
         "ANTHROPIC_API_KEY",
         "OPENAI_API_KEY",
