@@ -141,7 +141,9 @@ let through with a warning when the hook itself errors) must be stated in the RE
 background process and connector stands. Amended 2026-11-17 by the owner to allow the RET-3 hint as the
 one exception to "nothing automatic".
 
-Source: V4 §Purpose; owner decision 2026-11-16. State: **not met** (no hook exists). Confirmed: yes
+Source: V4 §Purpose; owner decision 2026-11-16. State: met (2026-12-07: `plib-guard-catalog.sh`; shell
+commands judged by text, write-shaped only; a hook failure warns and lets the call through, owner
+decisions 2026-12-07). Confirmed: yes
 (2026-11-16).
 
 ### PUR-5: Local library now; Notion becomes the main library later
@@ -1058,7 +1060,7 @@ not prompts. Only the prompt text is the request; name, prerequisites, boundarie
 information. Output stays in the conversation. A prompt that needs its own tool grants or other prompts is
 a skill (PUR-1).
 
-Source: V4 §Execution 6. State: met (the hook-based block of catalog edits: not met, PUR-4). Confirmed:
+Source: V4 §Execution 6. State: met (the hook-based block of catalog edits since 2026-12-07). Confirmed:
 yes (2026-11-17).
 
 ### EXE-7: Prompts run only in an interactive Claude session
@@ -1167,7 +1169,7 @@ direct edit of the approvals file is not blocked until the PUR-4 hook exists. `f
 "the same applies to the approvals file" above for `remember`.
 
 Source: code (no Read/Write/WebFetch grants); PUR-4. State: met (the approvals file, 2026-11-30; the
-hook: not met, PUR-4). Confirmed: yes (2026-11-17; amended 2026-11-30).
+hook, 2026-12-07). Confirmed: yes (2026-11-17; amended 2026-11-30).
 
 ### SEC-6: Every security gate is reviewed before it ships
 
@@ -1188,7 +1190,8 @@ Source: V4 §Plugin Conventions; V5 H7; `.claude/rules/require-security-review-b
 decision 2026-11-17. State: **partial** (catch-up review of the original gates done 2026-11-25, two Major
 findings fixed; attachment loading and path rules and the origin fingerprint reviewed 2026-11-26 in two
 rounds, four Major findings fixed; remembered approvals, their store and the headless refusal reviewed
-2026-11-30 in two rounds, two Major findings fixed; the other new gates are not built yet). Confirmed: yes
+2026-11-30 in two rounds, two Major findings fixed; the PUR-4 guard hook reviewed 2026-12-07 in two
+rounds, four Major findings fixed; the other new gates are not built yet). Confirmed: yes
 (2026-11-17).
 
 ## 10. Configuration and paths (CFG)
@@ -1275,7 +1278,10 @@ the checker call) and to the PUR-4 hook, whose `python3`/`python` fallback tiers
 
 Source: code (`uv run --isolated --no-project --no-config`; README records a non-isolated form once picking
 up a repository `.venv`); owner decision 2026-11-17. State: **partial** (uv isolation: met; Python `-I`
-and whether `PYTHONPATH` reaches the checker: not met, unverified; hook: not built, PUR-4). Confirmed: yes
+and whether `PYTHONPATH` reaches the checker: not met, unverified; hook: met, 2026-12-07, `-I` on every
+tier and `uv` run from the hook's own folder, so a project `.venv` cannot choose its interpreter; the
+skills' own validator calls: a project `.venv` chooses their base interpreter, checked against uv 0.13.5
+on 2026-12-07: not met). Confirmed: yes
 (2026-11-17).
 
 ### CFG-6: Attached files have a size limit I can set per project
@@ -1421,8 +1427,8 @@ without.
 
 **Changes to earlier decisions:** drops the draft's alternative `promptlib` prefix, which no file uses.
 
-Source: V4 §Plugin Conventions; README §Language; owner decision 2026-11-17. State: met (hook: not built,
-PUR-4). Confirmed: yes (2026-11-17).
+Source: V4 §Plugin Conventions; README §Language; owner decision 2026-11-17. State: met (the hook, 2026-12-07:
+bash and the standard library only). Confirmed: yes (2026-11-17).
 
 ## 12. Deferred (planned later, must stay possible) (DEF)
 

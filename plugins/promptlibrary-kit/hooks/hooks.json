@@ -1,0 +1,19 @@
+{
+  "description": "PUR-4 guard: denies Write, Edit, NotebookEdit, Bash and PowerShell calls that change the promptlibrary-kit catalog or approvals file outside the plugin's validator; a failure of the hook itself lets the call through with a warning.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(Write|Edit|NotebookEdit|Bash|PowerShell)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/plib-guard-catalog.sh",
+            "shell": "bash",
+            "timeout": 30,
+            "onError": "warn"
+          }
+        ]
+      }
+    ]
+  }
+}

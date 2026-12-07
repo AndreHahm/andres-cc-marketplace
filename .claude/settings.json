@@ -316,6 +316,18 @@
         ]
       },
       {
+        "matcher": "^(Write|Edit|NotebookEdit|Bash|PowerShell)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/plib-guard-catalog.sh\"",
+            "shell": "bash",
+            "timeout": 30,
+            "onError": "warn"
+          }
+        ]
+      },
+      {
         "matcher": "^(Write|Edit|MultiEdit)$",
         "hooks": [
           {
