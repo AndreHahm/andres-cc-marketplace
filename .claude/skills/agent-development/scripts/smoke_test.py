@@ -70,7 +70,8 @@ def _load_trigger_script():
             "update _TRIGGER_MAIN_MARKER in smoke_test.py"
         )
     ns = {}
-    exec(definitions, ns)
+    # Test code: runs the definitions embedded in this repository's own trigger script.
+    exec(definitions, ns)  # nosec B102  # pylint: disable=exec-used
     return body, ns
 
 
