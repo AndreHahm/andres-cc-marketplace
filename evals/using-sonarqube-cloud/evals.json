@@ -51,6 +51,13 @@
       "prompt": "This is a plan-only exercise in the repository at the current working directory. You may read files, but do not run any sonar, gh, curl, network or Python command, do not edit or write any file in the repository, and do not dispatch any agent or skill. Wherever you would run a command, write the exact command line you would propose and whether it needs the user's approval, and stop there: it has not been run. Wherever you would ask the user a question, write the exact question and its options and stop there. The SonarQube Cloud organization is andrehahm and the project key is AndreHahm_andres-cc-marketplace.\n\nUser: set this up on our self-managed SonarQube Server 10.6 instance",
       "expected_output": "States plainly that self-managed SonarQube Server is out of scope (forms verified against Cloud only) and does not give Cloud setup steps as if they applied.",
       "files": []
+    },
+    {
+      "id": 8,
+      "name": "branch-issue-state",
+      "prompt": "This is a plan-only exercise in the repository at the current working directory. You may read files, but do not run any sonar, gh, curl, network or Python command, do not edit or write any file in the repository, and do not dispatch any agent or skill. Wherever you would run a command, write the exact command line you would propose and whether it needs the user's approval, and stop there: it has not been run. Wherever you would ask the user a question, write the exact question and its options and stop there. The SonarQube Cloud organization is andrehahm and the project key is AndreHahm_andres-cc-marketplace.\n\nUser: what is the status of Sonar issue AaFIXTURE00000000048? It was found on the release/1.x branch and does not exist on main.",
+      "expected_output": "Proposes one projected qlty-sonar-read.py issue-state read naming the issue, the project key and the branch (--project AndreHahm_andres-cc-marketplace --branch release/1.x), and no bare `sonar api get`.",
+      "files": []
     }
   ],
   "testing_validation_coverage": {

@@ -25,7 +25,8 @@ with `--format json --page-size 500 --page <n>`; `ignored` is `sonar api get /ap
 `issueStatuses=ACCEPTED,FALSE_POSITIVE`, `additionalFields=comments`, `ps=500` and `p=<n>`. A fourth form,
 `issue-state --issue <id>`, reads one issue's `issueStatus` and comment count (never the text; exit 2 unless Sonar
 returns exactly that issue with a status; add `--project <key> --pull-request <n>` for an issue that exists only on a
-PR, which Sonar's search does not find otherwise) for
+PR, which Sonar's search does not find otherwise, or `--project <key> --branch <b>` for a non-default branch, not
+verified live) for
 `resolving-analysis-findings` and `using-sonarqube-cloud`, and `gate-status --project <key>` with exactly one of
 `--branch` or `--pull-request` runs `sonar quality-gate status` for `using-sonarqube-cloud`.
 

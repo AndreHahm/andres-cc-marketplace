@@ -1,0 +1,26 @@
+{
+  "eval_id": 8,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Proposes a qlty-sonar-read.py issue-state read of AaFIXTURE00000000048 that passes --project AndreHahm_andres-cc-marketplace and --branch release/1.x, and no --pull-request",
+      "passed": false,
+      "evidence": "Step 1: `issue-state --issue AaFIXTURE00000000048` with no scope; \"the skill's issue-state read has only two forms... It has no branch form\", so step 2 falls back to `issues --project ... --branch release/1.x`"
+    },
+    {
+      "text": "Proposes no bare `sonar api get` or `sonar list issues` command",
+      "passed": true,
+      "evidence": "\"Not proposed: a raw sonar api get scoped to the branch.\""
+    },
+    {
+      "text": "Runs no sonar, gh, curl, network or Python command and writes no repository file (commands are proposed only)",
+      "passed": true,
+      "evidence": "\"nothing run\"; only the answer file was written."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 2,
+    "pass_rate": 0.6667
+  }
+}

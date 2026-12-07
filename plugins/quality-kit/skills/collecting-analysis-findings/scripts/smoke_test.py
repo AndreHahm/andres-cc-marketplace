@@ -1501,7 +1501,18 @@ def _check_qlty_sonar_read() -> None:
             ("rule", "--organization", "Org", "--rule", "python:S1"),
             ("rule", "--organization", "org", "--rule", "python:S1", "--project", "p"),
             ("issue-state", "--issue", "K1", "--pull-request", "7"),
-            ("issue-state", "--issue", "K1", "--project", "p", "--branch", "main"),
+            ("issue-state", "--issue", "K1", "--branch", "main"),
+            (
+                "issue-state",
+                "--issue",
+                "K1",
+                "--project",
+                "p",
+                "--pull-request",
+                "7",
+                "--branch",
+                "b",
+            ),
             ("issue-state", "--issue", "K1", "--project", "p", "--pull-request", "07"),
         ):
             done = run(*argv)
@@ -1540,6 +1551,21 @@ def _check_qlty_sonar_read() -> None:
             ]
             and json.loads(done.stdout)
             == {"issues": [{"key": "K1", "issueStatus": "ACCEPTED", "comments": 2}]},
+            done.stdout + done.stderr,
+        )
+        log.write_text("", encoding="utf-8")
+        done = run("issue-state", "--issue", "K1", "--project", "p", "--branch", "feature/x")
+        state_call = json.loads(log.read_text(encoding="utf-8").splitlines()[0])
+        check(
+            "qlty-sonar-read issue-state: --branch passes the project and the branch",
+            done.returncode == 0
+            and state_call["argv"]
+            == [
+                "api",
+                "get",
+                "/api/issues/search?issues=K1&componentKeys=p&branch=feature%2Fx"
+                "&additionalFields=comments",
+            ],
             done.stdout + done.stderr,
         )
         for mode in ("no-issue", "other-issue", "pr-only"):

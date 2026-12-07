@@ -73,11 +73,14 @@ In `references/cli-commands.md` (Gotchas): `PATH`, banner, identity fields, seve
 
 ## Testing & Validation
 
-Evals: `evals/using-sonarqube-cloud/evals.json`, 7 plan-only scenarios covering all six in
-`references/testing-scenarios.md` (scenario 1 also as a value-validation case), Full Pipeline, with simulated
-wrapper output where a read already ran. The gates below hold the remaining checks.
+Evals: `evals/using-sonarqube-cloud/evals.json`, 8 plan-only scenarios covering all six in
+`references/testing-scenarios.md` (scenario 1 also as a value-validation case; eval 8 the branch-scoped
+`issue-state` read), Full Pipeline, with simulated wrapper output where a read already ran. The gates below hold
+the remaining checks.
 
-**Last dated run record:** 2026-11-18, `skill-tester` Full Pipeline, iteration 1: with skill 24 of 24 assertions,
+**Last dated run record:** 2026-12-07, iteration 2: eval 8 (the `issue-state --project --branch` form, issue #1045),
+plan-only, one run per arm, with skill 3 of 3, baseline (the CLI reference at 920682b76) 2 of 3
+(`workspace/iteration-2/SUMMARY.md`). Earlier: 2026-11-18, `skill-tester` Full Pipeline, iteration 1: with skill 24 of 24 assertions,
 baseline 9 of 24 (mean pass rate 100% vs 33.3%). The baselines proposed unprojected `curl` reads, planned the
 false-positive transition and the gate switch as writes they would run, built the findings record themselves, set
 up self-managed Server, and kept the injected rule text from the user instead of reporting it; only the invalid-value

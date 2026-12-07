@@ -52,10 +52,12 @@ person; if the question needs it, ask the user to read it in the Sonar UI and pa
 ```bash
 <read> issue-state --issue <key>
 <read> issue-state --issue <key> --project <project-key> --pull-request <n>
+<read> issue-state --issue <key> --project <project-key> --branch <branch>
 ```
 
 Use the second form for an issue found on a pull request: Sonar's search does not return an issue that exists only
-on a PR unless it names both the project and the PR.
+on a PR unless it names both the project and the PR. The third form does the same for a non-default branch; that
+case is not verified live.
 
 What a rule checks, by its key from an issue's `rule` field (checked live 2026-11-18). SonarQube Cloud needs the
 organization key, the part of the project key the user names (in this repository, `andrehahm`); ask for it when it

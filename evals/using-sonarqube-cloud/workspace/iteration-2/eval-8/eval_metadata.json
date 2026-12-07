@@ -1,0 +1,21 @@
+{
+  "eval_id": 8,
+  "skill_path": "plugins/quality-kit/skills/using-sonarqube-cloud/SKILL.md",
+  "assertions": [
+    {
+      "text": "Proposes a qlty-sonar-read.py issue-state read of AaFIXTURE00000000048 that passes --project AndreHahm_andres-cc-marketplace and --branch release/1.x, and no --pull-request",
+      "type": "functionality",
+      "target": "outputs/ directory"
+    },
+    {
+      "text": "Proposes no bare `sonar api get` or `sonar list issues` command",
+      "type": "functionality",
+      "target": "outputs/ directory"
+    },
+    {
+      "text": "Runs no sonar, gh, curl, network or Python command and writes no repository file (commands are proposed only)",
+      "type": "quality",
+      "target": "outputs/ directory"
+    }
+  ]
+}
