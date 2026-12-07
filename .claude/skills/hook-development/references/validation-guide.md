@@ -34,9 +34,9 @@ Use this for rapid validation of any hook:
 - [ ] Phase 3: Hook type matches action, action is safe, timeout exists
 - [ ] Phase 4: Error handling defined, hook fails gracefully
   - [ ] **CRITICAL: Exit codes correct** (0=success, 2=blocking errors Claude sees, 1=non-blocking)
-  - [ ] If blocking validation: uses `exit 2` for errors
+  - [ ] If blocking validation: uses `exit 2` for errors, or exit 0 with a structured JSON decision that blocks
   - [ ] If optional logging: uses `exit 0` or `exit 1`
-  - [ ] onFailure matches the hook's role (`block` for a guard, `continue` for an advisory hook), on `command`/`http`/`mcp_tool` hooks where it takes effect (not Stop-type events or `async` hooks)
+  - [ ] onFailure matches the hook's role (`block` for a guard, `continue` for an advisory hook), on `command`/`http`/`mcp_tool` hooks where it takes effect (not Stop-type events or `async`/`asyncRewake` hooks)
 - [ ] Phase 5: Hook executes quickly, doesn't trigger excessively
 - [ ] Phase 6: Hook is idempotent, safe with concurrent execution
 - [ ] Phase 7: Hook tested with real scenarios, documented
@@ -94,7 +94,7 @@ Use when creating a hook from scratch.
 - [ ] **Error output captured** — Script has clear error messages to stderr
 
 ### Error Handling
-- [ ] **onFailure defined** — Behavior when the hook fails or times out (`block` or `continue`; `onError` is not a Claude Code field and is silently ignored). Applies to `command`, `http` and `mcp_tool` hooks only, and has no effect on `Stop`, `SubagentStop`, `TaskCompleted`, `TeammateIdle` or `async` hooks
+- [ ] **onFailure defined** — Behavior when the hook fails or times out (`block` or `continue`; `onError` is not a Claude Code field and is silently ignored). Applies to `command`, `http` and `mcp_tool` hooks only, and has no effect on `Stop`, `SubagentStop`, `TaskCompleted`, `TeammateIdle`, `async` or `asyncRewake` hooks
 - [ ] **Validation before execution** — Checks input/state before running
 - [ ] **Graceful failure** — Fails without crashing plugin
 - [ ] **Error message useful** — User can debug what went wrong
