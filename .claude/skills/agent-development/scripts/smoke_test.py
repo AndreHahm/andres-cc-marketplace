@@ -225,7 +225,11 @@ def check_trigger_script_classifier_reply_parsing():
 
     def provider_error(stderr_chars):
         # A provider that fails with a long stderr; the error must stay short and ASCII.
-        script = f"import sys; sys.stderr.write({stderr_chars!r} * 2000); sys.exit(3)"
+        # UTF-8 bytes on every OS: a text write would use the console code page on Windows.
+        script = (
+            f"import sys; sys.stderr.buffer.write(({stderr_chars!r} * 2000).encode('utf-8')); "
+            "sys.exit(3)"
+        )
         saved = os.environ.get("AGENT_TRIGGER_LLM_COMMAND")
         os.environ["AGENT_TRIGGER_LLM_COMMAND"] = f"{sys.executable} -c {script!r}"
         try:

@@ -416,6 +416,9 @@ def run_with_fallback(prompt: str, *, system_prompt: str, timeout: int, **_kwarg
             input=stdin_text,
             text=True,
             encoding="utf-8",
+            # A provider may write in another encoding (cp1252 on Windows); a strict decode would
+            # crash the reader thread and lose the stderr this error report quotes.
+            errors="replace",
             capture_output=True,
             timeout=timeout,
             check=False,
@@ -669,6 +672,7 @@ def run_claude_native(agent_file: Path, agent_name: str, phrase: str, timeout_se
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
+                errors="replace",
                 cwd=temp_dir,
                 timeout=timeout_seconds,
                 env=_child_env(),
