@@ -308,6 +308,18 @@
         ]
       },
       {
+        "matcher": "^(Write|Edit|NotebookEdit|Bash|PowerShell)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/plib-guard-catalog.sh",
+            "shell": "bash",
+            "timeout": 30,
+            "onError": "warn"
+          }
+        ]
+      },
+      {
         "matcher": "^(Write|Edit|MultiEdit)$",
         "hooks": [
           {

@@ -46,13 +46,16 @@ The first time you add a prompt, the skill offers to create the catalog in your 
 | `prompt-execution` | Skill | User-invoked: preview, approve once, then run verified prompts in order |
 | `prompt-library` | Skill | User-invoked: add (from a session, the web or typed text), review, revise, activate, deactivate, retire, discard a draft |
 | `prompt-reviewer` | Agent | Read-only quality review, import review and optimization proposals |
+| `plib-guard-catalog.sh` | Hook (`PreToolUse`) | Denies a write to the catalog or the approvals file that does not go through the validator |
 
 ## Language
 
 **Python** (standard library only). The shared validator `scripts/plib_catalog_validate.py` owns catalog
 root resolution, validation, hashing, secret screening and lifecycle moves; its fixture tests are
 `scripts/plib_test_catalog_validate.py`. Each skill also has a smoke test at
-`skills/<skill>/scripts/smoke_test.py`, sharing the helper `scripts/plib_smoke_common.py`. New scripts
+`skills/<skill>/scripts/smoke_test.py`, sharing the helper `scripts/plib_smoke_common.py`. The guard
+hook is a small bash wrapper, `hooks/plib-guard-catalog.sh`, around `hooks/plib_guard_catalog.py`, which
+reuses the validator's path resolution; its tests are `scripts/plib_test_guard_catalog.py`. New scripts
 added to this plugin stay in Python.
 
 ## Catalog
@@ -99,11 +102,36 @@ run.
   `prompt-execution`'s question protects how an approval is given: the validator cannot see whether the
   user picked "Run and remember". `remember` is therefore not pre-approved, so Claude Code asks
   permission for it, unless an allow rule of the user's (such as `Bash(uv run:*)`) already covers it;
-  a direct edit of the file is not blocked until the PUR-4 hook exists. A remembered prompt is
+  the guard hook (below) denies a direct edit of the file. A remembered prompt is
   offered only when `CLAUDE_CODE_SESSION_ATTENDED` is `1` (Claude Code sets it to `0` for `claude -p`;
   observed in 2.1.322, not documented); `remember` refuses otherwise and `prompt-execution` refuses an
   unattended run. An environment can set that variable, so it guards against an unattended run by
   mistake, not against someone who sets it on purpose.
+- The plugin's one hook (PUR-4) runs before every `Write`, `Edit`, `NotebookEdit`, `Bash` and
+  `PowerShell` call. It denies a file write whose target resolves inside the catalog or the approvals
+  folder, and a shell command that names one of them (as an absolute path, also in Git Bash's `/c/...`
+  or WSL's `/mnt/c/...` form, or relative to the current or project folder) and looks like a write: a
+  redirect, `rm`, `mv`, `cp`, `sed`, `awk`, `curl`, `robocopy`, an interpreter or shell,
+  `git restore`/`checkout`/`reset`/`clean`/`stash` and similar, `Set-Content`, `Remove-Item`, `Export-Csv`,
+  a .NET file method such as `[IO.File]::WriteAllText` or `.Delete()`, and similar. A word inside the
+  protected path itself (a prompt named `install`) does not count. A single call of this plugin's own
+  validator in the skills' `uv run --isolated --no-project --no-config python -I` form passes, its path
+  written out or as `${CLAUDE_PLUGIN_ROOT}/scripts/...`, or as `$PWD/.claude/scripts/...` where that is
+  the validator, as in this repository's mirror; its arguments may hold no other variable, separator,
+  redirect or PowerShell expression (`( )`, `@( )`, `{ }`). Reads, such as `cat`, `git diff` or
+  `git log`, pass. It denies an edit you ask for by hand too: change prompts through `/prompt-library`,
+  and run a `git restore` of a prompt yourself in a terminal. A bash pre-check (no Python) lets a call
+  pass at once unless its path or command mentions the catalog folder's name as the plugin default
+  sets it (`prompts`), `catalog.yaml` or `promptlibrary-kit`, or a `.claude/promptlibrary-kit.local.json`
+  exists in the current or project folder; it never reads a `Write`'s content. Only then does the full check run,
+  through `uv` (started from the hook's own folder, so a `.venv` in the project cannot choose its
+  interpreter), else `python3`, else `python`, each in isolated mode (`-I`) and each tried only if it
+  starts. It cannot see your answers to the skills' questions (SEC-3).
+- **If the hook itself fails** (no working `uv`, `python3` or `python`, an error in the check or its
+  30-second timeout), the call goes through and Claude Code shows a warning (`"onError": "warn"`, owner
+  decision 2026-12-07), so a broken hook never blocks unrelated work. An interpreter that fails to run
+  the check is followed by the next one before that happens. While the hook is broken the catalog's
+  fingerprint check still blocks a changed prompt, but a direct edit of the approvals file is not stopped.
 - `origin` is a claim recorded at intake, not an attestation. In a version 3 catalog it is part of the
   fingerprint, so a hand-edited `origin` blocks its prompt (restore or retire). In an older catalog a
   hand-edited `origin` still skips the import screen and the import hash.
@@ -200,6 +228,21 @@ project keeps its verification only where its attached files are identical.
   An absolute path elsewhere is still trusted: a repository that could set it (through trusted project
   settings) could already run hooks, and who wrote the file is not checked (security review 2026-11-30,
   accepted).
+- The guard hook judges shell commands by their text (owner decision 2026-12-07: only write-shaped
+  commands are denied), so it is a guardrail against accidents and injected instructions, not a security
+  boundary: a write whose path is built from variables, reached by `cd` into the folder first, or done by
+  a tool not on its list passes, and so does any write when the bash pre-check does not see a catalog or
+  approvals path. Commands that change the catalog without naming it pass too: `rm -rf .claude`,
+  `rm -r .claude/prompt*`, `git checkout .`, `git restore .`, `git stash -u`, `git clean -fd`. A harmless
+  command can also be denied when it both names the catalog and contains a listed word (for example a
+  `>` inside a quoted string), and any write-shaped command naming a `catalog.yaml`, even in another
+  folder, is denied. Other file tools, such as an MCP server's, are not covered.
+- In this repository's own sessions the hook is registered from the `.claude/` mirror, so the validator
+  it trusts is `.claude/scripts/plib_catalog_validate.py`, a project file the hook does not protect. An
+  installed plugin is not affected.
+- The skills' own validator calls still run `uv` from the project folder, so a `.venv` there chooses
+  their base interpreter (checked against uv 0.13.5, 2026-12-07); the hook avoids this by running `uv`
+  from its own folder. Tracked under CFG-5.
 - `prerequisites`, `boundaries`, `references` and `name` are not part of the fingerprint: they are shown,
   never run, and can change without blocking a prompt.
 - The validator tests run on Windows locally and on Linux (Ubuntu) in the repository's CI, which also runs
@@ -223,6 +266,7 @@ project keeps its verification only where its attached files are identical.
 ```bash
 cd plugins/promptlibrary-kit
 uv run --isolated --no-project --no-config python -I scripts/plib_test_catalog_validate.py
+uv run --isolated --no-project --no-config python -I scripts/plib_test_guard_catalog.py
 ```
 
 Each skill's smoke test checks that its tool grants stay within what its body uses, that the files it
