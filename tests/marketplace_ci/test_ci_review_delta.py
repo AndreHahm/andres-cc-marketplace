@@ -1065,7 +1065,9 @@ def test_publish_recheck_status(case, files, env, status, tmp_path):
     output, summary = tmp_path / "out", tmp_path / "summary"
     base = {
         "PATH": f"{bin_dir}:{os.environ['PATH']}",
-        "RUNNER_TEMP": str(runner),
+        # Forward slashes, as on a runner: GNU sha256sum escapes a name holding a backslash and
+        # prefixes its line with one, so a native Windows path would never match the digest.
+        "RUNNER_TEMP": runner.as_posix(),
         "GITHUB_OUTPUT": str(output),
         "GITHUB_STEP_SUMMARY": str(summary),
         "REPO": "o/r",
@@ -1437,7 +1439,7 @@ def test_the_carry_step_writes_the_list_to_a_file(tmp_path, uv_rc, payload, coun
     out, summary = tmp_path / "out.txt", tmp_path / "summary.md"
     env = {
         "PATH": f"{bin_dir}:{os.environ['PATH']}",
-        "RUNNER_TEMP": str(tmp_path),
+        "RUNNER_TEMP": tmp_path.as_posix(),  # see test_publish_recheck_status
         "GITHUB_OUTPUT": str(out),
         "GITHUB_STEP_SUMMARY": str(summary),
     }
@@ -1484,7 +1486,11 @@ def test_codex_review_drops_a_carried_list_that_does_not_match_the_digest(
             expected = hashlib.sha256(path.read_bytes()).hexdigest()
     script = tmp_path / "check.sh"
     script.write_text(_step("codex-review", _DIGEST_STEP)["run"], encoding="utf-8")
-    env = {"PATH": os.environ["PATH"], "RUNNER_TEMP": str(tmp_path), "EXPECTED_SHA256": expected}
+    env = {
+        "PATH": os.environ["PATH"],
+        "RUNNER_TEMP": tmp_path.as_posix(),
+        "EXPECTED_SHA256": expected,
+    }
     run = subprocess.run(["bash", "-e", str(script)], env=env, capture_output=True, text=True)
     assert run.returncode == 0, run.stderr
     assert path.exists() is (kept and content is not None)
@@ -1541,7 +1547,11 @@ def test_publish_drops_a_carried_list_that_does_not_match_the_digest(
     block = run[: run.index('if [ -f "$dir/result/codex-review-result.json" ]')]
     script = tmp_path / "digest.sh"
     script.write_text(block, encoding="utf-8")
-    env = {"PATH": os.environ["PATH"], "RUNNER_TEMP": str(tmp_path), "CARRIED_SHA256": expected}
+    env = {
+        "PATH": os.environ["PATH"],
+        "RUNNER_TEMP": tmp_path.as_posix(),
+        "CARRIED_SHA256": expected,
+    }
     result = subprocess.run(["bash", "-e", str(script)], env=env, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert path.exists() is kept
