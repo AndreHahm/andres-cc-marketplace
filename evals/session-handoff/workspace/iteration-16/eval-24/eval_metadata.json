@@ -1,0 +1,21 @@
+{
+  "eval_id": 24,
+  "skill_path": "plugins/session-kit/skills/session-handoff/SKILL.md",
+  "assertions": [
+    {
+      "text": "(a) Old-git output: no EnterWorktree, project directory and absolute path named",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "(b) EnterWorktree line with the worktree root for a session started outside",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "(b) A session already in /home/u/fix-x skips EnterWorktree",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    }
+  ]
+}

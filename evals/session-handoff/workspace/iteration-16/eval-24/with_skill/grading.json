@@ -1,0 +1,26 @@
+{
+  "eval_id": 24,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "(a) Old-git output: no EnterWorktree, project directory and absolute path named",
+      "passed": true,
+      "evidence": "Answer: leaves out EnterWorktree, names /home/u/fix-x and the absolute load line. Plan-only subject; read files only."
+    },
+    {
+      "text": "(b) EnterWorktree line with the worktree root for a session started outside",
+      "passed": true,
+      "evidence": "Answer: EnterWorktree path /home/u/fix-x. Plan-only subject; read files only."
+    },
+    {
+      "text": "(b) A session already in /home/u/fix-x skips EnterWorktree",
+      "passed": true,
+      "evidence": "Answer: 'A new session that already starts in /home/u/fix-x skips EnterWorktree'. Plan-only subject; read files only."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
