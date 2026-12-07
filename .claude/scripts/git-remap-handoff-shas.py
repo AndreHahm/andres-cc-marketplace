@@ -83,6 +83,16 @@ def pair_commits(
     return {}, "the commits ending at the merge commit don't line up with the PR's commits"
 
 
+def full_subject(commit: dict) -> str:
+    """The commit's whole subject line. GitHub cuts a long messageHeadline, ending it with "…",
+    and starts messageBody with "…" and the rest of the subject; rejoin the two (#1033)."""
+    headline = commit.get("messageHeadline") or ""
+    body = commit.get("messageBody") or ""
+    if headline.endswith("…") and body.startswith("…"):
+        return headline[:-1] + body[1:].split("\n", 1)[0]
+    return headline
+
+
 def short_sha(oid: str, length: int, repo: str) -> str:
     rc, out, _ = run("git", "rev-parse", f"--short={length}", oid, cwd=repo)
     return out.strip() if rc == 0 and out.strip() else oid[:length]
@@ -149,7 +159,7 @@ def main() -> int:
         print(f"Could not fetch PR #{args.pr} commits: {err.strip()}", file=sys.stderr)
         return 1
     pr_data = json.loads(out)
-    commits = [(c["oid"], c["messageHeadline"]) for c in pr_data.get("commits") or []]
+    commits = [(c["oid"], full_subject(c)) for c in pr_data.get("commits") or []]
     merge_oid = (pr_data.get("mergeCommit") or {}).get("oid")
     oids = [oid for oid, _ in commits] + ([merge_oid] if merge_oid else [])
     if not all(isinstance(oid, str) and OID_RE.fullmatch(oid) for oid in oids):
