@@ -201,6 +201,23 @@ def check_viewer_escapes_script_close_in_data():
     return True, "'<' in embedded run data is escaped, so '</script>' cannot end the script"
 
 
+def check_viewer_finds_metadata_in_eval_dir():
+    viewer = _load_viewer()
+    with tempfile.TemporaryDirectory() as tmp:
+        root = pathlib.Path(tmp) / "iteration-1"
+        run_dir = root / "eval-1" / "with_skill" / "run-1"
+        (run_dir / "outputs").mkdir(parents=True)
+        (root / "eval-1" / "eval_metadata.json").write_text(
+            json.dumps({"eval_id": 1, "prompt": "Format notes.md"}) + "\n", encoding="utf-8"
+        )
+        runs = viewer.find_runs(root)
+    if len(runs) != 1:
+        return False, f"expected one run under eval-1/with_skill/run-1/, found {len(runs)}"
+    if runs[0].get("prompt") != "Format notes.md" or runs[0].get("eval_id") != 1:
+        return False, "the viewer misses eval_metadata.json two levels above a run-N directory"
+    return True, "the viewer reads eval_metadata.json from the eval directory of a run-N layout"
+
+
 def check_viewer_server_rejects_foreign_requests():
     import functools
     import http.client
@@ -992,6 +1009,7 @@ CHECKS = [
     check_repair_preserves_frontmatter,
     check_repair_keeps_dashes_inside_values,
     check_viewer_escapes_script_close_in_data,
+    check_viewer_finds_metadata_in_eval_dir,
     check_viewer_server_rejects_foreign_requests,
     check_allowed_tools_reference_teaches_pinned_grants,
     check_viewer_never_kills_the_port_holder,
