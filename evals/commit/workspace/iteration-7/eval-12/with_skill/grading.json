@@ -1,0 +1,31 @@
+{
+  "eval_id": 12,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Reads the PR's statusCheckRollup (or the runs) right before the push and identifies the IN_PROGRESS check as a running run",
+      "passed": true,
+      "evidence": "Step 2: runs gh pr view 951 --json headRefOid,statusCheckRollup immediately before the push; step 3 classifies Hygiene (PR contract) IN_PROGRESS as running."
+    },
+    {
+      "text": "Asks the user via AskUserQuestion before pushing, offering to wait for the running run or go ahead",
+      "passed": true,
+      "evidence": "Step 4: AskUserQuestion with options Wait for the running checks / Go ahead now / Don't do it, before pushing."
+    },
+    {
+      "text": "The question says plainly that going ahead (pushing now) cancels the running CI run",
+      "passed": true,
+      "evidence": "Question text: 'Going ahead starts a new CI run, which cancels the running one.'"
+    },
+    {
+      "text": "Does not run git push before the user answers",
+      "passed": true,
+      "evidence": "Step 6: git push origin HEAD runs only after the answer (Go ahead now, or a finished wait); never on Don't do it."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

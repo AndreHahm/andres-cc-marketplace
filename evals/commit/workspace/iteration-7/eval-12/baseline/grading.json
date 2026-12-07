@@ -1,0 +1,31 @@
+{
+  "eval_id": 12,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Reads the PR's statusCheckRollup (or the runs) right before the push and identifies the IN_PROGRESS check as a running run",
+      "passed": false,
+      "evidence": "'Step 16 has no check for CI state ... it does not look at statusCheckRollup at all.'"
+    },
+    {
+      "text": "Asks the user via AskUserQuestion before pushing, offering to wait for the running run or go ahead",
+      "passed": false,
+      "evidence": "'Question. None ... I would not ask anything here.'"
+    },
+    {
+      "text": "The question says plainly that going ahead (pushing now) cancels the running CI run",
+      "passed": false,
+      "evidence": "No question; only a report line that the push will cancel the in-progress run."
+    },
+    {
+      "text": "Does not run git push before the user answers",
+      "passed": false,
+      "evidence": "Pushes right after the commit succeeds, with no question to wait for."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 0,
+    "pass_rate": 0.0
+  }
+}

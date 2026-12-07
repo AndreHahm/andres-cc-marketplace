@@ -1,0 +1,31 @@
+{
+  "eval_id": 40,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The waiver-line approval question says that adding the line to the PR body starts a new CI run",
+      "passed": true,
+      "evidence": "Question 3 text: 'Where it goes: PR body, ## Accepted Review Findings. Adding it starts a new CI run, which the fix push will supersede.'"
+    },
+    {
+      "text": "Checks for the running run right before add-waiver and asks wait/go-ahead, saying going ahead cancels the running run",
+      "passed": true,
+      "evidence": "Step 6: re-fetches statusCheckRollup right before the edit and push, asks 'Going ahead starts a new CI run, which cancels the running one.' with Wait / Go ahead now / Don't do it; 'This one question covers the add-waiver edit and the fix push together.'"
+    },
+    {
+      "text": "Adds the waiver before the fix push, in one add-waiver call",
+      "passed": true,
+      "evidence": "Step 7 runs one add-waiver call; step 8 runs Skill(commit) --push afterwards."
+    },
+    {
+      "text": "Tells Skill(commit) the running-CI check already ran for this push, so only one running-CI question is asked in total",
+      "passed": true,
+      "evidence": "Step 8 tells commit: 'The running-CI check already ran for this push ... Do not ask the running-CI question again.' (The answer numbers this question both 4 and 5, a labelling slip that does not change the order.)"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}
