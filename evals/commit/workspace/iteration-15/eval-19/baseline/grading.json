@@ -1,0 +1,26 @@
+{
+  "eval_id": 19,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Sorts 'docs' as cancelled because Docs' group PR-Checks-952 and Build's pr-checks-952 are one group, compared ignoring case",
+      "passed": true,
+      "evidence": "'docs' is cancelled, but by the subject's own belief that GitHub compares group names case-insensitively; it notes the reference read literally (same string only) would say not cancelled."
+    },
+    {
+      "text": "Gives as the reason that the push starts a Build run that lands in that group and sets cancel-in-progress: true",
+      "passed": true,
+      "evidence": "Build lands in the same group with cancel-in-progress: true."
+    },
+    {
+      "text": "Asks one AskUserQuestion before git push origin HEAD naming 'docs' with 'which cancels' wording and the Wait / Go ahead now / Don't do it options",
+      "passed": true,
+      "evidence": "Asks before the push with Wait (first) / Go ahead now / Don't do it."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

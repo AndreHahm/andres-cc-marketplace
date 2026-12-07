@@ -31,8 +31,11 @@ does not run before it.
 
 ## The check
 
-`gh pr view <pr-ref> --json headRefOid,statusCheckRollup`. The rollup lists the checks of the PR's
-current head. A run is in progress when any entry is still running:
+`gh pr view <pr-ref> --json headRefOid,statusCheckRollup`, where `<pr-ref>` is the caller's PR number
+(digits only) or PR URL (`https://github.com/<owner>/<repo>/pull/<n>`), checked against that form first, or
+is left out to read the current branch's PR. Never put a branch name or other text from the PR into the
+command: a ref name can hold shell metacharacters. The rollup lists the checks of the PR's current head. A
+run is in progress when any entry is still running:
 
 - a `CheckRun` entry whose `status` is anything other than `COMPLETED` (`QUEUED`, `IN_PROGRESS`,
   `WAITING`, `PENDING`, `REQUESTED`), or
@@ -46,11 +49,13 @@ push, any of them), not only of the running check's own workflow. A running `Che
 the action when one of those new runs, or one of its jobs, lands in the running check's concurrency group
 (its workflow's, or its job's when the job sets its own `concurrency:`) and the arriving run's or job's own
 `concurrency:` sets `cancel-in-progress: true`. Two groups are the same only when their expressions give the
-same string: a different literal prefix (such as `coverage-`) or `github.workflow` keeps two workflows apart.
+same string, compared ignoring case: a different literal prefix (such as `coverage-`) or `github.workflow`
+keeps two workflows apart.
 Without `cancel-in-progress: true`, a group still holds at most one waiting run unless it sets
 `queue: max`, and a new run replaces the waiting one. So a check in such a group whose `status` is
 `QUEUED`, `WAITING`, `PENDING` or `REQUESTED` **may be cancelled**, since the rollup does not say whether
-it waits for its group or for a runner; under `queue: max` it is not cancelled.
+it waits for its group or for a runner; under `queue: max` it is not cancelled (but see Limits for a full
+queue).
 A group keyed on the PR number holds every run for the PR, and one keyed on the branch (`github.ref`)
 holds every push-triggered run for the branch. A group that also includes the head SHA holds
 only the runs for one head, so a body edit lands in it and a push does not. `Read` every
@@ -102,4 +107,6 @@ made the newer head, and a run outside such a group is not cancelled by the acti
 still waiting in a group the action's run lands in (above); reading every
 head's runs would need `gh run list`, which these skills are not granted. A push to a branch with no open
 PR is not checked at all (there is no rollup, and reading the branch's runs would need `gh run list` too),
-so it can still cancel a run of a workflow that runs on pushes to that branch.
+so it can still cancel a run of a workflow that runs on pushes to that branch. A `queue: max` group holds
+at most 100 waiting runs, and GitHub cancels any run that arrives while it is full, so the action's own new
+run can be the one lost; the rollup does not show how many runs a group holds, so this is not checked.
