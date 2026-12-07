@@ -102,6 +102,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "7477138597-4",
+      "line": 60,
+      "note": "SQL hook now checks the whole command instead of one quoted segment.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T09:55:07+00:00",
+      "rule": "claude-delta-general"
+    },
+    {
+      "disposition": "fixed",
       "finding": "8f8e0b1e2de94ab6346f8c33cb1a442a",
       "line": 586,
       "note": "R18 exception note added directly above the production example block.",
@@ -109,6 +119,16 @@
       "pr": 1040,
       "recorded_at": "2026-12-07T09:45:54+00:00",
       "rule": "plugin-rulebook:R18"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "8fa9e4d5bd89cd0603334d2b4cf3acec",
+      "line": 390,
+      "note": "Setup and cleanup examples read credentials from a chmod 600 MySQL option file via --defaults-extra-file; no password on the command line.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T09:55:06+00:00",
+      "rule": "credential-leakage"
     },
     {
       "disposition": "fixed",
@@ -129,6 +149,16 @@
       "pr": 1040,
       "recorded_at": "2026-12-07T09:16:11+00:00",
       "rule": "skill-reviewer"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "fe91d34c83499642f321f541702b8a39",
+      "line": 132,
+      "note": "Rate limiter keys its counter on the hook input session_id; tested: calls 11 and 12 in a session are refused. Parallel calls are disclosed as unsafe.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T09:55:06+00:00",
+      "rule": "example-hook"
     }
   ]
 }
