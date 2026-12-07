@@ -2187,6 +2187,7 @@ def _handle_run_codex_review(args: argparse.Namespace) -> int:
         finding_waiver_key,
         gate_decision,
         general_correctness_coverage,
+        mark_example_code,
         mark_skill_sections,
         mark_symlinked,
         probe_sandbox,
@@ -2503,6 +2504,11 @@ def _handle_run_codex_review(args: argparse.Namespace) -> int:
         validated = list(mark_skill_sections(validated, top_level))
     except Exception as exc:  # fail closed, like the symlink check above
         return _fail_run_codex_review(args, f"SKILL.md section check failed: {exc!r}", reports)
+    # Which findings sit only in example code (issue #1041). An unreadable file leaves it unknown.
+    try:
+        validated = list(mark_example_code(validated, top_level))
+    except Exception as exc:  # fail closed, like the section check above
+        return _fail_run_codex_review(args, f"example-code check failed: {exc!r}", reports)
 
     # Script findings join the model findings before aggregation, so the gate, dedup and the result
     # file treat both alike (`source` stays part of the dedup key and the gate's inputs).
