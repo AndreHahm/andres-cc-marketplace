@@ -587,13 +587,12 @@ hooks:
 **Audit script:**
 ```bash
 #!/bin/bash
-
 INPUT=$(cat)
 TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-TOOL=$(echo "$INPUT" | jq -r '.tool // unknown')
-COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // .tool_input.content // "unknown"' | head -c 100)
-
-echo "$TIMESTAMP | $TOOL | $COMMAND" >> /var/log/subagent-audit.log
+TOOL=$(echo "$INPUT" | jq -r '.tool_name // "unknown"')
+# program name or file path only: full commands and file content can hold secrets
+TARGET=$(echo "$INPUT" | jq -r '.tool_input.file_path // ((.tool_input.command // "") | split(" ")[0]) // "unknown"')
+echo "$TIMESTAMP | $TOOL | $TARGET" >> /var/log/subagent-audit.log
 
 exit 0
 ```
