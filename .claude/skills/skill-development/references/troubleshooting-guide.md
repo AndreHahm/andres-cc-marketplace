@@ -234,3 +234,17 @@ name: always-on
 ```
 
 Bare YAML boolean keywords (`on`, `off`, `yes`, `no`, `true`, `false`, and their uppercase variants) get parsed as booleans when used as the `name` value. The slash command picker chokes on boolean names — rename the skill or quote the value.
+
+### Tabs or Windows line endings
+
+```yaml
+# Wrong - the continuation line is indented with a tab character, which YAML forbids
+description: >-
+<TAB>Formats JSON files.
+
+# Correct - indent with spaces
+description: >-
+  Formats JSON files.
+```
+
+Indent frontmatter with spaces only, and save the file with Unix (LF) line endings; a file saved with Windows (CRLF) endings can fail to parse. Most editors show and convert both in the status bar.
