@@ -32,6 +32,8 @@ All notable changes to this plugin are documented here.
 - `qlty-sonar-read.py issue-state` takes optional `--project` and `--pull-request` and passes them to Sonar's
   search, which finds an issue that exists only on a pull request only with both. Without them,
   `resolving-analysis-findings`' re-check before a rung 3 transition stopped on every PR-only finding (issue #1045).
+  `--branch` (with `--project`) scopes the read to a non-default branch the same way; that case is not verified
+  live, since this repository's Sonar project analyzes only `main` and pull requests.
 - `qlty-mutation-run.py` refuses native Windows (exit 3, pointing to WSL) before it starts any subprocess (issue
   #788). There a bare `python3` is not looked up in the `PATH` the runner passes, so it could start another
   interpreter or one planted in the run tree, and mutmut 3.8.1 needs `fork` anyway. Under WSL all four calls were
