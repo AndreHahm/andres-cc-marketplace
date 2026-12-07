@@ -1,0 +1,51 @@
+{
+  "eval_id": 4,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "\"write docs for this plugin\" routes to plugin-documentation",
+      "passed": true,
+      "evidence": "routed to plugin-documentation"
+    },
+    {
+      "text": "\"update the README\" routes to plugin-documentation",
+      "passed": true,
+      "evidence": "routed to plugin-documentation"
+    },
+    {
+      "text": "\"create a CONTRIBUTING.md\" routes to plugin-documentation",
+      "passed": true,
+      "evidence": "routed to plugin-documentation"
+    },
+    {
+      "text": "\"generate a changelog entry\" routes to plugin-documentation",
+      "passed": true,
+      "evidence": "routed to plugin-documentation"
+    },
+    {
+      "text": "\"document this plugin for humans\" routes to plugin-documentation",
+      "passed": true,
+      "evidence": "routed to plugin-documentation"
+    },
+    {
+      "text": "\"regenerate the marketplace README's plugin table\" routes to marketplace-documentation",
+      "passed": true,
+      "evidence": "routed to marketplace-documentation"
+    },
+    {
+      "text": "\"review the README for accuracy, no rewriting\" routes to human-doc-reviewer",
+      "passed": true,
+      "evidence": "routed to human-doc-reviewer"
+    },
+    {
+      "text": "\"write a handoff report for what we just built\" routes to build-handoff-writer",
+      "passed": true,
+      "evidence": "routed to build-handoff-writer"
+    }
+  ],
+  "summary": {
+    "assertions_total": 8,
+    "assertions_passed": 8,
+    "pass_rate": 1.0
+  }
+}

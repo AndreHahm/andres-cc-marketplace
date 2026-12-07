@@ -1,20 +1,18 @@
 ---
 name: plugin-grader
 description: >-
-  Grades, rates, ranks, or scores a Claude Code plugin or a single
-  skill/agent/command/hook against 12 weighted quality dimensions —
-  structure, content quality, rule compliance, completeness,
-  maintainability, robustness, simplicity, testing, uniqueness, safety,
-  efficiency, and actionability — producing a weighted overall score with
-  hard gates for critical issues, dimension-by-dimension reasoning, a SWOT
-  summary, and prioritized next steps as structured JSON. Use when the
-  user asks to 'grade this plugin', 'rank this skill', 'score this Claude
-  Code plugin', 'rate this skill and suggest improvements', 'rank this
-  plugin from 1 to 10', or 'grade this rule' — skill/agent/command/hook/rule
-  are all gradeable target types. Standalone/direct use dispatches
-  `plugin-auditor` for fresh evidence; an internal evidence-only mode for
-  `plugin-lifecycle-downstream`'s Grading phase scores pre-gathered evidence
-  instead, with no dispatch of its own.
+  Grades, rates, ranks, or scores a Claude Code plugin or a single skill/agent/command/hook against
+  12 weighted quality dimensions — structure, content quality, rule compliance, completeness,
+  maintainability, robustness, simplicity, testing, uniqueness, safety, efficiency, and
+  actionability — producing a weighted overall score with hard gates for critical issues,
+  dimension-by-dimension reasoning, a SWOT summary, and prioritized next steps as structured JSON.
+  Standalone/direct use dispatches `plugin-auditor` for fresh evidence; an internal evidence-only
+  mode for `plugin-lifecycle-downstream`'s Grading phase scores pre-gathered evidence instead, with
+  no dispatch of its own.
+when_to_use: >-
+  Use when the user asks to 'grade this plugin', 'rank this skill', 'score this Claude Code plugin',
+  'rate this skill and suggest improvements', 'rank this plugin from 1 to 10', or 'grade this rule'
+  — skill/agent/command/hook/rule are all gradeable target types.
 argument-hint: "[target]"
 allowed-tools: Read Grep Glob Agent Skill Write Bash(python ${CLAUDE_PLUGIN_ROOT}/skills/plugin-grader/scripts/compute_score.py:*) Bash(python ${CLAUDE_PLUGIN_ROOT}/skills/plugin-grader/scripts/smoke_test.py:*) Bash(python ${CLAUDE_PLUGIN_ROOT}/skills/plugin-inventory/scripts/plugin-inventory.py:*) Bash(python ${CLAUDE_PLUGIN_ROOT}/skills/marketplace-inventory/scripts/marketplace-inventory.py:*) Bash(date:*)
 ---

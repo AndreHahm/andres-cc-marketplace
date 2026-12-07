@@ -1,20 +1,18 @@
 ---
 name: plugin-documentation
 description: >-
-  Author and update a Claude Code plugin's human-facing documentation —
-  README, CONTRIBUTING, CHANGELOG, RELEASE_NOTES, INSTALLATION, SECURITY,
-  ARCHITECTURE, THIRD_PARTY_NOTICES, HOW_TO guides, and QUICK_START — by
-  reading the plugin's actual current skills/agents/commands/hooks and
-  plugin.json as the source of truth, then invoking human-doc-reviewer to
-  QA the result. Use when the user asks to 'write docs for this plugin',
-  'update the README', 'create a CONTRIBUTING.md', 'generate a changelog
-  entry', 'document this plugin for humans', or after building or
-  modifying plugin components when their docs need to reflect the change.
-  Never touches this marketplace's own top-level root docs (README.md,
-  CODE_OF_CONDUCT.md, CONTRIBUTING.md, GOVERNANCE.md, SECURITY.md at the
-  repo root) — see marketplace-documentation for that. Does not review
-  already-written docs on its own — it only authors, then hands off to
+  Author and update a Claude Code plugin's human-facing documentation — README, CONTRIBUTING,
+  CHANGELOG, RELEASE_NOTES, INSTALLATION, SECURITY, ARCHITECTURE, THIRD_PARTY_NOTICES, HOW_TO
+  guides, and QUICK_START — by reading the plugin's actual current skills/agents/commands/hooks and
+  plugin.json as the source of truth, then invoking human-doc-reviewer to QA the result. Never
+  touches this marketplace's own top-level root docs (README.md, CODE_OF_CONDUCT.md,
+  CONTRIBUTING.md, GOVERNANCE.md, SECURITY.md at the repo root) — see marketplace-documentation for
+  that. Does not review already-written docs on its own — it only authors, then hands off to
   human-doc-reviewer for the actual QA pass.
+when_to_use: >-
+  Use when the user asks to 'write docs for this plugin', 'update the README', 'create a
+  CONTRIBUTING.md', 'generate a changelog entry', 'document this plugin for humans', or after
+  building or modifying plugin components when their docs need to reflect the change.
 allowed-tools: Read Write Edit Glob Grep Agent
 ---
 

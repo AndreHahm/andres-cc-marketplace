@@ -1,0 +1,32 @@
+{
+  "eval_id": 6,
+  "name": "routing: plugin-lifecycle-downstream",
+  "skill_path": "plugins/plugin-devkit/skills/plugin-lifecycle-downstream/SKILL.md",
+  "assertions": [
+    {
+      "text": "\"run full QA on this plugin\" routes to plugin-lifecycle-downstream",
+      "type": "functionality",
+      "target": "run full QA on this plugin"
+    },
+    {
+      "text": "\"run the downstream workflow\" routes to plugin-lifecycle-downstream",
+      "type": "functionality",
+      "target": "run the downstream workflow"
+    },
+    {
+      "text": "\"the upstream pipeline's Test phase just finished, now QA the result\" routes to plugin-lifecycle-downstream",
+      "type": "functionality",
+      "target": "the upstream pipeline's Test phase just finished, now QA the result"
+    },
+    {
+      "text": "\"just a compliance check on one component\" routes to plugin-rulebook-checker or plugin-rulebook",
+      "type": "functionality",
+      "target": "just a compliance check on one component"
+    },
+    {
+      "text": "\"audit this plugin\" routes to using-plugin-devkit or plugin-auditor",
+      "type": "functionality",
+      "target": "audit this plugin"
+    }
+  ]
+}

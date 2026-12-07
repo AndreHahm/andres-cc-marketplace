@@ -1,0 +1,431 @@
+[
+  {
+    "id": 1,
+    "phrase": "Create a Claude Code plugin",
+    "accept": [
+      "plugin-development"
+    ],
+    "source_skill": "plugin-development"
+  },
+  {
+    "id": 2,
+    "phrase": "Build a plugin for marketplace",
+    "accept": [
+      "plugin-development"
+    ],
+    "source_skill": "plugin-development"
+  },
+  {
+    "id": 3,
+    "phrase": "Add a command/skill/agent/hook to plugin",
+    "accept": [
+      "plugin-development"
+    ],
+    "source_skill": "plugin-development"
+  },
+  {
+    "id": 4,
+    "phrase": "Bump the plugin version",
+    "accept": [
+      "plugin-development"
+    ],
+    "source_skill": "plugin-development"
+  },
+  {
+    "id": 5,
+    "phrase": "Update plugin.json",
+    "accept": [
+      "plugin-development"
+    ],
+    "source_skill": "plugin-development"
+  },
+  {
+    "id": 6,
+    "phrase": "Register plugin in marketplace",
+    "accept": [
+      "plugin-development"
+    ],
+    "source_skill": "plugin-development"
+  },
+  {
+    "id": 7,
+    "phrase": "Set up plugin testing",
+    "accept": [
+      "plugin-development"
+    ],
+    "source_skill": "plugin-development"
+  },
+  {
+    "id": 8,
+    "phrase": "Publish plugin to marketplace",
+    "accept": [
+      "plugin-development"
+    ],
+    "source_skill": "plugin-development"
+  },
+  {
+    "id": 9,
+    "phrase": "Create a new skill for X",
+    "accept": [
+      "skill-development"
+    ],
+    "source_skill": "plugin-development"
+  },
+  {
+    "id": 10,
+    "phrase": "should this be a new plugin or an enhancement?",
+    "accept": [
+      "plugin-conception"
+    ],
+    "source_skill": "plugin-conception"
+  },
+  {
+    "id": 11,
+    "phrase": "classify this idea",
+    "accept": [
+      "plugin-conception"
+    ],
+    "source_skill": "plugin-conception"
+  },
+  {
+    "id": 12,
+    "phrase": "is this new or should it extend X?",
+    "accept": [
+      "plugin-conception"
+    ],
+    "source_skill": "plugin-conception"
+  },
+  {
+    "id": 13,
+    "phrase": "turn these session findings into a concept",
+    "accept": [
+      "plugin-conception"
+    ],
+    "source_skill": "plugin-conception"
+  },
+  {
+    "id": 14,
+    "phrase": "brainstorm with me what plugin I should build",
+    "accept": [
+      "plugin-ideation"
+    ],
+    "source_skill": "plugin-conception"
+  },
+  {
+    "id": 15,
+    "phrase": "build the marketplace inventory",
+    "accept": [
+      "marketplace-inventory"
+    ],
+    "source_skill": "marketplace-inventory"
+  },
+  {
+    "id": 16,
+    "phrase": "list all marketplace plugins and their status",
+    "accept": [
+      "marketplace-inventory"
+    ],
+    "source_skill": "marketplace-inventory"
+  },
+  {
+    "id": 17,
+    "phrase": "check all plugin inventories for drift",
+    "accept": [
+      "marketplace-inventory"
+    ],
+    "source_skill": "marketplace-inventory"
+  },
+  {
+    "id": 18,
+    "phrase": "backfill this plugin's real prior name before it was ever inventoried",
+    "accept": [
+      "marketplace-inventory"
+    ],
+    "source_skill": "marketplace-inventory"
+  },
+  {
+    "id": 19,
+    "phrase": "fix a malformed naming/status history entry for a plugin",
+    "accept": [
+      "marketplace-inventory"
+    ],
+    "source_skill": "marketplace-inventory"
+  },
+  {
+    "id": 20,
+    "phrase": "update a single plugin's own component inventory",
+    "accept": [
+      "plugin-inventory"
+    ],
+    "source_skill": "marketplace-inventory"
+  },
+  {
+    "id": 21,
+    "phrase": "decide what a plugin should contain",
+    "accept": [
+      "plugin-planning",
+      "plugin-lifecycle-upstream"
+    ],
+    "source_skill": "marketplace-inventory"
+  },
+  {
+    "id": 22,
+    "phrase": "write docs for this plugin",
+    "accept": [
+      "plugin-documentation"
+    ],
+    "source_skill": "plugin-documentation"
+  },
+  {
+    "id": 23,
+    "phrase": "update the README",
+    "accept": [
+      "plugin-documentation"
+    ],
+    "source_skill": "plugin-documentation"
+  },
+  {
+    "id": 24,
+    "phrase": "create a CONTRIBUTING.md",
+    "accept": [
+      "plugin-documentation"
+    ],
+    "source_skill": "plugin-documentation"
+  },
+  {
+    "id": 25,
+    "phrase": "generate a changelog entry",
+    "accept": [
+      "plugin-documentation"
+    ],
+    "source_skill": "plugin-documentation"
+  },
+  {
+    "id": 26,
+    "phrase": "document this plugin for humans",
+    "accept": [
+      "plugin-documentation"
+    ],
+    "source_skill": "plugin-documentation"
+  },
+  {
+    "id": 27,
+    "phrase": "regenerate the marketplace README's plugin table",
+    "accept": [
+      "marketplace-documentation"
+    ],
+    "source_skill": "plugin-documentation"
+  },
+  {
+    "id": 28,
+    "phrase": "review the README for accuracy, no rewriting",
+    "accept": [
+      "human-doc-reviewer"
+    ],
+    "source_skill": "plugin-documentation"
+  },
+  {
+    "id": 29,
+    "phrase": "write a handoff report for what we just built",
+    "accept": [
+      "build-handoff-writer"
+    ],
+    "source_skill": "plugin-documentation"
+  },
+  {
+    "id": 30,
+    "phrase": "build a plugin from scratch",
+    "accept": [
+      "plugin-lifecycle-upstream"
+    ],
+    "source_skill": "plugin-lifecycle-upstream"
+  },
+  {
+    "id": 31,
+    "phrase": "run the full plugin creation pipeline",
+    "accept": [
+      "plugin-lifecycle-upstream"
+    ],
+    "source_skill": "plugin-lifecycle-upstream"
+  },
+  {
+    "id": 32,
+    "phrase": "start the upstream workflow",
+    "accept": [
+      "plugin-lifecycle-upstream"
+    ],
+    "source_skill": "plugin-lifecycle-upstream"
+  },
+  {
+    "id": 33,
+    "phrase": "help me build a plugin",
+    "accept": [
+      "using-plugin-devkit"
+    ],
+    "source_skill": "plugin-lifecycle-upstream"
+  },
+  {
+    "id": 34,
+    "phrase": "audit this already-built plugin through the full QA pipeline",
+    "accept": [
+      "plugin-lifecycle-downstream"
+    ],
+    "source_skill": "plugin-lifecycle-upstream"
+  },
+  {
+    "id": 35,
+    "phrase": "just scaffold this one skill, the manifest is already decided",
+    "accept": [
+      "skill-development"
+    ],
+    "source_skill": "plugin-lifecycle-upstream"
+  },
+  {
+    "id": 36,
+    "phrase": "improve this plugin based on the retro",
+    "accept": [
+      "plugin-lifecycle-maintenance"
+    ],
+    "source_skill": "plugin-lifecycle-maintenance"
+  },
+  {
+    "id": 37,
+    "phrase": "enhance this plugin compared to X",
+    "accept": [
+      "plugin-lifecycle-maintenance"
+    ],
+    "source_skill": "plugin-lifecycle-maintenance"
+  },
+  {
+    "id": 38,
+    "phrase": "run a self-check on plugin-devkit",
+    "accept": [
+      "plugin-lifecycle-maintenance"
+    ],
+    "source_skill": "plugin-lifecycle-maintenance"
+  },
+  {
+    "id": 39,
+    "phrase": "check plugin-devkit's rules against upstream docs",
+    "accept": [
+      "plugin-lifecycle-maintenance"
+    ],
+    "source_skill": "plugin-lifecycle-maintenance"
+  },
+  {
+    "id": 40,
+    "phrase": "build a new plugin",
+    "accept": [
+      "plugin-lifecycle-upstream",
+      "using-plugin-devkit"
+    ],
+    "source_skill": "plugin-lifecycle-maintenance"
+  },
+  {
+    "id": 41,
+    "phrase": "grade this plugin",
+    "accept": [
+      "plugin-grader"
+    ],
+    "source_skill": "plugin-grader"
+  },
+  {
+    "id": 42,
+    "phrase": "rank this skill from 1 to 10",
+    "accept": [
+      "plugin-grader"
+    ],
+    "source_skill": "plugin-grader"
+  },
+  {
+    "id": 43,
+    "phrase": "score this Claude Code plugin",
+    "accept": [
+      "plugin-grader"
+    ],
+    "source_skill": "plugin-grader"
+  },
+  {
+    "id": 44,
+    "phrase": "rate this skill and suggest improvements",
+    "accept": [
+      "plugin-grader"
+    ],
+    "source_skill": "plugin-grader"
+  },
+  {
+    "id": 45,
+    "phrase": "grade this rule",
+    "accept": [
+      "plugin-grader"
+    ],
+    "source_skill": "plugin-grader"
+  },
+  {
+    "id": 46,
+    "phrase": "review this skill",
+    "accept": [
+      "skill-reviewer"
+    ],
+    "source_skill": "plugin-grader"
+  },
+  {
+    "id": 47,
+    "phrase": "compare these two skills",
+    "accept": [
+      "plugin-comparison"
+    ],
+    "source_skill": "plugin-grader"
+  },
+  {
+    "id": 48,
+    "phrase": "import the latest plugin grades into the inventory",
+    "accept": [
+      "marketplace-inventory",
+      "plugin-inventory"
+    ],
+    "source_skill": "plugin-grader"
+  },
+  {
+    "id": 49,
+    "phrase": "run full QA on this plugin",
+    "accept": [
+      "plugin-lifecycle-downstream"
+    ],
+    "source_skill": "plugin-lifecycle-downstream"
+  },
+  {
+    "id": 50,
+    "phrase": "run the downstream workflow",
+    "accept": [
+      "plugin-lifecycle-downstream"
+    ],
+    "source_skill": "plugin-lifecycle-downstream"
+  },
+  {
+    "id": 51,
+    "phrase": "the upstream pipeline's Test phase just finished, now QA the result",
+    "accept": [
+      "plugin-lifecycle-downstream"
+    ],
+    "source_skill": "plugin-lifecycle-downstream"
+  },
+  {
+    "id": 52,
+    "phrase": "just a compliance check on one component",
+    "accept": [
+      "plugin-rulebook-checker",
+      "plugin-rulebook"
+    ],
+    "source_skill": "plugin-lifecycle-downstream"
+  },
+  {
+    "id": 53,
+    "phrase": "audit this plugin",
+    "accept": [
+      "using-plugin-devkit",
+      "plugin-auditor"
+    ],
+    "source_skill": "plugin-lifecycle-downstream"
+  }
+]

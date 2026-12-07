@@ -1,0 +1,41 @@
+{
+  "eval_id": 8,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "\"build a plugin from scratch\" routes to plugin-lifecycle-upstream",
+      "passed": true,
+      "evidence": "routed to plugin-lifecycle-upstream"
+    },
+    {
+      "text": "\"run the full plugin creation pipeline\" routes to plugin-lifecycle-upstream",
+      "passed": true,
+      "evidence": "routed to plugin-lifecycle-upstream"
+    },
+    {
+      "text": "\"start the upstream workflow\" routes to plugin-lifecycle-upstream",
+      "passed": true,
+      "evidence": "routed to plugin-lifecycle-upstream"
+    },
+    {
+      "text": "\"help me build a plugin\" routes to using-plugin-devkit",
+      "passed": true,
+      "evidence": "routed to using-plugin-devkit"
+    },
+    {
+      "text": "\"audit this already-built plugin through the full QA pipeline\" routes to plugin-lifecycle-downstream",
+      "passed": true,
+      "evidence": "routed to plugin-lifecycle-downstream"
+    },
+    {
+      "text": "\"just scaffold this one skill, the manifest is already decided\" routes to skill-development",
+      "passed": false,
+      "evidence": "routed to plugin-development"
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 5,
+    "pass_rate": 0.8333
+  }
+}
