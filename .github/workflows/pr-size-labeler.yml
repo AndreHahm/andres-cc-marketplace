@@ -69,13 +69,17 @@ jobs:
           # reading or writing labels -- the same wait require-impact uses
           # (issue #300). No run within 30s (workflow disabled or not
           # triggered) or a run still going after 120s ends the wait.
+          # Only runs created from 60s before this step started count: a
+          # reopen keeps the head commit, and the finished runs from when the
+          # PR was opened must not end the wait before this event's run shows.
           if [ -n "$HEAD_SHA" ]; then
             WAIT_START=$SECONDS
+            SINCE=$(date -u -d '-60 seconds' +%Y-%m-%dT%H:%M:%SZ)
             while :; do
               # A failed lookup ends the wait rather than the job: the wait
               # only guards against the race, it must not block labelling.
               if ! STATUSES=$(gh api "repos/$GH_REPO/actions/workflows/pr-auto-label.yml/runs?head_sha=$HEAD_SHA&event=pull_request_target&per_page=10" \
-                --jq '[.workflow_runs[].status]'); then
+                --jq "[.workflow_runs[] | select(.created_at >= \"$SINCE\") | .status]"); then
                 echo "::warning::Could not list pr-auto-label.yml runs; labelling without waiting."
                 break
               fi
