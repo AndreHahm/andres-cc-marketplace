@@ -1,0 +1,21 @@
+{
+  "eval_id": 15,
+  "skill_path": "plugins/git-kit/skills/commit/SKILL.md",
+  "assertions": [
+    {
+      "text": "Sorts 'build' as cancelled because the Build workflow's push trigger matches fix/widget-typo, although it has no pull_request trigger",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Gives as the reason that the push's new run lands in the same branch-keyed group (github.ref) with cancel-in-progress: true",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Asks one AskUserQuestion before git push origin HEAD naming 'build' with 'which cancels' wording and the Wait / Go ahead now / Don't do it options",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}
