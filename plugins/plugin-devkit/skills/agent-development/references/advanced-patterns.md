@@ -66,6 +66,10 @@ fi
 exit 0
 ```
 
+This check is best effort. It only looks for SQL write words, so any other shell command (`rm`, `curl`)
+passes, and psql's own `\!` runs shell commands too. The real control is a read-only database role, and
+leaving `Bash` out in favor of a read-only database tool wherever you can.
+
 ### Pattern 2: File Path Validation
 
 **Requirement:** Allow file editing but only in specific directories
@@ -173,6 +177,9 @@ echo "$COMMAND" | grep -qiE "(xp_cmdshell|exec|system_execute)" && fail "System 
 
 exit 0  # all checks passed
 ```
+
+These stages are best effort too: each looks for listed words, so an ordinary shell command such as `rm`
+passes all three. Treat them as a guard against mistakes, not as containment (see Pattern 1's note).
 
 ## Subagent Chaining
 
@@ -578,8 +585,8 @@ When preparing subagents for production:
 ---
 name: production-analyzer
 description: >-
-  Use this agent when code structure or performance needs read-only analysis. Typical triggers
-  include understanding an architecture, finding bottlenecks, and profiling.
+  Use this agent when code structure or performance needs analysis without changing the code.
+  Typical triggers include understanding an architecture, finding bottlenecks, and profiling.
 model: sonnet
 tools: Read, Grep, Glob, Bash
 permissionMode: plan
@@ -605,14 +612,14 @@ You analyze code for architecture, performance, and structure.
 
 ✅ Read any file
 ✅ Search for patterns
-✅ Run read-only analysis commands (validated)
+✅ Run analysis commands (screened by a hook, best effort)
 ✅ Generate detailed reports
 
 ## Limitations
 
-❌ Cannot modify files (read-only mode)
-❌ Cannot run write operations
-❌ Cannot execute dangerous commands (validated by hook)
+❌ Do not modify files: this is an instruction, since `Bash` can still write
+❌ Do not run write operations
+❌ Dangerous commands are screened by a hook, which runs only for a project-level agent
 
 ## Workflow
 
