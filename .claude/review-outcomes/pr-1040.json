@@ -1,0 +1,44 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "450200fee0543e8690d2e6784d7485e1",
+      "line": 430,
+      "note": "Audit examples now log only the program name or file path, never the full command or content; the tool-scoping.md copy was fixed too.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T09:16:11+00:00",
+      "rule": "security-reviewer"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "7477138597-1",
+      "line": 36,
+      "note": "Line 36 is a When NOT to Use bullet with no run record; the cited iteration-4 workspace is tracked in this PR.",
+      "path": "plugins/plugin-devkit/skills/agent-development/SKILL.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T09:13:04+00:00",
+      "rule": "claude-delta-general"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "7477138597-2",
+      "line": 46,
+      "note": "The markdown block at line 46 closes before the bash block starts; the two fences are separate, not nested.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T09:13:05+00:00",
+      "rule": "claude-delta-general"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "c173af685e278c1b25f503c5d44ea2a1",
+      "line": 87,
+      "note": "The code-fixer example no longer grants Bash, so its Edit/Write path guard is the actual boundary.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T09:16:11+00:00",
+      "rule": "skill-reviewer"
+    }
+  ]
+}

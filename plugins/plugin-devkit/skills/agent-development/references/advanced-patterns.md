@@ -80,7 +80,7 @@ leaving `Bash` out in favor of a read-only database tool wherever you can.
 ---
 name: code-fixer
 description: Fix bugs in source code
-tools: Read, Write, Edit, Bash
+tools: Read, Write, Edit  # no Bash: the hook guards only Edit and Write
 permissionMode: acceptEdits
 hooks:
   PreToolUse:
@@ -427,10 +427,10 @@ hooks:
 INPUT=$(cat)
 TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 TOOL=$(echo "$INPUT" | jq -r '.tool_name')
-OPERATION=$(echo "$INPUT" | jq -r '.tool_input.command // .tool_input.file_path // "unknown"' | head -c 200)
+# program name only: a full command line can hold passwords or personal data
+OPERATION=$(echo "$INPUT" | jq -r '.tool_input.file_path // ((.tool_input.command // "") | split(" ")[0]) // "unknown"')
 LOG_ENTRY="$TIMESTAMP | $TOOL | $OPERATION | ${LOGNAME:-unknown} | ${SUBAGENT_SESSION:-unknown}"
 echo "$LOG_ENTRY" >> /var/log/subagent-audit.log
-# Also log critical operations
 [[ "$TOOL" == "Bash" ]] && echo "$LOG_ENTRY" >> /var/log/subagent-bash-audit.log
 exit 0
 ```
