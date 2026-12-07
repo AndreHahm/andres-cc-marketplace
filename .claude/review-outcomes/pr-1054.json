@@ -1,0 +1,60 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "4830928965",
+      "line": 529,
+      "note": "Fixed in 3ed7466e7: R20 residual limited to files that stay narrowed.",
+      "path": "docs/ci-codex-review-user-requirements.md",
+      "pr": 1054,
+      "recorded_at": "2026-12-07T19:55:58+00:00"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4830928977",
+      "line": 3135,
+      "note": "Fixed in 3ed7466e7: carry lookup canonicalizes a ./-prefixed path; regression test added.",
+      "path": "scripts/marketplace_ci/review.py",
+      "pr": 1054,
+      "recorded_at": "2026-12-07T19:55:57+00:00"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4830928983",
+      "line": 3491,
+      "note": "Fixed in 3ed7466e7: a script finding no longer absorbs a carried model finding; regression test added.",
+      "path": "scripts/marketplace_ci/review.py",
+      "pr": 1054,
+      "recorded_at": "2026-12-07T19:55:57+00:00"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4831198181",
+      "line": 3142,
+      "note": "Fixed in 719df61bc: a file restored to the base releases its carried model finding; regression test added.",
+      "path": "scripts/marketplace_ci/review.py",
+      "pr": 1054,
+      "recorded_at": "2026-12-07T20:37:27+00:00"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4831731645",
+      "line": 1851,
+      "note": "_pr_side_patch now passes --literal-pathspecs; a PR file named like pathspec magic was dropped from the narrowed review",
+      "path": "scripts/marketplace_ci/review.py",
+      "pr": 1054,
+      "recorded_at": "2026-12-07T20:58:59+00:00",
+      "rule": "claude-security"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "claude-security-main-1423",
+      "line": 1423,
+      "note": "compute-scope checks out the PR head and passes the event base SHA, the carry's own frame, so the bypass decision is not merge-frame only.",
+      "path": "scripts/marketplace_ci/__main__.py",
+      "pr": 1054,
+      "recorded_at": "2026-12-07T20:37:27+00:00",
+      "rule": "claude-security"
+    }
+  ]
+}

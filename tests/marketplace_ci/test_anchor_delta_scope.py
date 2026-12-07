@@ -13,6 +13,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from scripts.marketplace_ci.__main__ import _ci_review_delta, _diff_scope, main
 from scripts.marketplace_ci.review import (
     Finding,
@@ -23,6 +25,7 @@ from scripts.marketplace_ci.review import (
     compute_changed_line_ranges,
     compute_pr_delta,
     map_unchanged_line,
+    narrow_to_unreviewed,
     render_diff_scope,
 )
 
@@ -262,6 +265,24 @@ def test_a_file_added_since_the_anchor_is_scoped_in_full(git_repo):
     whole_pr = compute_changed_line_ranges(git_repo.root, base)
     assert whole_pr is not None and WHOLE in whole_pr["n_md"]
     assert paths == ["n_md"] and ranges == {"n_md": whole_pr["n_md"]}
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="':' and '*' are not valid in Windows file names"
+)
+def test_a_file_named_like_pathspec_magic_is_matched_literally(git_repo):
+    # PR #1054 round 3 (Claude security pass): unhardened, `:(exclude)*` excludes every file, so
+    # the PR-side patch is empty at both heads and the file edited since the anchor was dropped.
+    name = ":(exclude)*"
+    base = _commit(git_repo, "base", a_md=_lines(3))
+    git_repo.write(name, _lines(3))
+    anchor = _commit(git_repo, "pr 1")
+    git_repo.write(name, _lines(3, {2}))
+    _commit(git_repo, "pr 2")
+    changed = compute_pr_delta(git_repo.root, base)
+    assert [cp.new_path for cp in narrow_to_unreviewed(git_repo.root, changed, base, anchor)] == [
+        name
+    ]
 
 
 def test_scope_fails_closed(git_repo, monkeypatch):
