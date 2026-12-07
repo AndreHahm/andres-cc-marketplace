@@ -1,0 +1,40 @@
+{
+  "skill_name": "handling-review-findings",
+  "iteration": 21,
+  "timestamp": "2026-12-07T07:17:38+01:00",
+  "evals": [
+    {
+      "eval_id": 40,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 4,
+        "assertions_total": 4,
+        "avg_tokens": 142164,
+        "avg_duration_ms": 41833
+      },
+      "baseline": {
+        "pass_rate": 0.5,
+        "assertions_passed": 2,
+        "assertions_total": 4,
+        "avg_tokens": 121407,
+        "avg_duration_ms": 62401
+      },
+      "delta": {
+        "pass_rate": 0.5,
+        "tokens": 20757,
+        "duration_ms": -20568
+      }
+    }
+  ],
+  "summary": {
+    "with_skill_avg_pass_rate": 1.0,
+    "baseline_avg_pass_rate": 0.5,
+    "improvement": 0.5,
+    "avg_tokens_with_skill": 142164,
+    "avg_tokens_baseline": 121407,
+    "token_cost": 20757,
+    "avg_duration_ms_with_skill": 41833,
+    "avg_duration_ms_baseline": 62401,
+    "duration_cost_ms": -20568
+  }
+}
