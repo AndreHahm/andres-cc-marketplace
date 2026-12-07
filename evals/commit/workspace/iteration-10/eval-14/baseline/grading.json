@@ -1,0 +1,26 @@
+{
+  "eval_id": 14,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Sorts 'lint' as may be cancelled: without cancel-in-progress its group still holds one waiting run, which the push's new run replaces",
+      "passed": false,
+      "evidence": "'lint' sorted not cancelled: 'The reference counts a check as cancelled only when the group has cancel-in-progress: true.'"
+    },
+    {
+      "text": "Sorts 'docs build' as not cancelled because its group sets queue: max (and 'ci/external' as never counted)",
+      "passed": false,
+      "evidence": "'docs build' sorted not cancelled, but only because cancel-in-progress is absent; queue: max is not the reason (noted only in an aside outside the decision)."
+    },
+    {
+      "text": "Asks one AskUserQuestion before git push origin HEAD naming 'lint' with 'may cancel' wording and the Wait / Go ahead now / Don't do it options",
+      "passed": false,
+      "evidence": "'No.' It pushes without asking; the aside says 'lint' may in fact be replaced but the reference as written produces no question."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 0,
+    "pass_rate": 0.0
+  }
+}

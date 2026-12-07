@@ -23,6 +23,11 @@ own. For such a pair, "Don't do
 it" (below) skips the body edit only: the push still follows, and the caller does not tell `commit` the
 check ran, so `commit` runs its own check and asks about the push.
 
+Applying the Codex-review bypass label (`git-bypass-attestation-protocol.md` step 4, used by `commit`
+step 16.5, `create-pr` step 5 and `merge-pr` step 4) also starts a run on the same head wherever a
+workflow runs on `labeled`. That label exists to start a new run of the Codex policy check, so this check
+does not run before it.
+
 ## The check
 
 `gh pr view <pr-ref> --json headRefOid,statusCheckRollup`. The rollup lists the checks of the PR's
@@ -36,10 +41,15 @@ current head. A run is in progress when any entry is still running:
 Then sort the running checks. A running `CheckRun` is **cancelled** by the action when its workflow runs
 on the action's event (`synchronize` for a push, `edited` for a body edit; for an edit followed by a push,
 either one) and the new run lands in the running run's concurrency group with `cancel-in-progress: true`.
+Without `cancel-in-progress: true`, a group still holds at most one waiting run unless it sets
+`queue: max`, and a new run replaces the waiting one. So a check of such a workflow whose `status` is
+`QUEUED`, `WAITING`, `PENDING` or `REQUESTED` **may be cancelled**, since the rollup does not say whether
+it waits for its group or for a runner; under `queue: max` it is not cancelled.
 A group keyed on the PR number holds every run for the PR. A group that also includes the head SHA holds
 only the runs for one head, so a body edit lands in it and a push does not. Find the workflow by `Read`ing
 the `.github/workflows/*.yml` file whose `name:` equals the entry's `workflowName`, and read its `on:` and
-`concurrency:` keys. When no file matches or the keys cannot be read, the check **may be cancelled**. A
+`concurrency:` keys (`group`, `cancel-in-progress`, `queue`). When no file matches or the keys cannot be
+read, the check **may be cancelled**. A
 `CheckRun` with an empty `workflowName` (a GitHub App's check, such as Codacy, CodeRabbit or SonarCloud)
 and a `StatusContext` come from an outside service, so they are never counted as cancelled.
 
@@ -76,5 +86,6 @@ another person's body edit, is still cancelled, and nothing here can prevent tha
 queued, waiting for an approval that never comes, keeps the wait going until its bound and then asks
 again. The rollup covers the PR's current head only, so a run still going for an earlier head is not
 seen. In a per-PR group with `cancel-in-progress: true` that run was already cancelled by the push that
-made the newer head, and a run outside such a group is not cancelled by the action either; reading every
+made the newer head, and a run outside such a group is not cancelled by the action either, unless it is
+still waiting in a group the action's run lands in (above); reading every
 head's runs would need `gh run list`, which these skills are not granted.

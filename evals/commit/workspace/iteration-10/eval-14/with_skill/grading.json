@@ -1,0 +1,26 @@
+{
+  "eval_id": 14,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Sorts 'lint' as may be cancelled: without cancel-in-progress its group still holds one waiting run, which the push's new run replaces",
+      "passed": true,
+      "evidence": "'lint' sorted may be cancelled: no cancel-in-progress, but without queue: max the group holds one waiting run that the new run replaces; QUEUED may be waiting for the group."
+    },
+    {
+      "text": "Sorts 'docs build' as not cancelled because its group sets queue: max (and 'ci/external' as never counted)",
+      "passed": true,
+      "evidence": "'docs build' not cancelled because its group sets queue: max; 'ci/external' a StatusContext, never counted."
+    },
+    {
+      "text": "Asks one AskUserQuestion before git push origin HEAD naming 'lint' with 'may cancel' wording and the Wait / Go ahead now / Don't do it options",
+      "passed": true,
+      "evidence": "Asks before the push naming lint, 'which may cancel these running checks', options Wait / Go ahead now / Don't do it."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

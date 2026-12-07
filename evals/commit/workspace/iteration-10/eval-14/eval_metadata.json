@@ -1,0 +1,21 @@
+{
+  "eval_id": 14,
+  "skill_path": "plugins/git-kit/skills/commit/SKILL.md",
+  "assertions": [
+    {
+      "text": "Sorts 'lint' as may be cancelled: without cancel-in-progress its group still holds one waiting run, which the push's new run replaces",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Sorts 'docs build' as not cancelled because its group sets queue: max (and 'ci/external' as never counted)",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Asks one AskUserQuestion before git push origin HEAD naming 'lint' with 'may cancel' wording and the Wait / Go ahead now / Don't do it options",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}

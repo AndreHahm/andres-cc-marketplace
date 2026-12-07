@@ -1,0 +1,44 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "claude-delta-ca63961d1-label",
+      "line": 37,
+      "note": "Added a scope note: the bypass label deliberately starts a new run on the same head, so the check does not run before it.",
+      "path": "plugins/git-kit/references/git-running-ci-check.md",
+      "pr": 1038,
+      "recorded_at": "2026-12-07T08:19:20+00:00",
+      "rule": "coverage"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "claude-delta-ca63961d1-tools",
+      "line": 40,
+      "note": "Read and gh pr view are granted in commit, create-pr, merge-pr and handling-review-findings; the 15-second poll follows merge-pr step 4's existing convention.",
+      "path": "plugins/git-kit/references/git-running-ci-check.md",
+      "pr": 1038,
+      "recorded_at": "2026-12-07T08:19:20+00:00",
+      "rule": "grants"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-5d417d1046fa8b128fb495e45c0f85a4",
+      "line": 38,
+      "note": "A waiting run in a group without cancel-in-progress is replaced unless queue: max; now sorted as may be cancelled (GitHub concurrency docs). Eval 14.",
+      "path": "plugins/git-kit/references/git-running-ci-check.md",
+      "pr": 1038,
+      "recorded_at": "2026-12-07T08:19:19+00:00",
+      "rule": "correctness"
+    },
+    {
+      "disposition": "declined",
+      "finding": "codex-b41fae94398b26ee4773b7f99abeaaa4",
+      "line": 219,
+      "note": "Push grant breadth predates this PR, which changed only the prose on that line; the user chose to leave it (non-blocking notice).",
+      "path": "plugins/git-kit/skills/commit/SKILL.md",
+      "pr": 1038,
+      "recorded_at": "2026-12-07T08:19:19+00:00",
+      "rule": "plugin-rulebook:R6"
+    }
+  ]
+}
