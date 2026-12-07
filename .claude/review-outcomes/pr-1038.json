@@ -2,6 +2,16 @@
   "entries": [
     {
       "disposition": "fixed",
+      "finding": "claude-delta-229cd67a1-open-pr",
+      "line": 17,
+      "note": "Held for merge-pr by the user; the reference now says how to tell a PR is open (gh pr view finds none, or state is not OPEN), which commit step 16 follows.",
+      "path": "plugins/git-kit/references/git-running-ci-check.md",
+      "pr": 1038,
+      "recorded_at": "2026-12-07T09:44:23+00:00",
+      "rule": "clarity"
+    },
+    {
+      "disposition": "fixed",
       "finding": "claude-delta-ca63961d1-label",
       "line": 37,
       "note": "Added a scope note: the bypass label deliberately starts a new run on the same head, so the check does not run before it.",
@@ -119,6 +129,16 @@
       "pr": 1038,
       "recorded_at": "2026-12-07T09:27:05+00:00",
       "rule": "dependency-graph"
+    },
+    {
+      "disposition": "declined",
+      "finding": "codex-r5-security-push-grants",
+      "line": 219,
+      "note": "Repeat of codex-b41fae94398b26ee4773b7f99abeaaa4 (push grant breadth, predates this PR); the user chose to leave it in round 1.",
+      "path": "plugins/git-kit/skills/commit/SKILL.md",
+      "pr": 1038,
+      "recorded_at": "2026-12-07T09:37:04+00:00",
+      "rule": "permission-risk"
     }
   ]
 }
