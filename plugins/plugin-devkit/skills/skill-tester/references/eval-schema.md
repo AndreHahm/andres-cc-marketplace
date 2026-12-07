@@ -290,9 +290,9 @@ Eval 2: [Scenario Name]
 
 SUMMARY
 -------
-With Skill Avg:    96.5% pass rate | 2300 avg tokens
+With Skill Avg:    83.5% pass rate | 2300 avg tokens
 Baseline Avg:      67.0% pass rate | 1850 avg tokens
-IMPROVEMENT:       +29.5 percentage points
+IMPROVEMENT:       +16.5 percentage points
 ```
 
 **Step 6.2** — ask for the next step:
