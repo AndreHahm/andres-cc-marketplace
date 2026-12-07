@@ -494,7 +494,9 @@ review` is the gate after the PR exists and reviews only the delta, to cut OpenA
   `statuses: write`. R10's residual above already leaves that to human review, and
   `test_only_publish_may_post_commit_statuses` fails if any workflow other than `publish` gains the scope.
 - **What still sees the whole PR delta.** The script verifiers, the structural checks and the diff-scoped
-  blocking gate. Only the reviewer dispatch is narrowed. Before `check-scope-bypass --ci-delta` reports
+  blocking gate for their findings. The reviewer dispatch is narrowed to the files, and the model reviewers'
+  briefing and their findings' gate to the lines no earlier run judged (issue #1052, under
+  [Diff-scoped blocking](#diff-scoped-blocking)). Before `check-scope-bypass --ci-delta` reports
   `bypass_eligible=true` (which skips `codex-review`), it runs those deterministic checks over the whole PR
   delta; one that blocks, or that cannot run, makes the run not eligible, so `codex-review` runs them and
   blocks. Accepted difference: this pre-check runs on the PR head against `base.sha`, while `codex-review`
@@ -504,7 +506,8 @@ review` is the gate after the PR exists and reviews only the delta, to cut OpenA
 
 - **Carried findings (R7).** `compute-scope`'s `carry-findings` step reads the anchor run's
   `codex-review-result` artifact. A blocking finding whose file is unchanged since the anchor (or every one,
-  when the anchor cannot be fetched) keeps blocking without a new Codex call, unless the PR body waives it
+  when the anchor cannot be fetched), or a model finding whose flagged line the next run's model gate does
+  not judge (issue #1052, below), keeps blocking without a new Codex call, unless the PR body waives it
   in its `## Accepted Review Findings` section (in both PR templates, which both write out the conventions
   below; `git-kit`'s `create-pr` asset does not name this repository's CI; it also
   lists accepted third-party findings, which CI ignores unless one matches one of its own findings), one line
@@ -551,7 +554,8 @@ review` is the gate after the PR exists and reviews only the delta, to cut OpenA
   `compute-scope`'s `Record a skipped review as this head's result (R7)` step runs the same base-restored
   `merge-carried-findings` on an empty `clean` result and uploads it as `codex-review-skip` (`skipped: true`,
   the still-blocking carried findings, `head_sha`, `run_attempt`); a record it cannot write fails
-  `compute-scope`, which `publish` blocks on. So a carried finding ends only when its file changes, a waiver
+  `compute-scope`, which `publish` blocks on. So a carried finding ends only when a run reviews it again (its
+  file changes, for a script finding; its flagged line changes or goes, for a model finding), a waiver
   covers it, or a valid bypass clears it, however many skip runs pass. The exception is an anchor that cannot
   be fetched: those runs write no record, so once that anchor run leaves the 30-run window a run finds no
   anchor, carries nothing and reviews the whole PR again (R9). A result that cannot be merged (the carry
@@ -561,9 +565,20 @@ review` is the gate after the PR exists and reviews only the delta, to cut OpenA
   next to the blocking ones; `carried_blocking` counts only the blocking ones), so the next run carries it
   again and, once the waiver line is removed, it blocks again (issue #808; this closes the earlier M1
   residual where a removed waiver dropped the finding for good). A change to the file releases a blocking
-  carried finding (the file is reviewed again), but not a waived one, nor a blocking one that a waiver of
-  the body applies to in that run (a waiver added in the same push that changes the file), which is
-  carried as waived: while a line with its fingerprint
+  carried finding only when the next run reviews it again (issue #1052). A script finding is released by
+  any change to its file, since the scripts check the whole PR delta on every run; a carried copy records
+  `origin_source: script` so a later carry still knows. A model finding in a file the next run judges in
+  full (not narrowed: see [Diff-scoped blocking](#diff-scoped-blocking)) is released as before. In a
+  narrowed file it is released only when its flagged line is judged again: the line, whose fingerprint must
+  match at its recorded line at the anchor and occur nowhere else in the file there, is mapped through the
+  `git diff -U0 <anchor>..HEAD` hunks (`map_unchanged_line`; a changed line maps to the hunk that changed
+  it) and falls among the lines `anchor_delta_scope` keeps. Otherwise it keeps blocking at the mapped line,
+  or at its recorded line when it cannot be mapped (a second copy of its text, a fingerprint that does not
+  match there because the base moved the line), since no model reviewer is asked about it again; a decoy
+  copy or a byte that makes the head file unreadable releases nothing. A fix made elsewhere in the file therefore needs a `refuted`
+  (or other) waiver line for a model finding whose own line did not change. Neither is released while it is
+  waived, nor while a waiver of the body applies to it in that run (a waiver added in the same push that
+  changes the file): such a finding is carried as waived: while a line with its fingerprint
   still exists at the head (`locate_fingerprint`, the nearest one when several match), it is carried at
   that line, so a waiver removed after the file changed still makes it block; once no line with that text
   remains, it is dropped and the changed line is reviewed (a removed line whose text appears elsewhere in the
@@ -584,7 +599,8 @@ review` is the gate after the PR exists and reviews only the delta, to cut OpenA
   recorded origin, so its waiver needs a maintainer's confirmation too. Caps: an anchor result with more than 500
   findings fails closed (`error`), and a carried finding's rule, path, `severity`, reviewer and waiver line
   are limited to 300 characters each. A carried finding whose file git cannot compare with the anchor
-  reports `error` too, rather than being dropped.
+  reports `error` too, rather than being dropped, and so does one whose file's lines to judge cannot be
+  computed (issue #1052).
 - **Waivers on new findings (R7, issue #808).** `codex-review`'s `Read the PR's accepted review findings
   (R7)` step runs `fetch-accepted-findings` after the Tier-1 refusals and before the Node and Codex setup,
   with `gh` by absolute path: it writes the live PR body's `## Accepted Review Findings` section (never the
@@ -1498,7 +1514,32 @@ called once per run through `_diff_scope` in `__main__.py`:
 | A mirror or export drift finding (`r19-mirror-drift`) | Like any script finding: Yes when its component has a changed path (it cites them); the registry can suppress it. `structural_findings` still lists it, informationally |
 
 "On a line the PR changed" means the new-side line ranges of `git diff -U0 --text <base>...HEAD`, matched
-exactly (no slack window). A pure deletion counts the two lines either side of the removal, and a finding that
+exactly (no slack window). On a run with an anchor (every CI run after the first, issue #1052) a **model**
+finding is judged against a narrower set (`anchor_delta_scope`): only the files whose PR-side patch changed
+since the anchor (`narrow_to_unreviewed`), each with all its PR lines, except a file whose changes since
+the anchor are a **clean edit**: every `git diff -U0 --text <anchor>..HEAD` hunk adds or changes lines that
+are the pull request's own at HEAD (added lines of `<base>...HEAD`) and replaces only lines the anchor's pull
+request had added (`<base>...<anchor>`). On the merge ref the checks also run on the PR head (`HEAD^2`)
+against the event's base SHA (`--pr-base-sha`), the frame `compute-scope`'s carry decides in: a file is
+narrowed only when both frames narrow it, and a file that frame counts as changed since the anchor while
+the merge ref does not (a branch update merged in a base change to it) keeps all its PR lines. So the carry
+never releases a finding the gate then treats as judged or leaves out. If the PR-head frame cannot be
+computed or checked (the event's base SHA missing from the checkout, or no `--pr-base-sha` given on a merge ref), the whole PR's ranges apply; where both frames narrow a file, a line the PR head's frame keeps that the merge ref's does not judges the file in full. Only such a file is narrowed, to the PR lines the
+anchor's run did not judge: a HEAD line counts as judged when the hunks leave it unchanged and it maps to a
+line the anchor's pull request added (not one either side of a removal, which was base content), so a line
+of an older base that a rebased pull request adds back is judged, though unchanged since the anchor. In a
+file the anchor's pull request added or renamed, every line counts as judged, as its reviewers were briefed
+on the entire file. A removal, a change to a base line (a guard next to the PR's code, say),
+undoing a PR change, or base changes a rebase or merge brought into the file are not clean, and the file is
+judged on every PR line as on the first run. Critical or Major findings on judged-then lines of a narrowed
+file are notices. A file the anchor diff shows no hunk for (a patch that differs only because the base
+moved, a mode change, a binary file) or a whole-file change for (renamed, re-added, re-moded since) keeps
+all its PR ranges. When a diff cannot be computed, the whole PR's ranges apply, as on the first run; when the PR's own ranges cannot be computed, the fail-closed fallback
+below applies. Script findings always use the whole PR delta (R13). A blocking model finding of the anchor
+run that the narrower set leaves out is carried instead ("Carried findings (R7)" under
+[CI review delta](#ci-review-delta-issue-639)), so narrowing never drops a blocker that nobody reviewed again.
+A head a valid bypass attestation cleared (R12) can be a later run's anchor too: its pull request's lines then
+count as judged, as R12 accepts. A pure deletion counts the two lines either side of the removal, and a finding that
 names no line counts as on a changed line whenever its file is touched. A cross-file finding also lists the other files involved (`components`); it is judged at each
 cited location and blocks when any one of them is on a changed line. A component that names a line is tested
 like the primary location. A component that names no line (a bare path) counts only when its file is changed
@@ -1559,7 +1600,9 @@ elsewhere, anchored to the changed line. A path that counts as changed in full a
 mode change, empty or binary file, changed symlink or a path resolving into one) reads `entire file`, and so
 does a file with more than 50 changed ranges, which keeps the briefing small and is briefing-only: the gate
 still counts only that file's changed ranges; a reviewed path the PR did not touch, such as part of a
-`full`-mode dependency closure, reads `context only`. When the changed lines cannot be computed, the instruction is
+`full`-mode dependency closure, reads `context only`. On a run with an anchor, the block lists the lines
+`anchor_delta_scope` keeps and says only those are to be judged now, the rest of the PR's changes being
+context; a kept file with none reads `nothing left to judge since the last review (context only)`. When the changed lines cannot be computed, the instruction is
 left exactly as the base SHA holds it, matching the fail-closed fallback. The briefing narrows what the model is
 asked to judge; it does not change what blocks. It can still lower how many unchanged-line problems a reviewer
 mentions, so fewer `"in_diff": false` notices may appear, and the deleted-guard case above relies on the reviewer
@@ -1572,6 +1615,9 @@ alike but cannot guarantee they agree, because the model is still non-determinis
 `codex-review-result.json` carries, in addition to the fields above:
 
 - `diff_scoped` — `true` when the changed lines were computed, `false` for the fail-closed fallback;
+- `anchor_scoped` — `true` when the model reviewers were briefed on, and their findings gated by, the lines
+  no earlier run judged (`anchor_delta_scope`, issue #1052), `false` on the first run or when that set could
+  not be computed;
 - per finding, `components` (the other locations a cross-file finding cites, which can be what put it in the diff),
   `in_diff` (on a changed line or in a changed-in-full path; `null` when `diff_scoped` is `false`)
   and `blocking` (whether that finding failed the job);

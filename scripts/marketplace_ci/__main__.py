@@ -1951,6 +1951,7 @@ def _diff_scope(
     precomputed_ranges=None,
     exceptions=(),
     coverage=None,
+    model_scope=None,
 ):
     """(blocking, in_diff, diff_scoped) for the aggregated findings. A
     Major/Critical on a line this PR changed blocks; every other finding stays
@@ -1959,7 +1960,10 @@ def _diff_scope(
     `precomputed_ranges` is `(compute_changed_line_ranges(...),)`, passed in so
     the reviewers' briefing and this gate use one computation (the one element
     may itself be None, meaning "could not be computed"); left out, the ranges
-    are computed here."""
+    are computed here. `model_scope`, on a run with an anchor, is
+    `(changed_paths, ranges)` from `anchor_delta_scope` (issue #1052): a model
+    finding is then on a changed line only when it is on a line changed since
+    the anchor, while a script finding keeps the whole PR delta (R13)."""
     from scripts.marketplace_ci.review import (
         compute_changed_line_ranges,
         gate_decision,
@@ -1994,6 +1998,14 @@ def _diff_scope(
             0
         ]
     )
+    if model_scope is not None:
+        model_paths, model_ranges = model_scope
+        model = [f for f in findings if f.source != "script"]
+        in_diff = {f for f in in_diff if f.source == "script"} | set(
+            split_findings_by_diff(
+                model, model_ranges, changed_paths=model_paths, repo_root=Path(root)
+            )[0]
+        )
     return gated & in_diff, in_diff, True
 
 
@@ -2177,6 +2189,7 @@ def _handle_run_codex_review(args: argparse.Namespace) -> int:
         ReviewResult,
         _changed_path_set,
         aggregate_findings,
+        anchor_delta_scope,
         classify_failure,
         collapse_identical_mirrors,
         compute_changed_line_ranges,
@@ -2304,6 +2317,27 @@ def _handle_run_codex_review(args: argparse.Namespace) -> int:
     except Exception as exc:  # fail closed: a check that crashed is not a clean pass
         return _fail_run_codex_review(args, f"script verifier failed: {exc!r}")
     changed_ranges = compute_changed_line_ranges(repo, base_sha)
+    # Issue #1052: on a run with an anchor, the model reviewers are briefed on, and their findings
+    # block on, only the lines changed since the anchor; the earlier run reviewed the rest. Script
+    # findings keep the whole PR delta (R13). A scope that cannot be computed keeps the whole PR's.
+    model_scope = None
+    if getattr(args, "ci_delta", False) and getattr(args, "anchor_sha", ""):
+        # The uncollapsed delta: a finding on an identical .claude/ mirror is judged there too,
+        # as the whole-PR ranges do.
+        # On the merge ref the PR head is HEAD^2 and --pr-base-sha the event's base: the frame
+        # compute-scope's carry decides in. A file is narrowed only when it is a clean edit there
+        # too, and one that frame keeps is never dropped (security passes 3 and 4).
+        since_changed, since_ranges = anchor_delta_scope(
+            repo,
+            full_delta,
+            base_sha,
+            args.anchor_sha,
+            changed_ranges,
+            pr_head=_git_out(repo, "rev-parse", "--verify", "-q", "HEAD^2"),
+            pr_base=getattr(args, "pr_base_sha", "") or None,
+        )
+        if since_ranges is not None:
+            model_scope = (_changed_path_set(since_changed), since_ranges)
     allow_fallback = getattr(args, "allow_unsandboxed_fallback", False)
     fallback_cleanup = contextlib.ExitStack()
     fallback_root: Path | None = None
@@ -2376,8 +2410,9 @@ def _handle_run_codex_review(args: argparse.Namespace) -> int:
             base_sha=base_sha,
             repo=repo,
             instructions_dir=instructions_dir,
-            changed_ranges=changed_ranges,
-            changed_paths=_changed_path_set(changed),
+            changed_ranges=model_scope[1] if model_scope else changed_ranges,
+            changed_paths=model_scope[0] if model_scope else _changed_path_set(changed),
+            since_anchor=model_scope is not None,
             exceptions=exceptions,
             accepted_findings=waiver_section.waivers,
             tracked_issues=tracked_issues,
@@ -2530,6 +2565,7 @@ def _handle_run_codex_review(args: argparse.Namespace) -> int:
             (changed_ranges,),
             exceptions,
             coverage,
+            model_scope,
         )
     except Exception as exc:  # fail closed: exit 2 and overwrite the output file
         return _fail_run_codex_review(args, f"diff-scoped classification failed: {exc!r}", reports)
@@ -2615,6 +2651,7 @@ def _handle_run_codex_review(args: argparse.Namespace) -> int:
         ],
         "verifiers": [_verifier_result(outcome) for outcome in verifier_outcomes],
         "diff_scoped": diff_scoped,
+        "anchor_scoped": model_scope is not None,
         "exceptions_loaded": len(exceptions),
         "findings": [
             _finding_to_dict(
@@ -2997,6 +3034,13 @@ def build_parser() -> argparse.ArgumentParser:
         default="",
         metavar="SHA",
         help="with --ci-delta: review only what the PR changed since this already-reviewed head",
+    )
+    run_codex_review.add_argument(
+        "--pr-base-sha",
+        default="",
+        metavar="SHA",
+        help="with --anchor-sha on a merge ref: the event's base SHA, which compute-scope's carry "
+        "uses, so the model gate narrows only what the carry also treats as narrowed (issue #1052)",
     )
     run_codex_review.add_argument(
         "--instructions-dir",

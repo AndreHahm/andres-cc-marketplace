@@ -13,6 +13,7 @@ import pytest
 from scripts.marketplace_ci import __main__ as main_module
 from scripts.marketplace_ci.__main__ import _apply_waivers, _waiver_hint, main
 from scripts.marketplace_ci.review import (
+    CarryError,
     CarryOutcome,
     Finding,
     carry_findings,
@@ -361,14 +362,138 @@ def test_a_waived_finding_whose_line_was_edited_is_not_carried(git_repo):
     assert outcome.blocking == () and outcome.waived == ()
 
 
-def test_a_blocking_finding_is_still_released_when_its_file_changes(git_repo):
+def test_a_blocking_model_finding_stays_when_only_another_line_of_its_file_changes(git_repo):
+    # Issue #1052: the next run gates model findings only on lines changed since the anchor, so
+    # the flagged line, unchanged and only moved, is not reviewed again: the finding keeps
+    # blocking at the line it moved to, rather than being released with its file.
     base = _commit(git_repo, "base", **{"s/SKILL.md": "x\n"})
     anchor = _commit(git_repo, "pr 1", **{"s/SKILL.md": "\n" * 14 + GRANT + "\n"})
     _commit(git_repo, "pr 2", **{"s/SKILL.md": "new\n" + "\n" * 14 + GRANT + "\n"})
     entry = {**_waived_entry(), "blocking": True}
     del entry["waiver"]
     outcome = carry_findings(git_repo.root, base, anchor, _anchor_result(entry), "", _never_open)
-    assert outcome.blocking == () and outcome.waived == ()
+    assert [(f["line"], f["fingerprint"]) for f in outcome.blocking] == [(16, FP)]
+    assert outcome.waived == () and "origin_source" not in outcome.blocking[0]
+
+
+def test_a_blocking_model_finding_is_released_when_its_flagged_line_is_edited(git_repo):
+    base = _commit(git_repo, "base", **{"s/SKILL.md": "x\n"})
+    anchor = _commit(git_repo, "pr 1", **{"s/SKILL.md": "\n" * 14 + GRANT + "\n"})
+    _commit(git_repo, "pr 2", **{"s/SKILL.md": "\n" * 14 + "allowed-tools: Read\n"})
+    entry = {**_waived_entry(), "blocking": True}
+    del entry["waiver"]
+    outcome = carry_findings(git_repo.root, base, anchor, _anchor_result(entry), "", _never_open)
+    assert outcome == CarryOutcome((), (), ())
+
+
+def test_a_blocking_model_finding_is_released_when_its_line_text_returns_in_the_delta(git_repo):
+    # The flagged line is removed and the same text added again elsewhere since the anchor: the
+    # copy is on a line changed since the anchor, which the next run reviews, so nothing carries.
+    base = _commit(git_repo, "base", **{"s/SKILL.md": "x\n"})
+    anchor = _commit(git_repo, "pr 1", **{"s/SKILL.md": "\n" * 14 + GRANT + "\ntail\n"})
+    _commit(git_repo, "pr 2", **{"s/SKILL.md": "\n" * 14 + "tail\n" + GRANT + "\n"})
+    entry = {**_waived_entry(), "blocking": True}
+    del entry["waiver"]
+    outcome = carry_findings(git_repo.root, base, anchor, _anchor_result(entry), "", _never_open)
+    assert outcome == CarryOutcome((), (), ())
+
+
+def test_a_finding_in_a_file_a_rebase_changed_is_released_as_before(git_repo):
+    # A rebase brings a base change into the file: not a clean edit, so the next run judges every
+    # PR line of the file again, and the finding is released as before issue #1052.
+    base = _commit(git_repo, "base", **{"s/SKILL.md": "a\nb\n"})
+    anchor = _commit(git_repo, "pr 1", **{"s/SKILL.md": "a\n" + GRANT + "\nb\nmine\n"})
+    _git(git_repo.root, "checkout", "-q", base)
+    new_base = _commit(git_repo, "base 2", **{"s/SKILL.md": "top\na\nb\n"})
+    _commit(git_repo, "pr rebased", **{"s/SKILL.md": "top\na\n" + GRANT + "\nb\nmine 2\n"})
+    entry = {**_waived_entry(line=2), "blocking": True}
+    del entry["waiver"]
+    outcome = carry_findings(
+        git_repo.root, new_base, anchor, _anchor_result(entry), "", _never_open
+    )
+    assert outcome == CarryOutcome((), (), ())
+
+
+def test_a_model_finding_whose_text_occurs_twice_at_the_anchor_is_kept(git_repo):
+    # Security review, second pass, M1: with a second copy of the text at the anchor, which line
+    # was flagged is unclear (a reviewer numbers the merge ref, not the anchor), so the finding is
+    # kept at its line rather than released; a waiver line ends it.
+    base = _commit(git_repo, "base", **{"s/SKILL.md": "\n" * 39 + GRANT + "\n"})
+    anchor = _commit(git_repo, "pr 1", **{"s/SKILL.md": GRANT + "\n" + "\n" * 38 + GRANT + "\n"})
+    _commit(git_repo, "pr 2", **{"s/SKILL.md": "fixed\n" + "\n" * 38 + GRANT + "\n"})
+    entry = {**_waived_entry(line=1), "blocking": True}
+    del entry["waiver"]
+    outcome = carry_findings(git_repo.root, base, anchor, _anchor_result(entry), "", _never_open)
+    assert [f["line"] for f in outcome.blocking] == [1]
+
+
+def test_a_nul_byte_elsewhere_does_not_release_a_model_finding(git_repo):
+    # Security review C1: the head file is unreadable to a fingerprint lookup; the finding is
+    # mapped through the anchor diff instead, which a NUL byte does not stop.
+    base = _commit(git_repo, "base", **{"s/SKILL.md": "x\n"})
+    anchor = _commit(git_repo, "pr 1", **{"s/SKILL.md": "\n" * 14 + GRANT + "\n"})
+    _commit(git_repo, "pr 2", **{"s/SKILL.md": "\0\n" + "\n" * 14 + GRANT + "\n"})
+    entry = {**_waived_entry(), "blocking": True}
+    del entry["waiver"]
+    outcome = carry_findings(git_repo.root, base, anchor, _anchor_result(entry), "", _never_open)
+    assert [f["line"] for f in outcome.blocking] == [16]
+
+
+def test_a_decoy_copy_of_the_flagged_line_does_not_release_it(git_repo):
+    # Security review C2: a copy of the flagged line inserted just above it, inside the delta,
+    # is nearer to the old line number; the original is still the line the anchor diff maps.
+    base = _commit(git_repo, "base", **{"s/SKILL.md": "x\n"})
+    anchor = _commit(git_repo, "pr 1", **{"s/SKILL.md": "\n" * 14 + GRANT + "\n"})
+    decoy = "\n" * 14 + "<!--\n" + GRANT + "\n-->\n" + GRANT + "\n"
+    _commit(git_repo, "pr 2", **{"s/SKILL.md": decoy})
+    entry = {**_waived_entry(), "blocking": True}
+    del entry["waiver"]
+    outcome = carry_findings(git_repo.root, base, anchor, _anchor_result(entry), "", _never_open)
+    assert [f["line"] for f in outcome.blocking] == [18]
+
+
+def test_a_model_finding_whose_line_cannot_be_found_at_the_anchor_is_kept(git_repo):
+    # Unknown is not "judged again": a fingerprint matching no anchor line keeps it blocking.
+    base = _commit(git_repo, "base", **{"s/SKILL.md": "x\n"})
+    anchor = _commit(git_repo, "pr 1", **{"s/SKILL.md": "\n" * 14 + GRANT + "\n"})
+    _commit(git_repo, "pr 2", **{"s/SKILL.md": "new\n" + "\n" * 14 + GRANT + "\n"})
+    entry = {**_waived_entry(), "blocking": True, "fingerprint": "f" * 32}
+    del entry["waiver"]
+    outcome = carry_findings(git_repo.root, base, anchor, _anchor_result(entry), "", _never_open)
+    assert [f["line"] for f in outcome.blocking] == [15]
+
+
+def test_a_blocking_script_finding_is_still_released_when_its_file_changes(git_repo):
+    # The script verifiers gate the whole PR delta on every run (R13), so a changed file is
+    # checked again in full: the script finding is released as before, also once it was carried.
+    base = _commit(git_repo, "base", **{"s/SKILL.md": "x\n"})
+    anchor = _commit(git_repo, "pr 1", **{"s/SKILL.md": "\n" * 14 + GRANT + "\n"})
+    _commit(git_repo, "pr 2", **{"s/SKILL.md": "new\n" + "\n" * 14 + GRANT + "\n"})
+    for extra in ({"source": "script"}, {"source": "carried", "origin_source": "script"}):
+        entry = {**_waived_entry(), "blocking": True, **extra}
+        del entry["waiver"]
+        outcome = carry_findings(
+            git_repo.root, base, anchor, _anchor_result(entry), "", _never_open
+        )
+        assert outcome == CarryOutcome((), (), ())
+
+
+def test_a_carried_script_finding_keeps_its_origin_through_the_merge(git_repo):
+    base = _commit(git_repo, "base", **{"s/SKILL.md": "\n" * 14 + GRANT + "\n"})
+    anchor = _commit(git_repo, "pr 1", **{"other.md": "x\n"})
+    entry = {**_waived_entry(), "blocking": True, "source": "script"}
+    del entry["waiver"]
+    outcome = carry_findings(git_repo.root, base, anchor, _anchor_result(entry), "", _never_open)
+    assert [f.get("origin_source") for f in outcome.blocking] == ["script"]
+    merged = merge_carried_findings(
+        {"status": "clean", "findings": []}, list(outcome.blocking), "1"
+    )
+    assert [(f["source"], f["origin_source"]) for f in merged["findings"]] == [
+        ("carried", "script")
+    ]
+    bad = [{**outcome.blocking[0], "origin_source": "model"}]
+    with pytest.raises(CarryError):
+        merge_carried_findings({"status": "clean", "findings": []}, bad, "1")
 
 
 def test_a_blocking_finding_waived_in_the_push_that_changes_its_file_is_carried_waived(git_repo):
@@ -388,8 +513,21 @@ def test_a_blocking_finding_waived_in_the_push_that_changes_its_file_is_carried_
 
 
 def test_a_released_finding_whose_waiver_needs_a_confirmation_is_still_released(git_repo):
-    # Without the confirmation the waiver does not apply, so the changed file releases the
-    # finding as before (it is reviewed again), with no note.
+    # Without the confirmation the waiver does not apply, so a finding whose flagged line was
+    # edited is released (that line is reviewed again), with no note.
+    base = _commit(git_repo, "base", **{"s/SKILL.md": "x\n"})
+    anchor = _commit(git_repo, "pr 1", **{"s/SKILL.md": "\n" * 14 + GRANT + "\n"})
+    _commit(git_repo, "pr 2", **{"s/SKILL.md": "\n" * 14 + "allowed-tools: Read\n"})
+    entry = {**_waived_entry(), "blocking": True, "reporters": ["security-reviewer"]}
+    del entry["waiver"]
+    body = _section(f"- tool-scoping s/SKILL.md:15 @{FP} – accepted")
+    outcome = carry_findings(git_repo.root, base, anchor, _anchor_result(entry), body, _never_open)
+    assert outcome == CarryOutcome((), (), ())
+
+
+def test_a_kept_finding_whose_waiver_needs_a_confirmation_blocks_with_a_note(git_repo):
+    # Issue #1052: the flagged line only moved, so the finding is kept; the unconfirmed waiver
+    # does not apply, and the note says why.
     base = _commit(git_repo, "base", **{"s/SKILL.md": "x\n"})
     anchor = _commit(git_repo, "pr 1", **{"s/SKILL.md": "\n" * 14 + GRANT + "\n"})
     _commit(git_repo, "pr 2", **{"s/SKILL.md": "new\n" + "\n" * 14 + GRANT + "\n"})
@@ -397,7 +535,8 @@ def test_a_released_finding_whose_waiver_needs_a_confirmation_is_still_released(
     del entry["waiver"]
     body = _section(f"- tool-scoping s/SKILL.md:15 @{FP} – accepted")
     outcome = carry_findings(git_repo.root, base, anchor, _anchor_result(entry), body, _never_open)
-    assert outcome == CarryOutcome((), (), ())
+    assert [f["line"] for f in outcome.blocking] == [16] and outcome.waived == ()
+    assert len(outcome.notes) == 1 and "confirmation" in outcome.notes[0]
 
 
 def test_an_earlier_format_waiver_on_a_moved_line_says_why_it_stopped_applying(git_repo):
@@ -1621,9 +1760,9 @@ def test_a_marked_finding_on_a_changed_file_is_kept_while_its_issue_applies(git_
     )
     assert kept.blocking == ()
     assert [(f["line"], f["waiver"]) for f in kept.waived] == [(16, "tracked #7")]
-    # Undeclared, the changed file releases it as before.
-    released = carry_findings(git_repo.root, base, anchor, result, "", _never_open)
-    assert released.blocking == () and released.waived == ()
+    # Undeclared, it blocks: its flagged line only moved (issue #1052).
+    undeclared = carry_findings(git_repo.root, base, anchor, result, "", _never_open)
+    assert [f["line"] for f in undeclared.blocking] == [16] and undeclared.waived == ()
 
 
 def test_a_line_or_issue_number_over_nine_digits_is_malformed_not_a_crash():
