@@ -3110,6 +3110,7 @@ def carry_findings(
     # copy carries the same one, as `merge_carried_findings` records a mismatch.
     copy_marks: dict[tuple[str, str, str], set[object]] = {}
     delta: AnchorDelta | None = None  # _anchor_delta's, looked up once
+    pr_paths: frozenset[str] = frozenset()  # every path the pull request changes now
     anchor_prints: dict[str, list[str] | None] = {}
 
     def model_line_at_head(path: str, fingerprint: object, line: int) -> tuple[bool, int | None]:
@@ -3120,8 +3121,10 @@ def carry_findings(
         fingerprint's only occurrence at the anchor and at its recorded line there, maps through
         `git diff -U0 <anchor>..HEAD` onto a line the gate judges (a changed line: the hunk that
         changed it). Otherwise it is kept, at the mapped line, or at its recorded line when it
-        cannot be mapped: unknown is not "judged again"."""
-        nonlocal delta
+        cannot be mapped: unknown is not "judged again". A file the pull request no longer
+        changes at all (a later push restored it to the base) releases it, as before issue
+        #1052: the change it was raised on is gone, and no later run would dispatch the file."""
+        nonlocal delta, pr_paths
         if delta is None:
             try:
                 # Uncollapsed, as run-codex-review scopes it: a finding on an identical mirror
@@ -3136,8 +3139,11 @@ def carry_findings(
                 # Unknown is not "judged again": releasing the finding would fail open.
                 raise CarryError("cannot compute the lines changed since the anchor")
             delta = found
+            pr_paths = frozenset(_changed_path_set(changed))
         # A reviewer may spell the path `./x`; the delta holds git's canonical spelling.
         path = _canonical_path(path)
+        if path not in pr_paths:
+            return True, None
         if path not in delta.paths:
             return False, line
         if path not in delta.narrowed:
