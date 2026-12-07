@@ -300,7 +300,7 @@ If $0 is empty:
 ```markdown
 ---
 description: Command with good error messages
-allowed-tools: Read
+allowed-tools: Read Bash(git rev-parse --show-toplevel) Bash(realpath -e -- *)
 ---
 
 # Validation Command
@@ -320,7 +320,7 @@ If $0 is empty:
 
   Exit.
 
-If $0 is not an existing file, or resolves outside this repository through a symlink (never check it with a shell test built from $0):
+If $0's path uses any character other than letters, digits, `.`, `_`, `-` and `/`, starts with `-` or has a `..` segment, or `realpath -e -- '<path>'` does not resolve it to a file inside `git rev-parse --show-toplevel` (never run any other shell test built from $0):
   ❌ ERROR: File not found: $0
 
   The specified file does not exist or is not accessible.
