@@ -446,7 +446,7 @@ See `hooks.md`'s "Hook Types" section for the Command/Prompt/Agent categorizatio
 
 - **Event selection:** Choose event that provides needed data (Pre vs Post, which event)
 - **Matcher precision:** Specific enough to avoid false triggers, broad enough to catch cases
-- **Error handling:** Set `onFailure` appropriately: `"block"` for a guard that must not let the action through when it crashes or times out, `"continue"` for an advisory hook
+- **Error handling:** Set `onFailure` appropriately on `command`, `http` and `mcp_tool` hooks: `"block"` for a guard that must not let the action through when it crashes or times out, `"continue"` for an advisory hook (no effect on `Stop`-type events or `async` hooks)
 - **Performance:** Keep sync hooks <1s. Use async for longer operations
 - **Naming:** Describe hook by action + event: `format-on-write`, `validate-before-deploy`
 - **Documentation:** Comment matcher logic and expected behavior in hooks.json
