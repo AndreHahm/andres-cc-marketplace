@@ -69,12 +69,21 @@ jobs:
           # reading or writing labels -- the same wait require-impact uses
           # (issue #300). No run within 30s (workflow disabled or not
           # triggered) or a run still going after 120s ends the wait.
-          # Only runs created from 60s before this step started count: a
-          # reopen keeps the head commit, and the finished runs from when the
-          # PR was opened must not end the wait before this event's run shows.
+          # Only runs created from 10s before this run was created count: a
+          # reopen keeps the head commit, and the finished runs from an earlier
+          # event must not end the wait before this event's run shows. The
+          # cutoff comes from this run's own creation time, not the step's
+          # start, so time spent queued or in earlier steps cannot exclude this
+          # event's run. If that lookup fails, 60s before now is used instead.
           if [ -n "$HEAD_SHA" ]; then
             WAIT_START=$SECONDS
             SINCE=$(date -u -d '-60 seconds' +%Y-%m-%dT%H:%M:%SZ)
+            if RUN_CREATED=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID" --jq '.created_at') \
+              && RUN_EPOCH=$(date -u -d "$RUN_CREATED" +%s); then
+              SINCE=$(date -u -d "@$((RUN_EPOCH - 10))" +%Y-%m-%dT%H:%M:%SZ)
+            else
+              echo "::warning::Could not read this run's creation time; counting runs from 60s ago."
+            fi
             while :; do
               # A failed lookup ends the wait rather than the job: the wait
               # only guards against the race, it must not block labelling.
