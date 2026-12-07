@@ -91,10 +91,10 @@ def _report(path, tokens):
     return report
 
 
-def _run_main(remap, monkeypatch, path, old, merge_oid):
+def _run_main(remap, monkeypatch, path, old, merge_oid, commits=None):
     real_run = remap.run
     pr = {
-        "commits": [{"oid": oid, "messageHeadline": subject} for oid, subject in old],
+        "commits": commits or [{"oid": oid, "messageHeadline": subject} for oid, subject in old],
         "mergeCommit": {"oid": merge_oid} if merge_oid else None,
     }
 
@@ -125,6 +125,29 @@ def test_rebase_merge_pairs_commits_by_position(remap, monkeypatch, repo):
     assert f"- `{new[0][:7]}` commit" in lines
     assert f"- `{new[1][:7]}` commit" in lines
     assert lines.index(f"- `{new[0][:7]}` commit") < lines.index(f"- `{new[1][:7]}` commit")
+
+
+def test_rebase_merge_pairs_a_subject_github_truncated(remap, monkeypatch, repo):
+    # GitHub cuts a long messageHeadline and moves the rest of the subject to the start of
+    # messageBody, each side marked with "…" (#1033, seen on PR #1029).
+    path, old = repo
+    long_subject = "fix(git-kit): quote git-cleanup's comparison paths and list Gate 2 commands"
+    _git(path, "checkout", "-q", "feature")
+    old.append((_commit(path, "c.txt", "c\n", f"{long_subject}\n\nWhy.", OLD), long_subject))
+    _git(path, "checkout", "-q", "main")
+    for oid, _ in old:
+        _git(path, "cherry-pick", oid, date=AT_MERGE)
+    new = _git(path, "rev-list", "--reverse", "-n", "3", "main").split()
+    _publish(path)
+    report = _report(path, [oid[:7] for oid, _ in old])
+    commits = [{"oid": oid, "messageHeadline": subject, "messageBody": ""} for oid, subject in old]
+    commits[-1]["messageHeadline"] = long_subject[:69] + "…"
+    commits[-1]["messageBody"] = "…" + long_subject[69:] + "\n\nWhy."
+
+    _run_main(remap, monkeypatch, path, old, new[-1], commits)
+
+    lines = report.read_text(encoding="utf-8").splitlines()
+    assert [f"- `{oid[:7]}` commit" for oid in new] == lines[-3:]
 
 
 def test_commits_that_do_not_line_up_are_left_untouched(remap, monkeypatch, repo):
