@@ -405,6 +405,23 @@ def check_trigger_script_leaves_no_session_folders():
             (folder / "session.jsonl").write_text("{}", encoding="utf-8")
             remove(project)
             kept = (folder / "session.jsonl").exists() and (subagents / "agent-a1.jsonl").exists()
+            # An unreadable folder must not raise: the callers run this in a finally block.
+            (folder / "session.jsonl").unlink()
+            (subagents / "agent-a1.jsonl").unlink()
+
+            class _Unreadable(pathlib.Path):
+                def iterdir(self):
+                    raise PermissionError("simulated unreadable folder")
+
+            real_path = ns["Path"]
+            ns["Path"] = _Unreadable
+            try:
+                remove(project)
+                swallowed = True
+            except OSError:
+                swallowed = False
+            finally:
+                ns["Path"] = real_path
         finally:
             if saved is None:
                 os.environ.pop("CLAUDE_CONFIG_DIR", None)
@@ -418,6 +435,7 @@ def check_trigger_script_leaves_no_session_folders():
         "an empty session folder is removed": emptied,
         "a folder holding only subagent metadata is removed": meta_removed,
         "a folder holding any other file is kept": kept,
+        "an unreadable folder does not raise": swallowed,
     }
     failed = [name for name, ok in cases.items() if not ok]
     if failed:

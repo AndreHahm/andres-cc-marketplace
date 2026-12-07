@@ -339,23 +339,28 @@ def _remove_empty_session_folder(project_dir: str) -> None:
     config_dir = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
     for path in {project_dir, os.path.realpath(project_dir)}:
         folder = config_dir / "projects" / re.sub(r"[^A-Za-z0-9-]", "-", path)
-        if not folder.is_dir() or folder.is_symlink():
-            continue
-        for session in folder.iterdir():
-            subagents = session / "subagents"
-            if session.is_symlink() or subagents.is_symlink() or not subagents.is_dir():
+        # The callers run this in a finally block, so it must never raise: an exception here
+        # would replace the child's result and skip removing the temporary directory.
+        try:
+            if not folder.is_dir() or folder.is_symlink():
                 continue
-            for meta in subagents.glob("agent-*.meta.json"):
-                if meta.is_file() and not meta.is_symlink():
+            for session in folder.iterdir():
+                subagents = session / "subagents"
+                if session.is_symlink() or subagents.is_symlink() or not subagents.is_dir():
+                    continue
+                for meta in subagents.glob("agent-*.meta.json"):
+                    if meta.is_file() and not meta.is_symlink():
+                        try:
+                            meta.unlink()
+                        except OSError:
+                            pass  # best effort, as for rmdir below
+                for directory in (subagents, session):
                     try:
-                        meta.unlink()
+                        directory.rmdir()
                     except OSError:
-                        pass  # best effort, as for rmdir below
-            for directory in (subagents, session):
-                try:
-                    directory.rmdir()
-                except OSError:
-                    pass  # not empty: a file other than the metadata is kept
+                        pass  # not empty: a file other than the metadata is kept
+        except OSError:
+            pass  # unreadable, or removed meanwhile: leave the rest of the folder alone
         for directory in (folder / "memory", folder):
             try:
                 directory.rmdir()
