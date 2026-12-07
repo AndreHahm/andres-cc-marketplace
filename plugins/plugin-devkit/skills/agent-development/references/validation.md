@@ -192,6 +192,9 @@ fi
 exit 0
 ```
 
+This keyword check is best effort: any other shell command (`rm`, `curl`) passes it, so do not count it
+as making the agent read-only.
+
 Test hooks independently: `echo '{"tool_input":{"command":"SELECT 1"}}' | ./scripts/validate-readonly.sh`
 
 ---

@@ -292,6 +292,8 @@ if echo "$COMMAND" | grep -iE 'INSERT|UPDATE|DELETE|DROP'; then
 fi
 ```
 
+A keyword check like this is best effort: any other shell command (`rm`, `curl`) passes it.
+
 ## Delegation Reliability Factors
 
 ### Factors that IMPROVE delegation:

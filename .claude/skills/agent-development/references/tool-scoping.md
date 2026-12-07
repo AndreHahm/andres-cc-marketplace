@@ -487,6 +487,10 @@ fi
 exit 0  # allow the operation
 ```
 
+This check is best effort: it only looks for SQL write words, so any other shell command (`rm`, `curl`)
+passes. The real control is a read-only database role, and leaving `Bash` out in favor of a read-only
+database tool wherever you can.
+
 **Exit codes:**
 - `0` - Allow operation (proceed)
 - `2` - Block operation (deny)
