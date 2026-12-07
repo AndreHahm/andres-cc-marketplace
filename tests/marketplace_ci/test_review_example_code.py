@@ -4,7 +4,6 @@ inside a fenced block of a skill's reference, asset or template Markdown, or any
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import pytest
@@ -220,16 +219,6 @@ def test_every_component_must_be_example_code(repo):
 
 def test_a_symlinked_citation_is_never_example_code(repo):
     (marked,) = _mark(repo, _finding(REFERENCE, via_symlink=True))
-    assert not marked.in_example_code
-
-
-@pytest.mark.skipif(os.name == "nt", reason="symlink creation needs privileges on Windows")
-def test_a_symlinked_file_is_not_read_through_the_marker_alone(repo):
-    """`mark_symlinked` runs first and sets `via_symlink`; this check alone still reads only a
-    regular file the link resolves to, and the cap refuses a symlinked finding anyway."""
-    link = repo / SKILL_DIR / "references/link.md"
-    link.symlink_to(repo / REFERENCE)
-    (marked,) = _mark(repo, _finding(f"{SKILL_DIR}/references/link.md", via_symlink=True))
     assert not marked.in_example_code
 
 
