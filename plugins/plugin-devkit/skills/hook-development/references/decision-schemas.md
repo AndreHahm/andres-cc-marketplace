@@ -269,7 +269,7 @@ If multiple SessionStart hooks run, all `additionalContext` values concatenated 
 - stderr: Blocks action and shown to Claude, unless the JSON makes a blocking decision: then its reason is the message
 - Action: Blocked, shown as reason to Claude
 
-**Exit 1, 3, etc. (Non-blocking Error):**
+**Exit 1, 3, etc. (Failure, non-blocking by default):**
 - stdout: Ignored, unless it is JSON that passes schema validation: then the JSON fields decide and the exit code is ignored, except under `"onFailure": "block"`
 - stderr: Shown in verbose mode only (not to Claude)
 - Action: Proceeds, error logged; under `"onFailure": "block"` (where it applies) the exit is a failure and blocks like exit 2
@@ -292,7 +292,7 @@ See `references/exit-code-behavior.md` ("Signaling Mode") for the full rules.
 }
 ```
 
-**Field behavior:** Same fields as the matching event's decision schema above (`PreToolUse`, `PermissionRequest`, etc.). A `2xx` response with no decision body or an `allow` decision proceeds normally; a non-2xx response is a non-blocking failure, not a block.
+**Field behavior:** Same fields as the matching event's decision schema above (`PreToolUse`, `PermissionRequest`, etc.). A `2xx` response with no decision body or an `allow` decision proceeds normally; a non-2xx response is a failure, not a block decision: non-blocking unless the hook sets `"onFailure": "block"`, which then blocks like exit 2 (see `references/exit-code-behavior.md`, "HTTP Hook Blocking Behavior").
 
 ---
 

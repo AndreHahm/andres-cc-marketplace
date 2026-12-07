@@ -7,7 +7,7 @@ How Claude Code interprets exit codes and handles command hook output.
 - [Exit Code Reference](#exit-code-reference)
   - [Exit Code 0: Success](#exit-code-0-success)
   - [Exit Code 2: Blocking Error](#exit-code-2-blocking-error)
-  - [Exit Code 1, 3-255: Non-blocking Error](#exit-code-1-3-255-non-blocking-error)
+  - [Exit Code 1, 3-255: Failure (Non-blocking by Default)](#exit-code-1-3-255-failure-non-blocking-by-default)
 - [Signaling Mode: Exit Code vs. Structured JSON](#signaling-mode-exit-code-vs-structured-json)
 - [Output Size Limit](#output-size-limit)
 - [HTTP Hook Blocking Behavior](#http-hook-blocking-behavior)
@@ -104,7 +104,7 @@ Result: If .gitignore missing, tool blocked with message "Missing .gitignore fil
 
 ---
 
-### Exit Code 1, 3-255: Non-blocking Error
+### Exit Code 1, 3-255: Failure (Non-blocking by Default)
 
 **Severity:** Without valid JSON on stdout, a hook failure: a non-blocking error (unset can block on Windows without Git Bash, see the matrix below), unless the hook sets `"onFailure": "block"` (`command`/`http`/`mcp_tool` hooks on events where it applies), which then blocks like exit 2. See [Combining Exit Codes with onFailure](#combining-exit-codes-with-onfailure).
 

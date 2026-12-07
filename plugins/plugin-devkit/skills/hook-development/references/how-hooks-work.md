@@ -297,7 +297,7 @@ To gate a hook on multiple conditions, define separate handlers rather than tryi
 1. Command spawned as subprocess
 2. Script runs with environment variables
 3. Stdout/stderr captured
-4. Exit code checked (0 = success, non-zero = error)
+4. Exit code checked (0 = success, 2 = block, any other code = failure; valid JSON on stdout can decide instead, see [Hook Failure & onFailure](#hook-failure--onfailure))
 5. Returns within timeout or killed
 
 **Use cases:**

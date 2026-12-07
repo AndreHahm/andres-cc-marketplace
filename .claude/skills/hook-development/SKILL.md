@@ -188,7 +188,7 @@ All handlers:
 |---|---|---|
 | `type` | yes | `"command"`, `"http"`, `"mcp_tool"`, `"prompt"`, or `"agent"` |
 | `timeout` | no | Seconds before canceling — except an async command hook (`async: true`) without `asyncRewake: true`, where `timeout` is not enforced (see Pattern 9 in `references/advanced-hooks.md`). `asyncRewake: true` still runs in the background but keeps timeout enforcement. Defaults: command=600, prompt=30, agent=60. Flag values outside 1-600s as suspect |
-| `onFailure` | no | `"block"` or `"continue"`: whether the action is blocked when the hook fails (can't start, exits other than 0/2, times out, prints invalid JSON). `command`/`http`/`mcp_tool` only (v2.1.295+; `mcp_tool` v2.1.328+); no effect on Stop-type, `async` or `asyncRewake` hooks. Use `"block"` for guards. `onError` is not a field and is silently ignored (see `references/how-hooks-work.md`) |
+| `onFailure` | no | `"block"` or `"continue"`: whether the action is blocked when the hook fails (can't start, exits other than 0/2, times out, prints invalid JSON; an exit other than 0/2 with valid JSON on stdout is a failure only under `"block"`, otherwise the JSON decides). `command`/`http`/`mcp_tool` only (v2.1.295+; `mcp_tool` v2.1.328+); no effect on Stop-type, `async` or `asyncRewake` hooks. Use `"block"` for guards. `onError` is not a field and is silently ignored (see `references/how-hooks-work.md`) |
 | `statusMessage` | no | Custom spinner text while hook runs |
 | `once` | no | Run once per session then auto-remove. **Only honored in skill frontmatter hooks** — ignored in settings files and agent frontmatter |
 | `if` | no | Exactly one permission rule — no `&&`, `\|\|`, or list syntax. Use separate handlers for multiple conditions |
