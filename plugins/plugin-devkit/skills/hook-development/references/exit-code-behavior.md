@@ -86,7 +86,7 @@ exit 0
 | UserPromptSubmit | Blocks prompt processing, erases prompt, shows stderr to user only |
 | Stop | Blocks stoppage, shows stderr to Claude |
 | SubagentStop | Blocks subagent stop, shows stderr to subagent |
-| SessionStart | Hook fails, shows stderr to user only (doesn't block session) |
+| SessionStart | Doesn't block the session; shows stderr to user only |
 
 **Format:** `[command]: {stderr}` or just stderr
 
@@ -106,13 +106,13 @@ Result: If .gitignore missing, tool blocked with message "Missing .gitignore fil
 
 ### Exit Code 1, 3-255: Non-blocking Error
 
-**Severity:** Warning - logs error but continues.
+**Severity:** A hook failure: a non-blocking error, unless the hook sets `"onFailure": "block"` (`command`/`http`/`mcp_tool` hooks on events where it applies), which then blocks like exit 2. See [Combining Exit Codes with onFailure](#combining-exit-codes-with-onfailure).
 
 **stdout handling:** Ignored
 
-**stderr handling:** Shown in verbose mode only (not to Claude, not in normal output)
+**stderr handling:** A failure notice is shown; the stderr detail only in verbose mode (not to Claude)
 
-**Action:** Proceeds, error logged
+**Action:** Proceeds, error logged (blocked instead under `"onFailure": "block"`)
 
 **When to use:** Expected errors, optional validations, or failures that shouldn't stop execution
 
@@ -123,13 +123,13 @@ Result: If .gitignore missing, tool blocked with message "Missing .gitignore fil
 if [[ -f "node_modules/.bin/eslint" ]]; then
   if ! npm run lint --silent 2>/dev/null; then
     echo "Lint warnings found (non-critical)" >&2
-    exit 1  # Non-blocking exit
+    exit 1  # Non-blocking only under onFailure "continue" or unset
   fi
 fi
 exit 0
 ```
 
-Result: Linting runs, warnings shown in verbose only, execution continues
+Result: Linting runs, a failure notice is shown, execution continues (with `onFailure: "continue"`; prefer exit 0 plus a `systemMessage` for a warning)
 
 ---
 
@@ -137,7 +137,7 @@ Result: Linting runs, warnings shown in verbose only, execution continues
 
 A hook must choose exactly one signaling mode:
 
-- **Exit-code mode** — `0` = pass, `2` = block (stderr fed to Claude), other = non-blocking warning.
+- **Exit-code mode** — `0` = pass, `2` = block (stderr fed to Claude), other = non-blocking error (blocks like exit 2 under `"onFailure": "block"`).
 - **Structured JSON mode** — exit `0` and print a JSON object to stdout for finer-grained control (decision, `additionalContext`, `updatedInput`, etc. — see `references/decision-schemas.md`).
 
 **Claude Code only parses JSON when the exit code is `0`.** If a hook exits `2` and also prints JSON, the JSON is ignored — only the stderr text is used as the blocking reason. Don't combine exit code `2` with JSON output.
@@ -152,7 +152,7 @@ All hook output intended for Claude or the user — stdout, `additionalContext`,
 
 ## HTTP Hook Blocking Behavior
 
-HTTP hooks (`type: "http"`) cannot block a tool call or permission through a non-2xx status code alone. To block or deny, the endpoint must return a **`2xx` response with a valid JSON decision body** (see `references/decision-schemas.md` for the schema). A non-2xx response is treated as a non-blocking failure, not a block decision.
+HTTP hooks (`type: "http"`) cannot block a tool call or permission through a non-2xx status code alone. To block or deny, the endpoint must return a **`2xx` response with a valid JSON decision body** (see `references/decision-schemas.md` for the schema). A non-2xx response is a hook failure, not a block decision: a non-blocking error unless the hook sets `"onFailure": "block"`, in which case it blocks like exit 2.
 
 ---
 
@@ -247,9 +247,8 @@ If hook doesn't complete before timeout:
 ```
 
 **On timeout:**
-- Process killed
-- Treated as exit code 2 (blocking error) if PreToolUse
-- Treated as non-blocking error otherwise
+- Process killed (a plain `async: true` hook without `asyncRewake` has no enforced timeout; cap its runtime in the script)
+- A non-blocking error, unless the hook sets `"onFailure": "block"`: then it blocks like exit 2 on that event (see [Combining Exit Codes with onFailure](#combining-exit-codes-with-onfailure))
 - stderr: "Hook timed out after Xms"
 
 ---
@@ -308,7 +307,7 @@ if [[ ! -f "package.json" ]]; then
   exit 2
 fi
 
-# Warnings (exit 1 - non-blocking)
+# Warnings (stderr only, still exit 0)
 if [[ ! -f "README.md" ]]; then
   echo "README.md missing (optional)" >&2
 fi
@@ -378,7 +377,7 @@ if [[ condition ]]; then
   exit 0
 else
   echo "Condition failed" >&2
-  exit 1  # Non-blocking
+  exit 1  # Non-blocking only under onFailure "continue" or unset
 fi
 ```
 

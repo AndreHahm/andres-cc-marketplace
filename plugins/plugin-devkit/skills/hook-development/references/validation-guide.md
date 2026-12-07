@@ -31,11 +31,11 @@ Use this for rapid validation of any hook:
 
 - [ ] Phase 1: Event correct for hook's purpose
 - [ ] Phase 2: Matcher is precise and syntactically valid
-- [ ] Phase 3: Hook type matches action, action is safe, timeout exists
+- [ ] Phase 3: Hook type matches action, action is safe, timeout exists (not enforced on a plain `async` hook)
 - [ ] Phase 4: Error handling defined, hook fails gracefully
   - [ ] **CRITICAL: Exit codes correct** (0=success, 2=blocking errors Claude sees, 1=non-blocking)
   - [ ] If blocking validation: uses `exit 2` for errors, or exit 0 with a structured JSON decision that blocks
-  - [ ] If optional logging: uses `exit 0` or `exit 1`
+  - [ ] If optional logging: uses `exit 0` or `exit 1`, registered `onFailure: "continue"` (under `"block"`, exit 1 blocks too)
   - [ ] onFailure matches the hook's role (`block` for a guard, `continue` for an advisory hook), on `command`/`http`/`mcp_tool` hooks where it takes effect (not Stop-type events or `async`/`asyncRewake` hooks)
 - [ ] Phase 5: Hook executes quickly, doesn't trigger excessively
 - [ ] Phase 6: Hook is idempotent, safe with concurrent execution
@@ -89,7 +89,7 @@ Use when creating a hook from scratch.
 - [ ] **Script exists** — File path is correct and file exists
 - [ ] **Script executable** — Has execute permissions on Unix/Linux
 - [ ] **Uses ${CLAUDE_PLUGIN_ROOT}** — Relative path, not hardcoded absolute path
-- [ ] **Timeout specified** — Has reasonable timeout in seconds (e.g., 2 for formatting, 5 for validation)
+- [ ] **Timeout specified** — Has reasonable timeout in seconds (e.g., 2 for formatting, 5 for validation); a plain `async: true` hook is not bound by it, so cap its runtime in the script
 - [ ] **No shell injection** — Arguments properly quoted/escaped
 - [ ] **Error output captured** — Script has clear error messages to stderr
 
@@ -130,7 +130,7 @@ Apply these phases when validating any existing hook.
 | PreToolUse | Before any tool executes | Validation, blocking | Waiting for result (use PostToolUse) |
 | PostToolUse | After tool succeeds | Formatting, logging | Trying to block (use PreToolUse) |
 | PostToolUseFailure | After tool fails | Error recovery, logging | Modifying failed result (immutable) |
-| UserPromptSubmit | After user submits prompt | Parsing, validation | Blocking Claude (async only) |
+| UserPromptSubmit | After user submits prompt | Parsing, validation | Running slow work synchronously (use `async: true` only for hooks that don't decide) |
 | SessionStart | Session begins | Initialization, setup | Assuming environment ready |
 | SessionEnd | Session ends | Cleanup, teardown | Trying to modify session state |
 | PreCompact | Before history compaction | Backup, archiving | Modifying compact operation |
@@ -194,7 +194,7 @@ Apply these phases when validating any existing hook.
 1. Is hook type appropriate for action?
 2. Is the action safe to execute? (No shell injection, no data loss)
 3. Are inputs sanitized? (Command hooks: escape shell args)
-4. Is there a timeout? (Prevent hangs)
+4. Is there a timeout? (Prevent hangs; not enforced on a plain `async` hook)
 5. What happens if action fails?
 
 **Command hook safety checklist:**
@@ -222,11 +222,11 @@ Apply these phases when validating any existing hook.
 
 **Exit code validation (CRITICAL):**
 - **Does script need to communicate errors to Claude?**
-  - YES → Must use `exit 2` for errors so Claude sees stderr message
-  - NO → Use `exit 0` for success, `exit 1` for ignorable failures
+  - YES → Use `exit 2` with the reason on stderr, or exit 0 with a structured JSON decision whose reason Claude sees
+  - NO → Use `exit 0` for success, `exit 1` for ignorable failures (only with `onFailure: "continue"` or unset; under `"block"` exit 1 blocks)
 - **Is exit code matched to hook purpose?**
-  - Blocking validation → exit 2 (shows error to Claude)
-  - Optional logging → exit 0 or 1 (errors don't matter)
+  - Blocking validation → exit 2 (shows error to Claude), or exit 0 with a structured JSON decision that blocks
+  - Optional logging → exit 0 or 1 (errors don't matter), registered `onFailure: "continue"`: under `"block"` exit 1 blocks
   - Async background work → exit 0 or 1 (failures don't block execution)
 
 **Error scenarios to consider:**
@@ -246,7 +246,7 @@ Apply these phases when validating any existing hook.
 }
 ```
 
-**Pass criteria:** Hook has timeout, onFailure behavior defined, and fails without crashing plugin. Error is logged/visible.
+**Pass criteria:** Hook has a timeout (not enforced on a plain `async` hook), `onFailure` set where it takes effect (`command`/`http`/`mcp_tool` hooks, not Stop-type events or `async`/`asyncRewake` hooks), and fails without crashing plugin. Error is logged/visible.
 
 ---
 
@@ -409,9 +409,9 @@ These are fundamentally different outcomes, and conflating them is the most comm
 | Situation | Claude Code shows | Operation |
 |---|---|---|
 | Script outputs the documented deny/block response (see `references/decision-schemas.md`) | Deny reason shown to user | **Blocked** |
-| Script crashes with no valid output (e.g. `mapfile` under bash 3.2, an unhandled `set -e` failure) | A hook-error notice | **Allowed** (fail-open) |
+| Script crashes with no valid output (e.g. `mapfile` under bash 3.2, an unhandled `set -e` failure) | A hook-error notice | **Allowed** (fail-open) when `onFailure` is unset or `"continue"`; **Blocked** under `"onFailure": "block"` (`command`/`http`/`mcp_tool` hooks on events where it applies) |
 
-`set -euo pipefail` makes any failing command kill the script before it can output the block decision. A PreToolUse validation hook that's supposed to deny dangerous commands provides **zero protection** if it crashes instead of denying — the dangerous operation still goes through. Test hooks directly before deploying, not just through Claude Code's own invocation:
+`set -euo pipefail` makes any failing command kill the script before it can output the block decision. A PreToolUse validation hook that's supposed to deny dangerous commands provides **zero protection** if it crashes instead of denying and is not registered with `"onFailure": "block"` — the dangerous operation still goes through. Register guards with `"block"` so a crash or timeout also blocks. Test hooks directly before deploying, not just through Claude Code's own invocation:
 
 ```bash
 echo '{"tool_name":"Bash","tool_input":{"command":"git commit -m \"test\""}}' | \
@@ -419,7 +419,7 @@ echo '{"tool_name":"Bash","tool_input":{"command":"git commit -m \"test\""}}' | 
 echo "Exit: $?"
 ```
 
-If this crashes with a bash-version error rather than producing the expected deny/allow output, the hook is failing open in production — fix the bash-4+ incompatibility before relying on it for anything security-relevant.
+If this crashes with a bash-version error rather than producing the expected deny/allow output, the hook fails open in production unless it is registered with `"onFailure": "block"` (and then blocks every matching call) — fix the bash-4+ incompatibility before relying on it for anything security-relevant.
 
 ---
 
@@ -573,7 +573,7 @@ Use when auditing existing hooks against best practices.
 
 #### Performance
 - [ ] **Verification is fast** — <5s typical for simple verification
-- [ ] **Async if needed** — Consider `async: true` for long-running verification
+- [ ] **Async if needed** — Consider `async: true` for long-running verification only when the hook doesn't decide: async drops blocking and timeout enforcement
 - [ ] **Tool limits set** — Agent has iteration limits
 
 #### Integration
@@ -726,10 +726,10 @@ This happens when hooks aren't wrapped in the required `"hooks": [...]` array.
 
 ### Hook Fails Silently
 - [ ] Error logging missing? — No way to see failures
-- [ ] onFailure behavior? — Set to `continue` instead of `block`?
+- [ ] onFailure behavior? — A guard set to `continue` (or, on most platforms, left unset) instead of `block`?
 - [ ] Timeout too short? — Does script need more time?
 - [ ] Missing dependencies? — Script depends on things not available?
-- [ ] Exit code wrong? — Using exit 1 instead of exit 2?
+- [ ] Exit code wrong? — A guard using exit 1 instead of exit 2 (or exit 0 with a JSON decision that blocks)?
 
 ### Hook Slows Plugin Down
 - [ ] Timeout too long? — Set longer timeout than needed?
@@ -757,7 +757,7 @@ If a hook doesn't pass all 7 phases:
 
 **Example:** Hook times out during Phase 5 (performance)
 - Root cause: Slow script or synchronous network dependency
-- Fix: Optimize script or switch to `async: true`
+- Fix: Optimize script or switch to `async: true`, which also drops timeout enforcement and the ability to block
 - Re-validate: Does it still execute correctly? Is new timing acceptable?
 
 ---
