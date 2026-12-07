@@ -70,13 +70,16 @@ def first_parent_run(merge_oid: str, count: int, repo: str) -> list[tuple[str, s
 
 
 def pair_commits(
-    commits: list[tuple[str, str]], merge_oid: str, pr: str, repo: str
+    commits: list[tuple[str, tuple[str, ...]]], merge_oid: str, pr: str, repo: str
 ) -> tuple[dict[str, str], str]:
-    """Pair each PR commit with its replacement; returns (old -> new, merge kind or reason)."""
+    """Pair each PR commit with its replacement; returns (old -> new, merge kind or reason).
+
+    Each PR commit carries the subjects it may match: its raw headline and, when GitHub cut it,
+    the rebuilt full subject (an author's own subject can look cut, so the raw one stays valid)."""
     replayed = first_parent_run(merge_oid, len(commits), repo)
     if len(replayed) == len(commits) and all(
-        old_subject == new_subject
-        for (_, old_subject), (_, new_subject) in zip(commits, replayed, strict=True)
+        new_subject in old_subjects
+        for (_, old_subjects), (_, new_subject) in zip(commits, replayed, strict=True)
     ):
         return {old: new for (old, _), (new, _) in zip(commits, replayed, strict=True)}, "rebase"
     merge_subject = replayed[-1][1] if replayed else ""
@@ -163,7 +166,10 @@ def main() -> int:
         print(f"Could not fetch PR #{args.pr} commits: {err.strip()}", file=sys.stderr)
         return 1
     pr_data = json.loads(out)
-    commits = [(c["oid"], full_subject(c)) for c in pr_data.get("commits") or []]
+    commits: list[tuple[str, tuple[str, ...]]] = [
+        (c["oid"], (c.get("messageHeadline") or "", full_subject(c)))
+        for c in pr_data.get("commits") or []
+    ]
     merge_oid = (pr_data.get("mergeCommit") or {}).get("oid")
     oids = [oid for oid, _ in commits] + ([merge_oid] if merge_oid else [])
     if not all(isinstance(oid, str) and OID_RE.fullmatch(oid) for oid in oids):
@@ -215,7 +221,7 @@ def main() -> int:
     if unresolved:
         print(f"\n{len(unresolved)} commit(s) could not be automatically remapped ({reason}):")
         for oid, msg in unresolved:
-            print(f"  - {oid[:7]} {msg!r}")
+            print(f"  - {oid[:7]} {msg[-1]!r}")
         print("Any report referencing these SHAs was left untouched - annotate manually if needed.")
 
     return 0

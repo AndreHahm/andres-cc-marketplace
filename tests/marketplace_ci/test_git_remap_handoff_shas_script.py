@@ -150,6 +150,29 @@ def test_rebase_merge_pairs_a_subject_github_truncated(remap, monkeypatch, repo)
     assert [f"- `{oid[:7]}` commit" for oid in new] == lines[-3:]
 
 
+def test_rebase_merge_pairs_an_author_subject_that_looks_truncated(remap, monkeypatch, repo):
+    # A 70-character subject the author ended with "…", and a body that starts with one: the
+    # rebuilt subject differs from git's, so the raw headline must still match (PR #1043 review).
+    path, old = repo
+    subject = "feat: " + "x" * 63 + "…"
+    assert len(subject) == remap.TRUNCATED_HEADLINE_LEN
+    _git(path, "checkout", "-q", "feature")
+    old.append((_commit(path, "c.txt", "c\n", f"{subject}\n\n…and more.", OLD), subject))
+    _git(path, "checkout", "-q", "main")
+    for oid, _ in old:
+        _git(path, "cherry-pick", oid, date=AT_MERGE)
+    new = _git(path, "rev-list", "--reverse", "-n", "3", "main").split()
+    _publish(path)
+    report = _report(path, [oid[:7] for oid, _ in old])
+    commits = [{"oid": oid, "messageHeadline": s, "messageBody": ""} for oid, s in old]
+    commits[-1]["messageBody"] = "…and more."
+
+    _run_main(remap, monkeypatch, path, old, new[-1], commits)
+
+    lines = report.read_text(encoding="utf-8").splitlines()
+    assert [f"- `{oid[:7]}` commit" for oid in new] == lines[-3:]
+
+
 @pytest.mark.parametrize("newline", ["\n", "\r\n"])
 def test_full_subject_rejoins_a_truncated_headline(remap, newline):
     subject = "fix(git-kit): quote git-cleanup's comparison paths and list Gate 2 commands"
