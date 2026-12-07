@@ -496,6 +496,45 @@ def test_a_carried_script_finding_keeps_its_origin_through_the_merge(git_repo):
         merge_carried_findings({"status": "clean", "findings": []}, bad, "1")
 
 
+def test_a_dot_slash_path_model_finding_is_released_when_its_flagged_line_is_edited(git_repo):
+    # PR #1054 (CodeRabbit): a reviewer that spells the path `./s/SKILL.md` must still match the
+    # canonical paths the anchor delta holds, or the finding could never be released.
+    base = _commit(git_repo, "base", **{"s/SKILL.md": "x\n"})
+    anchor = _commit(git_repo, "pr 1", **{"s/SKILL.md": "\n" * 14 + GRANT + "\n"})
+    _commit(git_repo, "pr 2", **{"s/SKILL.md": "\n" * 14 + "allowed-tools: Read\n"})
+    entry = {**_waived_entry(), "blocking": True, "path": "./s/SKILL.md"}
+    del entry["waiver"]
+    outcome = carry_findings(git_repo.root, base, anchor, _anchor_result(entry), "", _never_open)
+    assert outcome == CarryOutcome((), (), ())
+
+
+def test_a_script_finding_does_not_absorb_a_carried_model_finding(git_repo):
+    # PR #1054 (CodeRabbit): a current script finding on the carried model finding's rule, path
+    # and line must not swallow it, or the merged entry reads as scripted and the next carry
+    # releases it on any change to its file instead of once its flagged line is judged again.
+    base = _commit(git_repo, "base", **{"s/SKILL.md": "x\n"})
+    anchor = _commit(git_repo, "pr 1", **{"s/SKILL.md": "\n" * 14 + GRANT + "\n"})
+    _commit(git_repo, "pr 2", **{"s/SKILL.md": "new\n" + "\n" * 14 + GRANT + "\n"})
+    entry = {**_waived_entry(), "blocking": True}
+    del entry["waiver"]
+    outcome = carry_findings(git_repo.root, base, anchor, _anchor_result(entry), "", _never_open)
+    assert [f["line"] for f in outcome.blocking] == [16]
+    script = {
+        "rule": "tool-scoping",
+        "path": "s/SKILL.md",
+        "line": 16,
+        "blocking": True,
+        "source": "script",
+        "reviewer": "verifier",
+    }
+    merged = merge_carried_findings(
+        {"status": "findings", "findings": [script]}, list(outcome.blocking), "1"
+    )
+    sources = [(f["source"], f.get("origin_source")) for f in merged["findings"]]
+    assert sources == [("script", None), ("carried", None)]
+    assert merged["carried_findings"] == 1 and merged["blocking"] is True
+
+
 def test_a_blocking_finding_waived_in_the_push_that_changes_its_file_is_carried_waived(git_repo):
     # The push adds a waiver and changes the file: the finding is kept as waived (not released),
     # so a reviewer that leaves it out does not lose it, and removing the waiver blocks again.

@@ -570,7 +570,8 @@ review` is the gate after the PR exists and reviews only the delta, to cut OpenA
   residual where a removed waiver dropped the finding for good). A change to the file releases a blocking
   carried finding only when the next run reviews it again (issue #1052). A script finding is released by
   any change to its file, since the scripts check the whole PR delta on every run; a carried copy records
-  `origin_source: script` so a later carry still knows. A model finding in a file the next run judges in
+  `origin_source: script` so a later carry still knows, and a current script finding on the same rule, path
+  and line never absorbs a carried model finding, which stays a carried entry of its own. A model finding in a file the next run judges in
   full (not narrowed: see [Diff-scoped blocking](#diff-scoped-blocking)) is released as before. In a
   narrowed file it is released only when its flagged line is judged again: the line, whose fingerprint must
   match at its recorded line at the anchor and occur nowhere else in the file there, is mapped through the

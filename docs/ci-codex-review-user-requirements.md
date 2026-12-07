@@ -526,7 +526,9 @@ follows the previous run's own remediation. Each reviewer is therefore briefed w
 - **Accepted residual:** a pull request can try to make a reviewer write a remediation that talks the next
   run's reviewers out of a finding. The carry (R7) does not prevent this for a finding whose flagged line
   changes: it is released then, and only a reviewer reporting it again makes it block. Since issue #1052 a
-  change elsewhere in the file no longer releases it. The wording and the bounds
+  change elsewhere in the file no longer releases it while the file stays narrowed (a clean edit, R6); a
+  change that removes a line or touches a base line judges the whole file again and releases it, as
+  before. The wording and the bounds
   above limit the risk; `security-reviewer` and the deterministic checks are not briefed, and gate-critical
   paths are left out.
 - **Accepted residual:** `security-reviewer` is never passed the briefing, but the other reviewers'
