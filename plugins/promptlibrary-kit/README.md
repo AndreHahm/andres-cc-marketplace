@@ -110,7 +110,7 @@ run.
   mistake, not against someone who sets it on purpose.
 - The plugin's one hook (PUR-4) runs before every `Write`, `Edit`, `NotebookEdit`, `Bash` and
   `PowerShell` call. It denies a file write whose target resolves inside the catalog or the approvals
-  folder, and a shell command that names one of them (as an absolute path, also in Git Bash's `/c/...`
+  folder (on Windows a `/c/...` or `/mnt/c/...` path counts both as written and as `c:/...`), and a shell command that names one of them (as an absolute path, also in Git Bash's `/c/...`
   or WSL's `/mnt/c/...` form, or relative to the current or project folder) and looks like a write: a
   redirect, `rm`, `mv`, `cp`, `sed`, `awk`, `curl`, `robocopy`, an interpreter or shell,
   `git restore`/`checkout`/`reset`/`clean`/`stash` and similar, `Set-Content`, `Remove-Item`, `Export-Csv`,
@@ -128,9 +128,9 @@ run.
   pass at once unless its path or command mentions the catalog folder's name as the plugin default
   sets it (`prompts`), `catalog.yaml` or `promptlibrary-kit`, or a `.claude/promptlibrary-kit.local.json`
   exists in the current or project folder; it never reads a `Write`'s content. Only then does the full check run,
-  through `uv` (started from the hook's own folder, so a `.venv` in the project cannot choose its
-  interpreter), else `python3`, else `python`, each in isolated mode (`-I`) and each tried only if it
-  starts. It cannot see your answers to the skills' questions (SEC-3).
+  through `uv` (only on a Python uv itself installed, never downloading one, and with an inherited
+  `VIRTUAL_ENV` dropped, so neither a `.venv` nor that variable chooses its interpreter), else `python3`,
+  else `python`, each in isolated mode (`-I`) and each tried only if it starts. It cannot see your answers to the skills' questions (SEC-3).
 - **If the hook itself fails** (no working `uv`, `python3` or `python`, an error in the check or its
   30-second timeout), the call goes through and Claude Code shows a warning (`"onError": "warn"`, owner
   decision 2026-12-07), so a broken hook never blocks unrelated work. An interpreter that fails to run
@@ -169,7 +169,9 @@ run.
   form always ran in an ephemeral environment. Checked against uv 0.13.5 (2026-12-07): without
   `--python-preference only-managed` that environment is still built on the base interpreter a project
   `.venv` names, which a repository could point at its own program; with it, uv uses only a Python it
-  installed itself, and downloads one on first use when it has none (owner decision 2026-12-07).
+  installed itself, and downloads one on first use when it has none (owner decision 2026-12-07). An
+  inherited `VIRTUAL_ENV` still chooses the interpreter even with that option (uv 0.13.5, checked
+  2026-12-07), and the skills' calls do not drop it: not covered yet.
   The validator itself runs as `python -I` (Python's isolated mode; checked 2026-11-26 that the flag reaches
   the interpreter through `uv run`), so `PYTHONPATH` and other `PYTHON*` variables, the user site folder and
   the script's own folder cannot put a module such as `sitecustomize` in front of it. A `sitecustomize` or
@@ -251,7 +253,8 @@ project keeps its verification only where its attached files are identical.
 - Running only on a uv-managed Python means the first validator call can need network access, to
   download that Python, if uv has none (owner decision 2026-12-07, an amendment to PUR-4). With downloads
   disabled in uv's own settings and no managed Python, every call fails until one is installed
-  (`uv python install`). The hook itself does not need one: it runs `uv` from its own folder instead.
+  (`uv python install`). The hook itself does not need one: without a managed Python its `uv` tier
+  fails at once, without downloading, and the hook runs `python3` or `python` instead.
 - `prerequisites`, `boundaries`, `references` and `name` are not part of the fingerprint: they are shown,
   never run, and can change without blocking a prompt.
 - The validator tests run on Windows locally and on Linux (Ubuntu) in the repository's CI, which also runs

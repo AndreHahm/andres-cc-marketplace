@@ -140,9 +140,13 @@ run_tier() {
   echo "promptlibrary-kit guard hook: $name failed (exit $rc); trying the next interpreter" >&2
 }
 
-# uv runs from the hook's own folder, so a .venv the project supplies cannot pick its interpreter.
+# uv uses only a Python it installed itself and never downloads one (no managed Python: it fails
+# with no output, and the next tier runs). Neither a .venv in a parent folder nor an inherited
+# VIRTUAL_ENV can pick its interpreter otherwise (checked with uv 0.13.5, 2026-12-07).
+unset VIRTUAL_ENV
 if command -v uv >/dev/null 2>&1 && uv --version >/dev/null 2>&1; then
-  run_tier uv uv run --directory "$here" --isolated --no-project --no-config python -I
+  run_tier uv uv run --directory "$here" --isolated --no-project --no-config \
+    --python-preference only-managed --no-python-downloads python -I
 fi
 if command -v python3 >/dev/null 2>&1 && python3 -I -c '' >/dev/null 2>&1; then
   run_tier python3 python3 -I

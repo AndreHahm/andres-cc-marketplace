@@ -1284,9 +1284,11 @@ the checker call) and to the PUR-4 hook, whose `python3`/`python` fallback tiers
 Source: code (`uv run --isolated --no-project --no-config`; README records a non-isolated form once picking
 up a repository `.venv`); owner decision 2026-11-17. State: **partial** (uv isolation: met; Python `-I`
 and whether `PYTHONPATH` reaches the checker: not met, unverified; hook: met, 2026-12-07, `-I` on every
-tier and `uv` run from the hook's own folder, so a project `.venv` cannot choose its interpreter; the
-skills' own validator calls: met, 2026-12-07, `--python-preference only-managed`, after uv 0.13.5 was seen
-building the run on a project `.venv`'s base interpreter, PUR-4 amended). Confirmed: yes
+tier, and the `uv` tier only on a uv-managed Python, never downloaded, with an inherited `VIRTUAL_ENV`
+dropped, so neither a `.venv` nor that variable chooses its interpreter; the skills' own validator calls:
+partial, 2026-12-07, `--python-preference only-managed`, after uv 0.13.5 was seen building the run on a
+project `.venv`'s base interpreter, PUR-4 amended; an inherited `VIRTUAL_ENV` still chooses theirs, not
+covered yet). Confirmed: yes
 (2026-11-17).
 
 ### CFG-6: Attached files have a size limit I can set per project

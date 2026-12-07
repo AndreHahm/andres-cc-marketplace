@@ -95,6 +95,23 @@ class FileTools(Base):
             self.skipTest("cannot create a symlink here")
         self.assertIsNotNone(self.file("Write", "shortcut/a.md"))
 
+    def test_drive_forms_are_read_as_drive_paths_only_on_windows(self):
+        for raw in ("/c/Users/x/a.md", "/mnt/c/Users/x/a.md", "\\c\\Users\\x\\a.md"):
+            with self.subTest(raw=raw):
+                on_windows = [p.as_posix().lower() for p in G.file_targets(raw, self.proj, True)]
+                self.assertIn("c:/users/x/a.md", on_windows)
+                self.assertEqual(len(G.file_targets(raw, self.proj, False)), 1)
+        self.assertEqual(len(G.file_targets("/opt/x/a.md", self.proj, True)), 1)
+        self.assertEqual(len(G.file_targets("docs/a.md", self.proj, True)), 1)
+
+    @unittest.skipUnless(os.name == "nt", "Git Bash and WSL path forms exist only on Windows")
+    def test_git_bash_and_wsl_forms_into_catalog_are_denied(self):
+        native = (self.proj / ".claude" / "prompts" / "a.md").as_posix()
+        drive, rest = native[0].lower(), native[3:]
+        for raw in (f"/{drive}/{rest}", f"/mnt/{drive}/{rest}"):
+            with self.subTest(raw=raw):
+                self.assertIsNotNone(self.file("Write", raw))
+
     def test_other_tools_and_missing_paths_are_allowed(self):
         event = {"tool_name": "Read", "tool_input": {"file_path": ".claude/prompts/a.md"}}
         self.assertIsNone(G.check(event, self.proj))
@@ -414,6 +431,27 @@ class Wrapper(Base):
         result = self.run_hook(event, path=path)
         self.assert_denied(result)
         self.assertIn(b"uv failed", result.stderr)
+
+    def test_uv_tier_uses_only_a_managed_python_without_virtual_env(self):
+        # A .venv or an inherited VIRTUAL_ENV must not pick the check's interpreter (uv 0.13.5).
+        record = self.proj.parent / "uv-call.txt"
+        real = Path(sys.executable).as_posix()
+        path = self.fake_bin(
+            {
+                "uv": 'if [ "$1" = --version ]; then echo uv 0; exit 0; fi; '
+                'printf "%s\\n" "VENV=${VIRTUAL_ENV-unset}" "$@" '
+                f'> "{record.as_posix()}"; exit 2',
+                "python3": f'exec "{real}" "$@"',
+            }
+        )
+        event = {"tool_name": "Bash", "tool_input": {"command": "rm .claude/prompts/a.md"}}
+        with mock.patch.dict(os.environ, {"VIRTUAL_ENV": str(self.proj / ".venv")}):
+            result = self.run_hook(event, path=path)
+        self.assert_denied(result)
+        args = record.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(args[0], "VENV=unset")
+        self.assertIn("--no-python-downloads", args)
+        self.assertEqual(args[args.index("--python-preference") + 1], "only-managed")
 
     def test_settings_catalog_root_is_read(self):
         plugin = self.proj.parent / "plugin"
