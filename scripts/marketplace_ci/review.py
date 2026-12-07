@@ -3638,7 +3638,7 @@ _SECRET_OR_PII_WORDS = re.compile(
     r"|pii|personal(?:ly identifiable)?[ _-](?:data|information)"
     # Issue #1041 security review, M2: more credential and personal-data phrasings.
     r"|(?:access|ssh|signing|secret)[ _-]?keys?|jwts?|bearer|cookies?|session[ _-]?ids?"
-    r"|connection[ _-]?strings?|e-?mail[ _-]?address(?:es)?|phone[ _-]?numbers?"
+    r"|connection[ _-]?strings?|e-?mails?(?:[ _-]?address(?:es)?)?|phones?(?:[ _-]?numbers?)?"
     r"|(?:home|postal|street)[ _-]?address(?:es)?|ssns?|social security numbers?"
     r"|dates? of birth)\b",
     re.IGNORECASE,

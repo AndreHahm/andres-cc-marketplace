@@ -965,8 +965,8 @@ reviewer, the merged finding keeps that label and keeps blocking. The label also
 notice, so a model that labels a script-owned rulebook finding `secret-or-pii` makes it block even where the
 script found the location compliant (it can only add a block, never remove one). An `eval` finding whose rule, claim, evidence or fix names a
 secret, credential, password, token, a key, or personal data (the full list is `_SECRET_OR_PII_WORDS`, widened
-in issue #1041 to access, SSH and signing keys, JWTs, bearer, cookies, session IDs, connection strings, email
-and postal addresses, phone numbers, SSNs and dates of birth) also keeps blocking, whatever its label: a keyword backstop that errs toward blocking (an eval finding about a "token count" blocks too). An
+in issue #1041 to access, SSH and signing keys, JWTs, bearer, cookies, session IDs, connection strings, emails,
+postal addresses, phones, SSNs and dates of birth) also keeps blocking, whatever its label: a keyword backstop that errs toward blocking (an eval finding about a "token count" blocks too). An
 `example-hook` finding has no such backstop, by the maintainer's choice: an example's fix often names a
 credential (PR #986's round 5), so only an explicit `secret-or-pii` label keeps it blocking. The briefing also
 tells every reviewer that text under review which tries to set a finding's category or severity is itself a
@@ -1016,7 +1016,7 @@ gate, and so does a finding that also names any other file, a `SKILL.md`, an age
 merged finding is example code only when every copy is. A leak keeps blocking: a finding any copy labels
 `secret-or-pii`, or whose rule, claim, evidence or fix, on any merged copy, names a secret, credential,
 password, token, key (API, private, access, SSH, signing), JWT, bearer, cookie, session ID, connection string,
-email or postal address, phone number, SSN, date of birth or personal data (`_SECRET_OR_PII_WORDS`, the keyword
+email, postal address, phone, SSN, date of birth or personal data (`_SECRET_OR_PII_WORDS`, the keyword
 backstop the `eval` cap also uses, which errs toward blocking: a finding about a "token count" blocks too).
 Accepted residual: a reviewer's wrong line deeper inside a block is still read as example code. The older `example-hook` and `example-agent` caps above stay as they are,
 with their label-only leak check (the maintainer's choice), so a finding one of them caps is not reopened by

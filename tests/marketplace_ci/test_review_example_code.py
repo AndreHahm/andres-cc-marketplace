@@ -252,6 +252,9 @@ def test_a_secret_or_pii_label_keeps_blocking(repo):
         ("claim", "leaks personal data to the log"),
         # Security review M2: phrasings the first keyword list missed.
         ("evidence", "real email address and phone number in sample output"),
+        # CI parity review: a bare "email" or "phone" names personal data too.
+        ("evidence", "the example prints the user's email"),
+        ("claim", "logs each caller's phone"),
         ("evidence", "the AWS access key is hardcoded"),
         ("remediation", "do not print the session ID or the connection string"),
         ("evidence", "the SSH key is committed"),
