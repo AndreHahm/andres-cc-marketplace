@@ -856,12 +856,17 @@ def _handle_resolve_attested_actor(args: argparse.Namespace) -> int:
     return 0
 
 
-def _ci_review_delta(args: argparse.Namespace, repo: Path, changed, base_sha: str):
+def _ci_review_delta(
+    args: argparse.Namespace, repo: Path, changed, base_sha: str, pr_head: str | None = None
+):
     """The part of the PR delta CI sends to the Codex reviewers (issue #639): without
     --ci-delta, all of it but the issue drafts (the local parity review, issue #653). With it,
     the delta minus the CI-excluded paths, narrowed to what changed since --anchor-sha when one
     is given; no anchor means no earlier run reviewed this PR, so the whole (excluded) delta is
-    used."""
+    used. `pr_head`, on a merge ref (HEAD^2), with --pr-base-sha: a path that changed since the
+    anchor in that frame, where compute-scope's carry releases a file's findings, is kept too,
+    so a file a branch update changed only there is reviewed again rather than released
+    unreviewed."""
     from scripts.marketplace_ci.review import (
         exclude_from_ci_review,
         exclude_issue_drafts,
@@ -875,7 +880,12 @@ def _ci_review_delta(args: argparse.Namespace, repo: Path, changed, base_sha: st
     changed = exclude_from_ci_review(repo, changed, base_sha, keep_tests=keep_tests)
     anchor = getattr(args, "anchor_sha", "")
     if anchor:
-        changed = narrow_to_unreviewed(repo, changed, base_sha, anchor)
+        kept = narrow_to_unreviewed(repo, changed, base_sha, anchor)
+        pr_base = getattr(args, "pr_base_sha", "")
+        if pr_head and pr_base:
+            in_pr_frame = narrow_to_unreviewed(repo, changed, pr_base, anchor, pr_head)
+            kept = (*kept, *(cp for cp in in_pr_frame if cp not in kept))
+        changed = kept
     return changed
 
 
@@ -2279,7 +2289,15 @@ def _handle_run_codex_review(args: argparse.Namespace) -> int:
     # The reviewers get only the CI-narrowed delta (issue #639); the script verifiers and the
     # diff-scoped gate below still use the whole PR delta.
     scope = derive_review_scope(
-        _ci_review_delta(args, repo, changed, base_sha), {}, first_run=_first_run(args)
+        _ci_review_delta(
+            args,
+            repo,
+            changed,
+            base_sha,
+            pr_head=_git_out(repo, "rev-parse", "--verify", "-q", "HEAD^2"),
+        ),
+        {},
+        first_run=_first_run(args),
     )
 
     if scope.mode == "full" and not scope.validate and not scope.audit:

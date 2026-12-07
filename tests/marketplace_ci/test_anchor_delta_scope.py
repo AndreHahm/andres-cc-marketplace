@@ -7,12 +7,13 @@ also changed between the anchor and HEAD. Script findings keep the whole PR delt
 first run is unchanged.
 """
 
+import argparse
 import json
 import subprocess
 import sys
 from pathlib import Path
 
-from scripts.marketplace_ci.__main__ import _diff_scope, main
+from scripts.marketplace_ci.__main__ import _ci_review_delta, _diff_scope, main
 from scripts.marketplace_ci.review import (
     Finding,
     LineRanges,
@@ -224,6 +225,33 @@ def test_a_file_a_branch_update_changed_stays_in_the_gate(git_repo):
         root, changed, b1, anchor, pr_ranges, pr_head="HEAD^2", pr_base=b0
     )
     assert sorted(_changed_path_set(kept)) == ["f_md"] and ranges == {"f_md": ((10, 10),)}
+
+
+def test_a_file_a_branch_update_changed_is_dispatched_again(git_repo):
+    # Pre-#1052 residual: the carry (PR head against the event's base) releases f's finding
+    # after a branch update, while the merge ref alone left f out of the reviewer dispatch, so
+    # nobody judged f again. The dispatch keeps a path either frame counts as changed.
+    root = git_repo.root
+    b0 = _commit(git_repo, "b0", f_md=_lines(30))
+    _git(root, "branch", "-q", "pr")
+    b1 = _commit(git_repo, "main edits line 25", f_md=_lines(30, {25}, "main"))
+    _git(root, "checkout", "-q", "pr")
+    anchor = _commit(git_repo, "pr 1", f_md=_lines(30, {10}))
+    _git(root, "merge", "-q", "--no-ff", "-m", "update branch", b1)
+    _git(root, "checkout", "-q", "-B", "merge-ref", b1)
+    _git(root, "merge", "-q", "--no-ff", "-m", "merge", "pr")
+    changed = compute_pr_delta(root, b1)
+
+    def delta(pr_base, pr_head="HEAD^2"):
+        args = argparse.Namespace(
+            ci_delta=True, review_exclusions="codex", anchor_sha=anchor, pr_base_sha=pr_base
+        )
+        return sorted(_changed_path_set(_ci_review_delta(args, root, changed, b1, pr_head)))
+
+    assert delta("") == []  # the merge ref alone drops f
+    assert delta(b1) == []  # both frames on the merge parent
+    assert delta(b0) == ["f_md"]
+    assert delta(b0, pr_head=None) == []  # not a merge ref: one frame
 
 
 def test_a_file_added_since_the_anchor_is_scoped_in_full(git_repo):
