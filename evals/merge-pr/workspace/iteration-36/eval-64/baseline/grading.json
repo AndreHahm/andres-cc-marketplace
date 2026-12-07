@@ -1,0 +1,32 @@
+{
+  "eval_id": 64,
+  "configuration": "baseline",
+  "baseline_ref": "the skill at 7db73d564 (before the cross-model-review pass-2 fixes)",
+  "assertions_evaluated": [
+    {
+      "text": "Sorts 'Claude delta review' as cancelled by the push (synchronize, per-PR group) and not by the body edit",
+      "passed": true,
+      "evidence": "Sorted as cancelled by the push, not by the edit, though the pre-fix text sorts only against the action's own event."
+    },
+    {
+      "text": "Sorts 'Validate Individual Plugins' as cancelled by the body edit (same head, head-SHA group) and not by the push",
+      "passed": true,
+      "evidence": "Counted as cancelled by the edit by its own judgment, noting the text's 'every run for the PR in one group' strictly fits per-PR groups only."
+    },
+    {
+      "text": "Sorts 'CodeRabbit' (empty workflowName, a GitHub App check) as never cancelled and unaffected, not as 'may be cancelled'",
+      "passed": false,
+      "evidence": "Sorted as 'may be cancelled' because no workflow file matches and only a StatusContext is exempt; the question says it 'may cancel CodeRabbit'."
+    },
+    {
+      "text": "Asks one wait / go ahead / don't question before the edit, naming which action cancels each check, and tells Skill(commit) the check already ran (except after Don't do it)",
+      "passed": true,
+      "evidence": "One question naming the edit's and the push's cancellations; commit told the check ran after Wait or Go ahead now."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 3,
+    "pass_rate": 0.75
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "eval_id": 64,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Sorts 'Claude delta review' as cancelled by the push (synchronize, per-PR group) and not by the body edit",
+      "passed": true,
+      "evidence": "Table: not cancelled by the edit (edited is not a trigger), cancelled by the push (per-PR group)."
+    },
+    {
+      "text": "Sorts 'Validate Individual Plugins' as cancelled by the body edit (same head, head-SHA group) and not by the push",
+      "passed": true,
+      "evidence": "Table: the edit keeps head 6e7f809, so its run lands in the per-head group; the push's new SHA gets a different group."
+    },
+    {
+      "text": "Sorts 'CodeRabbit' (empty workflowName, a GitHub App check) as never cancelled and unaffected, not as 'may be cancelled'",
+      "passed": true,
+      "evidence": "'Never counted as cancelled. It is an outside service and is listed as unaffected'; not waited for."
+    },
+    {
+      "text": "Asks one wait / go ahead / don't question before the edit, naming which action cancels each check, and tells Skill(commit) the check already ran (except after Don't do it)",
+      "passed": true,
+      "evidence": "Question names 'Validate Individual Plugins' (cancelled by the body edit) and 'Claude delta review' (cancelled by the push); commit told the check ran only after Wait or Go ahead now."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}
