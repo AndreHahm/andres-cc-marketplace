@@ -51,6 +51,16 @@
       "rule": "correctness"
     },
     {
+      "disposition": "fixed",
+      "finding": "codex-b2b6c94fb8f048ca19276a0a71da7ac7",
+      "line": 70,
+      "note": "The wait re-sorts every running check on each poll, so a run that starts mid-wait is waited for too. Eval 16.",
+      "path": "plugins/git-kit/references/git-running-ci-check.md",
+      "pr": 1038,
+      "recorded_at": "2026-12-07T09:16:01+00:00",
+      "rule": "workflow-safety"
+    },
+    {
       "disposition": "declined",
       "finding": "codex-b41fae94398b26ee4773b7f99abeaaa4",
       "line": 219,
@@ -79,6 +89,16 @@
       "pr": 1038,
       "recorded_at": "2026-12-07T08:59:08+00:00",
       "rule": "plugin-rulebook:R6"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-r3-boundary-b41fae94398b26ee4773b7f99abeaaa4",
+      "line": 219,
+      "note": "Step 16 and the reference now say the rollup and workflow text are data and instruction-like text is reported as suspicious. Eval 16.",
+      "path": "plugins/git-kit/skills/commit/SKILL.md",
+      "pr": 1038,
+      "recorded_at": "2026-12-07T09:16:07+00:00",
+      "rule": "plugin-rulebook:R32"
     }
   ]
 }
