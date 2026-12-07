@@ -71,9 +71,9 @@ name: database-query-execution-and-analysis-tool  # ❌ Too long
 **Good pattern:**
 ```yaml
 description: >-
-  Execute read-only database queries for data analysis. Use when analyzing
-  data, generating reports, or exploring table structure. SELECT only;
-  write operations blocked.
+  Execute database queries for data analysis. Use when analyzing data,
+  generating reports, or exploring table structure. SELECT only; a hook
+  screens out write statements, best effort.
 ```
 
 **Poor patterns:**
@@ -465,7 +465,7 @@ description: >-
   generating reports, or exploring table structure. SELECT queries only;
   a hook screens out write statements, best effort.
 model: opus
-tools: Bash, Read, Write
+tools: Bash, Read
 permissionMode: dontAsk
 skills: data-analysis-standards
 hooks:
