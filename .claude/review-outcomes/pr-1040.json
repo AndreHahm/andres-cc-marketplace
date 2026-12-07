@@ -42,6 +42,26 @@
     },
     {
       "disposition": "fixed",
+      "finding": "5621dac4e85192a5e99ce5a0465bedff",
+      "line": 307,
+      "note": "Database examples keep Bash to show the hook but no longer claim read-only; three more Bash examples with read-only wording were fixed too. Example-code blocking policy filed as #1041.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/tool-scoping.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T09:45:53+00:00",
+      "rule": "permission-risk"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "58d146cb6211037a04e822f9115f0055",
+      "line": 430,
+      "note": "Audit examples now log the tool name only and parse no command text.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T09:45:53+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
       "finding": "6722012569d403544d3918db933ac34c",
       "line": 431,
       "note": "Audit examples log only the program base name after skipping NAME=value words, and no file paths.",
@@ -79,6 +99,26 @@
       "pr": 1040,
       "recorded_at": "2026-12-07T09:26:47+00:00",
       "rule": "claude-delta-general"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "8f8e0b1e2de94ab6346f8c33cb1a442a",
+      "line": 586,
+      "note": "R18 exception note added directly above the production example block.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T09:45:54+00:00",
+      "rule": "plugin-rulebook:R18"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "ad332335cfaa348c5bd715c347984462",
+      "line": 126,
+      "note": "R18 exception note added directly above the rate-limiting block.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T09:45:53+00:00",
+      "rule": "plugin-rulebook:R18"
     },
     {
       "disposition": "fixed",

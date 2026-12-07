@@ -427,7 +427,7 @@ color: blue
 # Validated database access
 ---
 name: db-reader
-description: Read-only queries
+description: Database queries; a hook screens out write statements
 tools: Bash
 hooks:
   PreToolUse:
@@ -461,9 +461,9 @@ R18 exception (recorded): this 24-line block is one complete agent configuration
 ---
 name: data-analyst
 description: >-
-  Execute read-only SQL queries to analyze data. Use when analyzing data
-  patterns, generating reports, or exploring table structure. SELECT
-  queries only; write operations blocked.
+  Execute SQL queries to analyze data. Use when analyzing data patterns,
+  generating reports, or exploring table structure. SELECT queries only;
+  a hook screens out write statements, best effort.
 model: opus
 tools: Bash, Read, Write
 permissionMode: dontAsk
@@ -481,7 +481,7 @@ You are a data analyst specializing in SQL analysis...
 
 ## When to invoke
 
-Use when analyzing data patterns, generating reports, or exploring table structure — SELECT-only, write operations blocked.
+Use when analyzing data patterns, generating reports, or exploring table structure — SELECT-only; the hook screens write statements, best effort.
 ```
 
 ## Validation Checklist

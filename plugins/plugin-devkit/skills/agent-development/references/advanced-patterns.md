@@ -4,7 +4,7 @@ Advanced patterns and techniques for production subagents, including hook valida
 
 **Plugin-scoped agents: the Hook Validation Patterns below don't apply.** `hooks:` and `permissionMode:`
 are accepted by the schema but are **not honored for plugin-scoped agents** — every pattern in this
-section (SQL read-only validation, rate-limiting, etc.) works only for non-plugin (project-level) agents.
+section (SQL write-statement screening, rate-limiting, etc.) works only for non-plugin (project-level) agents.
 For a plugin-scoped agent, the only working containment is its `tools`/`disallowedTools` allowlist itself
 — e.g. omit `Bash` entirely rather than granting it and trying to gate it with a hook.
 
@@ -22,16 +22,17 @@ For a plugin-scoped agent, the only working containment is its `tools`/`disallow
 
 ## Hook Validation Patterns
 
-### Pattern 1: SQL Read-Only Validation
+### Pattern 1: SQL Write-Statement Screening
 
-**Requirement:** Allow Bash for database queries, but block write operations
+**Requirement:** Allow Bash for database queries, and screen out write statements (best effort; this
+does not make the agent read-only)
 
 **Implementation:**
 
 ```yaml
 ---
 name: db-analyzer
-description: Analyze data with read-only SQL queries
+description: Analyze data with SQL queries; a hook screens out write statements
 tools: Bash, Read
 hooks:
   PreToolUse:
@@ -44,11 +45,11 @@ color: blue
 Body:
 
 ```markdown
-You are a database analyst. Execute SELECT queries only.
+You are a database analyst. Run SELECT queries only; the hook is a backstop, not a guarantee.
 
 ## When to invoke
 
-Use when analyzing data with read-only SQL queries; not for any write/DDL operation.
+Use when analyzing data with SQL queries; not for any write/DDL operation.
 ```
 
 **Validation script** (`./scripts/validate-sql-readonly.sh`):
@@ -122,6 +123,8 @@ hooks:
 ```
 
 **Rate limiting script** (`./scripts/rate-limit.sh`):
+
+**R18 exception (recorded):** this 35-line block is one complete, runnable script; splitting it would leave fragments that do not run.
 
 ```bash
 #!/bin/bash
@@ -426,9 +429,8 @@ hooks:
 INPUT=$(cat)
 TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 TOOL=$(echo "$INPUT" | jq -r '.tool_name')
-# program base name only (skipping NAME=value words): commands and paths can hold secrets or personal data
-OPERATION=$(echo "$INPUT" | jq -r '(.tool_input.command // "") | split(" ") | map(select(length > 0 and (test("^[A-Za-z_][A-Za-z0-9_]*=") | not))) | (.[0] // "-") | split("/") | last')
-LOG_ENTRY="$TIMESTAMP | $TOOL | $OPERATION | ${LOGNAME:-unknown} | ${SUBAGENT_SESSION:-unknown}"
+# tool name only: command text and paths can hold secrets or personal data, so none of it is logged
+LOG_ENTRY="$TIMESTAMP | $TOOL | ${LOGNAME:-unknown} | ${SUBAGENT_SESSION:-unknown}"
 echo "$LOG_ENTRY" >> /var/log/subagent-audit.log
 [[ "$TOOL" == "Bash" ]] && echo "$LOG_ENTRY" >> /var/log/subagent-bash-audit.log
 exit 0
@@ -582,6 +584,8 @@ When preparing subagents for production:
 - [ ] Failure modes: Tested when operations are blocked
 
 ### Example Production Subagent
+
+**R18 exception (recorded):** this 61-line block is one complete, copy-paste-ready agent file; splitting it would leave a non-functional fragment.
 
 ```yaml
 ---
