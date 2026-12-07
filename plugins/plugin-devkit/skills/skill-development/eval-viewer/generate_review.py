@@ -106,8 +106,14 @@ def build_run(root: Path, run_dir: Path) -> dict | None:
     prompt = ""
     eval_id = None
 
-    # Try eval_metadata.json
-    for candidate in [run_dir / "eval_metadata.json", run_dir.parent / "eval_metadata.json"]:
+    # Try eval_metadata.json: in the run, its configuration, or the eval directory
+    # (eval-N/<config>/run-N/, the layout aggregate_benchmark.py reads)
+    metadata_candidates = [
+        run_dir / "eval_metadata.json",
+        run_dir.parent / "eval_metadata.json",
+        run_dir.parent.parent / "eval_metadata.json",
+    ]
+    for candidate in metadata_candidates:
         if candidate.exists():
             try:
                 metadata = json.loads(candidate.read_text(encoding="utf-8"))
