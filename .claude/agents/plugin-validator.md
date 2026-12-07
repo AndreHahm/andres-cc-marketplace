@@ -114,8 +114,8 @@ pattern for one target), never inline here.
    - Or manually check:
      - Valid JSON syntax
      - Valid event names (PreToolUse, PostToolUse, Stop, etc.)
-     - Each hook has `matcher` and `hooks` array
-     - Hook type is `command` or `prompt`
+     - Each hook group has a `hooks` array (`matcher` is optional: omitted, it matches every occurrence of the event)
+     - Hook type is `command`, `http`, `mcp_tool`, `prompt` or `agent`
      - Commands reference existing scripts with ${CLAUDE_PLUGIN_ROOT}
 
 8. **Validate MCP Configuration** (if `.mcp.json` or `mcpServers` in manifest):
