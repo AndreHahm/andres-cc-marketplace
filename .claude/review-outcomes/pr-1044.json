@@ -22,12 +22,42 @@
     },
     {
       "disposition": "accepted",
+      "finding": "4824643891",
+      "line": 1183,
+      "note": "Repeat of claude-general:1f7ae63ef01358b7739286a34864f4b4: whole-file examples/ cap is the maintainer's #890 and #1041 decision.",
+      "path": "scripts/marketplace_ci/review.py",
+      "pr": 1044,
+      "recorded_at": "2026-12-07T11:33:54+00:00",
+      "rule": "claude-general"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "4824644162",
+      "line": 3778,
+      "note": "Notice at any severity for example code is the maintainer's #1041 decision; the fenced-code residual is documented in docs/ci.md.",
+      "path": "scripts/marketplace_ci/review.py",
+      "pr": 1044,
+      "recorded_at": "2026-12-07T11:33:55+00:00",
+      "rule": "claude-security"
+    },
+    {
+      "disposition": "accepted",
       "finding": "claude-general:1f7ae63ef01358b7739286a34864f4b4",
       "line": 142,
       "note": "Whole-file examples/ cap is the maintainer's #890 and #1041 decision, documented as a residual in docs/ci.md.",
       "path": "scripts/marketplace_ci/review.py",
       "pr": 1044,
       "recorded_at": "2026-12-07T11:25:23+00:00",
+      "rule": "claude-general"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "claude-general:minor-488847c1e26f49d7",
+      "line": 379,
+      "note": "Replaced the either-or assertion with two exact ones: the merged finding keeps the plain path and the dotted spelling stays in its components.",
+      "path": "tests/marketplace_ci/test_review_example_code.py",
+      "pr": 1044,
+      "recorded_at": "2026-12-07T12:00:29+00:00",
       "rule": "claude-general"
     },
     {

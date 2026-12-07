@@ -376,7 +376,8 @@ def test_a_merged_finding_spelled_two_ways_is_checked_on_every_spelling(repo):
         [ReviewResult("a", "fail", (plain,)), ReviewResult("b", "fail", (dotted,))]
     )
     assert merged.in_example_code
-    assert f"./{REFERENCE}:{CODE_LINE}" in merged.components or merged.path == f"./{REFERENCE}"
+    assert merged.path == REFERENCE
+    assert f"./{REFERENCE}:{CODE_LINE}" in merged.components
     assert _outcome(merged) == "notice"
     prose, dotted = _mark(
         repo,
