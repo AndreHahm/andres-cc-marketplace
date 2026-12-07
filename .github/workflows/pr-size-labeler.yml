@@ -61,6 +61,7 @@ jobs:
           GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}'
           GH_REPO: '${{ github.repository }}'
           HEAD_SHA: '${{ github.event.pull_request.head.sha }}'
+          DISPATCH_PR: '${{ github.event.inputs.pr_number }}'
         run: |
           # pr-auto-label.yml's file-based labeler (actions/labeler) replaces
           # the PR's whole label set in one call, so a size label added while
@@ -75,14 +76,29 @@ jobs:
           # cutoff comes from this run's own creation time, not the step's
           # start, so time spent queued or in earlier steps cannot exclude this
           # event's run. If that lookup fails, 60s before now is used instead.
+          # A manual run (workflow_dispatch) has no PR event: it looks up the
+          # PR's head commit and waits only for auto-label runs still going on
+          # it, however old, with no cutoff and no wait for a run to appear.
+          MANUAL_RUN=false
+          if [ -z "$HEAD_SHA" ] && [[ "$DISPATCH_PR" =~ ^[0-9]+$ ]]; then
+            MANUAL_RUN=true
+            if ! HEAD_SHA=$(gh pr view "$DISPATCH_PR" --json headRefOid --jq '.headRefOid'); then
+              HEAD_SHA=
+              echo "::warning::Could not read PR #$DISPATCH_PR's head commit; labelling without waiting."
+            fi
+          fi
           if [ -n "$HEAD_SHA" ]; then
             WAIT_START=$SECONDS
-            SINCE=$(date -u -d '-60 seconds' +%Y-%m-%dT%H:%M:%SZ)
-            if RUN_CREATED=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID" --jq '.created_at') \
-              && RUN_EPOCH=$(date -u -d "$RUN_CREATED" +%s); then
-              SINCE=$(date -u -d "@$((RUN_EPOCH - 10))" +%Y-%m-%dT%H:%M:%SZ)
+            if [ "$MANUAL_RUN" = true ]; then
+              SINCE=1970-01-01T00:00:00Z
             else
-              echo "::warning::Could not read this run's creation time; counting runs from 60s ago."
+              SINCE=$(date -u -d '-60 seconds' +%Y-%m-%dT%H:%M:%SZ)
+              if RUN_CREATED=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID" --jq '.created_at') \
+                && RUN_EPOCH=$(date -u -d "$RUN_CREATED" +%s); then
+                SINCE=$(date -u -d "@$((RUN_EPOCH - 10))" +%Y-%m-%dT%H:%M:%SZ)
+              else
+                echo "::warning::Could not read this run's creation time; counting runs from 60s ago."
+              fi
             fi
             while :; do
               # A failed lookup ends the wait rather than the job: the wait
@@ -99,8 +115,8 @@ jobs:
                 echo "pr-auto-label.yml has finished on $HEAD_SHA."
                 break
               fi
-              if [ "$TOTAL_RUNS" -eq 0 ] && [ "$ELAPSED" -ge 30 ]; then
-                echo "No pr-auto-label.yml run on $HEAD_SHA after 30s; labelling now."
+              if [ "$TOTAL_RUNS" -eq 0 ] && { [ "$MANUAL_RUN" = true ] || [ "$ELAPSED" -ge 30 ]; }; then
+                echo "No pr-auto-label.yml run on $HEAD_SHA to wait for; labelling now."
                 break
               fi
               if [ "$ELAPSED" -ge 120 ]; then
