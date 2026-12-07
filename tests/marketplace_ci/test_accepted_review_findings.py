@@ -508,6 +508,19 @@ def test_a_dot_slash_path_model_finding_is_released_when_its_flagged_line_is_edi
     assert outcome == CarryOutcome((), (), ())
 
 
+def test_a_model_finding_in_a_file_restored_to_the_base_is_released(git_repo):
+    # PR #1054 (Codex): a later push restores the flagged file to its base content, so the pull
+    # request no longer changes it and no later run dispatches it; the finding is released, as
+    # before issue #1052, rather than kept with nothing left to review.
+    base = _commit(git_repo, "base", **{"s/SKILL.md": "\n" * 14 + "safe\n", "other.md": "x\n"})
+    anchor = _commit(git_repo, "pr 1", **{"s/SKILL.md": "\n" * 14 + GRANT + "\n"})
+    _commit(git_repo, "pr 2", **{"s/SKILL.md": "\n" * 14 + "safe\n", "other.md": "y\n"})
+    entry = {**_waived_entry(), "blocking": True}
+    del entry["waiver"]
+    outcome = carry_findings(git_repo.root, base, anchor, _anchor_result(entry), "", _never_open)
+    assert outcome == CarryOutcome((), (), ())
+
+
 def test_a_script_finding_does_not_absorb_a_carried_model_finding(git_repo):
     # PR #1054 (CodeRabbit): a current script finding on the carried model finding's rule, path
     # and line must not swallow it, or the merged entry reads as scripted and the next carry
