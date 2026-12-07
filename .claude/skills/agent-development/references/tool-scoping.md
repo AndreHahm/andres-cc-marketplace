@@ -516,8 +516,10 @@ hooks:
 **Linter script** (`./scripts/run-linter.sh`):
 ```bash
 #!/bin/bash
-# Run linter on modified files
-if ! eslint --fix src/**/*.js; then
+# Lint only the file this edit changed (the hook input names it), not every file in src/
+FILE=$(jq -r '.tool_input.file_path // empty')
+[[ "$FILE" == *.js ]] || exit 0
+if ! eslint --fix "$FILE"; then
   echo "Linting failed" >&2
   exit 1
 fi
@@ -571,6 +573,9 @@ done
 exit 0
 ```
 
+This denylist is best effort: it matches literal text, so `rm -fr`, `chmod 0777` or `sudo` at the end of a
+line all pass. Where these operations must be prevented, leave `Bash` out or use an enforced sandbox.
+
 ### Pattern: Log All Operations
 
 **Scenario:** Audit all tool use for compliance
@@ -590,8 +595,8 @@ hooks:
 INPUT=$(cat)
 TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 TOOL=$(echo "$INPUT" | jq -r '.tool_name // "unknown"')
-# program name or file path only: full commands and file content can hold secrets
-TARGET=$(echo "$INPUT" | jq -r '.tool_input.file_path // ((.tool_input.command // "") | split(" ")[0]) // "unknown"')
+# program base name only (skipping NAME=value words): commands and paths can hold secrets or personal data
+TARGET=$(echo "$INPUT" | jq -r '(.tool_input.command // "") | split(" ") | map(select(length > 0 and (test("^[A-Za-z_][A-Za-z0-9_]*=") | not))) | (.[0] // "-") | split("/") | last')
 echo "$TIMESTAMP | $TOOL | $TARGET" >> /var/log/subagent-audit.log
 
 exit 0

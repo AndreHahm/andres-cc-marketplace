@@ -95,11 +95,10 @@ color: blue
 #!/bin/bash
 FILE=$(jq -r '.tool_input.file_path // empty')
 REL=${FILE#"$CLAUDE_PROJECT_DIR"/}  # file_path is absolute; compare it relative to the project
-# Only allow src/, tests/ and lib/ directories, and no ".." in the path
-if [[ "$REL" != *..* ]]; then
+# Only allow src/, tests/ and lib/ directories, no ".." in the path, and fail closed without a project dir
+if [[ -n "$CLAUDE_PROJECT_DIR" && "$REL" != *..* ]]; then
   for dir in src/ tests/ lib/; do [[ "$REL" == "$dir"* ]] && exit 0; done
 fi
-
 echo "Security: Can only modify files in src/, tests/, lib/" >&2
 exit 2
 ```
@@ -427,8 +426,8 @@ hooks:
 INPUT=$(cat)
 TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 TOOL=$(echo "$INPUT" | jq -r '.tool_name')
-# program name only: a full command line can hold passwords or personal data
-OPERATION=$(echo "$INPUT" | jq -r '.tool_input.file_path // ((.tool_input.command // "") | split(" ")[0]) // "unknown"')
+# program base name only (skipping NAME=value words): commands and paths can hold secrets or personal data
+OPERATION=$(echo "$INPUT" | jq -r '(.tool_input.command // "") | split(" ") | map(select(length > 0 and (test("^[A-Za-z_][A-Za-z0-9_]*=") | not))) | (.[0] // "-") | split("/") | last')
 LOG_ENTRY="$TIMESTAMP | $TOOL | $OPERATION | ${LOGNAME:-unknown} | ${SUBAGENT_SESSION:-unknown}"
 echo "$LOG_ENTRY" >> /var/log/subagent-audit.log
 [[ "$TOOL" == "Bash" ]] && echo "$LOG_ENTRY" >> /var/log/subagent-bash-audit.log
@@ -588,22 +587,10 @@ When preparing subagents for production:
 ---
 name: production-analyzer
 description: >-
-  Use this agent when code structure or performance needs analysis without changing the code.
-  Typical triggers include understanding an architecture, finding bottlenecks, and profiling.
+  Use this agent when code structure or performance needs read-only analysis. Typical triggers
+  include understanding an architecture and finding likely bottlenecks in the code.
 model: sonnet
-tools: Read, Grep, Glob, Bash
-permissionMode: plan
-hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "./scripts/validate-readonly-bash.sh"
-  PostToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "./scripts/log-bash-operation.sh"
+tools: Read, Grep, Glob  # no Bash, Write or Edit: the tool list itself keeps it read-only
 color: blue
 ---
 
@@ -615,14 +602,13 @@ You analyze code for architecture, performance, and structure.
 
 ✅ Read any file
 ✅ Search for patterns
-✅ Run analysis commands (screened by a hook, best effort)
+✅ Read existing profiling output, if the user has some
 ✅ Generate detailed reports
 
 ## Limitations
 
-❌ Do not modify files: this is an instruction, since `Bash` can still write
-❌ Do not run write operations
-❌ Dangerous commands are screened by a hook, which runs only for a project-level agent
+❌ Cannot modify files or run commands: it has no `Bash`, `Write` or `Edit`
+❌ Cannot run a profiler; profiling that needs commands belongs in a separately scoped agent
 
 ## Workflow
 
@@ -631,7 +617,7 @@ When analyzing code:
 1. **Map Structure**: Understand module organization
 2. **Identify Patterns**: Find recurring patterns or issues
 3. **Analyze Dependencies**: Trace module dependencies
-4. **Profile Performance**: Identify bottlenecks (if data available)
+4. **Assess Performance**: Identify likely bottlenecks (from existing profiling data, if available)
 5. **Report Findings**: Provide clear, actionable analysis
 
 ## Examples
@@ -643,7 +629,7 @@ When asked: "Analyze the authentication system"
 - Report architecture, potential issues, suggested improvements
 
 When asked: "Find performance bottlenecks"
-- Run profiling commands (if available)
+- Read existing profiling output (if available)
 - Analyze algorithms and data structures
 - Identify N+1 queries, inefficient patterns
 - Report findings with specific examples
