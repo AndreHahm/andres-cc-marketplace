@@ -40,19 +40,7 @@ The pipeline tests a skill against **baseline Claude** (same task, no skill). Pa
 
 **Question:** Where should evaluation data live?
 
-**Answer:** Centralized `./evals/` directory at **project root** (not inside the skill directory).
-
-```
-./evals/                          ← Project root
-├── my-skill/
-│   ├── evals.json
-│   └── workspace/
-│       ├── iteration-1/
-│       ├── iteration-2/
-│       └── iteration-3/
-└── other-skill/
-    └── ...
-```
+**Answer:** Centralized `./evals/` directory at **project root** (not inside the skill directory). The full tree is in `eval-schema.md` — "Workspace Directory Structure".
 
 **Why project root?**
 - Easy to compare multiple skills' test results in one place

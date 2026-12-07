@@ -110,11 +110,11 @@ When editing an existing skill, always compare before-and-after:
 
 SKILL.md's Phase 3 gives the run steps. This section holds the layout and formats they produce.
 
-**Layout:** keep runs in `<skill-name>-workspace/`, beside the skill directory. Each `iteration-N/` holds one directory per eval plus the iteration's `benchmark.json` and `benchmark.md`; each eval directory holds `with_skill/outputs/`, `without_skill/outputs/`, `eval_metadata.json` and `timing.json`.
+**Layout:** keep runs in `<skill-name>-workspace/`, beside the skill directory. Each `iteration-N/` holds one directory per eval plus the iteration's `benchmark.json` and `benchmark.md`. Each eval directory holds its `eval_metadata.json` and one directory per configuration (`with_skill/` and `without_skill/`, or `new_skill/` and `old_skill/`), and each configuration holds one `run-N/` directory per run with that run's `outputs/`, `grading.json` and `timing.json`: `eval-1/with_skill/run-1/outputs/`. `aggregate_benchmark.py` reads only `<config>/run-N/grading.json` and the `timing.json` beside it, and skips a configuration directory with no `run-*` directory in it.
 
 **Naming:** name eval directories `eval-N`, optionally with a descriptive suffix (`eval-1-basic-trigger`). `aggregate_benchmark.py` only discovers `eval-*` directories, so a bare descriptive name is silently skipped. Keep `without_skill/` for the no-skill run: `eval-viewer/viewer.html` recognizes only `with_skill`, `without_skill`, `new_skill` and `old_skill`. plugin-rulebook R28/R31 describe `{with_skill,baseline}` for persisted `evals/` records, a different layout from this workspace.
 
-**Run prompts:** the with-skill run gets "Execute this task: Skill path: `<path-to-skill>`; Task: `<eval prompt>`; Save outputs to: `<workspace>/iteration-N/eval-N/with_skill/outputs/`". The baseline gets the same prompt without the skill path, saving to `without_skill/outputs/`. When improving an existing skill, the baseline is a snapshot of the old version, not no skill.
+**Run prompts:** the with-skill run gets "Execute this task: Skill path: `<path-to-skill>`; Task: `<eval prompt>`; Save outputs to: `<workspace>/iteration-N/eval-N/with_skill/run-1/outputs/`". For a new skill, the baseline gets the same prompt without the skill path, saving to `without_skill/run-1/outputs/`. When improving an existing skill, the baseline is the snapshot of the old version, not no skill: give it the snapshot's path as its skill path and save to `old_skill/run-1/outputs/`, with the edited skill's run under `new_skill/run-1/outputs/`.
 
 **`eval_metadata.json`:** write one per eval as soon as its runs start (assertions may still be empty), ending the file with a trailing newline:
 
