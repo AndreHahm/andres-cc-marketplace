@@ -7,7 +7,8 @@ instruction into a new skill, and pasting unoptimized, unverified prompts into s
 
 ## Installation
 
-Requires [`uv`](https://docs.astral.sh/uv/) on your `PATH`: the skills run their validator through it.
+Requires [`uv`](https://docs.astral.sh/uv/) on your `PATH`: the skills run their validator through it,
+on a Python that uv itself manages. If uv has none yet, the first call downloads one (about 30 MB).
 
 ```text
 /plugin marketplace add AndreHahm/andres-cc-marketplace
@@ -115,10 +116,13 @@ run.
   `git restore`/`checkout`/`reset`/`clean`/`stash` and similar, `Set-Content`, `Remove-Item`, `Export-Csv`,
   a .NET file method such as `[IO.File]::WriteAllText` or `.Delete()`, and similar. A word inside the
   protected path itself (a prompt named `install`) does not count. A single call of this plugin's own
-  validator in the skills' `uv run --isolated --no-project --no-config python -I` form passes, its path
+  validator in the skills' form (the `uv run` options below, then `python -I`) passes, its path
   written out or as `${CLAUDE_PLUGIN_ROOT}/scripts/...`, or as `$PWD/.claude/scripts/...` where that is
-  the validator, as in this repository's mirror; its arguments may hold no other variable, separator,
-  redirect or PowerShell expression (`( )`, `@( )`, `{ }`). Reads, such as `cat`, `git diff` or
+  the validator, as in this repository's mirror. Outside quotes its arguments may hold no other
+  variable, separator, redirect or PowerShell expression (`( )`, `@( )`, `{ }`); inside double quotes no
+  `$` or backtick; text in single quotes is free. Typographic quotes, which PowerShell also reads as
+  quotes, and in Bash an unquoted backslash, which bash reads as an escape, are refused. From a working
+  folder inside the catalog, any write-shaped command is denied. Reads, such as `cat`, `git diff` or
   `git log`, pass. It denies an edit you ask for by hand too: change prompts through `/prompt-library`,
   and run a `git restore` of a prompt yourself in a terminal. A bash pre-check (no Python) lets a call
   pass at once unless its path or command mentions the catalog folder's name as the plugin default
@@ -159,9 +163,13 @@ run.
   or the system temp directory (where the session scratchpad usually lives). The temp directory is
   shared with other local processes, so any file in it is readable this way; the user still sees the
   draft's text, origin and hash before anything is filed.
-- Every call uses `uv run --isolated --no-project --no-config python`, so a project's own `pyproject.toml`,
-  `uv.toml` and `.venv` are not used. Checked against uv 0.9.5: plain `--no-project` was not reliably safe
-  (it picked up a repository `.venv` once), and the isolated form always ran in an ephemeral environment.
+- Every call uses `uv run --isolated --no-project --no-config --python-preference only-managed python`,
+  so a project's own `pyproject.toml`, `uv.toml` and `.venv` are not used. Checked against uv 0.9.5:
+  plain `--no-project` was not reliably safe (it picked up a repository `.venv` once), and the isolated
+  form always ran in an ephemeral environment. Checked against uv 0.13.5 (2026-12-07): without
+  `--python-preference only-managed` that environment is still built on the base interpreter a project
+  `.venv` names, which a repository could point at its own program; with it, uv uses only a Python it
+  installed itself, and downloads one on first use when it has none (owner decision 2026-12-07).
   The validator itself runs as `python -I` (Python's isolated mode; checked 2026-11-26 that the flag reaches
   the interpreter through `uv run`), so `PYTHONPATH` and other `PYTHON*` variables, the user site folder and
   the script's own folder cannot put a module such as `sitecustomize` in front of it. A `sitecustomize` or
@@ -230,8 +238,8 @@ project keeps its verification only where its attached files are identical.
   accepted).
 - The guard hook judges shell commands by their text (owner decision 2026-12-07: only write-shaped
   commands are denied), so it is a guardrail against accidents and injected instructions, not a security
-  boundary: a write whose path is built from variables, reached by `cd` into the folder first, or done by
-  a tool not on its list passes, and so does any write when the bash pre-check does not see a catalog or
+  boundary: a write whose path is built from variables, reached by a `cd` earlier in the same command
+  (`cd .claude; rm -r prompts`), or done by a tool not on its list passes, and so does any write when the bash pre-check does not see a catalog or
   approvals path. Commands that change the catalog without naming it pass too: `rm -rf .claude`,
   `rm -r .claude/prompt*`, `git checkout .`, `git restore .`, `git stash -u`, `git clean -fd`. A harmless
   command can also be denied when it both names the catalog and contains a listed word (for example a
@@ -240,9 +248,10 @@ project keeps its verification only where its attached files are identical.
 - In this repository's own sessions the hook is registered from the `.claude/` mirror, so the validator
   it trusts is `.claude/scripts/plib_catalog_validate.py`, a project file the hook does not protect. An
   installed plugin is not affected.
-- The skills' own validator calls still run `uv` from the project folder, so a `.venv` there chooses
-  their base interpreter (checked against uv 0.13.5, 2026-12-07); the hook avoids this by running `uv`
-  from its own folder. Tracked under CFG-5.
+- Running only on a uv-managed Python means the first validator call can need network access, to
+  download that Python, if uv has none (owner decision 2026-12-07, an amendment to PUR-4). With downloads
+  disabled in uv's own settings and no managed Python, every call fails until one is installed
+  (`uv python install`). The hook itself does not need one: it runs `uv` from its own folder instead.
 - `prerequisites`, `boundaries`, `references` and `name` are not part of the fingerprint: they are shown,
   never run, and can change without blocking a prompt.
 - The validator tests run on Windows locally and on Linux (Ubuntu) in the repository's CI, which also runs
@@ -265,8 +274,8 @@ project keeps its verification only where its attached files are identical.
 
 ```bash
 cd plugins/promptlibrary-kit
-uv run --isolated --no-project --no-config python -I scripts/plib_test_catalog_validate.py
-uv run --isolated --no-project --no-config python -I scripts/plib_test_guard_catalog.py
+uv run --isolated --no-project --no-config --python-preference only-managed python -I scripts/plib_test_catalog_validate.py
+uv run --isolated --no-project --no-config --python-preference only-managed python -I scripts/plib_test_guard_catalog.py
 ```
 
 Each skill's smoke test checks that its tool grants stay within what its body uses, that the files it
@@ -275,9 +284,9 @@ temp directory. Each exits 0 when every check passes, and was shown to fail on a
 copy:
 
 ```bash
-uv run --isolated --no-project --no-config python -I skills/prompt-retrieval/scripts/smoke_test.py
-uv run --isolated --no-project --no-config python -I skills/prompt-execution/scripts/smoke_test.py
-uv run --isolated --no-project --no-config python -I skills/prompt-library/scripts/smoke_test.py
+uv run --isolated --no-project --no-config --python-preference only-managed python -I skills/prompt-retrieval/scripts/smoke_test.py
+uv run --isolated --no-project --no-config --python-preference only-managed python -I skills/prompt-execution/scripts/smoke_test.py
+uv run --isolated --no-project --no-config --python-preference only-managed python -I skills/prompt-library/scripts/smoke_test.py
 ```
 
 ## License

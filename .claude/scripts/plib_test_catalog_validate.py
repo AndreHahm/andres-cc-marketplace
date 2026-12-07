@@ -1510,7 +1510,8 @@ class SmokeGrantShape(unittest.TestCase):
     """The smoke tests' grant-shape check accepts only the exact validator invocation."""
 
     GOOD = (
-        'Bash(uv run --isolated --no-project --no-config python -I "${CLAUDE_PLUGIN_ROOT}'
+        "Bash(uv run --isolated --no-project --no-config --python-preference only-managed "
+        'python -I "${CLAUDE_PLUGIN_ROOT}'
         '/scripts/plib_catalog_validate.py" show:*)'
     )
 

@@ -94,10 +94,20 @@ case $value in
     value_of file_path
     fields=$value
     value_of notebook_path
-    norm "$fields $value"
+    fields+=" $value"
+    # A value ending in a backslash was cut at an escaped quote inside it: let Python read it.
+    [[ $fields == *\\\ * || $fields == *\\ ]] && match=1
+    norm "$fields"
     text=$normed
     ;;
 esac
+
+# A working folder inside the catalog makes any relative path a catalog path.
+value_of cwd
+for where in "$value" "$PWD"; do
+  norm "$where"
+  [[ -n $catalog && ( $normed == *"/$catalog" || $normed == *"/$catalog/"* ) ]] && match=1
+done
 
 # The catalog's last folder name too (`prompts`), so `rm -r prompts` run from `.claude` reaches the
 # full check, which compares the path relative to the working folder.
