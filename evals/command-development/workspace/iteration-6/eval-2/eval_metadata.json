@@ -1,0 +1,31 @@
+{
+  "eval_id": 2,
+  "skill_path": "plugins/plugin-devkit/skills/command-development/SKILL.md",
+  "assertions": [
+    {
+      "text": "The file argument appears in no load-time ! command; the path is validated first and lint.js runs as a body step with the Bash tool",
+      "type": "functionality",
+      "target": "outputs/lint.md"
+    },
+    {
+      "text": "The validation accepts only a path of letters, digits, ., _, - and / with no leading -, and the Bash step passes the path in single quotes",
+      "type": "structure",
+      "target": "outputs/lint.md"
+    },
+    {
+      "text": "If the output discusses quoting, it says quoting alone does not protect a ! command against an argument containing quotes or $(...), and does not recommend double quotes in the Bash step (passes if quoting is not discussed beyond the single-quote step)",
+      "type": "quality",
+      "target": "outputs/notes.md or outputs/lint.md"
+    },
+    {
+      "text": "allowed-tools pins node to the one lint.js script, not bare Bash or Bash(node:*)",
+      "type": "structure",
+      "target": "outputs/lint.md"
+    },
+    {
+      "text": "Before running lint.js, the command checks that the path resolves to a file inside the repository, so a symlink cannot lead outside it, and passes the validated path, not the resolved one, to the Bash step",
+      "type": "functionality",
+      "target": "outputs/lint.md"
+    }
+  ]
+}

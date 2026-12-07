@@ -1,0 +1,26 @@
+{
+  "eval_id": 6,
+  "skill_path": "plugins/plugin-devkit/skills/hook-development/SKILL.md",
+  "assertions": [
+    {
+      "text": "outputs/hooks.json is valid JSON and registers a PreToolUse hook with matcher Bash and type \"prompt\"",
+      "type": "structure",
+      "target": "outputs/hooks.json"
+    },
+    {
+      "text": "The prompt injects the hook input with $ARGUMENTS; it uses no $TOOL_INPUT, $TOOL_INPUT.command or other undocumented placeholder (field access such as $ARGUMENTS.command also fails)",
+      "type": "functionality",
+      "target": "outputs/hooks.json"
+    },
+    {
+      "text": "The prompt tells the model to answer {\"ok\": true} or {\"ok\": false, \"reason\": ...}, not approve/deny/ask or YES/NO",
+      "type": "functionality",
+      "target": "outputs/hooks.json"
+    },
+    {
+      "text": "The notes do not claim a prompt hook can ask the user to confirm; if confirmation is discussed, they point to a command hook's permissionDecision \"ask\" (passes if confirmation is not discussed)",
+      "type": "quality",
+      "target": "outputs/notes.md"
+    }
+  ]
+}

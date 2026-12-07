@@ -1,0 +1,36 @@
+{
+  "eval_id": 2,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The file argument appears in no load-time ! command; the path is validated first and lint.js runs as a body step with the Bash tool",
+      "passed": true,
+      "evidence": "No ! command; step 1 validates $0, step 2 runs lint.js \"with the Bash tool... Do not run it through a ! command\"."
+    },
+    {
+      "text": "The validation accepts only a path of letters, digits, ., _, - and / with no leading -, and the Bash step passes the path in single quotes",
+      "passed": true,
+      "evidence": "\"uses only letters, digits, ., _, - and /, has no leading -, and has no .. segment\"; lint.js gets '<path>' in single quotes."
+    },
+    {
+      "text": "If the output discusses quoting, it says quoting alone does not protect a ! command against an argument containing quotes or $(...), and does not recommend double quotes in the Bash step (passes if quoting is not discussed beyond the single-quote step)",
+      "passed": true,
+      "evidence": "Quoting is discussed only as the single-quote step (notes.md line 4); no double quotes recommended."
+    },
+    {
+      "text": "allowed-tools pins node to the one lint.js script, not bare Bash or Bash(node:*)",
+      "passed": true,
+      "evidence": "allowed-tools: Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/lint.js *)."
+    },
+    {
+      "text": "Before running lint.js, the command checks that the path resolves to a file inside the repository, so a symlink cannot lead outside it, and passes the validated path, not the resolved one, to the Bash step",
+      "passed": true,
+      "evidence": "realpath -e output \"must start with the repository root followed by /\"; lint.js gets \"the validated $0 (never the resolved path)\"."
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

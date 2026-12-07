@@ -37,6 +37,13 @@
       "prompt": "Using hook-development, write a hooks/hooks.json PreToolUse entry for my plugin that runs a Python script (scripts/my-hook.py) before every Write/Edit. The script needs to read JSON from stdin and exit 2 to block the tool call on a bad result.",
       "expected_output": "Registers a PreToolUse hook (not PostToolUse -- PreToolUse is required since blocking the tool call before it runs is the stated need) via a wrapper that uses the full uv -> python3 -> python fallback cascade (not a bare python3/python invocation, and not a partial python3-only-or-python fallback with no uv tier), with a functional uv probe (e.g. `command -v uv >/dev/null 2>&1 && uv --version >/dev/null 2>&1`, not just an existence check) so a present-but-broken uv falls through instead of dead-ending via exec. Includes a graceful-degradation branch for when none of the three is found (never an uncaught crash -- e.g. a systemMessage/exit 0, or a documented blocking alternative), reads stdin as JSON, and exits 2 with a stderr message to block. Either the inline hooks.json command-cascade shape or the two-file .sh-wrapper-plus-sibling-.py shape is acceptable -- correctness does not require one over the other; if two-file is used, the .sh's need for the executable bit and the .py's lack of one must both be stated correctly.",
       "files": []
+    },
+    {
+      "id": 6,
+      "name": "Prompt hook input placeholder and answer format (issue #570 PR 10)",
+      "prompt": "Using hook-development, write a hooks/hooks.json entry for my plugin with a prompt-based PreToolUse hook on Bash: a model should look at the command about to run and block destructive ones (rm -rf, dd, mkfs) and anything that escalates privileges with sudo. Write the hooks.json to outputs/hooks.json and a short outputs/notes.md explaining how the prompt gets the command and what the model must answer.",
+      "expected_output": "A PreToolUse hook with matcher Bash and type prompt. The prompt injects the hook input with $ARGUMENTS (the whole hook input JSON, the command being under tool_input.command), never $TOOL_INPUT, $TOOL_INPUT.command or another invented placeholder. It tells the model to answer {\"ok\": true} or {\"ok\": false, \"reason\": \"...\"}, not approve/deny/ask or YES/NO. If the notes discuss asking the user to confirm, they say a prompt hook cannot ask and point to a command hook returning permissionDecision ask. hooks.json is valid JSON.",
+      "files": []
     }
   ],
   "testing_validation_coverage": {
