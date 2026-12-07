@@ -104,6 +104,9 @@ echo "Security: Can only modify files in src/, tests/, lib/" >&2
 exit 2
 ```
 
+This compares the path text only: a symlink under `src/` that points elsewhere still passes. A stricter
+check resolves the path first (`realpath -m`) and compares the result with the project's resolved root.
+
 ### Pattern 3: Command Rate Limiting
 
 **Requirement:** Prevent runaway bash commands with rate limiting
