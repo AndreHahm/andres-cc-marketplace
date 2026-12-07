@@ -71,6 +71,16 @@
       "rule": "plugin-rulebook:R6"
     },
     {
+      "disposition": "fixed",
+      "finding": "codex-e83c8ac0745c08b0147694e2cc86cb82",
+      "line": 400,
+      "note": "Pass criterion now covers only checks the last poll saw at risk; a run starting after that poll can still be cancelled, as the reference's Limits say.",
+      "path": "plugins/git-kit/skills/commit/SKILL.md",
+      "pr": 1038,
+      "recorded_at": "2026-12-07T09:27:06+00:00",
+      "rule": "testing-validation"
+    },
+    {
       "disposition": "accepted",
       "finding": "codex-r2-dependency-b41fae94398b26ee4773b7f99abeaaa4",
       "line": 219,
@@ -99,6 +109,16 @@
       "pr": 1038,
       "recorded_at": "2026-12-07T09:16:07+00:00",
       "rule": "plugin-rulebook:R32"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "codex-r4-dependency-135dcc4f1f90ccf2e5448ae36dcc22b9",
+      "line": 219,
+      "note": "Repeat of codex-r2-dependency-b41fae94398b26ee4773b7f99abeaaa4 after line 219 changed; new waiver and confirmation approved by the user and added.",
+      "path": "plugins/git-kit/skills/commit/SKILL.md",
+      "pr": 1038,
+      "recorded_at": "2026-12-07T09:27:05+00:00",
+      "rule": "dependency-graph"
     }
   ]
 }
