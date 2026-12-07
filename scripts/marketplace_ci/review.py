@@ -1747,10 +1747,12 @@ def _pr_side_patch(repo: Path, base_sha: str, tip: str, paths: Sequence[str]) ->
     equal and a change moved elsewhere in the file does not. Each hunk keeps which
     occurrence of its old-side lines in the old file it applies to, so an edit moved
     between two places with identical context is not equal either. None when git
-    cannot answer."""
+    cannot answer. `paths` are the PR's own file names, so they are matched literally, never as
+    pathspec magic or globs."""
     try:
         raw = _run_git(
             repo,
+            "--literal-pathspecs",
             "-c",
             "core.quotepath=false",
             "diff",
