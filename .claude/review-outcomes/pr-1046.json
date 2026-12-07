@@ -62,6 +62,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "plugin-rulebook-checker:cf2c0af1a1c2498c7bb30826eb5d3f2d",
+      "line": 412,
+      "note": "Round 5: unset is fail-open only on most platforms; Windows shell-form caveat added; exit-1 lines qualified for onFailure block.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/validation-guide.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T14:49:51+00:00",
+      "rule": "plugin-rulebook:R20"
+    },
+    {
+      "disposition": "fixed",
       "finding": "plugin-rulebook-checker:cf66ddbac677a59310583b33231c05c5",
       "line": 729,
       "note": "Troubleshooting question now limited to guards on hooks where onFailure takes effect.",
@@ -114,10 +124,10 @@
       "disposition": "fixed",
       "finding": "skill-reviewer:11a7a60cfda59959234ed33e6343b869",
       "line": 181,
-      "note": "Matrix heading now limits the block rows to hooks where onFailure applies; timeout bullet and signaling line carry the same scope.",
+      "note": "Round 5: matrix limited to synchronous hooks where onFailure applies; Stop-type and background hooks described below the table.",
       "path": "plugins/plugin-devkit/skills/hook-development/references/exit-code-behavior.md",
       "pr": 1046,
-      "recorded_at": "2026-12-07T14:27:28+00:00",
+      "recorded_at": "2026-12-07T14:49:50+00:00",
       "rule": "guidance-accuracy"
     },
     {
@@ -158,6 +168,16 @@
       "path": "plugins/plugin-devkit/skills/hook-development/references/exit-code-behavior.md",
       "pr": 1046,
       "recorded_at": "2026-12-07T14:27:28+00:00",
+      "rule": "guidance-accuracy"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "skill-reviewer:9c49ca86a2f6c865543d9b445c9c1a7c",
+      "line": 729,
+      "note": "Round 5: troubleshooting question now excludes asyncRewake as well as async.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/validation-guide.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T14:49:51+00:00",
       "rule": "guidance-accuracy"
     },
     {

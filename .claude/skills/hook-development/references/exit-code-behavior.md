@@ -106,7 +106,7 @@ Result: If .gitignore missing, tool blocked with message "Missing .gitignore fil
 
 ### Exit Code 1, 3-255: Non-blocking Error
 
-**Severity:** A hook failure: a non-blocking error, unless the hook sets `"onFailure": "block"` (`command`/`http`/`mcp_tool` hooks on events where it applies), which then blocks like exit 2. See [Combining Exit Codes with onFailure](#combining-exit-codes-with-onfailure).
+**Severity:** A hook failure: a non-blocking error (unset can block on Windows without Git Bash, see the matrix below), unless the hook sets `"onFailure": "block"` (`command`/`http`/`mcp_tool` hooks on events where it applies), which then blocks like exit 2. See [Combining Exit Codes with onFailure](#combining-exit-codes-with-onfailure).
 
 **stdout handling:** Ignored
 
@@ -123,7 +123,7 @@ Result: If .gitignore missing, tool blocked with message "Missing .gitignore fil
 if [[ -f "node_modules/.bin/eslint" ]]; then
   if ! npm run lint --silent 2>/dev/null; then
     echo "Lint warnings found (non-critical)" >&2
-    exit 1  # Non-blocking only under onFailure "continue" or unset
+    exit 1  # Non-blocking under onFailure "continue" (unset: on most platforms)
   fi
 fi
 exit 0
@@ -169,7 +169,7 @@ The hook's `onFailure` setting decides what happens when the hook **fails**; it 
 }
 ```
 
-**Interaction matrix** (`command`, `http` and `mcp_tool` hooks; on `Stop`, `SubagentStop`, `TaskCompleted` and `TeammateIdle` hooks and on `async`/`asyncRewake` hooks, `onFailure` has no effect, so every failure row behaves like `continue`):
+**Interaction matrix** (synchronous `command`, `http` and `mcp_tool` hooks on events where `onFailure` applies; the hooks it leaves out are covered below the table):
 
 | Outcome | onFailure | Behavior |
 |---------|-----------|----------|
@@ -179,6 +179,10 @@ The hook's `onFailure` setting decides what happens when the hook **fails**; it 
 | Exit 1 or any other code | `block` | Blocked like exit 2, even if the hook printed JSON that allows the action |
 | Timeout, can't start, invalid JSON | `continue` or unset | Non-blocking error: action proceeds (unset can block on Windows without Git Bash, for a shell-form `PreToolUse`, `PermissionRequest` or `PreSkillShellCommand` hook) |
 | Timeout, can't start, invalid JSON | `block` | Blocked like exit 2 |
+
+**Outside the matrix:**
+- On `Stop`, `SubagentStop`, `TaskCompleted` and `TeammateIdle` hooks, `onFailure` has no effect: a failure is a non-blocking error whatever the setting.
+- A background hook (`async` or `asyncRewake`) never blocks the action that triggered it, since that action has already gone ahead. `onFailure` has no effect on it, so a failure (or, on an `asyncRewake` hook, a timeout) is a non-blocking error; an `asyncRewake` hook's exit 2 wakes Claude instead of blocking.
 
 **Note:** with `"onFailure": "block"` (where it applies), a hook that exits 1 to warn now blocks. Exit 0 on every allow and warn path, and print a warning as a `systemMessage` in stdout JSON instead.
 
@@ -248,7 +252,7 @@ If hook doesn't complete before timeout:
 
 **On timeout:**
 - Process killed (a plain `async: true` hook without `asyncRewake` has no enforced timeout; cap its runtime in the script)
-- A non-blocking error, unless the hook sets `"onFailure": "block"` on a `command`/`http`/`mcp_tool` hook where it applies (not Stop-type events, not `asyncRewake`): then it blocks like exit 2 on that event (see [Combining Exit Codes with onFailure](#combining-exit-codes-with-onfailure))
+- A non-blocking error (unset can block on Windows without Git Bash, see the matrix), unless the hook sets `"onFailure": "block"` on a synchronous `command`/`http`/`mcp_tool` hook where it applies (not Stop-type events, not `async`/`asyncRewake`): then it blocks like exit 2 on that event (see [Combining Exit Codes with onFailure](#combining-exit-codes-with-onfailure))
 - stderr: "Hook timed out after Xms"
 
 ---
@@ -377,7 +381,7 @@ if [[ condition ]]; then
   exit 0
 else
   echo "Condition failed" >&2
-  exit 1  # Non-blocking only under onFailure "continue" or unset
+  exit 1  # Non-blocking under onFailure "continue" (unset: on most platforms)
 fi
 ```
 
