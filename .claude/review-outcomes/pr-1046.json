@@ -1,0 +1,84 @@
+{
+  "entries": [
+    {
+      "disposition": "false_positive",
+      "finding": "claude-delta:cdx-stop-review-gate-hook-230",
+      "line": 230,
+      "note": "The comment explains the earlier fail-open behaviour; the current code exits 0 with a block decision.",
+      "path": "plugins/codex-kit/scripts/cdx-stop-review-gate-hook.mjs",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T13:37:48+00:00",
+      "rule": "claude-delta-security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "dependency-reviewer:121575a4a1de0ea21a2afe47419e8170",
+      "line": 191,
+      "note": "Same defect as the subagent-reviewer finding; fixed by the same edit.",
+      "path": "plugins/plugin-devkit/skills/hook-development/SKILL.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T13:37:48+00:00",
+      "rule": "documentation-accuracy"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "dependency-reviewer:b8ffb795fd867e39e8cbc87c6469b993",
+      "line": 13,
+      "note": "User kept onFailure continue: block would stop every Write and Edit while the hook is broken; waiver line added.",
+      "path": "plugins/workledger-kit/hooks/hooks.json",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T13:37:47+00:00",
+      "rule": "authorization-gate"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "hook-reviewer:95fe73a2c8b1a973775df4b2070e4291",
+      "line": 72,
+      "note": "Rubric now allows blocking with exit 0 plus a structured JSON decision; validation-guide sibling fixed too.",
+      "path": "plugins/plugin-devkit/agents/hook-reviewer.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T13:37:47+00:00",
+      "rule": "error-handling"
+    },
+    {
+      "disposition": "declined",
+      "finding": "plugin-rulebook-checker:e55122d4dd2558893b5fb5a7fbeabb06",
+      "line": 21,
+      "note": "Tracked by open issue 345, left open by the user and listed under the PR's Open Items.",
+      "path": "plugins/antigravity-kit/agents/antigravity-delegate.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T13:37:48+00:00",
+      "rule": "plugin-rulebook:R5"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "skill-reviewer:121575a4a1de0ea21a2afe47419e8170",
+      "line": 191,
+      "note": "SKILL.md, validation-guide and components-in-plugins now name asyncRewake beside async.",
+      "path": "plugins/plugin-devkit/skills/hook-development/SKILL.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T13:37:48+00:00",
+      "rule": "documentation-correctness"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "skill-reviewer:a48a09a4b01bd310d96340dc552fb14a",
+      "line": 148,
+      "note": "Added the Windows-without-Git-Bash caveat; same caveat added to the git-kit README.",
+      "path": "plugins/reviewadapters-kit/README.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T13:37:48+00:00",
+      "rule": "documentation-correctness"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "subagent-reviewer:121575a4a1de0ea21a2afe47419e8170",
+      "line": 191,
+      "note": "SKILL.md onFailure row now states mcp_tool needs v2.1.328+.",
+      "path": "plugins/plugin-devkit/skills/hook-development/SKILL.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T13:37:47+00:00",
+      "rule": "hook-runtime-compatibility"
+    }
+  ]
+}

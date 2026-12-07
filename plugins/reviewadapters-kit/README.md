@@ -145,7 +145,8 @@ Only the hook sits outside the checkout. Its limits:
   volta often add it only in interactive shell startup files, so the Bash tool can find `node` while the
   hook cannot. To recover, make `node` visible to non-interactive shells, or disable the plugin with
   `/plugin` (or set it to `false` under `enabledPlugins` in `settings.json`). On a Claude Code version
-  older than v2.1.295 the field is not read, and such a failure lets the command through with a warning.
+  older than v2.1.295 the field is not read, and such a failure lets the command through with a warning (on Windows
+  without Git Bash it can block instead).
 - A checkout you open already controls its own `CLAUDE.md`, rules, project hooks and `settings.json`,
   which no plugin can override.
 
