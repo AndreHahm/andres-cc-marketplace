@@ -524,9 +524,9 @@ When multiple hooks match the same event:
       {
         "matcher": "^(Write|Edit)$",
         "hooks": [
-          {"type": "command", "command": "format.sh"},   // Runs first
-          {"type": "command", "command": "lint.sh"},     // Runs second
-          {"type": "command", "command": "test.sh"}      // Runs third
+          {"type": "command", "command": "format.sh"},   // all three
+          {"type": "command", "command": "lint.sh"},     // start at
+          {"type": "command", "command": "test.sh"}      // the same time
         ]
       }
     ]
@@ -534,7 +534,7 @@ When multiple hooks match the same event:
 }
 ```
 
-**Execution order:** Top to bottom, sequential
+**Execution order:** none. Matching hooks run in parallel; position in the array is not an order. At most 12 prompt or agent hooks run at once, and the rest start as running ones finish. The same handler defined in several settings files runs once. When steps must run in order (format, then lint), put them in one script. When several `PreToolUse` hooks return different decisions, `deny` wins over `defer`, `defer` over `ask`, and `ask` over `allow`.
 
 **Important:** Hooks that match the same event run independently; one hook's failure doesn't stop the others. Whether a failure blocks the action is set per hook with `onFailure` (see above).
 
@@ -709,7 +709,7 @@ Solution: Be specific with matchers to reduce trigger frequency
 
 ### Multiple hooks colliding?
 
-1. Check execution order (top to bottom)
+1. Remember matching hooks run in parallel: no hook can rely on another having finished
 2. Use temp files, atomic writes
 3. Add delays/locks if needed
 4. Test with concurrent execution

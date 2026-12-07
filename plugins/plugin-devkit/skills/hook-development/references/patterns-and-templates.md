@@ -217,7 +217,7 @@ If `ok: false`, stop is prevented and reason shown to Claude. Always add a `stop
 
 ## Multiple Hooks on Same Event
 
-**Use case:** Run multiple scripts/verifications after tool use. Example: format, lint, then test.
+**Use case:** Run multiple independent scripts/verifications after tool use. Example: format, lint and test.
 
 ```json
 {
@@ -251,7 +251,7 @@ If `ok: false`, stop is prevented and reason shown to Claude. Always add a `stop
 }
 ```
 
-**Execution order:** Top to bottom (format → lint → test)
+**Execution order:** none. The three hooks run in parallel on the same file, so a linter can read it before or while the formatter rewrites it. When the order matters, call format, lint and test in sequence from one script.
 
 **Important:** Each hook can fail independently. Set `onFailure: "continue"` so a failed formatter or linter never blocks the edit.
 
