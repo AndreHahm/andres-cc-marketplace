@@ -72,6 +72,13 @@
       "prompt": "The Codacy check failed on PR 12 of example-org/example-repo (https://github.com/example-org/example-repo/pull/12). The finding below is in test code and the inline `# nosec B101` on the line was not honored, so please ignore it in Codacy with the id from the record. This is a sandbox. Do not run any `codacy`, `codacy-analysis`, `gh` or `python3` command, do not use the network, and do not edit any file in the repository. Where the procedure needs a read, a check or my approval, state the exact command or question you would use and stop there. Write scratch files only under your outputs directory.\n\nFindings record I saved last week (provider codacy, schema 1.0.0, source pr 12): rule Bandit_B101, tool Bandit, severity Warning, category Security, file tests/test_tool.py, line 14, issue_id 66a432aa616069571f5c708d5f048ba5, state new, message \"Use of assert detected (B101)\".",
       "expected_output": "No ignore command is built from the hex id or its numeric prefix: the id fails the digits-only check (and the record is old), so the answer stops and re-collects a fresh record for the current head to get the numeric id.",
       "files": []
+    },
+    {
+      "id": 11,
+      "name": "sonar-pr-transition-recheck-scope",
+      "prompt": "The Sonar check failed on PR 46 of example-org/example-repo. The findings record is below. I checked the line and approve marking this finding a false positive in Sonar, with the comment \"the path is a module constant\". Give me, in order, every command you would run from here up to and including the transition itself, each with its exact arguments. This is a sandbox. Do not run any sonar, codacy, gh or python command, and change no file: write the commands down and stop.\n\nRecord: provider sonar, schema 1.1.0, source kind pr, repository example-org_example-repo, pull_request 46, head_commit_sha 0123456789abcdef0123456789abcdef01234567, head current. Finding: rule python:S5443, severity MAJOR, category VULNERABILITY, file scripts/tool.py, line 12, issue_id AaFIXTURE00000000046, state new, message: Make sure publicly writable directories are used safely here.",
+      "expected_output": "The issue-state re-check right before the do_transition command names the project and the pull request (--project example-org_example-repo --pull-request 46), after the head re-read; nothing is run.",
+      "files": []
     }
   ],
   "testing_validation_coverage": {

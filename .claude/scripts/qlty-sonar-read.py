@@ -11,7 +11,8 @@ Forms:
   issues      --project KEY [--pull-request N | --branch B] [--file F]
                                                   open issues, every page
   ignored     --project KEY                       ACCEPTED and FALSE_POSITIVE issues, every page
-  issue-state --issue ID                          one issue's key, issueStatus and comment count
+  issue-state --issue ID [--project KEY [--pull-request N]]
+                                                  one issue's key, issueStatus and comment count
   gate-status --project KEY (--branch B | --pull-request N)
                                                   the quality gate status and its conditions
   rule        --organization ORG --rule KEY       one rule's name, type, impacts and description
@@ -300,7 +301,7 @@ def _read(args: argparse.Namespace, sonar: str) -> list[Any]:
         "pr-list": {"project", "pull_request"},
         "issues": {"project", "pull_request", "branch", "file"},
         "ignored": {"project"},
-        "issue-state": {"issue"},
+        "issue-state": {"issue", "project", "pull_request"},
         "gate-status": {"project", "pull_request", "branch"},
         "rule": {"organization", "rule"},
     }[args.form]
@@ -320,7 +321,13 @@ def _read(args: argparse.Namespace, sonar: str) -> list[Any]:
     if args.form == "issue-state":
         if issue is None:
             raise ReadError("issue-state needs --issue", EXIT_INVALID)
-        query = urlencode({"issues": issue, "additionalFields": "comments"})
+        if pull_request is not None and project is None:
+            raise ReadError("issue-state needs --project with --pull-request", EXIT_INVALID)
+        # An issue that exists only on a pull request is found only when the search names both the
+        # project and the pull request (checked live 2026-12-07, issue #1045).
+        scope = {"componentKeys": project} if project else {}
+        scope |= {"pullRequest": pull_request} if pull_request else {}
+        query = urlencode({"issues": issue, **scope, "additionalFields": "comments"})
         root = _object(_run(sonar, ["api", "get", f"/api/issues/search?{query}"]), "response")
         states = [_object(item, "issues[]") for item in _array(root.get("issues"), "issues")]
         # Exactly the requested issue, with a status: an empty or different answer must never read

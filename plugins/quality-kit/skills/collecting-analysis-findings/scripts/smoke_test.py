@@ -1212,6 +1212,7 @@ elif args[:2] == ["api", "get"] and args[2].startswith("/api/issues/search"):
     page = int(query.get("p", ["1"])[0])
     print(json.dumps({"paging": {"pageIndex": page, "pageSize": 500, "total": 1},
                       "issues": [] if page != 1 or mode == "no-issue"
+                      or (mode == "pr-only" and not {"componentKeys", "pullRequest"} <= set(query))
                       else [dict(issue(9 if mode == "other-issue" else 1),
                                  issueStatus="ACCEPTED")]}))
 elif args[:2] == ["api", "get"] and args[2].startswith("/api/rules/show"):
@@ -1499,6 +1500,9 @@ def _check_qlty_sonar_read() -> None:
             ("rule", "--organization", "org", "--rule", "-python:S1"),
             ("rule", "--organization", "Org", "--rule", "python:S1"),
             ("rule", "--organization", "org", "--rule", "python:S1", "--project", "p"),
+            ("issue-state", "--issue", "K1", "--pull-request", "7"),
+            ("issue-state", "--issue", "K1", "--project", "p", "--branch", "main"),
+            ("issue-state", "--issue", "K1", "--project", "p", "--pull-request", "07"),
         ):
             done = run(*argv)
             check(
@@ -1519,7 +1523,26 @@ def _check_qlty_sonar_read() -> None:
             done.returncode == 2 and done.stdout == "",
             f"{done.returncode} {done.stdout} {done.stderr}",
         )
-        for mode in ("no-issue", "other-issue"):
+        log.write_text("", encoding="utf-8")
+        done = run(
+            "issue-state", "--issue", "K1", "--project", "p", "--pull-request", "7", mode="pr-only"
+        )
+        state_call = json.loads(log.read_text(encoding="utf-8").splitlines()[0])
+        check(
+            "qlty-sonar-read issue-state: a PR-only issue is found with its project and PR",
+            done.returncode == 0
+            and state_call["argv"]
+            == [
+                "api",
+                "get",
+                "/api/issues/search?issues=K1&componentKeys=p&pullRequest=7"
+                "&additionalFields=comments",
+            ]
+            and json.loads(done.stdout)
+            == {"issues": [{"key": "K1", "issueStatus": "ACCEPTED", "comments": 2}]},
+            done.stdout + done.stderr,
+        )
+        for mode in ("no-issue", "other-issue", "pr-only"):
             done = run("issue-state", "--issue", "K1", mode=mode)
             check(
                 f"qlty-sonar-read issue-state: {mode} exits 2 and prints nothing",
