@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "7474341129",
+      "line": 7,
+      "note": "Claude delta review informational: re-wrap left a 136-char description line; reflowed to 98 columns, parsed description unchanged",
+      "path": "plugins/plugin-devkit/skills/plugin-development/SKILL.md",
+      "pr": 1036,
+      "recorded_at": "2026-12-07T07:02:55+00:00"
+    }
+  ]
+}
