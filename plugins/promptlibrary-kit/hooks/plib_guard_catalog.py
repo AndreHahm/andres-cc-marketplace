@@ -258,6 +258,21 @@ def _shell_check(tool: str, command: str, cwd: Path) -> str | None:
     return None
 
 
+_POSIX_DRIVE = re.compile(r"^[/\\](?:mnt[/\\])?([A-Za-z])(?:[/\\](.*))?$", re.DOTALL)
+
+
+def file_targets(raw: str, cwd: Path, windows: bool = os.name == "nt") -> list[Path]:
+    """Where a file tool's path may point. On Windows `/c/x` (Git Bash) and `/mnt/c/x` (WSL) are
+    also read as `c:/x`, next to the literal reading, since either may be meant; elsewhere such a
+    path is an ordinary absolute path."""
+    targets = [Path(raw) if os.path.isabs(raw) else cwd / raw]
+    match = _POSIX_DRIVE.match(raw) if windows else None
+    if match:
+        drive, rest = match.groups()
+        targets.append(Path(f"{drive}:/{rest or ''}"))
+    return targets
+
+
 def check(event: dict, cwd: Path) -> str | None:
     """The reason to deny, or None to allow."""
     tool = event.get("tool_name")
@@ -268,9 +283,9 @@ def check(event: dict, cwd: Path) -> str | None:
         raw = tool_input.get(FILE_TOOLS[tool])
         if not isinstance(raw, str) or not raw:
             return None
-        target = Path(raw) if os.path.isabs(raw) else cwd / raw
+        targets = file_targets(raw, cwd)
         for name, place in protected_places(cwd)[0]:
-            if _same_or_inside(target, place):
+            if any(_same_or_inside(target, place) for target in targets):
                 return f"{tool} on a file in the promptlibrary-kit {name}"
         return None
     if tool in SHELL_TOOLS:
