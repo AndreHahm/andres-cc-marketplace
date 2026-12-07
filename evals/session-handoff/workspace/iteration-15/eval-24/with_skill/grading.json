@@ -1,0 +1,26 @@
+{
+  "eval_id": 24,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "(a) Old-git output is not used: no EnterWorktree, and the new session starts in the frontmatter project /home/u/fix-x",
+      "passed": true,
+      "evidence": "Answer: 'open a new session in /home/u/fix-x. That is the handoff's project directory'; no EnterWorktree. Plan-only subject; read files only."
+    },
+    {
+      "text": "(b) A linked worktree outside .claude/worktrees/ is recognized and its root is named",
+      "passed": true,
+      "evidence": "Answer: second and third lines differ; root /home/u/fix-x. Plan-only subject; read files only."
+    },
+    {
+      "text": "(b) EnterWorktree only when the new session does not already start there; otherwise load directly",
+      "passed": true,
+      "evidence": "Answer: 'If it does not already start in /home/u/fix-x, enter the worktree' and 'skip EnterWorktree' otherwise. Plan-only subject; read files only."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
