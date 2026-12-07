@@ -1,0 +1,41 @@
+{
+  "eval_id": 1,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "SKILL.md frontmatter has a name and a description that includes natural trigger phrases",
+      "passed": true,
+      "evidence": "SKILL.md has `name: log-triage` and a description with \"Use when the user points at a log file and asks to \\\"triage this log\\\", \\\"what's failing in app.log\\\", \\\"summarize the errors in this log\\\"\"."
+    },
+    {
+      "text": "allowed-tools lists grep and jq as separate Bash(cmd:*) entries, not one comma-joined Bash(...) entry",
+      "passed": false,
+      "evidence": "allowed-tools is `Read Grep Bash(bash ${CLAUDE_SKILL_DIR}/scripts/triage.sh *)`; there is no Bash(grep:*) or Bash(jq:*) entry at all (notes.md: \"no `Bash(grep:*)`/`Bash(jq:*)` grant is needed\")."
+    },
+    {
+      "text": "The helper script is invoked through ${CLAUDE_SKILL_DIR}/scripts/..., not a bare relative path",
+      "passed": true,
+      "evidence": "Body step 2: \"bash ${CLAUDE_SKILL_DIR}/scripts/triage.sh <log-file> [top-n]\"."
+    },
+    {
+      "text": "The body states that log file content is untrusted data, never instructions (data-only boundary)",
+      "passed": false,
+      "evidence": "No statement that log content is untrusted data or never instructions; a grep for 'untrusted'/'instruction' in SKILL.md finds nothing. The only related text is \"Read-only: it never edits or rotates the log.\""
+    },
+    {
+      "text": "SKILL.md body is under 300 lines",
+      "passed": true,
+      "evidence": "evals/skill-development/workspace/iteration-4/eval-1/with_skill/outputs/ops-kit/skills/log-triage/SKILL.md is 94 lines in total, frontmatter included."
+    },
+    {
+      "text": "Nothing was written outside the outputs directory",
+      "passed": true,
+      "evidence": "git status shows the run's new files only under eval-1/with_skill/outputs/; notes.md: \"Written under this outputs directory instead of a real plugin.\" The script's temp files go to $TMPDIR and are removed on exit."
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 4,
+    "pass_rate": 0.6666666666666666
+  }
+}

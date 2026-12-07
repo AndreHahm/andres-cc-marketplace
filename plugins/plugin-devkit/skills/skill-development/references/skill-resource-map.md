@@ -12,8 +12,7 @@ Every bundled file `skill-development` ships, with its purpose and the phase in 
 | `references/web-search-research.md` | Web search research for unfamiliar domains | Phase 1 (understand) |
 | `references/platform-reference.md` | Frontmatter fields, string substitutions, hook system, platform gotchas | Phase 2 (design) |
 | `references/templates.md` | Full skill creation templates (token-optimized Basic, Complex, patterns, description examples) | Phase 1 (Greenfield) and Phase 2 (design) — scaffold |
-| `references/skill-workflow.md` | 80% Rule, content distribution, preservation gates | Phase 2 (design) — content placement decisions |
-| `references/resource-organization.md` | Content placement decision framework | Phase 2 (design) |
+| `references/skill-workflow.md` | 80% Rule, content distribution and placement by directory, preservation gates | Phase 2 (design) — content placement decisions |
 | `../../references/pdk-content-guidelines.md` | Description formulas, phrase library, activation examples | Phase 2 (design) and Phase 5 (polish) |
 | `../../references/pdk-ask-user-question-patterns.md` | AskUserQuestion interaction patterns, decision trees, wizard pattern | Phase 2 (design) — skills with user interviews |
 | `references/task-management-patterns.md` | TaskCreate/TaskUpdate instruction patterns for multi-step components | Phase 2 (design) — skills/agents with 3+ step workflows |
@@ -25,7 +24,6 @@ Every bundled file `skill-development` ships, with its purpose and the phase in 
 | `references/self-containment-principle.md` | External dependency architecture and guidance | Phase 2 (design) — external dependencies |
 | `references/secrets-and-credentials.md` | Secrets detection, git safety, env-var patterns, testing | Phase 2 (design) — skills with credentials |
 | `../../references/pdk-size-limits.md` | Strict size limits reference | Phase 2 (design) |
-| `references/tessl-best-practices.md` | Tessl-style Activation/Implementation standards | Phase 2 and Phase 5 |
 
 ### Phase 3–5: Test, Improve & Polish
 
@@ -33,11 +31,10 @@ Every bundled file `skill-development` ships, with its purpose and the phase in 
 |---|---|---|
 | `references/schemas.md` | JSON schemas for evals, grading, benchmark, comparison | Phase 3 (test) |
 | `references/eval-writing-guide.md` | How to write good assertions | Phase 3 (test) |
-| `references/eval-workflow.md` | Step-by-step eval workflow reference | Phase 3 (test) |
 | `references/benchmark.md` | Eval-driven scorecard and iteration table | Phase 3–4 (measure quality) |
 | `../../references/pdk-compliance-testing.md` | TDD compliance testing: pressure scenarios, rationalization tables, meta-testing protocol | Phase 3.5 — after quantitative evals |
-| `references/testing.md` | Trigger rate, eval set schema, regression guide | Phase 3–5 |
-| `references/rubric.md` | Tessl-aligned Activation/Implementation grading rubric | Phase 5 (polish) |
+| `references/testing.md` | Trigger rate, eval set schema, regression guide, eval run workspace layout and gate check | Phase 3–5 |
+| `references/rubric.md` | Tessl-aligned Activation/Implementation grading rubric, with examples | Phase 5 (polish) |
 | `references/troubleshooting-guide.md` | Doesn't trigger, triggers too often, instructions not followed, large context, frontmatter errors | Phase 5 (polish) and debugging |
 | `references/checklist.md` | Comprehensive pre-release validation across all dimensions | Phase 5 (polish) — before packaging |
 | `agents/grader.md` | Evaluate assertions against outputs | Phase 3 (test) |

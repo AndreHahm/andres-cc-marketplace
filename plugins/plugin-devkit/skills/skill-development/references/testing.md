@@ -105,3 +105,30 @@ When editing an existing skill, always compare before-and-after:
 - [ ] Trigger rate did not drop (re-run should-trigger set, verify ≥ previous score).
 - [ ] SKILL.md still within size limits (see `${CLAUDE_SKILL_DIR}/../../references/pdk-size-limits.md`'s tiered thresholds — Soft Warning above 300 lines, Critical above 500).
 - [ ] No new anti-patterns introduced (check `references/anti-patterns.md`).
+
+## 5. Eval Run Workspace (Phase 3)
+
+SKILL.md's Phase 3 gives the run steps. This section holds the layout and formats they produce.
+
+**Layout:** keep runs in `<skill-name>-workspace/`, beside the skill directory. Each `iteration-N/` holds one directory per eval plus the iteration's `benchmark.json` and `benchmark.md`; each eval directory holds `with_skill/outputs/`, `without_skill/outputs/`, `eval_metadata.json` and `timing.json`.
+
+**Naming:** name eval directories `eval-N`, optionally with a descriptive suffix (`eval-1-basic-trigger`). `aggregate_benchmark.py` only discovers `eval-*` directories, so a bare descriptive name is silently skipped. Keep `without_skill/` for the no-skill run: `eval-viewer/viewer.html` recognizes only `with_skill`, `without_skill`, `new_skill` and `old_skill`. plugin-rulebook R28/R31 describe `{with_skill,baseline}` for persisted `evals/` records, a different layout from this workspace.
+
+**Run prompts:** the with-skill run gets "Execute this task: Skill path: `<path-to-skill>`; Task: `<eval prompt>`; Save outputs to: `<workspace>/iteration-N/eval-N/with_skill/outputs/`". The baseline gets the same prompt without the skill path, saving to `without_skill/outputs/`. When improving an existing skill, the baseline is a snapshot of the old version, not no skill.
+
+**`eval_metadata.json`:** write one per eval as soon as its runs start (assertions may still be empty), ending the file with a trailing newline:
+
+```json
+{"eval_id": 0, "eval_name": "descriptive-name", "prompt": "The user's task prompt", "assertions": []}
+```
+
+**Gate check (before presenting results):** classify the delta on the same scale as `skill-tester`'s evaluation framework (its `references/workflow.md`, Decision Point 5.3). The two skills are independent, so this copy is kept in sync by hand:
+
+| Improvement | Token Cost | Verdict |
+|---|---|---|
+| +30 points | +500 tokens | **Excellent** — big improvement, moderate cost |
+| +10 points | +100 tokens | **Good** — solid improvement, low cost |
+| +5 points | +1000 tokens | **Acceptable** — marginal gain, high cost, reconsider |
+| -10 points | -500 tokens | **Fail** — skill hurts performance |
+
+Show this verdict alongside the raw benchmark numbers.

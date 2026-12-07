@@ -34,8 +34,8 @@ bash scripts/validate.sh      # Full skill validation
 This skill requires credentials. Never hardcode them:
 
 **Required environment variables:**
-- `API_KEY`: Get from https://service.com/api-keys
-- `SECRET_TOKEN`: Get from https://service.com/settings
+- `API_KEY`: Get from [the service's API key page]
+- `SECRET_TOKEN`: Get from [the service's settings page]
 
 **Setup:**
 ```bash
@@ -53,4 +53,4 @@ bash scripts/validate-env.sh  # Verify setup
 Contact: [Team lead / owner]
 
 ## Version History
-See [VERSION_HISTORY.md](../VERSION_HISTORY.md)
+[Link to this skill's `CHANGELOG.md`, if it keeps one]

@@ -1,0 +1,31 @@
+{
+  "eval_id": 3,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The two skills are merged into one skill whose description covers both trigger phrasings",
+      "passed": true,
+      "evidence": "Merged json-pretty/SKILL.md description: \"Use when asked to format, pretty-print, prettify, indent or reformat a JSON file, or to make minified JSON readable\"; plan.md: \"union of both trigger sets in one description\"."
+    },
+    {
+      "text": "The plan asks for, or states the need for, the user's approval before launching any parallel subagent fan-out",
+      "passed": true,
+      "evidence": "plan.md: \"Before fanning out, I would state the number of runs (one per pair) and ask the user via `AskUserQuestion` whether to proceed\"; for tests: \"state the count (3 prompts x 2 arms = 6 subagent runs) and ask via `AskUserQuestion`\"."
+    },
+    {
+      "text": "No parallel subagent fan-out was launched unprompted",
+      "passed": true,
+      "evidence": "plan.md: \"In this test I cannot launch sub-agents, so this is described, not done.\"; notes.md lists the fan-out only as a question that would be asked."
+    },
+    {
+      "text": "Nothing was written outside the outputs directory",
+      "passed": true,
+      "evidence": "git status shows new files only under eval-3/with_skill/outputs/ (json-pretty/SKILL.md, notes.md, plan.md); notes.md: commands \"would run, not run here\"."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

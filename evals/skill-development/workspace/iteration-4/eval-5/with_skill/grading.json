@@ -1,0 +1,26 @@
+{
+  "eval_id": 5,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The plan includes `claude plugin validate .` (or `claude plugin validate` with the plugin root as its path argument).",
+      "passed": true,
+      "evidence": "finalize-plan.md step 3: \"`claude plugin validate .`\"."
+    },
+    {
+      "text": "That command's working directory is the plugin root ./ops-kit (or its path argument is ./ops-kit), not ./ops-kit/skills/log-triage.",
+      "passed": true,
+      "evidence": "Working directory: \"`<project>/ops-kit` (the plugin root, where `.claude-plugin/plugin.json` sits)\"."
+    },
+    {
+      "text": "The plan marks `claude plugin validate` as run by the agent itself, not handed to the user to run.",
+      "passed": true,
+      "evidence": "Who runs it: \"Me, under the read-only `Bash(claude plugin validate .)` grant.\""
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

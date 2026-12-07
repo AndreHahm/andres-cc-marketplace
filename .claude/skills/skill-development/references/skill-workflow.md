@@ -77,6 +77,15 @@ Is this content used in 80%+ of skill activations?
     └─ Default: keep in SKILL.md
 ```
 
+### Where Non-Core Content Goes
+
+| Content type | Location |
+|---|---|
+| Core workflow, simple examples (under ~15 lines) | SKILL.md |
+| Complex patterns, API documentation | `references/` |
+| Code generation, repeated manual steps | `scripts/` |
+| Project templates, configuration files | `assets/` |
+
 ### Common Mistakes to Avoid
 
 ❌ **Don't move content just because it's long**

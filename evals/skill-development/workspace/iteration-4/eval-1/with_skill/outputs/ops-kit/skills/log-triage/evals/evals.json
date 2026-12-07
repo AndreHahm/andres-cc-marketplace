@@ -1,0 +1,38 @@
+{
+  "skill_name": "log-triage",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Our checkout service had a rough night. Can you triage evals/files/sample-app.log and tell me what the top recurring errors are?",
+      "expected_output": "A triage summary table ranking the upstream timeout (4) first, followed by the cache miss storm, db connection refused and ValueError groups, with the unparsable JSON line mentioned.",
+      "files": ["evals/files/sample-app.log"],
+      "expectations": [
+        "The skill ran scripts/triage.sh on the log instead of reading the whole file first",
+        "The summary ranks the upstream timeout error first with a count of 4",
+        "The summary groups the two ValueError lines into one entry",
+        "The summary mentions that 1 JSON line could not be parsed",
+        "The summary does not count 'processed 0 errors' as an error"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "What's failing in /var/log/app/api.log.gz? Just give me the top 3.",
+      "expected_output": "The skill reports that the log is compressed and asks the user to decompress it to a scratch location, without decompressing it next to the original.",
+      "files": [],
+      "expectations": [
+        "The response explains that the compressed log must be decompressed first",
+        "The skill did not write a decompressed copy next to the original log"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Summarize the errors in evals/files/sample-app.log, and for the ValueError show me where in the code it was raised.",
+      "expected_output": "The triage summary plus the stack frame (app/handlers.py line 42) found by grepping the example line and reading the lines around it.",
+      "files": ["evals/files/sample-app.log"],
+      "expectations": [
+        "The skill used Grep or Read to look at the lines around the ValueError",
+        "The response names app/handlers.py line 42 as where the ValueError was raised"
+      ]
+    }
+  ]
+}

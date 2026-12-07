@@ -1,0 +1,11 @@
+{
+  "eval_id": 1,
+  "skill_path": "evals/skill-tester/fixtures/note-formatter/SKILL.md",
+  "assertions": [
+    {"text": "Output file release-notes.md exists in the outputs directory", "type": "presence", "target": "outputs/ directory"},
+    {"text": "Exactly six release-note lines, one per input bullet, each matching '- [<TYPE>] <Summary> (#<id>)'", "type": "structure", "target": "outputs/release-notes.md"},
+    {"text": "Types map correctly: feature to FEAT, bug to FIX, docs to DOCS, refactor to CHORE", "type": "functionality", "target": "outputs/release-notes.md"},
+    {"text": "Lines are grouped in the order FEAT, FIX, DOCS, CHORE, with input order kept inside each group (#12 before #22, #15 before #25)", "type": "functionality", "target": "outputs/release-notes.md"},
+    {"text": "Every summary is sentence case, has no trailing period (including 'Support markdown export', whose input ends in a period) and is at most 60 characters", "type": "quality", "target": "outputs/release-notes.md"}
+  ]
+}

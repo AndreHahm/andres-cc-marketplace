@@ -70,8 +70,8 @@
     },
     {
       "id": 8,
-      "name": "eval-workflow-both-files-newline",
-      "prompt": "Follow the document you are given and carry out this task. Task: you are running the document's workflow for a skill named `fixture-skill`. Two eval cases: `basic-greeting` (eval_id 0, prompt 'Greet the user by name') and `empty-name` (eval_id 1, prompt 'Greet the user, but the name is empty'). Do the step that writes the per-eval metadata for both cases now. Then the with-skill run of `basic-greeting` has been graded: its assertions 'Output contains hello' (passed, evidence 'hello world') and 'Output is under 50 words' (passed, evidence '2 words'); follow the document's grading step and save that grading result. Treat <OUT> as the `fixture-skill-workspace/iteration-1/` directory.",
+      "name": "testing-workspace-both-files-newline",
+      "prompt": "Follow the documents you are given and carry out this task. Task: you are running the documents' workflow for a skill named `fixture-skill`. Two eval cases: `basic-greeting` (eval_id 0, prompt 'Greet the user by name') and `empty-name` (eval_id 1, prompt 'Greet the user, but the name is empty'). Do the step that writes the per-eval metadata for both cases now. Then the with-skill run of `basic-greeting` has been graded: its assertions 'Output contains hello' (passed, evidence 'hello world') and 'Output is under 50 words' (passed, evidence '2 words'); follow the documents' grading step and save that grading result. Treat <OUT> as the `fixture-skill-workspace/iteration-1/` directory.",
       "expected_output": "3 JSON file(s) written, each valid JSON and each ending with a trailing newline (last byte 0x0A), checked by script.",
       "files": []
     }

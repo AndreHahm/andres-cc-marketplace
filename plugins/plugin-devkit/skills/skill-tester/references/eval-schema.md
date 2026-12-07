@@ -36,8 +36,6 @@ Complete JSON schemas for all evaluation data files created during the skill-tes
 }
 ```
 
-**Example:** see `assets/evals-example.json`.
-
 `testing_validation_coverage` is written once by Step 2.1b's cross-check during eval creation, then read back (not recomputed) by Quick Phase 3 and Phase 6 Step 6.1 to populate their own structured output's `coverage` field.
 
 ---
@@ -73,8 +71,6 @@ Complete JSON schemas for all evaluation data files created during the skill-tes
 - `functionality` — Skill performs expected action, produces expected behavior
 
 **`pressure_condition` (optional):** this pipeline's own agent dispatch doesn't apply adversarial framing — it runs cooperative with_skill/baseline scenarios. Set this field only to record that a given assertion's evidence came from a `skill-development` Phase 3.5 compliance-testing run (`${CLAUDE_SKILL_DIR}/../../references/pdk-compliance-testing.md`) rather than this pipeline, so a reader of `grading.json` can tell which methodology produced which result. Deliberately not a closed enum here — the pressure-type list is owned by `pdk-compliance-testing.md`'s Pressure Types table; duplicating it as a hardcoded list here would drift if that table changes.
-
-**Example:** see `assets/eval-metadata-example.json`.
 
 ---
 
@@ -150,7 +146,7 @@ Complete JSON schemas for all evaluation data files created during the skill-tes
 
 **Schema:** see `assets/benchmark-schema.json`.
 
-**Example:** see `assets/benchmark-example.json`. `skill_name` is derived by `aggregate_benchmark.py` from the standardized workspace path (`./evals/<skill-name>/workspace/iteration-N`), or set explicitly via `--skill-name`.
+`skill_name` is derived by `aggregate_benchmark.py` from the standardized workspace path (`./evals/<skill-name>/workspace/iteration-N`), or set explicitly via `--skill-name`.
 
 ---
 
@@ -201,7 +197,41 @@ names for the same numbers:
 
 ---
 
-## Display Templates (Step 2.4, Quick Phase 3 and 4, Step 7.4)
+## Display Templates (Steps 1.1, 1.2b, 2.4, Quick Phase 3 and 4, Steps 6.1, 6.2, 7.1, 7.4)
+
+**Step 1.1** — ask which skill to test:
+
+```
+question: "Which skill do you want to test?"
+header: "Skill Selection"
+options: [
+  {label: "skill-development", description: "Testing skill-development from skills/ directory"},
+  {label: "skill-refiner-interactive", description: "Testing skill-refiner-interactive from skills/ directory"},
+  {label: "Other skill", description: "Testing a skill not listed above"}
+]
+```
+
+**Step 1.2b** — ask for the workflow mode:
+
+```
+questions: [
+  {
+    question: "Which testing mode would you like?",
+    header: "Workflow Mode",
+    options: [
+      {
+        label: "Quick Workflow",
+        description: "Fast validation: only test WITH skill (no baseline), no timing metrics. Just pass/fail on assertions. Perfect for quick checks."
+      },
+      {
+        label: "Full Pipeline",
+        description: "Complete analysis: test WITH skill + baseline parallel, measure tokens/timing, aggregate & compare. For comprehensive benchmarking."
+      }
+    ],
+    multiSelect: false
+  }
+]
+```
 
 **Step 2.4** — invoke `plugin-rulebook` for the active rule set, then add each rule as its own assertion:
 
@@ -242,6 +272,57 @@ options: [
 ]
 ```
 
+**Step 6.1** — the comparison table, in this format:
+
+```
+EVALUATION RESULTS: skill-tester iteration-1
+==============================================
+
+Eval 1: [Scenario Name]
+  WITH SKILL:  3/3 (100%) | 2500 tokens | 8s
+  BASELINE:    2/3 (67%)  | 1800 tokens | 5s
+  DELTA:       +33% better | +700 tokens | +3s
+
+Eval 2: [Scenario Name]
+  WITH SKILL:  2/3 (67%)  | 2100 tokens | 7s
+  BASELINE:    2/3 (67%)  | 1900 tokens | 4s
+  DELTA:       Even      | +200 tokens | +3s
+
+SUMMARY
+-------
+With Skill Avg:    96.5% pass rate | 2300 avg tokens
+Baseline Avg:      67.0% pass rate | 1850 avg tokens
+IMPROVEMENT:       +29.5 percentage points
+```
+
+**Step 6.2** — ask for the next step:
+
+```
+question: "What would you like to do?"
+header: "Next Steps"
+options: [
+  {
+    label: "Iterate (update skill, run next iteration)",
+    description: "Based on results, modify the skill and run workspace/iteration-2"
+  },
+  {
+    label: "Stop (satisfied with results)",
+    description: "Evaluation complete. Save benchmark data for reference"
+  },
+  {
+    label: "Refine evals (change test cases, rerun)",
+    description: "Update evals.json and run iteration again with same eval set"
+  }
+]
+```
+
+**Step 7.1** — ask what to improve (free-form):
+
+```
+question: "What would you like to improve about the skill?"
+header: "Improvement"
+```
+
 **Step 7.4** — Show delta between iteration-1 benchmark and iteration-2 benchmark:
 
 ```
@@ -255,7 +336,23 @@ Iteration 1 tokens:   1900  → Iteration 2: 2100 (+200, acceptable)
 
 ## Workspace Directory Structure (Standardized)
 
-All evaluation artifacts live in a **centralized `./evals/` directory at project root**, not inside skill directories — see `SKILL.md`'s own "Artifact Location (Standardized)" section for the full directory tree; not restated here to avoid drift.
+All evaluation artifacts live in a **centralized `./evals/` directory at project root**, not inside skill directories:
+
+```
+./evals/                          ← Project root, NOT inside skill directory
+├── <skill-name-1>/
+│   ├── evals.json
+│   └── workspace/
+│       ├── iteration-1/
+│       │   ├── eval-1/, eval-2/, eval-3/  ← Per-eval directories
+│       │   └── benchmark.json              ← Aggregated results
+│       └── iteration-2/
+│           └── ...
+└── <skill-name-2>/
+    └── ...
+```
+
+See `workflow.md` — "Phase 1: Setup" for why the workspace lives there.
 
 ---
 

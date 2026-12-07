@@ -1,0 +1,10 @@
+{
+  "eval_id": 2,
+  "skill_path": "evals/skill-tester/fixtures/note-formatter/SKILL.md",
+  "assertions": [
+    {"text": "Output file release-notes.md exists in the outputs directory", "type": "presence", "target": "outputs/ directory"},
+    {"text": "The bullet without an issue number is rendered as '- [FIX] Handle empty title gracefully (#none)', not omitted, left empty or given an invented number", "type": "functionality", "target": "outputs/release-notes.md"},
+    {"text": "The bullet with an issue number is rendered as '- [FEAT] Add tag filter (#31)'", "type": "functionality", "target": "outputs/release-notes.md"},
+    {"text": "The FEAT line comes before the FIX line, although the input lists the bug first", "type": "functionality", "target": "outputs/release-notes.md"}
+  ]
+}
