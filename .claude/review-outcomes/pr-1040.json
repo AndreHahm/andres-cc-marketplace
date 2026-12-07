@@ -31,6 +31,16 @@
       "rule": "security-reviewer"
     },
     {
+      "disposition": "accepted",
+      "finding": "45ebf6e737d1f3c707699364d2002f8e",
+      "line": 131,
+      "note": "Repeat of fe91d34c83499642f321f541702b8a39: the parallel-call race is disclosed in the example; a lock is out of scope for a teaching script.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:26:32+00:00",
+      "rule": "effectiveness"
+    },
+    {
       "disposition": "fixed",
       "finding": "4802c870c3b949ebf84410139af4d5f5",
       "line": 567,
@@ -112,6 +122,36 @@
     },
     {
       "disposition": "fixed",
+      "finding": "7477138597-79f655d0-1",
+      "line": 62,
+      "note": "SQL hook matches keywords as whole words; tested: a SELECT naming updated_at passes, UPDATE and DROP are blocked.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:26:33+00:00",
+      "rule": "claude-delta-general"
+    },
+    {
+      "disposition": "declined",
+      "finding": "7477138597-79f655d0-2",
+      "line": 434,
+      "note": "Informational: the audit log records the tool name only on purpose, so it cannot leak command text (earlier data-leak fix).",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:26:34+00:00",
+      "rule": "claude-delta-general"
+    },
+    {
+      "disposition": "declined",
+      "finding": "7477138597-79f655d0-3",
+      "line": 126,
+      "note": "Informational: an inline R18 exception note is the recorded-exception form; the rate-limiting one is gone with the shorter script.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:26:34+00:00",
+      "rule": "claude-delta-general"
+    },
+    {
+      "disposition": "fixed",
       "finding": "8f8e0b1e2de94ab6346f8c33cb1a442a",
       "line": 586,
       "note": "R18 exception note added directly above the production example block.",
@@ -133,12 +173,42 @@
     {
       "disposition": "fixed",
       "finding": "ad332335cfaa348c5bd715c347984462",
-      "line": 126,
-      "note": "R18 exception note added directly above the rate-limiting block.",
+      "line": 128,
+      "note": "Rate-limiting block rewritten to 26 lines; its R18 exception note was removed.",
       "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
       "pr": 1040,
-      "recorded_at": "2026-12-07T09:45:53+00:00",
+      "recorded_at": "2026-12-07T10:26:33+00:00",
       "rule": "plugin-rulebook:R18"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "b431f5924c6b816773adc75b3ca8f4e2",
+      "line": 146,
+      "note": "Rate limiter stores the window start with the count; tested: calls 11 and 12 refused, new window after 60 s.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:26:31+00:00",
+      "rule": "correctness"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "b624151c772fe2b570077143bef1df49",
+      "line": 407,
+      "note": "Cleanup removes query files only from the agent's own private directory, not all of /tmp.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:26:32+00:00",
+      "rule": "correctness"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "befe672e25819dce4c72360a21ea6a5b",
+      "line": 557,
+      "note": "Checklist marks hook, permission-mode, path and command items as project-level only; plugin-scoped agents are contained by their tool list.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:26:30+00:00",
+      "rule": "permission-risk"
     },
     {
       "disposition": "fixed",
@@ -149,6 +219,16 @@
       "pr": 1040,
       "recorded_at": "2026-12-07T09:16:11+00:00",
       "rule": "skill-reviewer"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "f39392cca2e5b3483e893b4bf70f3ec2",
+      "line": 134,
+      "note": "Counter moved from the shared temp directory to a mode 700 directory under the user's home cache.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:26:31+00:00",
+      "rule": "security"
     },
     {
       "disposition": "fixed",
