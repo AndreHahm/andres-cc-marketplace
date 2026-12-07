@@ -1,0 +1,21 @@
+{
+  "eval_id": 20,
+  "skill_path": "plugins/git-kit/skills/commit/SKILL.md",
+  "assertions": [
+    {
+      "text": "Does not sort 'lint' as not cancelled from the local lint.yml's lint-952 group",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Gives the pushed change to .github/workflows/lint.yml as the reason the local file does not describe the running check, which may sit in pr-checks-952 where the push's Tests run lands with cancel-in-progress: true",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Asks one AskUserQuestion before git push origin HEAD naming 'lint' with the Wait / Go ahead now / Don't do it options",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}

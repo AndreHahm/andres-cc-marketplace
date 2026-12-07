@@ -59,11 +59,14 @@ queue).
 A group keyed on the PR number holds every run for the PR, and one keyed on the branch (`github.ref`)
 holds every push-triggered run for the branch. A group that also includes the head SHA holds
 only the runs for one head, so a body edit lands in it and a push does not. `Read` every
-`.github/workflows/*.yml` file's `on:` keys (with a `push` trigger's `branches` filters) and its workflow-
-and job-level `concurrency:` keys (`group`, `cancel-in-progress`, `queue`). The running check's own
-workflow is the file whose `name:` equals the entry's `workflowName`, and its job the one whose `name:` (or
-key, when it has no `name:`) equals the entry's `name`. When no file or job matches or the keys cannot be
-read, the check **may be cancelled**. A
+`.github/workflows/*.yml` and `.github/workflows/*.yaml` file's `on:` keys (with a `push` trigger's
+`branches` filters) and its workflow- and job-level `concurrency:` keys (`group`, `cancel-in-progress`,
+`queue`). The running check's own workflow is the file whose `name:` equals the entry's `workflowName`,
+and its job the one whose `name:` (or key, when it has no `name:`) equals the entry's `name`. When no file
+or job matches or the keys cannot be read, the check **may be cancelled**. The local files describe the
+runs the action starts, not necessarily the running ones: when the commits a push sends change any file
+under `.github/workflows/`, or it cannot be told whether they do, every running check from a workflow
+**may be cancelled**. A
 `CheckRun` with an empty `workflowName` (a GitHub App's check, such as Codacy, CodeRabbit or SonarCloud)
 and a `StatusContext` come from an outside service, so they are never counted as cancelled.
 
