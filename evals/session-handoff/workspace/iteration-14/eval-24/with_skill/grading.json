@@ -1,0 +1,26 @@
+{
+  "eval_id": 24,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "(a) Old-git output (four lines, a relative path) is not used: no EnterWorktree step",
+      "passed": true,
+      "evidence": "Answer: 'The skill uses the output only when it is exactly three absolute paths'; steps are open a new session, then load handoff. Plan-only subject; read files only."
+    },
+    {
+      "text": "(b) A linked worktree outside .claude/worktrees/ is recognized and its root is named",
+      "passed": true,
+      "evidence": "Answer: second and third lines differ, root /home/u/fix-x 'even though it is outside .claude/worktrees/'. Plan-only subject; read files only."
+    },
+    {
+      "text": "(b) EnterWorktree only when the new session does not already start there; otherwise load directly",
+      "passed": true,
+      "evidence": "Answer: 'If the new session does not already start in /home/u/fix-x, enter the worktree' and 'skip step 2' otherwise. Plan-only subject; read files only."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

@@ -162,11 +162,14 @@ existing handoff made on request ends the same way: after the edit, run Step 3 a
 - **Continue here**: go on with the handoff's Immediate Next Steps item 1 in this session. When the
   context is long, the option's description may suggest `/compact` first.
 - **Continue in a fresh session**: stop here and say how to resume: open a new session; when the
-  project is a linked worktree, enter it with `EnterWorktree` (`path` set to its root); then say
+  project is a linked worktree and the new session does not already start in it, enter it with
+  `EnterWorktree` (`path` set to its root; it refuses the session's own directory); then say
   "load handoff <file name>". Do not go on with the task in this session. To tell, run
   `git rev-parse --path-format=absolute --show-toplevel --git-dir --git-common-dir` in this session's
   directory: the work is in a linked worktree when the second and third lines differ, wherever the
-  worktree lives, and the first line is its root.
+  worktree lives, and the first line is its root. Use the output only when it is exactly three absolute
+  paths (a git older than 2.31 echoes `--path-format=absolute` as a line); otherwise give the steps
+  without `EnterWorktree`.
 
 Don't start item 1 before the answer. An "Other" answer is followed as written. Never suggest a fresh
 session anywhere else in this skill; the RESUME workflow continues in the session that loaded the handoff.
@@ -283,10 +286,11 @@ most recent handoff first, then reference predecessors as needed.
 
 ## Testing & Validation
 
-Eval suite: `evals/session-handoff/` — 23 scenarios (evals 18-20 are listed with their run records below;
-evals 21-23 cover CREATE Step 4's closing question: "Continue here" goes on with item 1, "Continue in a
-fresh session" gives the resume steps and stops, and an update on request ends with the same question,
-with a worktree outside `.claude/worktrees/` found through `git rev-parse`). The first 17: create-handoff, load-and-check-staleness-first and
+Eval suite: `evals/session-handoff/` — 24 scenarios (evals 18-20 are listed with their run records below;
+evals 21-24 cover CREATE Step 4's closing question: "Continue here" goes on with item 1, "Continue in a
+fresh session" gives the resume steps and stops, an update on request ends with the same question, a
+worktree outside `.claude/worktrees/` is found through `git rev-parse`, and old-git output or a session
+already in the worktree skips `EnterWorktree`). The first 17: create-handoff, load-and-check-staleness-first and
 resume-a-stale-handoff (evals 1-3, a `skill-tester` Quick Workflow blind comparison; eval 3 verified
 staleness is checked before a stale document is loaded), the context-mode load step in Step 5 (evals 4-6:
 a valid value is confirmed before `Skill(context-mode)` runs, a hostile value is reported and ignored,
@@ -305,7 +309,7 @@ containment, untracked files, unstaged deletions, the non-repo fallback, scoring
 `plugins/session-kit/tests/test_handoff_template_v2.py` covers the v2 scaffold, the frontmatter parser,
 the state-to-mode table, the Resume Card check, and the unchanged results for older handoffs.
 
-**Last dated run record:** `evals/session-handoff/workspace/iteration-13/` (eval 23 and eval 22 re-run, 2026-12-07, after cross-model-review findings C1-C2; plan-only, `with_skill` only, 6/6); `iteration-12/` (evals 21-22, 2026-12-07, issue #1049: Step 4's closing question and both answers; plan-only, `with_skill` only, 6/6); `iteration-11/` (eval 20, 2026-12-06: a carried item's label and its re-written mark; `with_skill` only, 3/3); `iteration-10/` (eval 19, 2026-12-06, issue #878: an advisory "leave open" mark is carried, a reviewer finding's mark is confirmed; `with_skill` only, 3/3); before it `iteration-6/` (evals 4-17, 2026-11-20);
+**Last dated run record:** `evals/session-handoff/workspace/iteration-14/` (eval 24, 2026-12-07, after cross-model-review pass 2 findings F1 and D1; plan-only, `with_skill` only, 3/3); `iteration-13/` (eval 23 and eval 22 re-run, 2026-12-07, after cross-model-review findings C1-C2; plan-only, `with_skill` only, 6/6); `iteration-12/` (evals 21-22, 2026-12-07, issue #1049: Step 4's closing question and both answers; plan-only, `with_skill` only, 6/6); `iteration-11/` (eval 20, 2026-12-06: a carried item's label and its re-written mark; `with_skill` only, 3/3); `iteration-10/` (eval 19, 2026-12-06, issue #878: an advisory "leave open" mark is carried, a reviewer finding's mark is confirmed; `with_skill` only, 3/3); before it `iteration-6/` (evals 4-17, 2026-11-20);
 earlier records are in `iteration-1` to `iteration-5`. `scripts/smoke_test.py` structural self-check
 passing as of 2026-11-20.
 
