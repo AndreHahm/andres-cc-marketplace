@@ -570,7 +570,7 @@ When preparing subagents for production:
 - [ ] Documentation: Clear prompt explaining capabilities and limitations
 - [ ] Monitoring: Hooks log operations for audit trail
 - [ ] Lifecycle: Setup and cleanup hooks if needed
-- [ ] Version tracking: Version field in frontmatter updated with releases
+- [ ] Version tracking: the plugin's version and changelog updated with releases (agent frontmatter has no version field)
 
 ### Testing
 
