@@ -89,12 +89,12 @@ color: blue
 
 ```bash
 #!/bin/bash
-FILE=$(jq -r '.tool_input.file_path // .tool_input.filename // empty')
-
-# Only allow src/, tests/ and lib/ directories
-for dir in "src/" "tests/" "lib/"; do
-  [[ "$FILE" == "$dir"* ]] && exit 0
-done
+FILE=$(jq -r '.tool_input.file_path // empty')
+REL=${FILE#"$CLAUDE_PROJECT_DIR"/}  # file_path is absolute; compare it relative to the project
+# Only allow src/, tests/ and lib/ directories, and no ".." in the path
+if [[ "$REL" != *..* ]]; then
+  for dir in src/ tests/ lib/; do [[ "$REL" == "$dir"* ]] && exit 0; done
+fi
 
 echo "Security: Can only modify files in src/, tests/, lib/" >&2
 exit 2
@@ -416,7 +416,7 @@ hooks:
 #!/bin/bash
 INPUT=$(cat)
 TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-TOOL=$(echo "$INPUT" | jq -r '.tool')
+TOOL=$(echo "$INPUT" | jq -r '.tool_name')
 OPERATION=$(echo "$INPUT" | jq -r '.tool_input.command // .tool_input.file_path // "unknown"' | head -c 200)
 LOG_ENTRY="$TIMESTAMP | $TOOL | $OPERATION | ${LOGNAME:-unknown} | ${SUBAGENT_SESSION:-unknown}"
 echo "$LOG_ENTRY" >> /var/log/subagent-audit.log
