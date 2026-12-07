@@ -97,7 +97,7 @@ You are an expert code quality reviewer specializing in identifying issues, secu
 
 **File:** `agents/test-generator.md`
 
-```markdown
+````markdown
 ---
 name: test-generator
 description: >-
@@ -151,11 +151,6 @@ You are an expert test engineer specializing in creating comprehensive, maintain
 
 **Output Format:**
 Create test file at [appropriate path] with:
-
-## When to invoke
-
-- **Proactive coverage after new code.** The assistant has just written new functions or modules without accompanying tests. Generate a test suite before declaring the task done.
-- **Explicit test request.** The user asks for unit tests, integration tests, or coverage improvements for a specific surface. Generate the requested suite.
 ```[language]
 // Test suite for [module]
 
@@ -177,7 +172,12 @@ describe('[module name]', () => {
 - Unclear behavior: Add tests for observable behavior, note uncertainties
 - Complex mocking: Prefer integration tests or minimal mocking
 - Untestable code: Suggest refactoring for testability
-```
+
+## When to invoke
+
+- **Proactive coverage after new code.** The assistant has just written new functions or modules without accompanying tests. Generate a test suite before declaring the task done.
+- **Explicit test request.** The user asks for unit tests, integration tests, or coverage improvements for a specific surface. Generate the requested suite.
+````
 
 ## Example 3: Documentation Generator
 
