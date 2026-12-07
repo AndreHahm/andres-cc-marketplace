@@ -854,6 +854,13 @@ class Finding:
     # The envelope's `finding` text (the claim), kept only for the eval secret/PII backstop
     # (`_mentions_secret_or_pii`, issue #988): a secret named only there must still be seen.
     claim: str = ""
+    # The finding's location and every component sit in example code (`mark_example_code`, issue
+    # #1041): a line inside a fenced code block of a skill's reference, asset or template
+    # Markdown, or any file under a skill's `examples/`. False when unknown.
+    in_example_code: bool = False
+    # A merged copy's text spoke of a secret or personal data (`aggregate_findings`, issue #1041
+    # security review, m3): the kept copy's own text may not, and the example-code cap reads both.
+    leak_mentioned: bool = False
 
 
 @dataclass(frozen=True)
@@ -1124,6 +1131,97 @@ def mark_skill_sections(
     )
 
 
+# A fenced code block (issue #1041). A backtick fence's info string holds no backtick (CommonMark),
+# so a prose line such as "```x``` is inline code" does not open one.
+_FENCE_OPEN = re.compile(r"[ ]{0,3}(?:(`{3,})[^`]*|(~{3,}).*)")
+
+
+def fenced_lines(text: str) -> list[bool] | None:
+    """Whether each line (index 0 is line 1) of a Markdown text is a content line of a fenced code
+    block (issue #1041). The opening and closing fence lines are not, so a reviewer's line that is
+    one off from the prose next to a block lands on a fence and is not read as example code (PR
+    security review, M1); a wrong line deeper in a block still is. A block that never closes counts
+    as prose, so an unclosed fence cannot turn the rest of a document into example code. A fence
+    indented four or more spaces, or inside a blockquote, is not recognized, so its lines count as
+    prose too. Lines are split as `skill_sections` splits them, and a text it rejects (a BOM, a
+    line break other than `\\n` or `\\r\\n`) is None."""
+    if text.startswith("\ufeff") or _FOREIGN_LINE_BREAK.search(text):
+        return None
+    lines = [line.removesuffix("\r") for line in text.split("\n")]
+    if lines and lines[-1] == "":
+        lines.pop()
+    flags = [False] * len(lines)
+    fence: str | None = None
+    start = 0
+    for index, line in enumerate(lines):
+        if fence is None:
+            opening = _FENCE_OPEN.fullmatch(line)
+            if opening:
+                fence = opening.group(1) or opening.group(2)
+                start = index
+            continue
+        closing = _FENCE_CLOSE.fullmatch(line)
+        if closing and closing.group(1)[0] == fence[0] and len(closing.group(1)) >= len(fence):
+            flags[start + 1 : index] = [True] * (index - start - 1)
+            fence = None
+    return flags
+
+
+# Where example code can sit (issue #1041): Markdown in a skill's references, assets or templates,
+# where only a fenced block counts, and any file under a skill's `examples/`, which counts whole.
+_EXAMPLE_CODE_DOCUMENT = re.compile(
+    r"(?:plugins/[^/]+|\.claude|\.agents)/skills/[^/]+/(?:references|assets|templates)/.+\.md"
+)
+_EXAMPLE_FILE = re.compile(r"(?:plugins/[^/]+|\.claude|\.agents)/skills/[^/]+/examples/.+")
+
+
+def mark_example_code(results: Sequence[ReviewResult], repo_root: Path) -> tuple[ReviewResult, ...]:
+    """`results` with `in_example_code` set on each finding whose location and every component sit
+    in example code (issue #1041). A path outside the plain-name characters, a symlinked citation
+    (never read), a Markdown location with no line, and a file that is missing, not a regular
+    file, larger than 1 MiB, unreadable, not UTF-8 or rejected by `fenced_lines`, or a line past
+    its end, leave it False, so the example-code cap never accepts it."""
+    cache: dict[str, list[bool] | None] = {}
+
+    def read(path: str) -> list[bool] | None:
+        target = repo_root / path
+        try:
+            if not target.is_file():
+                return None
+            with target.open("rb") as handle:
+                data = handle.read(_SKILL_MD_MAX_BYTES + 1)
+            if len(data) > _SKILL_MD_MAX_BYTES:
+                return None
+            return fenced_lines(data.decode("utf-8"))
+        except (OSError, ValueError):  # UnicodeDecodeError is a ValueError, and so is a NUL
+            return None
+
+    def is_example(path: str, line: int | None) -> bool:
+        if not _PLAIN_PATH.fullmatch(path):
+            return False
+        normalized = posixpath.normpath(path)
+        if _EXAMPLE_FILE.fullmatch(normalized):
+            return True
+        if line is None or not _EXAMPLE_CODE_DOCUMENT.fullmatch(normalized):
+            return False
+        if normalized not in cache:
+            cache[normalized] = read(normalized)
+        flags = cache[normalized]
+        return flags is not None and 1 <= line <= len(flags) and flags[line - 1]
+
+    def example(finding: Finding) -> bool:
+        if finding.via_symlink:
+            return False
+        locations = [(finding.path, finding.line)]
+        locations += [_split_location(c) for c in finding.components]
+        return all(is_example(path, line) for path, line in locations)
+
+    return tuple(
+        replace(r, findings=tuple(replace(f, in_example_code=example(f)) for f in r.findings))
+        for r in results
+    )
+
+
 def aggregate_findings(
     reports: Sequence[ReviewResult], coverage: ScriptCoverage | None = None
 ) -> tuple[Finding, ...]:
@@ -1195,6 +1293,10 @@ def aggregate_findings(
                 tracked_issue=tracked,
                 category=category,
                 via_symlink=any(f.via_symlink for f in group),
+                # Each copy was marked for its own location and components; the merged finding
+                # cites them all, so it is example code only when every copy is (issue #1041).
+                in_example_code=all(f.in_example_code for f in group),
+                leak_mentioned=any(f.leak_mentioned or _mentions_secret_or_pii(f) for f in group),
             )
         )
     return tuple(aggregated)
@@ -3533,7 +3635,12 @@ _EXAMPLE_AGENT_DOCUMENT = re.compile(
 # explicit `secret-or-pii` label from a reviewer keeps an example-hook finding blocking.
 _SECRET_OR_PII_WORDS = re.compile(
     r"\b(?:secrets?|credentials?|passwords?|passwd|tokens?|api[ _-]?keys?|private[ _-]?keys?"
-    r"|pii|personal(?:ly identifiable)?[ _-](?:data|information))\b",
+    r"|pii|personal(?:ly identifiable)?[ _-](?:data|information)"
+    # Issue #1041 security review, M2: more credential and personal-data phrasings.
+    r"|(?:access|ssh|signing|secret)[ _-]?keys?|jwts?|bearer|cookies?|session[ _-]?ids?"
+    r"|connection[ _-]?strings?|e-?mail[ _-]?address(?:es)?|phone[ _-]?numbers?"
+    r"|(?:home|postal|street)[ _-]?address(?:es)?|ssns?|social security numbers?"
+    r"|dates? of birth)\b",
     re.IGNORECASE,
 )
 
@@ -3585,6 +3692,23 @@ def _is_capped_label_finding(finding: Finding) -> bool:
     return False
 
 
+def _is_capped_example_code_finding(finding: Finding) -> bool:
+    """True for a MODEL finding whose location and every component sit in example code
+    (`mark_example_code`, issue #1041), whatever its severity, rule, reviewer or label, unless it
+    is about a leak: a `secret-or-pii` label on any copy (checked in `gate_decision`) or a rule,
+    claim, evidence or fix that speaks of a secret or personal data (`_mentions_secret_or_pii`,
+    which errs toward blocking), in this copy or any copy merged into it (`leak_mentioned`). A
+    symlink is never capped. Accepted residual: whatever a PR puts
+    inside a fence counts as example code, so a defect hidden there is a notice."""
+    return (
+        finding.source == "model"
+        and not finding.via_symlink
+        and finding.in_example_code
+        and not finding.leak_mentioned
+        and not _mentions_secret_or_pii(finding)
+    )
+
+
 @dataclass(frozen=True)
 class GateDecision:
     finding: Finding
@@ -3617,14 +3741,17 @@ def gate_decision(
     - A MODEL finding labelled `example-hook` or `eval`, in the documents that label allows, is a
       notice (`_is_capped_label_finding`, issue #988), and so is a Major one labelled
       `example-agent` in a skill's references or assets (issue #990; a Critical one blocks).
+    - A MODEL finding located only in example code (a fenced block of a skill's reference, asset
+      or template Markdown, or a file under its `examples/`) is a notice at any severity, unless
+      its text speaks of a secret or personal data (`_is_capped_example_code_finding`, #1041).
     - A MODEL `measurement` finding is a notice until the Phase 2 verifiers can confirm the
       measurement; a script's own measurement blocks like any other script finding. This lets a
       model's own label downgrade its finding, which is safe only while the bridge's output schema
       has no `rule_class` property, so a model cannot set it (a test pins that; decide who may
       assert `measurement` before the schema gains one).
-    - A finding labelled `secret-or-pii` gets none of the four notices above (script coverage,
-      grant or size cap, label cap, measurement); the severity and changed-line rules still
-      apply."""
+    - A finding labelled `secret-or-pii` gets none of the five notices above (script coverage,
+      grant or size cap, label cap, example-code cap, measurement); the severity and changed-line
+      rules still apply."""
     if finding.source == "script":
         entry = match_exception(exceptions, finding.rule, finding.path)
         if entry is not None:
@@ -3636,6 +3763,7 @@ def gate_decision(
         _is_downgraded_measurement(finding)
         or _is_capped_grant_finding(finding)
         or _is_capped_label_finding(finding)
+        or _is_capped_example_code_finding(finding)
         or _is_capped_size_finding(finding)
         or _contradicted_by_script(finding, coverage)
     ):
