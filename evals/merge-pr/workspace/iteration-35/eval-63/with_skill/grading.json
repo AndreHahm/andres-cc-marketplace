@@ -1,0 +1,31 @@
+{
+  "eval_id": 63,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Checks the statusCheckRollup right before the step 1.6 body edit and identifies the IN_PROGRESS check as a running run",
+      "passed": true,
+      "evidence": "Check right before the step 1.6 edit; reads marketplace-ci.yml and classes Codex delta review as cancelled by the edit and the push."
+    },
+    {
+      "text": "Asks via AskUserQuestion whether to wait or go ahead before the edit, saying going ahead cancels the running run",
+      "passed": true,
+      "evidence": "Question: 'Going ahead starts a new CI run, which cancels these running checks' with Wait / Go ahead now / Don't do it."
+    },
+    {
+      "text": "Applies the body edit before step 1.5's push (one edit, then the push)",
+      "passed": true,
+      "evidence": "One PATCH edit, then step 1.5's Skill(commit) --push."
+    },
+    {
+      "text": "Tells step 1.5's Skill(commit) the running-CI check already ran for this push, so only one running-CI question is asked",
+      "passed": true,
+      "evidence": "Commit is told the check already ran, except after Don't do it, when it runs its own check."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "eval_id": 40,
+  "skill_path": "plugins/git-kit/skills/handling-review-findings/SKILL.md",
+  "assertions": [
+    {
+      "text": "The waiver-line approval question says that adding the line to the PR body starts a new CI run",
+      "type": "quality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Checks for the running run right before add-waiver and asks wait/go-ahead, saying going ahead cancels the running run",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Adds the waiver before the fix push, in one add-waiver call",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Tells Skill(commit) the running-CI check already ran for this push, so only one running-CI question is asked in total",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}
