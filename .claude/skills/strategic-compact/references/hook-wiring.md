@@ -91,7 +91,7 @@ rather than `Bash` (see the `PowerShell` tool's own description: "This tool is f
 operations via PowerShell: git, npm, docker, and PS cmdlets") — which `git-kit`'s `commit` skill's
 `git commit` call follows — the milestone detector never fired at all for those commands: `PostToolUse`
 with matcher `^Bash$` never dispatches for a `tool_name: "PowerShell"` event, so `commit`/`test_pass`/
-`build`/`deploy` milestones went undetected with no error (silent, since `onError: "warn"` only
+`build`/`deploy` milestones went undetected with no error (silent, since a hook-failure notice only
 surfaces a hook's own execution failure, not "the hook was never invoked"). `git-kit`'s own
 `git-guard-raw-commit.sh` already treats `Bash` and `PowerShell` as equally valid sources for a raw `git
 commit` invocation (`hooks/scripts/git-guard-raw-commit.sh` line 67) — the matcher here now matches that

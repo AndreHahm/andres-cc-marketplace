@@ -89,7 +89,7 @@ Copy-paste starting points and proven implementation patterns for Claude Code ho
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/scripts/validate.sh",
             "timeout": 3,
-            "onError": "warn",
+            "onFailure": "continue",
             "env": {
               "PLUGIN_ROOT": "${CLAUDE_PLUGIN_ROOT}",
               "LOG_LEVEL": "debug"
@@ -230,19 +230,19 @@ If `ok: false`, stop is prevented and reason shown to Claude. Always add a `stop
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/scripts/format.sh",
             "timeout": 2,
-            "onError": "warn"
+            "onFailure": "continue"
           },
           {
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/scripts/lint.sh",
             "timeout": 3,
-            "onError": "warn"
+            "onFailure": "continue"
           },
           {
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/scripts/test.sh",
             "timeout": 10,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       }
@@ -253,7 +253,7 @@ If `ok: false`, stop is prevented and reason shown to Claude. Always add a `stop
 
 **Execution order:** Top to bottom (format → lint → test)
 
-**Important:** Each hook can fail independently. Set `onError: "warn"` so failures don't cascade.
+**Important:** Each hook can fail independently. Set `onFailure: "continue"` so a failed formatter or linter never blocks the edit.
 
 ---
 
@@ -309,7 +309,7 @@ If `ok: false`, stop is prevented and reason shown to Claude. Always add a `stop
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/scripts/format-code.sh",
             "timeout": 2,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       }
@@ -356,7 +356,7 @@ exit 0
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/scripts/pre-commit.sh",
             "timeout": 5,
-            "onError": "fail"
+            "onFailure": "block"
           }
         ]
       }
@@ -406,7 +406,6 @@ exit 0
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/scripts/log-to-service.sh",
             "timeout": 5,
-            "onError": "warn",
             "async": true
           }
         ]
@@ -450,7 +449,7 @@ exit 0
 
 **Notes:**
 - `async: true` means hook runs in background; Claude continues immediately
-- `onError: "warn"` is appropriate (logging failures shouldn't block execution)
+- No `onFailure`: it has no effect on background hooks, and a logging failure never blocks execution
 - Use `|| true` to prevent failures from blocking
 
 ---
@@ -470,7 +469,6 @@ exit 0
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/scripts/cleanup.sh",
             "timeout": 3,
-            "onError": "warn",
             "async": true
           }
         ]

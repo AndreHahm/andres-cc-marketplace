@@ -22,8 +22,8 @@ Complete architectural understanding of the hook system for creating reliable ho
 - [Hook Execution Model](#hook-execution-model)
   - [Synchronous (Blocking)](#synchronous-blocking)
   - [Asynchronous (Non-blocking)](#asynchronous-non-blocking)
-- [Hook Result & onError](#hook-result--onerror)
-  - [onError Behaviors](#onerror-behaviors)
+- [Hook Failure & onFailure](#hook-failure--onfailure)
+  - [onFailure Values](#onfailure-values)
   - [Result Flow](#result-flow)
 - [Hook Ordering](#hook-ordering)
 - [Hook Context & $ARGUMENTS](#hook-context--arguments)
@@ -69,7 +69,7 @@ Complete architectural understanding of the hook system for creating reliable ho
         ┌──────────┴──────────┐
         ▼                     ▼
    Action Success        Action Failed
-   (Proceed)             (see "Hook Result & onError" below)
+   (Proceed)             (see "Hook Failure & onFailure" below)
 ```
 
 ## Event System
@@ -392,7 +392,8 @@ Hook action executes (command/prompt/agent)
     ↓ (Claude waits here)
 Action completes or times out
     ↓
-Claude continues or fails based on onError
+On a hook failure or timeout, the action goes ahead
+or is blocked, based on onFailure
 ```
 
 **Good for:** Fast operations (<1s), validation that must complete before proceeding
@@ -422,8 +423,7 @@ Hook result processed (logged, etc.)
 {
   "type": "command",
   "command": "...",
-  "async": true,      // Enable background execution
-  "onError": "warn"   // Recommended for async (doesn't affect execution)
+  "async": true       // Enable background execution (onFailure has no effect here)
 }
 ```
 
@@ -445,70 +445,64 @@ Hook result processed (logged, etc.)
 - Each execution spawns a separate background process; repeated triggers are **not** deduplicated
 - Never use `async: true` for safety gates or required approvals — by the time output arrives, the gated action has already happened
 
-## Hook Result & onError
+## Hook Failure & onFailure
 
-### onError Behaviors
+A hook **fails** when it can't start (missing script or interpreter), exits with a code other than 0 or 2, reaches its `timeout`, or prints JSON that can't be parsed or fails schema validation. An HTTP hook fails on a connection error or a non-2xx status; an `mcp_tool` hook fails when its server isn't connected or its tool returns an error. Exit code 2 is not a failure: it is the hook's own blocking verdict (see `exit-code-behavior.md`).
 
-**"warn"** (default for non-blocking):
+On most events, a failed hook is a **non-blocking error**: Claude Code shows a `hook failed` (or `timed out`) notice and the action goes ahead. A policy hook with a wrong path or a crashing script then lets everything through. The `onFailure` field changes that.
+
+`onFailure` is the only failure-handling field Claude Code reads (hooks reference, "Block the action when a hook fails"). It applies to `command`, `http` and `mcp_tool` hooks and requires Claude Code v2.1.295 or later (v2.1.328 for `mcp_tool` hooks). An unknown field such as `onError` is silently ignored, with no validation error: verified live on v2.1.325, where `"onError": "fail"` let a crashing and a timed-out PreToolUse hook's tool call run.
+
+### onFailure Values
+
+**`"block"`** (fail closed, for guards and policy hooks):
 ```json
 {
   "type": "command",
   "command": "...",
-  "onError": "warn"
+  "onFailure": "block"
 }
 ```
-- Hook fails → Error logged as warning
-- Claude continues
-- Plugin not affected
-- Use when failure is acceptable
+- A failure does what exit code 2 does on that event: a `PreToolUse` failure blocks the tool call, a `UserPromptSubmit` failure blocks the prompt, and on `PermissionRequest` it denies the request
+- The error reads `failed; blocking because onFailure is "block"` (or `timed out; ...`)
+- Any exit code other than 0 or 2 counts as a failure, even when the hook printed JSON that allows the action. A guard registered with `"block"` must exit 0 on every allow and warn path, and print a warning as a `systemMessage` instead of exiting 1
+- Use for any hook whose job is to deny, ask or gate: a crash or a timeout must not let the action through
 
-**"fail"** (for critical validation):
+**`"continue"`** (fail open, for advisory hooks):
 ```json
 {
   "type": "command",
   "command": "...",
-  "onError": "fail"
+  "onFailure": "continue"
 }
 ```
-- Hook fails → Error raised
-- Claude stops (for blocking hooks)
-- Hook failure becomes Claude failure
-- Use for validation that must pass
+- A failure is a non-blocking error: the notice is shown and the action goes ahead
+- Use for logging, context injection, reminders and other hooks whose failure must never stop work
 
-**"continue"** (silent failure):
-```json
-{
-  "type": "command",
-  "command": "...",
-  "onError": "continue"
-}
-```
-- Hook fails → Silently ignored
-- Claude continues as if nothing happened
-- Use only when error is expected/handled
+**Unset:** the same as `"continue"` on most platforms. On Windows without Git Bash, a shell-form `PreToolUse`, `PermissionRequest` or `PreSkillShellCommand` command hook with `onFailure` unset can instead block on failure, so set `"continue"` explicitly when a hook must fail open everywhere.
+
+**No effect:** `onFailure` is ignored on `Stop`, `SubagentStop`, `TaskCompleted` and `TeammateIdle` hooks (Claude can't repair a hook that won't run), and on background hooks (`async` or `asyncRewake`).
 
 ### Result Flow
 
 ```
 Hook Execution
     ↓
-┌───┴────┐
-│        │
-Success  Failure
-│        │
-└───┬────┘
-    ↓
-Check onError
-    ↓
-┌───┬───┬────────┐
-│   │   │        │
-warn fail continue
-│   │   │
-└─┬─┴─┬─┴────────┐
-  │   │         │
-  ▼   ▼         ▼
- Log Fail    Silent
- Continue Block Continue
+┌───────────┼──────────────┐
+│           │              │
+Exit 0      Exit 2         Failure (can't start, other exit
+│           │              code, timeout, invalid JSON)
+│           │              │
+▼           ▼              ▼
+Apply       Block          Check onFailure
+JSON        (event's           ↓
+output      exit-2         ┌───┴──────────┐
+            behavior)      │              │
+                         block      continue / unset
+                           │              │
+                           ▼              ▼
+                     Block (same     Non-blocking error:
+                     as exit 2)      notice, action proceeds
 ```
 
 ## Top-Level File Structure
@@ -542,7 +536,7 @@ When multiple hooks match the same event:
 
 **Execution order:** Top to bottom, sequential
 
-**Important:** Each hook failure can cascade. Use `onError: "warn"` to prevent cascade.
+**Important:** Hooks that match the same event run independently; one hook's failure doesn't stop the others. Whether a failure blocks the action is set per hook with `onFailure` (see above).
 
 ## Hook Context & $ARGUMENTS
 
@@ -710,7 +704,7 @@ Solution: Be specific with matchers to reduce trigger frequency
 
 1. Check logs (where is output going?)
 2. Add logging to script
-3. Change onError to "warn" to see errors
+3. Run with `claude --debug` and look for the `hook failed` / `timed out` notice
 4. Test script standalone
 
 ### Multiple hooks colliding?

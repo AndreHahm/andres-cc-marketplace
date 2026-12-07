@@ -224,9 +224,11 @@ export LC_ALL=C
 # unbound variable, a bad arithmetic expression) is a parse-time error bash
 # treats differently from a command's exit status, and a missing/
 # non-executable interpreter or a hook timeout kill are outside this script's
-# control entirely -- all three still fail open under this hook's "onError":
-# "warn" registration. What this trap does close: an ordinary command
-# failure that would otherwise crash the script and let the guarded command
+# control entirely -- all three now fail closed
+# through this hook's "onFailure": "block" registration (Claude Code
+# v2.1.295 or later; issue #1034;
+# the "onError" field it used before is ignored by Claude Code). What this
+# trap does close: an ordinary command failure that would otherwise crash the script and let the guarded command
 # through with no marker check at all. See issue #83. (The malformed-JSON
 # case just below already has its own explicit fail-closed handling; this
 # trap is defense-in-depth for any other unexpected crash in this file.)
@@ -245,8 +247,8 @@ EOF
 trap fail_closed_deny ERR
 
 # Fail closed, not open: if jq isn't available, the script below can't parse
-# INPUT and would otherwise crash -- which, under this hook's "onError": "warn"
-# registration, lets the tool call proceed with just a warning. Emit an
+# INPUT and would otherwise crash -- without "onFailure": "block" a crash would let
+# the call through; with it, the block carries only a generic reason. Emit an
 # explicit deny instead, so a missing dependency can't silently defeat this
 # guard.
 if ! command -v jq >/dev/null 2>&1; then
@@ -263,9 +265,8 @@ EOF
 fi
 
 # A malformed-JSON failure here must fail closed, not crash-then-warn: under `set -e`, an unguarded
-# `jq` failure aborts the script before any explicit-deny path runs, and this hook's own "onError":
-# "warn" registration then lets the guarded command through with only a warning -- the same
-# fail-open shape the missing-jq-binary check above already guards against, just one step later.
+# `jq` failure aborts the script before any explicit-deny path runs, and a crash then lets the guarded command through with only a warning unless the hook is
+# registered with "onFailure": "block" (issue #1034) -- the same fail-open shape the missing-jq-binary check above already guards against, just one step later.
 INPUT=$(cat)
 DENY_MALFORMED='{
   "hookSpecificOutput": {
@@ -343,8 +344,8 @@ DIAG_GUARD_NAME="${0##*/}"  # no external process (unlike `basename "$0"`), so t
 # live-verified: a symlinked `$DIAG_LOG` pointing outside the repo received both diagnostic lines
 # from an unrelated benign command). Rejecting any FIFO or other non-regular-file target this path
 # might resolve to (not just a symlink) still matters too -- opening it for append could block
-# indefinitely, and combined with this hook's `onError: "warn"` timeout, that turns the guarded
-# operation into a fail-open bypass (Codex finding, PR #380 round 7). Live-verified: an `mkfifo`'d
+# indefinitely, and combined with a hook timeout, that turned the guarded
+# operation into a fail-open bypass before issue #1034 (under `onFailure: "block"` it now blocks it) (Codex finding, PR #380 round 7). Live-verified: an `mkfifo`'d
 # path and a symlinked path both skip the write instantly instead of hanging/following; a regular/
 # nonexistent path still logs normally.
 if [ ! -L "$DIAG_LOG" ] && { [ ! -e "$DIAG_LOG" ] || [ -f "$DIAG_LOG" ]; }; then
@@ -418,7 +419,7 @@ fi
 # this hook's own 15s timeout well under the old 131072-byte cap, so an authorized call with a large
 # `gh api` argument (a sizeable --input payload or GraphQL query from collaborating-on-a-pr/
 # handling-review-findings/codex-review-recovery) was just as much at risk of the timeout-then-
-# fail-open-under-onError:warn failure mode as an unauthorized one, despite already being safe to
+# fail-open failure mode (before issue #1034's `onFailure: "block"`; now timeout-then-block) as an unauthorized one, despite already being safe to
 # allow. This is the identical `allowed` value the pre-existing end-of-file check already used --
 # same variable, same threshold, same effect -- just read earlier, so the semantics for every
 # already-covered case (allow, deny, marker absent/expired/wrong-guard) are unchanged; only the
@@ -1128,8 +1129,8 @@ else
     printf '%s\x1e%s\x1e' "$out" "${text:$start}"
   }
   # Fail closed on an oversized command containing a `gh api` prefix, rather than let the scan
-  # itself risk running long enough to hit the hook's own timeout -- which fails OPEN under
-  # onError: warn (see this file's `fail_closed_deny`/ERR-trap comment near the top).
+  # itself risk running long enough to hit the hook's own timeout -- which failed OPEN before
+  # issue #1034 and now blocks the call under onFailure: "block" (see this file's `fail_closed_deny`/ERR-trap comment near the top).
   #
   # RE-MEASURED (issue #386, item 6/M2), superseding the old ~2.7s/50KB "one unspecified platform"
   # estimate this cap was previously sized against: live-measured on Git Bash on Windows -- this
@@ -1140,7 +1141,7 @@ else
   #  128,000 bytes -> 33.5s
   # The OLD 131072-byte cap was therefore never actually safe on this platform -- a legitimate
   # `gh api` call with an argument in roughly the 60-130KB range would silently exceed the timeout
-  # and fail OPEN under onError: warn, on ordinary, non-adversarial input. Lowered to 32768 bytes,
+  # and fail OPEN (before issue #1034; now it would block), on ordinary, non-adversarial input. Lowered to 32768 bytes,
   # extrapolating from the measured curve to ~4.2s worst case on this same (slowest-measured)
   # platform -- roughly 3.5x margin under the 15s timeout, leaving room for slower machines,
   # concurrent load, and the jq/process-startup overhead this measurement didn't isolate out.
@@ -1161,7 +1162,7 @@ else
   # sized against. But find_api_spans starts one of those scans per prefix match, so the SUM across
   # many matches grows roughly quadratically in match count: e.g. ~14,000 short matches packed into
   # a 131072-byte command extrapolate to tens of thousands of scan-seconds, far past the hook's 15s
-  # timeout, which fails OPEN under onError: warn (CodeRabbit finding, PR #380, live-estimated
+  # timeout, which failed OPEN before issue #1034 (CodeRabbit finding, PR #380, live-estimated
   # against this file's own measured ~2.7s/50KB scan rate). api_span_budget_exceeded bounds the SUM
   # of every match's own worst-case cost (its remaining string length) to the same per-invocation
   # budget the length check already uses, regardless of how many matches there are or how they're

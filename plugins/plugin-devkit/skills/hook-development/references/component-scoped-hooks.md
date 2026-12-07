@@ -80,7 +80,7 @@ hooks:
         - type: command
           command: "${CLAUDE_PROJECT_DIR}/<path-to-this-component>/scripts/prettier.sh"
           timeout: 2
-          onError: "warn"
+          onFailure: "continue"
 ---
 
 # Skill instructions follow...
@@ -308,7 +308,7 @@ hooks:
         - type: command
           command: "${CLAUDE_PROJECT_DIR}/<path-to-this-component>/scripts/run-tests.sh"
           timeout: 15
-          onError: "warn"
+          onFailure: "continue"
   Stop:
     - hooks:
         - type: prompt

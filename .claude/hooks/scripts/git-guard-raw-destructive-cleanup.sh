@@ -26,9 +26,11 @@ set -euo pipefail
 # unbound variable, a bad arithmetic expression) is a parse-time error bash
 # treats differently from a command's exit status, and a missing/
 # non-executable interpreter or a hook timeout kill are outside this script's
-# control entirely -- all three still fail open under this hook's "onError":
-# "warn" registration. What this trap does close: an ordinary command
-# failure (e.g. `jq` choking on malformed input) that would otherwise crash
+# control entirely -- all three now fail closed
+# through this hook's "onFailure": "block" registration (Claude Code
+# v2.1.295 or later; issue #1034;
+# the "onError" field it used before is ignored by Claude Code). What this
+# trap does close: an ordinary command failure (e.g. `jq` choking on malformed input) that would otherwise crash
 # the script and let the guarded command through with no marker check at
 # all. See issue #83.
 fail_closed_deny() {
@@ -46,8 +48,8 @@ EOF
 trap fail_closed_deny ERR
 
 # Fail closed, not open: if jq isn't available, the script below can't parse
-# INPUT and would otherwise crash -- which, under this hook's "onError": "warn"
-# registration, lets the tool call proceed with just a warning. Emit an
+# INPUT and would otherwise crash -- without "onFailure": "block" a crash would let
+# the call through; with it, the block carries only a generic reason. Emit an
 # explicit deny instead, so a missing dependency can't silently defeat this
 # guard.
 if ! command -v jq >/dev/null 2>&1; then
@@ -277,8 +279,8 @@ DIAG_GUARD_NAME="${0##*/}"  # no external process (unlike `basename "$0"`), so t
 # live-verified: a symlinked `$DIAG_LOG` pointing outside the repo received both diagnostic lines
 # from an unrelated benign command). Rejecting any FIFO or other non-regular-file target this path
 # might resolve to (not just a symlink) still matters too -- opening it for append could block
-# indefinitely, and combined with this hook's `onError: "warn"` timeout, that turns the guarded
-# operation into a fail-open bypass (Codex finding, PR #380 round 7). Live-verified: an `mkfifo`'d
+# indefinitely, and combined with a hook timeout, that turned the guarded
+# operation into a fail-open bypass before issue #1034 (under `onFailure: "block"` it now blocks it) (Codex finding, PR #380 round 7). Live-verified: an `mkfifo`'d
 # path and a symlinked path both skip the write instantly instead of hanging/following; a regular/
 # nonexistent path still logs normally.
 if [ ! -L "$DIAG_LOG" ] && { [ ! -e "$DIAG_LOG" ] || [ -f "$DIAG_LOG" ]; }; then

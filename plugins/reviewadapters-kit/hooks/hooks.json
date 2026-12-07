@@ -9,7 +9,7 @@
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/rva-guard-checkout-scripts.mjs\"",
             "timeout": 10,
-            "onError": "warn"
+            "onFailure": "block"
           }
         ]
       }

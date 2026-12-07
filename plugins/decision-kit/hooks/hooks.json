@@ -10,7 +10,7 @@
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/dck-session-context.sh",
             "shell": "bash",
             "timeout": 5,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       }

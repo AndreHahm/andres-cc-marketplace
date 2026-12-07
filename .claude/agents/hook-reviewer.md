@@ -69,7 +69,7 @@ Apply each phase from `validation-guide.md` to every hook entry:
 1. **Event Correctness** — right event for the hook's purpose, correct Pre/Post timing
 2. **Matcher Analysis** — syntactically valid, not overly broad (`.*`) or overly narrow, anchored where needed
 3. **Hook Type & Action** — type fits the action, action is safe, timeout present and reasonable
-4. **Error Handling** — exit-code contract matches purpose (blocking validation must use `exit 2`; optional/logging must not); `onError` defined
+4. **Error Handling** — exit-code contract matches purpose (blocking validation must use `exit 2`; optional/logging must not); `onFailure` set to `"block"` for a guard and `"continue"` for an advisory hook (an `onError` field is ignored by Claude Code: flag it as Major)
 5. **Performance Impact** — sync hooks complete quickly, matcher doesn't fire excessively, no unbounded network calls
 6. **Integration & Side Effects** — idempotent, atomic file operations, no assumed state, safe under concurrent hooks
 7. **Testing & Documentation** — evidence of success/negative/failure-path testing; `shellcheck`-relevant issues noted for command scripts (cannot run `shellcheck` directly — flag likely violations statically: unquoted variables, missing `set -euo pipefail`, useless `echo`/pipe patterns)
@@ -79,7 +79,7 @@ Also check the event × type compatibility matrix in `references/event-reference
 **Severity mapping** (apply consistently across all phases):
 
 - **Critical** — blocks correct execution or is a security hazard: missing nested `"hooks": [...]` array, exit-code contract mismatched for a blocking use case, shell/command injection, hardcoded credentials, invalid type/event pairing, missing `stop_hook_active` guard on `Stop`/`SubagentStop`
-- **Major** — materially degrades reliability or safety: missing timeout, unjustified broad matcher, no `onError`, blocking sync call on a high-frequency event, non-atomic file writes, untested failure path
+- **Major** — materially degrades reliability or safety: missing timeout, unjustified broad matcher, a guard without `"onFailure": "block"`, an `onError` field, blocking sync call on a high-frequency event, non-atomic file writes, untested failure path
 - **Minor** — polish: missing inline documentation, unaddressed "tip"-level suggestions (e.g. use `$CLAUDE_PLUGIN_ROOT`), style
 
 ## Step 5: Apply Security and Hook-Type-Specific Checklists

@@ -7,7 +7,7 @@
           {
             "type": "command",
             "command": "uv run python -m scripts.marketplace_ci handle-post-edit",
-            "onError": "warn",
+            "onFailure": "continue",
             "timeout": 15
           }
         ]
@@ -20,7 +20,7 @@
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/ctx-compact-milestone-detector.sh",
             "shell": "bash",
             "timeout": 5,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       },
@@ -32,7 +32,7 @@
             "command": "if command -v uv >/dev/null 2>&1 && uv --version >/dev/null 2>&1; then exec uv run --no-project \"${CLAUDE_PLUGIN_ROOT}\"/scripts/context-monitor.py; elif command -v python3 >/dev/null 2>&1; then exec python3 \"${CLAUDE_PLUGIN_ROOT}\"/scripts/context-monitor.py; elif command -v python >/dev/null 2>&1; then exec python \"${CLAUDE_PLUGIN_ROOT}\"/scripts/context-monitor.py; else exit 0; fi",
             "shell": "bash",
             "timeout": 5,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       },
@@ -58,7 +58,7 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/hooks/pdk-r26-expensive-action-check.sh",
             "timeout": 10,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       },
@@ -69,7 +69,7 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/hooks/pdk-r25-overhead-disclosure-check.sh",
             "timeout": 10,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       }
@@ -82,7 +82,7 @@
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/agy-check.sh\"",
             "timeout": 5,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       },
@@ -93,7 +93,7 @@
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/agy-inject-policy.sh\"",
             "timeout": 5,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       },
@@ -104,7 +104,7 @@
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/agy-inject-policy.sh\"",
             "timeout": 5,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       },
@@ -114,7 +114,7 @@
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/cdx-session-lifecycle-hook.mjs\" SessionStart",
             "timeout": 5,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       },
@@ -126,7 +126,7 @@
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/ctx-compact-session-init.sh",
             "shell": "bash",
             "timeout": 5,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       },
@@ -138,7 +138,7 @@
             "command": "if command -v uv >/dev/null 2>&1 && uv --version >/dev/null 2>&1; then exec uv run --no-project \"${CLAUDE_PLUGIN_ROOT}\"/scripts/ctx-post-compact-restore.py; elif command -v python3 >/dev/null 2>&1; then exec python3 \"${CLAUDE_PLUGIN_ROOT}\"/scripts/ctx-post-compact-restore.py; elif command -v python >/dev/null 2>&1; then exec python \"${CLAUDE_PLUGIN_ROOT}\"/scripts/ctx-post-compact-restore.py; else exit 0; fi",
             "shell": "bash",
             "timeout": 5,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       },
@@ -150,7 +150,7 @@
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/dck-session-context.sh",
             "shell": "bash",
             "timeout": 5,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       }
@@ -162,7 +162,7 @@
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/agy-nudge-delegation.sh\"",
             "timeout": 3,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       }
@@ -174,7 +174,7 @@
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/cdx-session-lifecycle-hook.mjs\" SessionEnd",
             "timeout": 12,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       }
@@ -186,7 +186,7 @@
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/cdx-stop-review-gate-hook.mjs\"",
             "timeout": 600,
-            "onError": "warn",
+            "onFailure": "continue",
             "statusMessage": "Running Codex stop-time review gate (can take up to 9 minutes)..."
           }
         ]
@@ -198,7 +198,7 @@
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/ctx-compact-stop-check.sh",
             "shell": "bash",
             "timeout": 5,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       },
@@ -209,7 +209,7 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/git-guard-dirty-worktree-exit.sh",
             "timeout": 10,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       },
@@ -233,7 +233,7 @@
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/ctx-compact-track-and-suggest.sh",
             "shell": "bash",
             "timeout": 5,
-            "onError": "warn",
+            "onFailure": "continue",
             "async": true
           }
         ]
@@ -246,7 +246,7 @@
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/ctx-compact-skill-category-detector.sh",
             "shell": "bash",
             "timeout": 5,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       },
@@ -255,33 +255,33 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/git-guard-raw-commit.sh",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/git-guard-raw-commit.sh",
             "timeout": 15,
-            "onError": "warn"
+            "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/git-guard-raw-pr-ops.sh",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/git-guard-raw-pr-ops.sh",
             "timeout": 15,
-            "onError": "warn"
+            "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/git-guard-raw-branch-create.sh",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/git-guard-raw-branch-create.sh",
             "timeout": 15,
-            "onError": "warn"
+            "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/git-guard-raw-pr-review.sh",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/git-guard-raw-pr-review.sh",
             "timeout": 15,
-            "onError": "warn"
+            "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/git-guard-raw-destructive-cleanup.sh",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/git-guard-raw-destructive-cleanup.sh",
             "timeout": 15,
-            "onError": "warn"
+            "onFailure": "block"
           }
         ]
       },
@@ -303,7 +303,7 @@
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/pdk-guard-fork-subagent.sh",
             "shell": "bash",
             "timeout": 10,
-            "onError": "warn"
+            "onFailure": "block"
           }
         ]
       },
@@ -315,7 +315,7 @@
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/wlgr-guard-local-config.sh",
             "shell": "bash",
             "timeout": 20,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       }
@@ -329,14 +329,14 @@
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/ctx-compact-instructions.sh",
             "shell": "bash",
             "timeout": 5,
-            "onError": "warn"
+            "onFailure": "continue"
           },
           {
             "type": "command",
             "command": "if command -v uv >/dev/null 2>&1 && uv --version >/dev/null 2>&1; then exec uv run --no-project \"${CLAUDE_PLUGIN_ROOT}\"/scripts/ctx-pre-compact.py; elif command -v python3 >/dev/null 2>&1; then exec python3 \"${CLAUDE_PLUGIN_ROOT}\"/scripts/ctx-pre-compact.py; elif command -v python >/dev/null 2>&1; then exec python \"${CLAUDE_PLUGIN_ROOT}\"/scripts/ctx-pre-compact.py; else exit 0; fi",
             "shell": "bash",
             "timeout": 10,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       }
@@ -349,7 +349,7 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/hooks/pdk-r25-overhead-disclosure-check.sh",
             "timeout": 10,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       }

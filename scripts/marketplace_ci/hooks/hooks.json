@@ -8,7 +8,7 @@
           {
             "type": "command",
             "command": "uv run python -m scripts.marketplace_ci handle-post-edit",
-            "onError": "warn",
+            "onFailure": "continue",
             "timeout": 15
           }
         ]

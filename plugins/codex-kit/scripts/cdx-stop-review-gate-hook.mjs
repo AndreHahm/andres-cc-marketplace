@@ -225,9 +225,9 @@ if (isEntryPoint) {
     process.stderr.write(`${message}\n`);
     // Exit 0 (implicit, matching the normal blocking path above at line
     // ~187-191) -- NOT process.exitCode = 1. A non-zero exit here caused
-    // Claude Code to ignore this decision:"block" JSON entirely, and
-    // hooks.json's onError:"warn" for this hook resolved the combination to
-    // "warning logged, continues" -- silently letting the stop through
+    // Claude Code to ignore this decision:"block" JSON entirely and treat
+    // the hook as failed, a non-blocking error ("onFailure" has no effect on
+    // a Stop hook), resolving the combination to "warning logged, continues" -- silently letting the stop through
     // unreviewed on exactly the uncaught-exception path this comment claims
     // fails closed. Found by plugin-auditor's hook-reviewer, 2026-08-23.
     emitDecision({

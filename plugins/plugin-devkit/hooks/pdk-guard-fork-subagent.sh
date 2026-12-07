@@ -13,16 +13,15 @@
 # ban, not a "use the matching skill instead" redirect, so there is nothing
 # for a legitimate caller to authorize around.
 #
-# Known fail-open residuals (same class guard-raw-branch-create.sh
-# discloses): under this hook's "onError": "warn" registration, a fork call
-# is let through with just a warning -- never silently, always logged -- if
-# this script's own process is killed by the hook timeout, its interpreter
-# or the script file itself is missing/non-executable, or a bash parse/
-# expansion error occurs before the trap below can install. None of these
-# are within this script's own control to close. Confirmed against
-# hook-development's own how-hooks-work.md ("Hook Result & onError"): under
-# "warn", a failed hook logs and Claude continues -- i.e. the guarded call
-# proceeds -- so this is a documented tradeoff, not a guess.
+# Failures outside this script's own control (the process killed by the
+# hook timeout, a missing/non-executable interpreter or script file, or a
+# bash parse/expansion error before the trap below installs) block the call
+# through this hook's "onFailure": "block" registration (Claude Code
+# v2.1.295 or later; issue #1034;
+# hook-development's how-hooks-work.md, "Hook Failure & onFailure"). Before
+# that, the "onError" field it used was ignored by Claude Code and those
+# failures let a fork call through with just a warning. Every exit path in
+# this script therefore exits 0: under "block", any other code but 2 blocks.
 #
 # Signaling mode: this script only ever uses structured JSON on stdout with
 # exit 0 (never exit 2) -- both the substantive deny and every fail-closed
@@ -51,9 +50,9 @@ EOF
 trap fail_closed_deny ERR
 
 # Fail closed, not open: without jq this script can't parse INPUT and would
-# otherwise crash, which under this hook's "onError": "warn" registration
-# would let the call proceed with just a warning. Deny explicitly instead,
-# so a missing dependency can't silently defeat this guard -- same tradeoff
+# otherwise crash; "onFailure": "block" would then block the call with a
+# generic hook-failure message. Deny explicitly instead, with a reason that
+# names the missing dependency -- same tradeoff
 # guard-raw-branch-create.sh makes for the identical reason.
 if ! command -v jq >/dev/null 2>&1; then
   cat <<'EOF'

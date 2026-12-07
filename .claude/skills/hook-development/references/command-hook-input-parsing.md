@@ -274,7 +274,7 @@ Verify your `hooks.json` has:
   for agent -- but Claude Code lowers the command/http/mcp_tool default to 30 on `UserPromptSubmit`,
   `PreModelSwitch`, and `PostModelSwitch`, to 10 on `MessageDisplay`, and `SessionEnd` hooks share a
   1.5-second total budget)
-- ✓ `onError` behavior specified
+- ✓ `onFailure` behavior specified
 
 Example:
 ```json
@@ -288,7 +288,7 @@ Example:
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/scripts/my-hook.sh",
             "timeout": 2,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       }
