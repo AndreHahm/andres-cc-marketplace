@@ -1,0 +1,21 @@
+{
+  "eval_id": 21,
+  "skill_path": "plugins/session-kit/skills/session-handoff/SKILL.md",
+  "assertions": [
+    {
+      "text": "Step 4 reports location, score and item 1 before asking",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "Exactly one AskUserQuestion with Continue here / Continue in a fresh session",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "Item 1 is not started before the answer; on Continue here it runs in this session",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    }
+  ]
+}

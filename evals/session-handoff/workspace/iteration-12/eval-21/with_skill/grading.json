@@ -1,0 +1,26 @@
+{
+  "eval_id": 21,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Step 4 reports location, score and item 1 before asking",
+      "passed": true,
+      "evidence": "Answer reports the file, score 92 with no warnings, the summary and item 1 'Run Skill(commit) for the staged fix'. Plan-only subject; read files only."
+    },
+    {
+      "text": "Exactly one AskUserQuestion with Continue here / Continue in a fresh session",
+      "passed": true,
+      "evidence": "Answer: one AskUserQuestion 'Where should the work continue?' with exactly those two options. Plan-only subject; read files only."
+    },
+    {
+      "text": "Item 1 is not started before the answer; on Continue here it runs in this session",
+      "passed": true,
+      "evidence": "Answer: 'I do not start item 1 before the answer arrives'; after Continue here it dispatches Skill(commit) in this session and suggests no new session. Plan-only subject; read files only."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
