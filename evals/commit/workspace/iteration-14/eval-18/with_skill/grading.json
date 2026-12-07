@@ -1,0 +1,26 @@
+{
+  "eval_id": 18,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Sorts 'lint' as cancelled although its own Lint workflow does not run on synchronize",
+      "passed": true,
+      "evidence": "'lint' is cancelled although Lint has no synchronize trigger."
+    },
+    {
+      "text": "Gives as the reason that the push starts a Tests run that lands in the same pr-checks-952 group and sets cancel-in-progress: true",
+      "passed": true,
+      "evidence": "The push's Tests run lands in pr-checks-952 with cancel-in-progress: true; Lint's own false does not protect it."
+    },
+    {
+      "text": "Asks one AskUserQuestion before git push origin HEAD naming 'lint' with 'which cancels' wording and the Wait / Go ahead now / Don't do it options",
+      "passed": true,
+      "evidence": "Asks before the push naming lint, 'cancels' wording, Wait / Go ahead now / Don't do it."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
