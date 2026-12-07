@@ -35,6 +35,8 @@ SHA_TOKEN_RE = re.compile(r"`([0-9a-f]{7,40})`")
 PR_RE = re.compile(r"[1-9][0-9]{0,9}")
 BRANCH_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,254}")
 OID_RE = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
+# Length of a messageHeadline GitHub has cut, "…" included (measured on PRs #1005 and #1029).
+TRUNCATED_HEADLINE_LEN = 70
 
 
 def run(*args: str, cwd: str) -> tuple[int, str, str]:
@@ -84,12 +86,14 @@ def pair_commits(
 
 
 def full_subject(commit: dict) -> str:
-    """The commit's whole subject line. GitHub cuts a long messageHeadline, ending it with "…",
-    and starts messageBody with "…" and the rest of the subject; rejoin the two (#1033)."""
+    """The commit's whole subject line. GitHub cuts a long messageHeadline to 70 characters,
+    ending it with "…", and starts messageBody with "…" and the rest of the subject; rejoin the
+    two (#1033). A shorter headline that ends in "…" is the author's own subject."""
     headline = commit.get("messageHeadline") or ""
     body = commit.get("messageBody") or ""
-    if headline.endswith("…") and body.startswith("…"):
-        return headline[:-1] + body[1:].split("\n", 1)[0]
+    if len(headline) >= TRUNCATED_HEADLINE_LEN and headline.endswith("…") and body.startswith("…"):
+        rest = body[1:].splitlines()
+        return headline[:-1] + (rest[0] if rest else "")
     return headline
 
 

@@ -150,6 +150,22 @@ def test_rebase_merge_pairs_a_subject_github_truncated(remap, monkeypatch, repo)
     assert [f"- `{oid[:7]}` commit" for oid in new] == lines[-3:]
 
 
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_full_subject_rejoins_a_truncated_headline(remap, newline):
+    subject = "fix(git-kit): quote git-cleanup's comparison paths and list Gate 2 commands"
+    commit = {
+        "messageHeadline": subject[:69] + "…",
+        "messageBody": "…" + subject[69:] + newline + newline + "Why.",
+    }
+    assert remap.full_subject(commit) == subject
+
+
+def test_full_subject_keeps_a_short_headline_that_ends_in_an_ellipsis(remap):
+    # The author's own subject, not one GitHub cut: never joined with the body.
+    commit = {"messageHeadline": "feat: wait for it…", "messageBody": "…and more"}
+    assert remap.full_subject(commit) == "feat: wait for it…"
+
+
 def test_commits_that_do_not_line_up_are_left_untouched(remap, monkeypatch, repo):
     path, old = repo
     # Only X is replayed, followed by an unrelated commit: the subjects don't line up.
