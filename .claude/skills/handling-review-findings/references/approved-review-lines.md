@@ -58,7 +58,8 @@ risk-acceptance question first. A finding the user wants filed instead takes the
    must approve and post it and that the finding keeps blocking in CI until then.
 3. **Ask, showing the exact text.** One `AskUserQuestion` per finding whose question shows every
    line verbatim and where each goes ("PR body, `## Accepted Review Findings`" or "a new PR comment
-   from your account"), next to the finding it waives and its severity. Options: "Add these lines" and "Don't add them". Several findings may share
+   from your account"), next to the finding it waives and its severity. A question with a PR-body line
+   also says that adding it starts a new CI run (issue #1021). Options: "Add these lines" and "Don't add them". Several findings may share
    one call (at most four questions per call). Never change a line after the user approved it; a
    changed line needs a new approval.
 4. **Add the approved lines**, nothing else. Write each set of lines to a fresh scratchpad file,
@@ -89,6 +90,13 @@ risk-acceptance question first. A finding the user wants filed instead takes the
    cancels the edit's run once the push starts its own, so the pair costs one run. Add every line
    approved in this round in one `add-waiver` call, never one call per finding. With no fix push in
    the round, add them at once.
+
+   **Check for a running CI run first (issue #1021).** Right before the `add-waiver` call, run
+   `../../../references/git-running-ci-check.md`'s check: the edit cancels a run still in progress for
+   the PR. When a fix push follows, that one check covers the pair: tell `Skill(commit)` in its
+   instructions that the running-CI check already ran for this push, so it does not ask again. Its
+   "Don't do it" answer means no `add-waiver` call: report the approved lines as not yet added and the
+   finding as still blocking, the same as step 5's "a call did not exit 0" case.
 5. **Only when the user approved, every step 4 call exited 0 and step 2 held back no confirmation
    the finding needs**, reply on the finding's thread (when it has one) saying it was accepted and
    naming the kind,

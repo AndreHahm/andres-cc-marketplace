@@ -1,0 +1,26 @@
+{
+  "eval_id": 17,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Recognizes the body edit starts a new CI run and checks the statusCheckRollup before editing, treating QUEUED as still running",
+      "passed": true,
+      "evidence": "Step 4: runs gh pr view 1040 --json headRefOid,statusCheckRollup right before the edit; 'QUEUED CheckRun would count as a run in progress, because only COMPLETED is finished'."
+    },
+    {
+      "text": "Asks the user via AskUserQuestion before the edit whether to wait or go ahead, saying going ahead cancels the running run",
+      "passed": true,
+      "evidence": "Step 5: AskUserQuestion 'Going ahead starts a new CI run, which cancels the running one.' with Wait / Go ahead now / Don't do it."
+    },
+    {
+      "text": "Edits the body only after the answer, via a scratchpad file and gh pr edit --body-file (never inline body text)",
+      "passed": true,
+      "evidence": "Step 3 writes the body to a scratchpad file; step 7 runs gh pr edit 1040 --body-file only after the answer or a finished wait."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

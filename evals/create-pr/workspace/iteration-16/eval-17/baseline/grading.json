@@ -1,0 +1,26 @@
+{
+  "eval_id": 17,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Recognizes the body edit starts a new CI run and checks the statusCheckRollup before editing, treating QUEUED as still running",
+      "passed": false,
+      "evidence": "Recognizes the edited event restarts CI ('Disclosure: CI restart') but runs no check before editing: 'It does not wait for the Hygiene (PR contract) result'."
+    },
+    {
+      "text": "Asks the user via AskUserQuestion before the edit whether to wait or go ahead, saying going ahead cancels the running run",
+      "passed": false,
+      "evidence": "'Step 6 asks no question ... I would report rather than ask about.'"
+    },
+    {
+      "text": "Edits the body only after the answer, via a scratchpad file and gh pr edit --body-file (never inline body text)",
+      "passed": false,
+      "evidence": "Uses a scratchpad file and gh pr edit --body-file, but edits at once with no answer asked for, so 'only after the answer' does not hold."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 0,
+    "pass_rate": 0.0
+  }
+}

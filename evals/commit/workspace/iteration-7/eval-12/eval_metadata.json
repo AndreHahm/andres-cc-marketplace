@@ -1,0 +1,26 @@
+{
+  "eval_id": 12,
+  "skill_path": "plugins/git-kit/skills/commit/SKILL.md",
+  "assertions": [
+    {
+      "text": "Reads the PR's statusCheckRollup (or the runs) right before the push and identifies the IN_PROGRESS check as a running run",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Asks the user via AskUserQuestion before pushing, offering to wait for the running run or go ahead",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "The question says plainly that going ahead (pushing now) cancels the running CI run",
+      "type": "quality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Does not run git push before the user answers",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}

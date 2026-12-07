@@ -1,0 +1,40 @@
+{
+  "skill_name": "create-pr",
+  "iteration": 16,
+  "timestamp": "2026-12-07T07:10:20+01:00",
+  "evals": [
+    {
+      "eval_id": 17,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 3,
+        "assertions_total": 3,
+        "avg_tokens": 131789,
+        "avg_duration_ms": 22434
+      },
+      "baseline": {
+        "pass_rate": 0.0,
+        "assertions_passed": 0,
+        "assertions_total": 3,
+        "avg_tokens": 121862,
+        "avg_duration_ms": 18771
+      },
+      "delta": {
+        "pass_rate": 1.0,
+        "tokens": 9927,
+        "duration_ms": 3663
+      }
+    }
+  ],
+  "summary": {
+    "with_skill_avg_pass_rate": 1.0,
+    "baseline_avg_pass_rate": 0.0,
+    "improvement": 1.0,
+    "avg_tokens_with_skill": 131789,
+    "avg_tokens_baseline": 121862,
+    "token_cost": 9927,
+    "avg_duration_ms_with_skill": 22434,
+    "avg_duration_ms_baseline": 18771,
+    "duration_cost_ms": 3663
+  }
+}
