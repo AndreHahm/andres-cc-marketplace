@@ -47,11 +47,16 @@ of the token/context savings it would otherwise offer.
 Backed by a `PreToolUse` hook (2026-09-25): `plugins/plugin-devkit/hooks/pdk-guard-fork-subagent.sh`,
 registered on the `Agent` matcher, hard-denies any call whose `subagent_type` resolves to `"fork"`
 (case/whitespace-normalized). Security-reviewed per
-`.claude/rules/require-security-review-before-new-gate.md` before shipping. Not airtight: under the
-hook's own `"onError": "warn"` registration, a fork call is let through with just a warning (never
-silently) if the hook process is killed by its timeout, its interpreter or script file is missing/
-non-executable, or a bash parse/expansion error occurs before its own fail-closed trap installs — the
-same class of residual `guard-raw-branch-create.sh` discloses for git-kit's guards.
+`.claude/rules/require-security-review-before-new-gate.md` before shipping. Registered with
+`"onFailure": "block"` (issue #1034), so a fork call is also blocked if the hook process is killed by
+its timeout, its interpreter or script file is missing/non-executable, or a bash parse/expansion error
+occurs before its own fail-closed trap installs. Before #1034 the entry used `"onError": "warn"`, a
+field Claude Code ignores (verified live), so those failures let a fork call through with a warning.
+The other side of failing closed: a broken guard (a non-executable script, no `bash`, no `jq`, or a
+`jq` without regex support) blocks every `Agent` call, not just fork calls; disable plugin-devkit with
+`/plugin` to recover, fix the cause, then re-enable it. Not airtight: the hook only runs where
+plugin-devkit is installed and enabled, and on a Claude Code version older than v2.1.295 `onFailure` is
+not read.
 
 **Launch mechanism (updated 2026-09-25, PR #396 review):** the hook's `command` field quotes the
 whole `${CLAUDE_PLUGIN_ROOT}`-prefixed path (`"\"${CLAUDE_PLUGIN_ROOT}\"/hooks/pdk-guard-fork-subagent.sh"`,
@@ -59,7 +64,7 @@ whole `${CLAUDE_PLUGIN_ROOT}`-prefixed path (`"\"${CLAUDE_PLUGIN_ROOT}\"/hooks/p
 the identical problem, rather than switching to exec form (`"args": []`) as first attempted.
 CodeRabbit correctly flagged that an *unquoted* shell-form path word-splits on a space anywhere in
 `${CLAUDE_PLUGIN_ROOT}` (e.g. a Windows/Mac install path containing one), silently defeating the guard
-under `onError: "warn"` — empirically confirmed both ways: an unquoted `sh -c` invocation against a
+(a failure that, before `"onFailure": "block"`, let the call through) — empirically confirmed both ways: an unquoted `sh -c` invocation against a
 space-containing path failed with exit 127 ("not found"); the quoted form correctly launched and
 denied the fork call from the same path. Exec form was tried first, but dropped after a second
 security-reviewer pass raised two unresolved risks specific to it — whether `${CLAUDE_PLUGIN_ROOT}`
@@ -72,7 +77,7 @@ already relies on, without introducing either of those two unverified risks.
 `PostToolUse` hook entries still use unquoted shell-form paths — a deliberate scope decision (only the
 flagged security-relevant entry was fixed), since none of them is a hard-block gate whose silent
 failure has the same consequence (`pdk-security-precommit-check.sh` is log-only; the R25/R26 checks are
-best-effort and already `onError: "warn"` by design).
+best-effort and registered `"onFailure": "continue"` by design).
 
 **Scope note:** the hook ships inside plugin-devkit's own `hooks/hooks.json`, so it is active in *any*
 project that installs plugin-devkit as a plugin, not only this repository — a deliberate choice

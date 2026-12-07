@@ -36,7 +36,7 @@ Use this for rapid validation of any hook:
   - [ ] **CRITICAL: Exit codes correct** (0=success, 2=blocking errors Claude sees, 1=non-blocking)
   - [ ] If blocking validation: uses `exit 2` for errors
   - [ ] If optional logging: uses `exit 0` or `exit 1`
-  - [ ] onError behavior matches exit code strategy
+  - [ ] onFailure matches the hook's role (`block` for a guard, `continue` for an advisory hook)
 - [ ] Phase 5: Hook executes quickly, doesn't trigger excessively
 - [ ] Phase 6: Hook is idempotent, safe with concurrent execution
 - [ ] Phase 7: Hook tested with real scenarios, documented
@@ -94,7 +94,7 @@ Use when creating a hook from scratch.
 - [ ] **Error output captured** — Script has clear error messages to stderr
 
 ### Error Handling
-- [ ] **onError defined** — Behavior when hook fails (warn, fail, continue)
+- [ ] **onFailure defined** — Behavior when the hook fails or times out (`block` or `continue`; `onError` is not a Claude Code field and is silently ignored)
 - [ ] **Validation before execution** — Checks input/state before running
 - [ ] **Graceful failure** — Fails without crashing plugin
 - [ ] **Error message useful** — User can debug what went wrong
@@ -242,11 +242,11 @@ Apply these phases when validating any existing hook.
   "type": "command",
   "command": "${CLAUDE_PLUGIN_ROOT}/scripts/format.sh",
   "timeout": 5,
-  "onError": "warn"
+  "onFailure": "continue"
 }
 ```
 
-**Pass criteria:** Hook has timeout, onError behavior defined, and fails without crashing plugin. Error is logged/visible.
+**Pass criteria:** Hook has timeout, onFailure behavior defined, and fails without crashing plugin. Error is logged/visible.
 
 ---
 
@@ -472,7 +472,7 @@ Use when auditing existing hooks against best practices.
 
 ### Phase 4: Error Handling
 - [ ] **Timeout exists** — Prevents hangs (command hooks especially) — but not for a plain `async: true` hook without `asyncRewake: true`, where Claude Code doesn't enforce it; cap runtime in the script itself for that case
-- [ ] **onError behavior defined** — Hook knows what to do if it fails
+- [ ] **onFailure behavior defined** — Hook knows what to do if it fails
 - [ ] **Validation exists** — Checks inputs/state before executing
 - [ ] **Error messages clear** — User can understand what went wrong
 - [ ] **Plugin survives failure** — Doesn't crash if hook fails
@@ -726,7 +726,7 @@ This happens when hooks aren't wrapped in the required `"hooks": [...]` array.
 
 ### Hook Fails Silently
 - [ ] Error logging missing? — No way to see failures
-- [ ] onError behavior? — Set to continue instead of fail?
+- [ ] onFailure behavior? — Set to `continue` instead of `block`?
 - [ ] Timeout too short? — Does script need more time?
 - [ ] Missing dependencies? — Script depends on things not available?
 - [ ] Exit code wrong? — Using exit 1 instead of exit 2?

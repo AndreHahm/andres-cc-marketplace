@@ -94,8 +94,7 @@ Run agentic verifier with tools for complex verification:
 {
   "type": "agent",
   "agent": "deployment-validator",
-  "timeout": 5000,
-  "onError": "fail"
+  "timeout": 5000
 }
 ```
 

@@ -7,33 +7,33 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/git-guard-raw-commit.sh",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/git-guard-raw-commit.sh",
             "timeout": 15,
-            "onError": "warn"
+            "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/git-guard-raw-pr-ops.sh",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/git-guard-raw-pr-ops.sh",
             "timeout": 15,
-            "onError": "warn"
+            "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/git-guard-raw-branch-create.sh",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/git-guard-raw-branch-create.sh",
             "timeout": 15,
-            "onError": "warn"
+            "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/git-guard-raw-pr-review.sh",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/git-guard-raw-pr-review.sh",
             "timeout": 15,
-            "onError": "warn"
+            "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/git-guard-raw-destructive-cleanup.sh",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/git-guard-raw-destructive-cleanup.sh",
             "timeout": 15,
-            "onError": "warn"
+            "onFailure": "block"
           }
         ]
       }
@@ -46,7 +46,7 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/git-guard-dirty-worktree-exit.sh",
             "timeout": 10,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       }

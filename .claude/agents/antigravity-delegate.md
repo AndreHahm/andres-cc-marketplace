@@ -18,7 +18,7 @@ hooks:
         - type: command
           command: "\"${CLAUDE_PLUGIN_ROOT}/hooks/agy-validate-delegate-bash.sh\""
           timeout: 5
-          onError: block
+          onFailure: block
 model: inherit
 color: blue
 ---

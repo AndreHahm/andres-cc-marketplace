@@ -17,7 +17,7 @@ START=$SECONDS # the history-check budget below counts from here, not from its f
 INPUT=$(cat)
 
 # Fail closed, not open: if jq isn't available, every call below would crash
-# under set -e -- which, under this hook's "onError": "warn" registration,
+# under set -e -- which, since "onFailure" has no effect on a Stop hook,
 # lets the turn end with just a warning, silently disabling the exact
 # dirty-worktree-loss protection this hook exists to provide. Emit an
 # explicit block instead, so a missing dependency can't silently defeat it --
@@ -85,7 +85,8 @@ DEFAULT_BRANCH="${DEFAULT_BRANCH:-main}"
 # script start, minus 1s per call for whole-second rounding and the last
 # call's kill grace, and the transcript parse further down has its own 2s
 # cap: together they leave headroom under the 10s registration limit, since
-# a hook timeout under onError "warn" would end the turn with only a warning.
+# a hook timeout would end the turn with only a warning ("onFailure" has no
+# effect on a Stop hook).
 # This makes an overrun unlikely, not impossible: the unbounded `git status`
 # above and process start-up still count against the limit. A check that runs
 # out of budget or fails keeps the warning. Without `timeout` nothing can be

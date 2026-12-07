@@ -12,7 +12,7 @@
 // hook-reviewer's Critical finding (2026-08-23) lived in: an uncaught
 // JSON.parse failure inside main() previously set process.exitCode = 1 after
 // emitting a decision:"block" JSON, which made Claude Code ignore that JSON
-// entirely and (combined with hooks.json's onError:"warn") let the stop
+// entirely and (a failed Stop hook is a non-blocking error) let the stop
 // through unreviewed -- silently failing open on exactly the path whose own
 // inline comment claimed it failed closed.
 //

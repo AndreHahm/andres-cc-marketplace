@@ -20,7 +20,7 @@
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/pdk-guard-fork-subagent.sh",
             "shell": "bash",
             "timeout": 10,
-            "onError": "warn"
+            "onFailure": "block"
           }
         ]
       }
@@ -60,7 +60,7 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/hooks/pdk-r26-expensive-action-check.sh",
             "timeout": 10,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       },
@@ -71,7 +71,7 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/hooks/pdk-r25-overhead-disclosure-check.sh",
             "timeout": 10,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       }
@@ -84,7 +84,7 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/hooks/pdk-r25-overhead-disclosure-check.sh",
             "timeout": 10,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       }

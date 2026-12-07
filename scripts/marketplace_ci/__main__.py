@@ -666,7 +666,7 @@ def _handle_handle_post_edit(args: argparse.Namespace) -> int:
     """Reads Claude Code's PostToolUse hook JSON from stdin, returns Claude
     hook JSON on stdout. Never raises and never exits non-zero — a sync
     failure is reported via `systemMessage`, matching this hook's own
-    `onError: warn` posture (report and fall back to pre-commit, never block
+    `onFailure: continue` posture (report and fall back to pre-commit, never block
     the turn)."""
     from scripts.marketplace_ci.registry import RegistryError
     from scripts.marketplace_ci.sync import SyncError

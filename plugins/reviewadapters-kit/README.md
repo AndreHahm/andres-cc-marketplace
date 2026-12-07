@@ -138,8 +138,14 @@ Only the hook sits outside the checkout. Its limits:
   or a project `settings.json` `env` block can still load other code into the installed script.
 - A plugin copy in another worktree of the same repository (for example the main checkout, seen from a
   worktree inside it) is not recognized as part of the open repository.
-- It is registered with `onError: "warn"`, so a hook that fails to start (no `node`, a timeout) lets the
-  command through with a warning.
+- It is registered with `"onFailure": "block"` (issue #1034), so a hook that fails to start, crashes or
+  times out blocks the command instead of letting it through. The hook runs on every `Bash` and
+  `PowerShell` call, so a broken hook blocks all of them, including calls that never touch this plugin.
+  The likeliest cause is `node` missing from the hook's `PATH`: version managers such as nvm, fnm and
+  volta often add it only in interactive shell startup files, so the Bash tool can find `node` while the
+  hook cannot. To recover, make `node` visible to non-interactive shells, or disable the plugin with
+  `/plugin` (or set it to `false` under `enabledPlugins` in `settings.json`). On a Claude Code version
+  older than v2.1.295 the field is not read, and such a failure lets the command through with a warning.
 - A checkout you open already controls its own `CLAUDE.md`, rules, project hooks and `settings.json`,
   which no plugin can override.
 

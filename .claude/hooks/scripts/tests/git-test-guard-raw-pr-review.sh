@@ -786,8 +786,8 @@ fi
 
 # Round 7 (Codex): a diagnostics-log path that's a FIFO (or other non-regular-file special file --
 # e.g. planted by an attacker before the guard ever runs) must not block the write. Opening it for
-# append could hang indefinitely, and combined with this hook's own `onError: "warn"` timeout, that
-# turns every guarded operation into a timeout/fail-open bypass. The guard must detect a
+# append could hang indefinitely, and combined with this hook's own timeout (fail-open before
+# issue #1034), that turns every guarded operation into a timeout/fail-open bypass. The guard must detect a
 # non-regular-file `DIAG_LOG` and skip the write entirely, still completing (and denying) well
 # within the test's own bounding `timeout`, with no reader ever attached to the FIFO.
 e2e_diag_log_fifo_check() {

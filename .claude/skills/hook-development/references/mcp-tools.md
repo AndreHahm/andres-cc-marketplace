@@ -194,7 +194,7 @@ fi
           "type": "command",
           "command": "${CLAUDE_PLUGIN_ROOT}/scripts/audit-memory.sh",
           "timeout": 1,
-          "onError": "warn"
+          "onFailure": "continue"
         }]
       }
     ]

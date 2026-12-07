@@ -108,7 +108,7 @@ See `references/command-hook-input-parsing.md` for correct field paths per event
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/scripts/script.sh",
             "timeout": 5,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       }
@@ -188,6 +188,7 @@ All handlers:
 |---|---|---|
 | `type` | yes | `"command"`, `"http"`, `"mcp_tool"`, `"prompt"`, or `"agent"` |
 | `timeout` | no | Seconds before canceling — except an async command hook (`async: true`) without `asyncRewake: true`, where `timeout` is not enforced (see Pattern 9 in `references/advanced-hooks.md`). `asyncRewake: true` still runs in the background but keeps timeout enforcement. Defaults: command=600, prompt=30, agent=60. Flag values outside 1-600s as suspect |
+| `onFailure` | no | `"block"` or `"continue"`: whether the action is blocked when the hook fails (can't start, exits other than 0/2, times out, prints invalid JSON). `command`/`http`/`mcp_tool` only, v2.1.295+; no effect on Stop-type or async hooks. Use `"block"` for guards. `onError` is not a field and is silently ignored (see `references/how-hooks-work.md`) |
 | `statusMessage` | no | Custom spinner text while hook runs |
 | `once` | no | Run once per session then auto-remove. **Only honored in skill frontmatter hooks** — ignored in settings files and agent frontmatter |
 | `if` | no | Exactly one permission rule — no `&&`, `\|\|`, or list syntax. Use separate handlers for multiple conditions |
@@ -445,7 +446,7 @@ docs before applying it, and the same correction was swept into `validation-guid
 | `references/command-hook-input-parsing.md` | Stdin field paths and bash parsing patterns per event |
 | `references/patterns-and-templates.md` | 11 common patterns and copy-paste templates for all hook types |
 | `references/advanced-hooks.md` | 18 advanced patterns: rate limiting, caching, retry, cross-event workflows, external integrations |
-| `references/how-hooks-work.md` | Lifecycle, execution model, `onError`, hot-reload limits |
+| `references/how-hooks-work.md` | Lifecycle, execution model, `onFailure`, hot-reload limits |
 | `references/validation-guide.md` | 7-phase systematic validation; production checklists; troubleshooting |
 | `references/migration.md` | Migrating command hooks to prompt hooks |
 | `references/component-scoped-hooks.md` | Hooks scoped to skills and subagents via YAML frontmatter |

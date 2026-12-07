@@ -11,7 +11,7 @@ How Claude Code interprets exit codes and handles command hook output.
 - [Signaling Mode: Exit Code vs. Structured JSON](#signaling-mode-exit-code-vs-structured-json)
 - [Output Size Limit](#output-size-limit)
 - [HTTP Hook Blocking Behavior](#http-hook-blocking-behavior)
-- [Combining Exit Codes with onError](#combining-exit-codes-with-onerror)
+- [Combining Exit Codes with onFailure](#combining-exit-codes-with-onfailure)
 - [JSON vs Plain Text Output](#json-vs-plain-text-output)
   - [JSON Output (Structured)](#json-output-structured)
   - [Plain Text Output (Simple)](#plain-text-output-simple)
@@ -156,32 +156,31 @@ HTTP hooks (`type: "http"`) cannot block a tool call or permission through a non
 
 ---
 
-## Combining Exit Codes with onError
+## Combining Exit Codes with onFailure
 
-The hook's `onError` setting modifies how errors are handled:
+The hook's `onFailure` setting decides what happens when the hook **fails**; it never changes what exit code 0 or 2 means. See `how-hooks-work.md` ("Hook Failure & onFailure") for the full list of failures, the Windows caveat and the events where the field has no effect.
 
 ```json
 {
   "type": "command",
   "command": "script.sh",
   "timeout": 5,
-  "onError": "warn|fail|continue"
+  "onFailure": "continue|block"
 }
 ```
 
 **Interaction matrix:**
 
-| Exit Code | onError | Behavior |
-|-----------|---------|----------|
-| 0 | any | Success, no error |
-| 2 | warn | Error logged as warning, continues |
-| 2 | fail | Error raised, hook fails |
-| 2 | continue | Error silently ignored |
-| 1 | warn | Warning logged (default) |
-| 1 | fail | Treated as failure |
-| 1 | continue | Silently ignored |
+| Outcome | onFailure | Behavior |
+|---------|-----------|----------|
+| Exit 0 | any | Success: stdout JSON (if any) is applied |
+| Exit 2 | any | Blocking verdict for that event (e.g. a PreToolUse tool call is blocked); not a failure |
+| Exit 1 or any other code | `continue` or unset | Non-blocking error: notice shown, action proceeds |
+| Exit 1 or any other code | `block` | Blocked like exit 2, even if the hook printed JSON that allows the action |
+| Timeout, can't start, invalid JSON | `continue` or unset | Non-blocking error: action proceeds |
+| Timeout, can't start, invalid JSON | `block` | Blocked like exit 2 |
 
-**Note:** Exit code 2 is always "blocking" intent. `onError` determines how strictly it's enforced.
+**Note:** with `"onFailure": "block"`, a hook that exits 1 to warn now blocks. Exit 0 on every allow and warn path, and print a warning as a `systemMessage` in stdout JSON instead.
 
 ---
 

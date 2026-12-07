@@ -22,8 +22,8 @@ GUARD="$SCRIPT_DIR/git-guard-raw-pr-ops.sh"
 REVIEW_GUARD="$SCRIPT_DIR/git-guard-raw-pr-review.sh"
 PASS_COUNT=0
 FAIL_COUNT=0
-# Shorter than the production hook's 15s timeout (a hook killed by its timeout fails OPEN under
-# "onError": "warn"), so a case that would only pass in 15-20s still fails here. Best-effort only:
+# Shorter than the production hook's 15s timeout (a hook killed by its timeout failed OPEN before
+# issue #1034 and now blocks under "onFailure": "block"), so a case that would only pass in 15-20s still fails here. Best-effort only:
 # the wrapper is skipped when GNU `timeout` is unavailable.
 E2E_TIMEOUT_CMD=()
 if command -v timeout >/dev/null 2>&1; then
