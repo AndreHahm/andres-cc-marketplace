@@ -79,9 +79,9 @@ def test_an_unclosed_fence_counts_as_prose():
     assert fenced_lines("# X\n```\nprose\nmore prose\n") == [False] * 4
 
 
-def test_a_backtick_info_string_with_a_backtick_opens_no_fence():
-    text = "```x``` is inline code\nprose\n```\ncode\n```\n"
-    assert fenced_lines(text) == [False, False, False, True, False]
+def test_a_backtick_info_string_with_a_backtick_makes_the_text_unknown():
+    """Inline code is no fence, and a fence-like line this parser does not open fails closed."""
+    assert fenced_lines("```x``` is inline code\nprose\n```\ncode\n```\n") is None
 
 
 @pytest.mark.parametrize("fence", ["```", "~~~"])
@@ -95,9 +95,31 @@ def test_a_fence_line_with_text_after_it_does_not_close_the_block():
     assert fenced_lines("```\ncode\n``` text\n```\n") == [False, True, True, False]
 
 
-@pytest.mark.parametrize("text", ["    ```\ncode\n    ```\n", "> ```\n> code\n> ```\n"])
-def test_an_indented_or_quoted_fence_is_not_recognized(text):
-    assert fenced_lines(text) == [False] * 3
+@pytest.mark.parametrize(
+    "text",
+    [
+        "    ```\ncode\n    ```\n",
+        "> ```\n> code\n> ```\n",
+        "- ```bash\n  code\n  ```\n",
+        # PR #1044 review (Codex connector): the list item's fence is not recognized, and its
+        # indented closing fence used to open a block that turned the prose after it into code.
+        "4. ```bash\n   code\n   ```\nprose\n```\ncode\n```\n",
+    ],
+)
+def test_a_fence_this_parser_cannot_place_makes_the_text_unknown(text):
+    assert fenced_lines(text) is None
+
+
+def test_a_fence_like_line_inside_a_block_is_content():
+    assert fenced_lines("````\n```\n    ```\n> ```\n````\n") == [False, True, True, True, False]
+
+
+def test_a_list_item_fence_in_a_real_reference_is_unknown():
+    """The document the PR #1044 review cited: line 65 is a list item's fence."""
+    path = Path(__file__).parents[2] / (
+        "plugins/git-kit/skills/handling-review-findings/references/fix-self-review.md"
+    )
+    assert fenced_lines(path.read_text(encoding="utf-8")) is None
 
 
 @pytest.mark.parametrize("text", ["\ufeff```\nx\n```\n", "```\nx\r```\n", "```\nx\u2028\n```\n"])
@@ -260,6 +282,15 @@ def test_a_secret_or_pii_label_keeps_blocking(repo):
         ("evidence", "the SSH key is committed"),
         ("evidence", "the JWT is logged"),
         ("evidence", "sends the user's date of birth"),
+        # PR #1044 review (Claude delta review, security): more phrasings.
+        ("evidence", "the example hardcodes a passphrase"),
+        ("evidence", "logs the card number"),
+        ("claim", "prints the Authorization header"),
+        ("evidence", "the OAuth client is embedded"),
+        ("evidence", "stores the passport scan"),
+        ("evidence", "records each visitor's IP address"),
+        ("remediation", "never write the encryption key to disk"),
+        ("evidence", "collects a national ID"),
     ],
 )
 def test_a_leak_named_in_the_text_keeps_blocking(repo, field, text):
@@ -330,4 +361,30 @@ def test_a_minor_copy_naming_a_leak_keeps_a_major_merged_finding_blocking(repo):
     )
     assert merged.severity == "Major"
     assert merged.leak_mentioned
+    assert _outcome(merged) == "block"
+
+
+def test_a_merged_finding_spelled_two_ways_is_checked_on_every_spelling(repo):
+    """PR #1044 review (Claude delta review, security, Minor): copies merge only on the same
+    normalized path and line, and each copy's own spelling was marked, so the merged finding is
+    example code only when every spelling is."""
+    plain, dotted = _mark(
+        repo, _finding(REFERENCE, reviewer="a"), _finding(f"./{REFERENCE}", reviewer="b")
+    )
+    assert plain.in_example_code and dotted.in_example_code
+    (merged,) = aggregate_findings(
+        [ReviewResult("a", "fail", (plain,)), ReviewResult("b", "fail", (dotted,))]
+    )
+    assert merged.in_example_code
+    assert f"./{REFERENCE}:{CODE_LINE}" in merged.components or merged.path == f"./{REFERENCE}"
+    assert _outcome(merged) == "notice"
+    prose, dotted = _mark(
+        repo,
+        _finding(REFERENCE, reviewer="a", components=(f"{REFERENCE}:{PROSE_LINE}",)),
+        _finding(f"./{REFERENCE}", reviewer="b"),
+    )
+    (merged,) = aggregate_findings(
+        [ReviewResult("a", "fail", (prose,)), ReviewResult("b", "fail", (dotted,))]
+    )
+    assert not merged.in_example_code
     assert _outcome(merged) == "block"

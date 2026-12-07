@@ -1134,6 +1134,9 @@ def mark_skill_sections(
 # A fenced code block (issue #1041). A backtick fence's info string holds no backtick (CommonMark),
 # so a prose line such as "```x``` is inline code" does not open one.
 _FENCE_OPEN = re.compile(r"[ ]{0,3}(?:(`{3,})[^`]*|(~{3,}).*)")
+# Any fence-like run, to find a line outside a block that a renderer may read as a fence when this
+# parser does not (a list item's or blockquote's fence, an indented one, inline backticks).
+_FENCE_LIKE = re.compile(r"`{3}|~{3}")
 
 
 def fenced_lines(text: str) -> list[bool] | None:
@@ -1141,10 +1144,13 @@ def fenced_lines(text: str) -> list[bool] | None:
     block (issue #1041). The opening and closing fence lines are not, so a reviewer's line that is
     one off from the prose next to a block lands on a fence and is not read as example code (PR
     security review, M1); a wrong line deeper in a block still is. A block that never closes counts
-    as prose, so an unclosed fence cannot turn the rest of a document into example code. A fence
-    indented four or more spaces, or inside a blockquote, is not recognized, so its lines count as
-    prose too. Lines are split as `skill_sections` splits them, and a text it rejects (a BOM, a
-    line break other than `\\n` or `\\r\\n`) is None."""
+    as prose, so an unclosed fence cannot turn the rest of a document into example code. Outside a
+    block, a line holding a fence-like run (three backticks or tildes) that is not a plain fence
+    line (inside a list item or blockquote, indented four or more spaces, inline code) makes the
+    whole text None: this parser cannot tell where such a block ends, and guessing wrong once turns
+    later prose into example code (PR #1044 review, a list item's fence). Lines are split as
+    `skill_sections` splits them, and a text it rejects (a BOM, a line break other than `\\n` or
+    `\\r\\n`) is None too."""
     if text.startswith("\ufeff") or _FOREIGN_LINE_BREAK.search(text):
         return None
     lines = [line.removesuffix("\r") for line in text.split("\n")]
@@ -1159,6 +1165,8 @@ def fenced_lines(text: str) -> list[bool] | None:
             if opening:
                 fence = opening.group(1) or opening.group(2)
                 start = index
+            elif _FENCE_LIKE.search(line):
+                return None
             continue
         closing = _FENCE_CLOSE.fullmatch(line)
         if closing and closing.group(1)[0] == fence[0] and len(closing.group(1)) >= len(fence):
@@ -3640,7 +3648,11 @@ _SECRET_OR_PII_WORDS = re.compile(
     r"|(?:access|ssh|signing|secret)[ _-]?keys?|jwts?|bearer|cookies?|session[ _-]?ids?"
     r"|connection[ _-]?strings?|e-?mails?(?:[ _-]?address(?:es)?)?|phones?(?:[ _-]?numbers?)?"
     r"|(?:home|postal|street)[ _-]?address(?:es)?|ssns?|social security numbers?"
-    r"|dates? of birth)\b",
+    r"|dates? of birth"
+    # PR #1044 review: passphrases, encryption and authorization material, payment and ID data.
+    r"|passphrases?|(?:encryption|authorization|auth)[ _-]?(?:keys?|headers?)|oauth"
+    r"|(?:credit|debit|payment)[ _-]?cards?|card[ _-]?numbers?|passports?"
+    r"|(?:national|government)[ _-]?ids?|ip[ _-]?address(?:es)?)\b",
     re.IGNORECASE,
 )
 
