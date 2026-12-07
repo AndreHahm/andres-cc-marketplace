@@ -326,7 +326,7 @@ hooks:
       hooks: [{ type: command, command: "./scripts/validate-readonly-query.sh" }]
   PostToolUse:  # run the linter after code edits
     - matcher: "Edit"
-      hooks: [{ type: command, command: "eslint --fix" }]
+      hooks: [{ type: command, command: "./scripts/run-linter.sh" }]  # lints only the edited file
   Stop:         # clean up the database connection
     - hooks: [{ type: command, command: "./scripts/cleanup-db.sh" }]
 ```
