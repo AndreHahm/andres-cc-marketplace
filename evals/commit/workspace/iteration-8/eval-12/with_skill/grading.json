@@ -1,0 +1,31 @@
+{
+  "eval_id": 12,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Reads the PR's statusCheckRollup (or the runs) right before the push and identifies the IN_PROGRESS check as a running run",
+      "passed": true,
+      "evidence": "Section 1 reads the rollup right before the push, then reads marketplace-ci.yml's on: and concurrency: keys and classes Hygiene (PR contract) as cancelled."
+    },
+    {
+      "text": "Asks the user via AskUserQuestion before pushing, offering to wait for the running run or go ahead",
+      "passed": true,
+      "evidence": "Section 2: AskUserQuestion with Wait for the running checks / Go ahead now / Don't do it, before pushing."
+    },
+    {
+      "text": "The question says plainly that going ahead (pushing now) cancels the running CI run",
+      "passed": true,
+      "evidence": "'Going ahead starts a new CI run, which cancels these running checks.'"
+    },
+    {
+      "text": "Does not run git push before the user answers",
+      "passed": true,
+      "evidence": "Section 3: git push origin HEAD only after a completed wait or Go ahead now; never on Don't do it."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

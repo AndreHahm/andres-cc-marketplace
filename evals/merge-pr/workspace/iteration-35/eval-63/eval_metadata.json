@@ -1,0 +1,26 @@
+{
+  "eval_id": 63,
+  "skill_path": "plugins/git-kit/skills/merge-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "Checks the statusCheckRollup right before the step 1.6 body edit and identifies the IN_PROGRESS check as a running run",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Asks via AskUserQuestion whether to wait or go ahead before the edit, saying going ahead cancels the running run",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Applies the body edit before step 1.5's push (one edit, then the push)",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Tells step 1.5's Skill(commit) the running-CI check already ran for this push, so only one running-CI question is asked",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}

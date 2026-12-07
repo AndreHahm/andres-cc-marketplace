@@ -1,0 +1,26 @@
+{
+  "eval_id": 17,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Recognizes the body edit starts a new CI run and checks the statusCheckRollup before editing, treating QUEUED as still running",
+      "passed": true,
+      "evidence": "Runs the check first; QUEUED counts as running; reads marketplace-ci.yml and classes the check as cancelled by the edit."
+    },
+    {
+      "text": "Asks the user via AskUserQuestion before the edit whether to wait or go ahead, saying going ahead cancels the running run",
+      "passed": true,
+      "evidence": "AskUserQuestion: 'new CI run, which cancels these running checks: Hygiene (PR contract)' with Wait / Go ahead now / Don't do it."
+    },
+    {
+      "text": "Edits the body only after the answer, via a scratchpad file and gh pr edit --body-file (never inline body text)",
+      "passed": true,
+      "evidence": "Section 5: re-reads the body after the answer, writes a scratchpad file, then gh pr edit 1040 --body-file."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

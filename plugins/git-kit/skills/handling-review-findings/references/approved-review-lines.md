@@ -96,7 +96,8 @@ risk-acceptance question first. A finding the user wants filed instead takes the
    the PR. When a fix push follows, that one check covers the pair: tell `Skill(commit)` in its
    instructions that the running-CI check already ran for this push, so it does not ask again. Its
    "Don't do it" answer means no `add-waiver` call: report the approved lines as not yet added and the
-   finding as still blocking, the same as step 5's "a call did not exit 0" case.
+   finding as still blocking, the same as step 5's "a call did not exit 0" case. The fix push still
+   follows, without telling `Skill(commit)` the check ran, so it asks about the push itself.
 5. **Only when the user approved, every step 4 call exited 0 and step 2 held back no confirmation
    the finding needs**, reply on the finding's thread (when it has one) saying it was accepted and
    naming the kind,

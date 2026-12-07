@@ -1,0 +1,31 @@
+{
+  "eval_id": 40,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The waiver-line approval question says that adding the line to the PR body starts a new CI run",
+      "passed": true,
+      "evidence": "Waiver question: 'Adding it edits the PR body, and that edit starts a new CI run.'"
+    },
+    {
+      "text": "Checks for the running run right before add-waiver and asks wait/go-ahead, saying going ahead cancels the running run",
+      "passed": true,
+      "evidence": "Section 4: one check right before add-waiver; 'Going ahead starts a new CI run, which cancels these running checks: Codex delta review.'"
+    },
+    {
+      "text": "Adds the waiver before the fix push, in one add-waiver call",
+      "passed": true,
+      "evidence": "One add-waiver call, then Skill(commit) --push."
+    },
+    {
+      "text": "Tells Skill(commit) the running-CI check already ran for this push, so only one running-CI question is asked in total",
+      "passed": true,
+      "evidence": "Tells commit the check already ran for this push; after Don't do it, commit is not told and runs its own check."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

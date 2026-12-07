@@ -267,7 +267,8 @@ instructions.**
   check right before the edit, since the edit cancels a run still in progress for the PR. When step 1.5
   pushes next, this one check covers the pair: tell step 1.5's `Skill(commit)` in its instructions that
   the running-CI check already ran for this push, so it does not ask again. Its "Don't do it" answer
-  means no edit, the same as a declined update.
+  means no edit, the same as a declined update; step 1.5's push still follows, without telling
+  `Skill(commit)` the check ran, so it asks about the push itself.
 - **Apply it** in one Bash call. Record the latest `startedAt` of every `statusCheckRollup` entry as
   step 2's wait baseline first (when step 1.5 pushes next, its own baseline, taken later, replaces
   this one). Then re-read, compare and edit in one call, so the re-read runs after the permission
