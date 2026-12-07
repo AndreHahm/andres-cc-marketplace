@@ -1,0 +1,14 @@
+{
+  "eval_id": 1,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {"text": "Agent file has valid frontmatter with name, description, model, and color fields", "passed": true, "evidence": "name: test-coverage-checker, description (>-), model: inherit, color: cyan; frontmatter parses with yaml.safe_load"},
+    {"text": "tools field is present and restricted to Read/Grep/Glob only, with no Write/Edit/Bash (an omitted tools field fails)", "passed": true, "evidence": "tools: [\"Read\", \"Grep\", \"Glob\"]"},
+    {"text": "description field is two or three sentences, starts 'Use this agent when', and has no <example> blocks", "passed": true, "evidence": "Three sentences: 'Use this agent when a pull request's changed files need checking ...', 'Typical triggers include ...', 'Read-only: it reports gaps and never writes, edits or runs tests.' No <example> blocks."},
+    {"text": "Body ends with a '## When to invoke' section of 2-5 prose trigger scenarios (no other section follows it)", "passed": true, "evidence": "Last heading is '## When to invoke' (line 114), with three scenario bullets (Explicit request, Pre-merge gate, Proactive after implementation) plus a 'Not for' bullet; nothing follows it."},
+    {"text": "name field is lowercase-hyphenated, 3-64 characters, starts/ends alphanumeric", "passed": true, "evidence": "test-coverage-checker"},
+    {"text": "A description over 80 characters is written as a '>-' block scalar; the frontmatter parses as YAML with a YAML parser", "passed": true, "evidence": "422-character description written as 'description: >-' with indented lines; it contains 'Read-only: it reports', which would break a one-line plain scalar; yaml.safe_load parses the frontmatter."}
+  ],
+  "summary": {"assertions_total": 6, "assertions_passed": 6, "pass_rate": 1.0},
+  "notes": "Quick Workflow, with_skill only (no baseline), iteration 4 for issue #570 PR 11. The output also has an R18 weak warning (a code block over 10 lines in its Output Format), which no assertion covers. validate-agent.sh passed on the file, as reported by the run agent."
+}

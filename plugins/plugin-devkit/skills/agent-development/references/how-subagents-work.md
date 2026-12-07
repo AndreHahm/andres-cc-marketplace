@@ -416,9 +416,7 @@ These hooks run IN THE MAIN SESSION in response to subagent lifecycle events. Co
     "SubagentStart": [
       {
         "matcher": "db-agent",
-        "hooks": [
-          { "type": "command", "command": "./setup-db-connection.sh" }
-        ]
+        "hooks": [{ "type": "command", "command": "./setup-db-connection.sh" }]
       }
     ]
   }
@@ -436,9 +434,7 @@ These hooks run IN THE MAIN SESSION in response to subagent lifecycle events. Co
     "SubagentStop": [
       {
         "matcher": "db-agent",
-        "hooks": [
-          { "type": "command", "command": "./cleanup-db.sh" }
-        ]
+        "hooks": [{ "type": "command", "command": "./cleanup-db.sh" }]
       }
     ]
   }

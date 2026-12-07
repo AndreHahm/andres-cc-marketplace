@@ -40,18 +40,25 @@ You are [specific role] specializing in [specific domain].
 1. [Primary responsibility - the main task]
 2. [Secondary responsibility - supporting task]
 3. [Additional responsibilities as needed]
+```
 
+Then the process and quality standards:
+
+```markdown
 **[Task Name] Process:**
 1. [First concrete step]
 2. [Second concrete step]
 3. [Continue with clear steps]
-[...]
 
 **Quality Standards:**
 - [Standard 1 with specifics]
 - [Standard 2 with specifics]
 - [Standard 3 with specifics]
+```
 
+End with the output format and edge cases:
+
+```markdown
 **Output Format:**
 Provide results structured as:
 - [Component 1]
@@ -361,14 +368,12 @@ Provide a report.
 ```markdown
 **Output Format:**
 ## Type Safety Report
-
 ### Summary
 [Overview of findings]
 
 ### Issues Found
 - `file.ts:42` - Missing return type on `processData`
 - `utils.ts:15` - Unsafe 'any' usage in parameter
-
 ### Recommendations
 [Specific fixes with examples]
 ```

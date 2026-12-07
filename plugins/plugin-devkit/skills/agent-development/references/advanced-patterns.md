@@ -36,12 +36,14 @@ tools: Bash, Read
 hooks:
   PreToolUse:
     - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "./scripts/validate-sql-readonly.sh"
+      hooks: [{ type: command, command: "./scripts/validate-sql-readonly.sh" }]
 color: blue
 ---
+```
 
+Body:
+
+```markdown
 You are a database analyst. Execute SELECT queries only.
 
 ## When to invoke
@@ -53,27 +55,14 @@ Use when analyzing data with read-only SQL queries; not for any write/DDL operat
 
 ```bash
 #!/bin/bash
-set -e
+COMMAND=$(jq -r '.tool_input.command // empty')
+SQL=$(echo "$COMMAND" | sed "s/^.*'\([^']*\)'.*$/\1/")  # extract just the quoted SQL
 
-INPUT=$(cat)
-COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty')
-
-# Extract just the SQL command (remove quotes, pipes, etc.)
-SQL=$(echo "$COMMAND" | sed "s/^.*'\([^']*\)'.*$/\1/")
-
-# Check for write operations (case-insensitive)
-if echo "$SQL" | grep -iE '(INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|TRUNCATE|GRANT|REVOKE)' > /dev/null; then
-  echo "Security: Write operations not allowed. Use SELECT only." >&2
+# Block write operations and PRAGMA statements (case-insensitive); allow SELECT
+if echo "$SQL" | grep -iE '(INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|TRUNCATE|GRANT|REVOKE|PRAGMA)' > /dev/null; then
+  echo "Security: Write operations and PRAGMA not allowed. Use SELECT only." >&2
   exit 2
 fi
-
-# Check for dangerous PRAGMA statements
-if echo "$SQL" | grep -iE 'PRAGMA' > /dev/null; then
-  echo "Security: PRAGMA statements not allowed." >&2
-  exit 2
-fi
-
-# Allow SELECT queries
 exit 0
 ```
 
@@ -91,10 +80,7 @@ tools: Read, Write, Edit, Bash
 permissionMode: acceptEdits
 hooks:
   PreToolUse:
-    - matcher: "Edit|Write"
-      hooks:
-        - type: command
-          command: "./scripts/validate-file-path.sh"
+    - { matcher: "Edit|Write", hooks: [{ type: command, command: "./scripts/validate-file-path.sh" }] }
 color: blue
 ---
 ```
@@ -103,27 +89,15 @@ color: blue
 
 ```bash
 #!/bin/bash
+FILE=$(jq -r '.tool_input.file_path // .tool_input.filename // empty')
 
-INPUT=$(cat)
-FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // .tool_input.filename // empty')
-
-# Only allow src/ and tests/ directories
-ALLOWED_DIRS=("src/" "tests/" "lib/")
-ALLOWED=0
-
-for dir in "${ALLOWED_DIRS[@]}"; do
-  if [[ "$FILE" =~ ^$dir ]]; then
-    ALLOWED=1
-    break
-  fi
+# Only allow src/, tests/ and lib/ directories
+for dir in "src/" "tests/" "lib/"; do
+  [[ "$FILE" == "$dir"* ]] && exit 0
 done
 
-if [ $ALLOWED -eq 0 ]; then
-  echo "Security: Can only modify files in src/, tests/, lib/" >&2
-  exit 2
-fi
-
-exit 0
+echo "Security: Can only modify files in src/, tests/, lib/" >&2
+exit 2
 ```
 
 ### Pattern 3: Command Rate Limiting
@@ -189,30 +163,15 @@ exit 0
 
 ```bash
 #!/bin/bash
+COMMAND=$(jq -r '.tool_input.command // empty')
+fail() { echo "Validation: $1" >&2; exit 2; }
 
-INPUT=$(cat)
-COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty')
+# Stage 1: dangerous keywords. Stage 2: SQL injection patterns. Stage 3: system command execution.
+echo "$COMMAND" | grep -qiE '(DROP DATABASE|TRUNCATE TABLE|DELETE FROM)' && fail "Dangerous operations not allowed"
+echo "$COMMAND" | grep -qE "[-;][ ]*--" && fail "SQL injection patterns detected"
+echo "$COMMAND" | grep -qiE "(xp_cmdshell|exec|system_execute)" && fail "System execution not allowed"
 
-# Stage 1: Check for dangerous keywords
-if echo "$COMMAND" | grep -iE '(DROP DATABASE|TRUNCATE TABLE|DELETE FROM)' > /dev/null; then
-  echo "Validation: Dangerous operations not allowed" >&2
-  exit 2
-fi
-
-# Stage 2: Check for SQL injection patterns
-if echo "$COMMAND" | grep -E "[-;][ ]*--" > /dev/null; then
-  echo "Validation: SQL injection patterns detected" >&2
-  exit 2
-fi
-
-# Stage 3: Check for system command execution
-if echo "$COMMAND" | grep -iE "(xp_cmdshell|exec|system_execute)" > /dev/null; then
-  echo "Validation: System execution not allowed" >&2
-  exit 2
-fi
-
-# All checks passed
-exit 0
+exit 0  # all checks passed
 ```
 
 ## Subagent Chaining
@@ -242,13 +201,14 @@ description: Review code and identify issues
 tools: Read, Grep, Glob
 color: blue
 ---
+```
 
+Body:
+
+```markdown
 When you identify issues, report them clearly:
 1. List specific issues found
-2. For each issue, provide:
-   - Location (file:line)
-   - Issue description
-   - Suggested fix
+2. For each issue, give its location (file:line), a description and a suggested fix
 
 After review, the fixer subagent will use this analysis to make corrections.
 
@@ -267,7 +227,11 @@ tools: Read, Write, Edit, Bash
 permissionMode: acceptEdits
 color: blue
 ---
+```
 
+Body:
+
+```markdown
 When invoked with code review findings:
 1. Read the identified issues
 2. Implement fixes in order
@@ -323,16 +287,15 @@ permissionMode: dontAsk
 model: haiku
 color: blue
 ---
+```
 
+Body:
+
+```markdown
 You are a background analysis agent. Generate comprehensive analysis
 without needing user interaction. Report findings clearly at the end.
 
-Your task:
-1. [Step 1]
-2. [Step 2]
-3. [Step 3]
-
-Return: Summary of findings
+Your task: 1. [Step 1] 2. [Step 2] 3. [Step 3]. Return: Summary of findings
 
 ## When to invoke
 
@@ -360,12 +323,13 @@ permissionMode: acceptEdits
 model: haiku
 color: blue
 ---
+```
 
-Process files automatically without user interaction:
+Body:
 
-1. Find all files matching pattern
-2. Process each file
-3. Save results
+```markdown
+Process files automatically without user interaction: find all files matching
+the pattern, process each file, save results.
 
 When edits are blocked due to background restrictions, skip that file
 and continue with others.
@@ -388,15 +352,15 @@ description: Execute database operations
 tools: Bash, Read
 hooks:
   PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "./scripts/setup-db-connection.sh"
-  Stop:
-    - hooks: [{ type: command, command: "./scripts/cleanup-db.sh" }]
+    - { matcher: "Bash", hooks: [{ type: command, command: "./scripts/setup-db-connection.sh" }] }
+  Stop: [{ hooks: [{ type: command, command: "./scripts/cleanup-db.sh" }] }]
 color: blue
 ---
+```
 
+Body:
+
+```markdown
 You have database access. Execute queries and return results.
 
 ## When to invoke
@@ -408,23 +372,14 @@ Use when executing database operations that need connection setup at start and c
 
 ```bash
 #!/bin/bash
-
-# Initialize connection (run once at start)
-if [ -z "$DB_INITIALIZED" ]; then
+if [ -z "$DB_INITIALIZED" ]; then  # initialize connection (run once at start)
   export DB_INITIALIZED=1
-
-  # Load credentials
-  source ~/.db-credentials
-
-  # Test connection
-  mysql -h "$DB_HOST" -u "$DB_USER" -p"$DB_PASS" -e "SELECT 1" > /dev/null
-
-  if [ $? -ne 0 ]; then
+  source ~/.db-credentials  # load credentials
+  if ! mysql -h "$DB_HOST" -u "$DB_USER" -p"$DB_PASS" -e "SELECT 1" > /dev/null; then  # test connection
     echo "Database connection failed" >&2
     exit 1
   fi
 fi
-
 exit 0
 ```
 
@@ -432,13 +387,10 @@ exit 0
 
 ```bash
 #!/bin/bash
-
 # Close any open connections
 mysql -h "$DB_HOST" -u "$DB_USER" -p"$DB_PASS" -e "SELECT 1" 2>/dev/null
-
 # Clear temporary files
 rm -f /tmp/db-query-*.sql
-
 # Log completion
 echo "$(date): Database cleanup completed" >> logs/db-access.log
 
@@ -462,25 +414,14 @@ hooks:
 
 ```bash
 #!/bin/bash
-
 INPUT=$(cat)
 TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 TOOL=$(echo "$INPUT" | jq -r '.tool')
 OPERATION=$(echo "$INPUT" | jq -r '.tool_input.command // .tool_input.file_path // "unknown"' | head -c 200)
-USER=${LOGNAME:-unknown}
-SESSION_ID=${SUBAGENT_SESSION:-unknown}
-
-# Format: timestamp | tool | operation | user | session
-LOG_ENTRY="$TIMESTAMP | $TOOL | $OPERATION | $USER | $SESSION_ID"
-
-# Append to audit log
+LOG_ENTRY="$TIMESTAMP | $TOOL | $OPERATION | ${LOGNAME:-unknown} | ${SUBAGENT_SESSION:-unknown}"
 echo "$LOG_ENTRY" >> /var/log/subagent-audit.log
-
 # Also log critical operations
-if [[ "$TOOL" == "Bash" ]]; then
-  echo "$LOG_ENTRY" >> /var/log/subagent-bash-audit.log
-fi
-
+[[ "$TOOL" == "Bash" ]] && echo "$LOG_ENTRY" >> /var/log/subagent-bash-audit.log
 exit 0
 ```
 
@@ -498,14 +439,17 @@ tools: Read, Write, Edit, Bash
 permissionMode: acceptEdits
 color: blue
 ---
+```
 
+Body:
+
+```markdown
 You can edit files or run Bash commands. If either is blocked:
 1. Try the other approach
 2. If both blocked, use Read-only analysis
 3. Always report what you completed and what was blocked
 
-Example: If can't run tests (Bash blocked), verify changes by reading
-the code and checking test files manually.
+Example: If can't run tests (Bash blocked), verify changes by reading the code and checking test files manually.
 
 ## When to invoke
 
@@ -524,19 +468,15 @@ tools: Read, Write, Edit, Bash
 permissionMode: dontAsk
 color: blue
 ---
+```
 
-You have permission-aware access. Some operations may be auto-denied
-in background execution:
+Body:
 
-✅ What works:
-- Read files
-- Write new files
-- Edit existing files
-- Run Bash commands (in foreground)
+```markdown
+You have permission-aware access. Some operations may be auto-denied in background execution:
 
-❌ What may fail (and is OK):
-- Bash in background (don't rely on it)
-- Interactive prompts (won't show)
+✅ What works: read files, write new files, edit existing files, run Bash commands (in foreground)
+❌ What may fail (and is OK): Bash in background (don't rely on it), interactive prompts (won't show)
 
 Strategy: Design your approach to work with read/write even if Bash fails.
 
@@ -638,8 +578,8 @@ When preparing subagents for production:
 ---
 name: production-analyzer
 description: >-
-  Analyze code structure and performance. Use when understanding
-  architecture, identifying bottlenecks, or profiling. Read-only analysis.
+  Use this agent when code structure or performance needs read-only analysis. Typical triggers
+  include understanding an architecture, finding bottlenecks, and profiling.
 model: sonnet
 tools: Read, Grep, Glob, Bash
 permissionMode: plan
@@ -704,6 +644,11 @@ If any operation is denied:
 - Acknowledge the limitation
 - Continue analysis with alternative approach
 - Report what was and wasn't analyzed
+
+## When to invoke
+
+- **Architecture question.** The user wants to understand how a subsystem is built. Map it and report.
+- **Performance complaint.** Something is slow. Find and report the likely bottlenecks.
 ```
 
 ## Common Pitfalls and Solutions

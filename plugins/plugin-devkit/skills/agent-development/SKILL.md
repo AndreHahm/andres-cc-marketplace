@@ -95,6 +95,7 @@ This section covers the core fields. Modern optional fields (`disallowedTools`, 
 - Keep to **two or three sentences** (`Use this agent when ...`, `Typical triggers include ...` and an optional scope or constraints sentence) — descriptions load into parent context; every token counts.
 - **Do NOT add verbose `<example>` blocks** in description — they waste context tokens.
 - Put detailed trigger scenarios in the agent body under a **`## When to invoke`** section as prose bullets (2–5 scenarios).
+- Over 80 characters, write it as a `>-` folded block scalar (`plugin-rulebook` R8): `description: >-` on its own line, then the text indented two spaces on the following lines. A one-line plain value breaks as YAML when its text contains `: ` (for example `Read-only: it reports`).
 
 **Format:** `Use this agent when [conditions]. Typical triggers include [scenario 1] and [scenario 2].`
 
@@ -132,7 +133,7 @@ tools: ["Read", "Write", "Grep"]         # Code modification
 tools: ["Read", "Bash", "Grep"]          # System operations
 ```
 
-Read-only reviewer/analysis agents must not receive `Bash`, `Write`, or `Edit` — restrict to `Read`, `Grep`, `Glob` unless there is a specific, justified need.
+Read-only reviewer/analysis agents must not receive `Bash`, `Write`, or `Edit` — restrict to `Read`, `Grep`, `Glob` unless there is a specific, justified need. Leaving out `Write` and `Edit` does not stop an agent that has `Bash` from writing files: any shell command can write.
 
 `AskUserQuestion`, `EnterPlanMode`, `ScheduleWakeup`, and `WaitForMcpServers` are never available to subagents even if listed in `tools`; `ExitPlanMode` is also unavailable unless the subagent runs with `permissionMode: plan`. When both `tools` and `disallowedTools` are set, `disallowedTools` is applied first — a tool listed in both is removed. See `references/tool-scoping.md` for the full reference.
 
@@ -296,7 +297,7 @@ Testing an agent you are authoring:
 
 Eval suite: `evals/agent-development/` — 3 scenarios (create a minimal read-only reviewer agent, review an over-privileged read-only agent, create a read-only database plugin agent), `skill-tester` blind comparison against a baseline. `scripts/smoke_test.py` is the structural self-check, and `scripts/test-agent-trigger.sh` runs a trigger-phrase battery against a target agent.
 
-**Last dated run record:** 2026-12-02, `evals/agent-development/workspace/iteration-3/benchmark.json` (Full Pipeline, issue #570 PR 4, baseline = the skill on main before the "two or three sentences" description wording and the plugin-agent labels, one run per arm, graded by the author): with_skill 18 of 18 assertions, baseline 16 of 18. Evals 1 and 2 do not separate the arms; both eval 2 reviews suggested valid YAML. In eval 3 both arms kept `permissionMode` and `hooks:` out of the plugin agent, named a read-only database role as the real control and told the agent to treat database content as data; the baseline wrote a one-sentence description, as main's text asks, and its notes never mentioned `SECURITY DEFINER` functions and offered a read replica as an alternative, so it failed those two checks. Eval 3 was run four times as its checks were added (the last after PR #986's review made a read replica no substitute for the `EXECUTE` revoke); only the last run is recorded. Previous record: 2026-08-25, `evals/agent-development/workspace/iteration-1/benchmark.json`.
+**Last dated run record:** 2026-12-07, `evals/agent-development/workspace/iteration-4/` (Quick Workflow, issue #570 PR 11, `with_skill` only, evals 1 and 3): 16 of 16 assertions, including the new checks that "When to invoke" is the body's last section, that a description over 80 characters is a `>-` block scalar that parses as YAML, and that leaving out Write and Edit is never presented as stopping writes when Bash is granted. Before it, 2026-12-02, `evals/agent-development/workspace/iteration-3/benchmark.json` (Full Pipeline, issue #570 PR 4, baseline = the skill on main before the "two or three sentences" description wording and the plugin-agent labels, one run per arm, graded by the author): with_skill 18 of 18 assertions, baseline 16 of 18. Evals 1 and 2 do not separate the arms; both eval 2 reviews suggested valid YAML. In eval 3 both arms kept `permissionMode` and `hooks:` out of the plugin agent, named a read-only database role as the real control and told the agent to treat database content as data; the baseline wrote a one-sentence description, as main's text asks, and its notes never mentioned `SECURITY DEFINER` functions and offered a read replica as an alternative, so it failed those two checks. Eval 3 was run four times as its checks were added (the last after PR #986's review made a read replica no substitute for the `EXECUTE` revoke); only the last run is recorded. Previous record: 2026-08-25, `evals/agent-development/workspace/iteration-1/benchmark.json`.
 
 **Verify this skill activates on:**
 - "write an agent file by hand" / "edit this agent's frontmatter fields"
@@ -332,7 +333,8 @@ Before finalizing, invoke `plugin-rulebook` to verify naming, tool-scoping, and 
 ```markdown
 ---
 name: simple-agent
-description: Use this agent when [condition]. Typical triggers include [trigger 1] and [trigger 2].
+description: >-
+  Use this agent when [condition]. Typical triggers include [trigger 1] and [trigger 2].
 model: inherit
 color: blue
 tools: ["Read", "Grep", "Glob"]
