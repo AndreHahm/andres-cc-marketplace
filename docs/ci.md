@@ -494,7 +494,10 @@ review` is the gate after the PR exists and reviews only the delta, to cut OpenA
   `statuses: write`. R10's residual above already leaves that to human review, and
   `test_only_publish_may_post_commit_statuses` fails if any workflow other than `publish` gains the scope.
 - **What still sees the whole PR delta.** The script verifiers, the structural checks and the diff-scoped
-  blocking gate for their findings. The reviewer dispatch is narrowed to the files, and the model reviewers'
+  blocking gate for their findings. The reviewer dispatch is narrowed to the files; on the merge ref a
+  file is kept when it changed since the anchor there or on the PR head against the event's base SHA
+  (`--pr-base-sha`), the frame the carry below decides in, so a file a branch update changed only in that
+  frame is reviewed again rather than released unreviewed. The model reviewers'
   briefing and their findings' gate to the lines no earlier run judged (issue #1052, under
   [Diff-scoped blocking](#diff-scoped-blocking)). Before `check-scope-bypass --ci-delta` reports
   `bypass_eligible=true` (which skips `codex-review`), it runs those deterministic checks over the whole PR
