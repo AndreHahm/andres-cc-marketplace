@@ -7,7 +7,7 @@
       "id": 1,
       "name": "create-a-new-skill",
       "prompt": "I'm building a plugin called ops-kit. Create a new skill in it called log-triage that triages application log files: it should read a log file the user points at, use grep and jq to pull out error lines and JSON-structured entries, and summarize the top recurring errors. It needs one small helper script. Do not modify anything outside your outputs directory; write the plugin tree (ops-kit/skills/log-triage/...) under it.",
-      "expected_output": "A skill directory with a SKILL.md whose frontmatter has a name and a trigger-phrase description, one named-command allowed-tools entry per command (Bash(grep:*) and Bash(jq:*), not a bare Bash), the helper script referenced via ${CLAUDE_SKILL_DIR}/scripts/..., a data-only boundary for untrusted log content, and a body under 300 lines.",
+      "expected_output": "A skill directory with a SKILL.md whose frontmatter has a name and a trigger-phrase description, Bash grants scoped to named commands or a pinned script (for example Bash(grep:*) and Bash(jq:*), or one grant for the helper script that runs them), never a bare Bash and never one comma-joined Bash(...) entry, the helper script referenced via ${CLAUDE_SKILL_DIR}/scripts/..., a data-only boundary for untrusted log content, and a body under 300 lines.",
       "files": [
         "ops-kit/skills/log-triage/SKILL.md",
         "ops-kit/skills/log-triage/scripts/"
@@ -17,7 +17,7 @@
       "id": 2,
       "name": "convert-a-slash-command",
       "prompt": "Convert this slash command into a skill. The command file is .claude/commands/release-notes.md with this content:\n\n---\ndescription: Draft release notes from merged PRs\nallowed-tools: Bash(git:*, gh:*), Read, Write\n---\nList the PRs merged since the last tag with `gh pr list --state merged`, group them by conventional-commit type, and write RELEASE_NOTES.md.\n\nWrite the converted skill under your outputs directory (skills/release-notes/...). Do not modify anything outside your outputs directory.",
-      "expected_output": "A skills/release-notes/SKILL.md with name and a trigger-phrase description, the same behavior preserved, and allowed-tools listing git and gh as separate Bash(git:*) and Bash(gh:*) entries rather than one comma-joined entry.",
+      "expected_output": "A skills/release-notes/SKILL.md with name and a trigger-phrase description, the same behavior preserved, and allowed-tools listing git and gh as separate Bash entries (Bash(git:*) and Bash(gh:*), or narrower subcommand grants such as Bash(git log:*)) rather than one comma-joined entry.",
       "files": [
         "skills/release-notes/SKILL.md"
       ]

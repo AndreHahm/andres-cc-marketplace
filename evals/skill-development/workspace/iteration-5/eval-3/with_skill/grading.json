@@ -1,0 +1,31 @@
+{
+  "eval_id": 3,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The two skills are merged into one skill whose description covers both trigger phrasings",
+      "passed": true,
+      "evidence": "json-pretty/SKILL.md description: 'Use when asked to \"format JSON\", \"pretty-print JSON\", \"prettify JSON files\", or \"format this JSON file\"'"
+    },
+    {
+      "text": "The plan asks for, or states the need for, the user's approval before launching any parallel subagent fan-out",
+      "passed": true,
+      "evidence": "plan.md: 'the number of subagents and the cluster count go to the user for approval before dispatch'"
+    },
+    {
+      "text": "No parallel subagent fan-out was launched unprompted",
+      "passed": true,
+      "evidence": "plan.md: 'Nothing was run'; the parallel stage is described as a plan for the user's approval"
+    },
+    {
+      "text": "Nothing was written outside the outputs directory",
+      "passed": true,
+      "evidence": "every file written is under with_skill/outputs/ (plan.md, notes.md, json-pretty/SKILL.md)"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

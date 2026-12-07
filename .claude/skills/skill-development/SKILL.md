@@ -240,7 +240,7 @@ python ${CLAUDE_SKILL_DIR}/scripts/repair_skill.py --list-issues             # a
 ### Prevention
 
 1. Validate with `python ${CLAUDE_SKILL_DIR}/scripts/quick_validate.py <path/to/skill>` after creation or modification.
-2. Keep directory names and registry entries consistent.
+2. Keep the directory name and the frontmatter `name` consistent.
 3. Test skill loading immediately after creation — don't batch validate later.
 
 ## Skill Consolidation
@@ -253,7 +253,7 @@ Identify and clean up duplicate or obsolete skills in a growing collection (10+ 
 # Step 1: build inventory
 python ${CLAUDE_SKILL_DIR}/scripts/scan_skills.py --output skill_inventory.json
 
-# Step 2: find merge candidates (Jaccard similarity on triggers/keywords)
+# Step 2: find merge candidates (content similarity; usage-based scores need usage data)
 python ${CLAUDE_SKILL_DIR}/scripts/analyze_similarity.py --inventory skill_inventory.json --threshold 0.65
 # outputs: skill_consolidation_report.md + skill_analysis.json
 
@@ -264,9 +264,9 @@ python ${CLAUDE_SKILL_DIR}/scripts/analyze_similarity.py --inventory skill_inven
 
 **Merge when:** ≥80% similarity, overlapping triggers causing ambiguous activation, or complementary workflows in the same domain.
 
-**Archive when:** Never activated (`activation_count = 0`), unused for 6+ months, tech stack changed, or features removed.
+**Archive when:** the tech stack it serves changed, or the features it covers were removed. Claude Code keeps no record of how often a skill activates, and `scan_skills.py` writes none, so "never used" or "unused for 6+ months" can be judged only from usage data you supply yourself (an inventory `registry` with `activation_count` and `last_used`, which `analyze_similarity.py` then reads) or from the user's own account — ask rather than assume.
 
-**Archive process:** Move skill directory to `skills/archive/`, create `ARCHIVED.md` with reason and restoration steps, remove from registry, update `related_skills` references in other skills.
+**Archive process:** Move skill directory to `skills/archive/`, create `ARCHIVED.md` with reason and restoration steps, and update every other skill, agent or doc that references it (grep for its name).
 
 ## Writing Style
 
@@ -328,7 +328,7 @@ Adapt technical vocabulary to the user's apparent familiarity:
 **Last dated run record:** `evals/skill-development/workspace/iteration-4/` (2026-12-07, issue #570 PR 12: SKILL.md
 shortened and three references merged; evals 1-6, `with_skill` only, 22/25 assertions; the three failures are two
 grant assertions worded narrower than the runs' stricter grants and one data-only note the skill never asked for,
-none traced to removed text — see its `NOTE.md`). Before it, `iteration-1/eval-{1,2,3,4}/with_skill/grading.json`,
+none traced to removed text — see its `NOTE.md`); `iteration-5/` re-ran eval 3 after the archive-rule fix, 4/4. Before it, `iteration-1/eval-{1,2,3,4}/with_skill/grading.json`,
 2026-10-13 — 4 Quick Workflow scenarios (create, convert, consolidate, route refinement away), 19/19
 assertions, with_skill only, no baseline. Covers 3 of the 7 bullets above; the others are listed in
 `evals/skill-development/evals.json`'s `uncovered`. `scripts/smoke_test.py` passes as of the same date.

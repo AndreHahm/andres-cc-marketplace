@@ -41,3 +41,17 @@ references were searched for the guidance each assertion depends on:
 Found by eval 3's run, not caused by this change: SKILL.md's Consolidation "Archive when" rule
 (`activation_count = 0`) and its "remove from registry" step assume a skill registry with usage counts, which
 `scan_skills.py`'s own docstring says Claude Code does not have.
+
+## For the next iteration
+
+After this run the user chose to reword the two grant assertions, so a narrower grant passes as long as no entry
+is comma-joined. `evals.json`'s `expected_output` for evals 1 and 2 already says so. This iteration's
+`eval_metadata.json` files and grades stay as recorded; when the next iteration copies them, replace the two
+assertion texts with:
+
+- Eval 1: "allowed-tools scopes every Bash grant to a named command or a pinned script (for example Bash(grep:*)
+  and Bash(jq:*), or one grant for the helper script that runs them): no bare Bash and no comma-joined Bash(...) entry"
+- Eval 2: "allowed-tools grants git and gh as separate Bash entries (Bash(git:*) and Bash(gh:*), or narrower
+  subcommand grants such as Bash(git log:*)), not one comma-joined Bash(git:*, gh:*) entry"
+
+Under these texts, both of this run's grant failures would pass; the data-only boundary failure would not.
