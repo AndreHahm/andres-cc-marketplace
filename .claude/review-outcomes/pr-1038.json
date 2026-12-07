@@ -189,6 +189,26 @@
       "pr": 1038,
       "recorded_at": "2026-12-07T10:46:41+00:00",
       "rule": "correctness"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-r8-revision-e67fbc3aa92c28c05ff09da24f889792",
+      "line": 62,
+      "note": "When the commits a push sends change a workflow file, or this cannot be told, every running check from a workflow is now sorted as may be cancelled, since the local files describe the new runs. Eval 20.",
+      "path": "plugins/git-kit/references/git-running-ci-check.md",
+      "pr": 1038,
+      "recorded_at": "2026-12-07T10:59:56+00:00",
+      "rule": "gate correctness"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-r8-yaml-e67fbc3aa92c28c05ff09da24f889792",
+      "line": 62,
+      "note": "The check now reads workflow files ending in .yaml as well as .yml.",
+      "path": "plugins/git-kit/references/git-running-ci-check.md",
+      "pr": 1038,
+      "recorded_at": "2026-12-07T10:59:57+00:00",
+      "rule": "Implementation - Workflow Clarity"
     }
   ]
 }
