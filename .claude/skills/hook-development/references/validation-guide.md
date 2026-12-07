@@ -33,7 +33,7 @@ Use this for rapid validation of any hook:
 - [ ] Phase 2: Matcher is precise and syntactically valid
 - [ ] Phase 3: Hook type matches action, action is safe, timeout exists (not enforced on a plain `async` hook)
 - [ ] Phase 4: Error handling defined, hook fails gracefully
-  - [ ] **CRITICAL: Exit codes correct** (0=success, 2=blocking errors Claude sees, 1=non-blocking)
+  - [ ] **CRITICAL: Exit codes correct** (0=success, 2=blocking errors Claude sees, 1=non-blocking unless `onFailure` is `block`)
   - [ ] If blocking validation: uses `exit 2` for errors, or exit 0 with a structured JSON decision that blocks
   - [ ] If optional logging: uses `exit 0` or `exit 1`, registered `onFailure: "continue"` (under `"block"`, exit 1 blocks too)
   - [ ] onFailure matches the hook's role (`block` for a guard, `continue` for an advisory hook), on `command`/`http`/`mcp_tool` hooks where it takes effect (not Stop-type events or `async`/`asyncRewake` hooks)
@@ -215,7 +215,7 @@ Apply these phases when validating any existing hook.
 **Validation steps:**
 1. What can fail? (Command timeout, network error, script crash, invalid input)
 2. Is there validation before action executes?
-3. **Does script use correct exit codes?** (Critical: 0=success, 2=blocking error, 1=non-blocking)
+3. **Does script use correct exit codes?** (Critical: 0=success, 2=blocking error, 1=non-blocking unless `onFailure` is `block`)
 4. What happens if action fails? (Warn, block, continue?)
 5. Is error message useful? (Can user debug?)
 6. Can plugin recover?
@@ -223,7 +223,7 @@ Apply these phases when validating any existing hook.
 **Exit code validation (CRITICAL):**
 - **Does script need to communicate errors to Claude?**
   - YES → Use `exit 2` with the reason on stderr, or exit 0 with a structured JSON decision whose reason Claude sees
-  - NO → Use `exit 0` for success, `exit 1` for ignorable failures (only with `onFailure: "continue"` or unset; under `"block"` exit 1 blocks)
+  - NO → Use `exit 0` for success, `exit 1` for ignorable failures (only with `onFailure: "continue"`, or unset on most platforms; under `"block"` exit 1 blocks)
 - **Is exit code matched to hook purpose?**
   - Blocking validation → exit 2 (shows error to Claude), or exit 0 with a structured JSON decision that blocks
   - Optional logging → exit 0 or 1 (errors don't matter), registered `onFailure: "continue"`: under `"block"` exit 1 blocks
@@ -409,7 +409,7 @@ These are fundamentally different outcomes, and conflating them is the most comm
 | Situation | Claude Code shows | Operation |
 |---|---|---|
 | Script outputs the documented deny/block response (see `references/decision-schemas.md`) | Deny reason shown to user | **Blocked** |
-| Script crashes with no valid output (e.g. `mapfile` under bash 3.2, an unhandled `set -e` failure) | A hook-error notice | **Allowed** (fail-open) when `onFailure` is unset or `"continue"`; **Blocked** under `"onFailure": "block"` (`command`/`http`/`mcp_tool` hooks on events where it applies) |
+| Script crashes with no valid output (e.g. `mapfile` under bash 3.2, an unhandled `set -e` failure) | A hook-error notice | **Allowed** (fail-open) under `"continue"`, and when `onFailure` is unset on most platforms (unset can block on Windows without Git Bash, for a shell-form `PreToolUse`, `PermissionRequest` or `PreSkillShellCommand` hook); **Blocked** under `"onFailure": "block"` (`command`/`http`/`mcp_tool` hooks on events where it applies) |
 
 `set -euo pipefail` makes any failing command kill the script before it can output the block decision. A PreToolUse validation hook that's supposed to deny dangerous commands provides **zero protection** if it crashes instead of denying and is not registered with `"onFailure": "block"` — the dangerous operation still goes through. Register `PreToolUse` guards with `"block"` so a crash or timeout also blocks. Test hooks directly before deploying, not just through Claude Code's own invocation:
 
@@ -419,7 +419,7 @@ echo '{"tool_name":"Bash","tool_input":{"command":"git commit -m \"test\""}}' | 
 echo "Exit: $?"
 ```
 
-If this crashes with a bash-version error rather than producing the expected deny/allow output, the hook fails open in production unless it is registered with `"onFailure": "block"` (and then blocks every matching call) — fix the bash-4+ incompatibility before relying on it for anything security-relevant.
+If this crashes with a bash-version error rather than producing the expected deny/allow output, the hook fails open in production (unset, on most platforms, or `"continue"`) unless it is registered with `"onFailure": "block"` (and then blocks every matching call) — fix the bash-4+ incompatibility before relying on it for anything security-relevant.
 
 ---
 
@@ -476,7 +476,7 @@ Use when auditing existing hooks against best practices.
 - [ ] **Validation exists** — Checks inputs/state before executing
 - [ ] **Error messages clear** — User can understand what went wrong
 - [ ] **Plugin survives failure** — Doesn't crash if hook fails
-- [ ] **Exit codes correct** — exit 0 (success), exit 2 (blocking error), exit 1 (non-blocking)
+- [ ] **Exit codes correct** — exit 0 (success), exit 2 (blocking error), exit 1 (non-blocking unless `onFailure` is `block`)
 
 ### Phase 5: Performance
 - [ ] **Execution time acceptable** — <1s for sync hooks
@@ -596,7 +596,7 @@ Use when creating hooks for production or team use.
 - [ ] **Well commented** — Clear for other team members
 - [ ] **Idempotent** — Safe to run multiple times; atomic operations, no partial file state
 - [ ] **Matcher precise** — Not a bare `.*` unless truly intended for every tool; uses a specific pattern like `^(Write|Edit)$`
-- [ ] **Exit codes correct** — `0` = success, `2` = blocking error Claude sees, `1` = non-blocking
+- [ ] **Exit codes correct** — `0` = success, `2` = blocking error Claude sees, `1` = non-blocking unless `onFailure` is `block`
 
 ### Testing & Validation
 - [ ] **Unit tested** — Script/agent tested independently
@@ -726,7 +726,7 @@ This happens when hooks aren't wrapped in the required `"hooks": [...]` array.
 
 ### Hook Fails Silently
 - [ ] Error logging missing? — No way to see failures
-- [ ] onFailure behavior? — A guard (a `command`/`http`/`mcp_tool` hook on an event where `onFailure` takes effect, not Stop-type or `async`) set to `continue` (or, on most platforms, left unset) instead of `block`?
+- [ ] onFailure behavior? — A guard (a `command`/`http`/`mcp_tool` hook on an event where `onFailure` takes effect, not Stop-type, `async` or `asyncRewake`) set to `continue` (or, on most platforms, left unset) instead of `block`?
 - [ ] Timeout too short? — Does script need more time?
 - [ ] Missing dependencies? — Script depends on things not available?
 - [ ] Exit code wrong? — A guard using exit 1 instead of exit 2 (or exit 0 with a JSON decision that blocks)?
