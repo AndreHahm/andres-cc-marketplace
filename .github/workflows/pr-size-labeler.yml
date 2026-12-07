@@ -24,6 +24,8 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
+  # actions: read lets the size labeler see pr-auto-label.yml's runs (see the wait below).
+  actions: 'read'
   pull-requests: 'write'
   issues: 'write'
 
@@ -58,7 +60,44 @@ jobs:
         env:
           GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}'
           GH_REPO: '${{ github.repository }}'
+          HEAD_SHA: '${{ github.event.pull_request.head.sha }}'
         run: |
+          # pr-auto-label.yml's file-based labeler (actions/labeler) replaces
+          # the PR's whole label set in one call, so a size label added while
+          # it runs is wiped (PR #1047 lost "size: L" this way). On a PR event,
+          # wait for that workflow's runs on this head commit to finish before
+          # reading or writing labels -- the same wait require-impact uses
+          # (issue #300). No run within 30s (workflow disabled or not
+          # triggered) or a run still going after 120s ends the wait.
+          if [ -n "$HEAD_SHA" ]; then
+            WAIT_START=$SECONDS
+            while :; do
+              # A failed lookup ends the wait rather than the job: the wait
+              # only guards against the race, it must not block labelling.
+              if ! STATUSES=$(gh api "repos/$GH_REPO/actions/workflows/pr-auto-label.yml/runs?head_sha=$HEAD_SHA&event=pull_request_target&per_page=10" \
+                --jq '[.workflow_runs[].status]'); then
+                echo "::warning::Could not list pr-auto-label.yml runs; labelling without waiting."
+                break
+              fi
+              TOTAL_RUNS=$(echo "$STATUSES" | jq 'length')
+              OPEN_RUNS=$(echo "$STATUSES" | jq '[.[] | select(. != "completed")] | length')
+              ELAPSED=$((SECONDS - WAIT_START))
+              if [ "$TOTAL_RUNS" -gt 0 ] && [ "$OPEN_RUNS" -eq 0 ]; then
+                echo "pr-auto-label.yml has finished on $HEAD_SHA."
+                break
+              fi
+              if [ "$TOTAL_RUNS" -eq 0 ] && [ "$ELAPSED" -ge 30 ]; then
+                echo "No pr-auto-label.yml run on $HEAD_SHA after 30s; labelling now."
+                break
+              fi
+              if [ "$ELAPSED" -ge 120 ]; then
+                echo "::warning::Timed out waiting for pr-auto-label.yml to finish."
+                break
+              fi
+              sleep 5
+            done
+          fi
+
           # Determine the target PR number
           if [ -n "${{ github.event.pull_request.number }}" ]; then
             PR_NUMBER="${{ github.event.pull_request.number }}"
