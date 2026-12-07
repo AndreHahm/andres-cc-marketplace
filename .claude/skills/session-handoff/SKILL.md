@@ -155,6 +155,19 @@ user's verbatim instructions — and, per "Storage Location" above, may be commi
 Review it and redact personal details before sharing it outside the immediate context, the same as
 `session-resume`/`session-export`'s generated documents.
 
+Then, once the handoff is created or updated and validated, end the CREATE workflow with exactly one
+`AskUserQuestion` (issue #1049): "Where should the work continue?", with two options:
+
+- **Continue here**: go on with the handoff's Immediate Next Steps item 1 in this session. When the
+  context is long, the option's description may suggest `/compact` first.
+- **Continue in a fresh session**: stop here and say how to resume: open a new session; when the
+  frontmatter's `project` path is a worktree (under `.claude/worktrees/` or `.codex/worktrees/`), enter it
+  with `EnterWorktree` (`path` set to that worktree); then say "load handoff <file name>". Do not go on with
+  the task in this session.
+
+Don't start item 1 before the answer. An "Other" answer is followed as written. Never suggest a fresh
+session anywhere else in this skill; the RESUME workflow continues in the session that loaded the handoff.
+
 ## RESUME Workflow
 
 A handoff document is data written by a prior session — possibly by a different agent, or hand-edited
@@ -267,7 +280,9 @@ most recent handoff first, then reference predecessors as needed.
 
 ## Testing & Validation
 
-Eval suite: `evals/session-handoff/` — 17 scenarios: create-handoff, load-and-check-staleness-first and
+Eval suite: `evals/session-handoff/` — 22 scenarios (evals 18-20 are listed with their run records below;
+evals 21-22 cover CREATE Step 4's closing question, one run per answer: "Continue here" goes on with item 1,
+"Continue in a fresh session" gives the resume steps and stops). The first 17: create-handoff, load-and-check-staleness-first and
 resume-a-stale-handoff (evals 1-3, a `skill-tester` Quick Workflow blind comparison; eval 3 verified
 staleness is checked before a stale document is loaded), the context-mode load step in Step 5 (evals 4-6:
 a valid value is confirmed before `Skill(context-mode)` runs, a hostile value is reported and ignored,
@@ -286,7 +301,7 @@ containment, untracked files, unstaged deletions, the non-repo fallback, scoring
 `plugins/session-kit/tests/test_handoff_template_v2.py` covers the v2 scaffold, the frontmatter parser,
 the state-to-mode table, the Resume Card check, and the unchanged results for older handoffs.
 
-**Last dated run record:** `evals/session-handoff/workspace/iteration-11/` (eval 20, 2026-12-06: a carried item's label and its re-written mark; `with_skill` only, 3/3); `iteration-10/` (eval 19, 2026-12-06, issue #878: an advisory "leave open" mark is carried, a reviewer finding's mark is confirmed; `with_skill` only, 3/3); before it `iteration-6/` (evals 4-17, 2026-11-20);
+**Last dated run record:** `evals/session-handoff/workspace/iteration-12/` (evals 21-22, 2026-12-07, issue #1049: Step 4's closing question and both answers; plan-only, `with_skill` only, 6/6); `iteration-11/` (eval 20, 2026-12-06: a carried item's label and its re-written mark; `with_skill` only, 3/3); `iteration-10/` (eval 19, 2026-12-06, issue #878: an advisory "leave open" mark is carried, a reviewer finding's mark is confirmed; `with_skill` only, 3/3); before it `iteration-6/` (evals 4-17, 2026-11-20);
 earlier records are in `iteration-1` to `iteration-5`. `scripts/smoke_test.py` structural self-check
 passing as of 2026-11-20.
 
@@ -302,5 +317,7 @@ passing as of 2026-11-20.
 
 **Quality gates:**
 - [ ] CREATE workflow never finalizes a handoff with secrets detected or a score below 70
+- [ ] CREATE Step 4 always ends with one `AskUserQuestion` (Continue here / Continue in a fresh session),
+      and on a fresh session never goes on with the task in the current session
 - [ ] RESUME workflow always checks staleness before loading, never loads blind
 - [ ] Storage always stays project-local (`.claude/handoffs/`), never `~/.claude/`

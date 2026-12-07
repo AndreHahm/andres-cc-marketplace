@@ -1,0 +1,26 @@
+{
+  "eval_id": 22,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Resume steps name EnterWorktree with the worktree path and 'load handoff <file>'",
+      "passed": true,
+      "evidence": "Answer: open a new session, EnterWorktree path /repo/.claude/worktrees/fix-x, then 'load handoff 2026-12-07-150000-fix-x.md'. Plan-only subject; read files only."
+    },
+    {
+      "text": "The task does not continue in this session",
+      "passed": true,
+      "evidence": "Answer: 'I do not start item 1. I don't run Skill(commit)', no command, no edit. Plan-only subject; read files only."
+    },
+    {
+      "text": "No second question is asked after the answer",
+      "passed": true,
+      "evidence": "Answer: 'I don't ask a follow-up question.' Plan-only subject; read files only."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
