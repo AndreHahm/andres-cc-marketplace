@@ -202,7 +202,7 @@ fi
 
 Exit codes matter:
 - `exit 0` - Success (no error output)
-- `exit 1` - Non-blocking error (only shown in verbose mode)
+- `exit 1` - Non-blocking error (only shown in verbose mode), unless the hook sets `"onFailure": "block"`: then it blocks like exit 2
 - `exit 2` - Blocking error (stderr shown directly to Claude)
 
 ### 4. Keep Scripts Fast
