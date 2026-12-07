@@ -172,6 +172,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "skill-reviewer:6afdae16a265aa38a255a5f20f25dde8",
+      "line": 205,
+      "note": "Round 7: exit-1 and failure definitions now carry the valid-JSON exception (SKILL.md, command-hook-input-parsing, how-hooks-work); validation-guide scoped to exit-code mode.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/command-hook-input-parsing.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T15:15:27+00:00",
+      "rule": "guidance-accuracy"
+    },
+    {
+      "disposition": "fixed",
       "finding": "skill-reviewer:7887570bdf5c6731c3a0823765a903f6",
       "line": 178,
       "note": "Both unset rows now note that unset can block on Windows without Git Bash.",
@@ -199,6 +209,16 @@
       "pr": 1046,
       "recorded_at": "2026-12-07T14:49:51+00:00",
       "rule": "guidance-accuracy"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "skill-reviewer:a3fd0d55b7d048baf14a66b33703c6e9",
+      "line": 452,
+      "note": "Round 7: async example note no longer says the hook could block.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/patterns-and-templates.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T15:15:27+00:00",
+      "rule": "example-hook-accuracy"
     },
     {
       "disposition": "fixed",

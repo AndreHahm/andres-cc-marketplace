@@ -2,6 +2,8 @@
 
 Systematic 7-phase validation process and production checklists for creating and validating Claude Code hooks.
 
+Exit-code statements in this guide describe exit-code mode, where the hook prints no JSON on stdout. With valid JSON on stdout, an exit other than 0 or 2 lets the JSON fields decide unless `onFailure` is `"block"` (see `references/exit-code-behavior.md`, "Signaling Mode").
+
 ## Table of Contents
 
 - [Quick Validation Checklist](#quick-validation-checklist)
