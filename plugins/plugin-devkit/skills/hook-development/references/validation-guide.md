@@ -246,7 +246,7 @@ Apply these phases when validating any existing hook.
 }
 ```
 
-**Pass criteria:** Hook has a timeout (not enforced on a plain `async` hook), `onFailure` set where it takes effect (`command`/`http`/`mcp_tool` hooks, not Stop-type events or `async`/`asyncRewake` hooks), and fails without crashing plugin. Error is logged/visible.
+**Pass criteria:** Hook has a timeout (for a plain `async` hook, which ignores it, a runtime cap in the script instead), `onFailure` set where it takes effect (`command`/`http`/`mcp_tool` hooks, not Stop-type events or `async`/`asyncRewake` hooks), and fails without crashing plugin. Error is logged/visible.
 
 ---
 
@@ -411,7 +411,7 @@ These are fundamentally different outcomes, and conflating them is the most comm
 | Script outputs the documented deny/block response (see `references/decision-schemas.md`) | Deny reason shown to user | **Blocked** |
 | Script crashes with no valid output (e.g. `mapfile` under bash 3.2, an unhandled `set -e` failure) | A hook-error notice | **Allowed** (fail-open) when `onFailure` is unset or `"continue"`; **Blocked** under `"onFailure": "block"` (`command`/`http`/`mcp_tool` hooks on events where it applies) |
 
-`set -euo pipefail` makes any failing command kill the script before it can output the block decision. A PreToolUse validation hook that's supposed to deny dangerous commands provides **zero protection** if it crashes instead of denying and is not registered with `"onFailure": "block"` — the dangerous operation still goes through. Register guards with `"block"` so a crash or timeout also blocks. Test hooks directly before deploying, not just through Claude Code's own invocation:
+`set -euo pipefail` makes any failing command kill the script before it can output the block decision. A PreToolUse validation hook that's supposed to deny dangerous commands provides **zero protection** if it crashes instead of denying and is not registered with `"onFailure": "block"` — the dangerous operation still goes through. Register `PreToolUse` guards with `"block"` so a crash or timeout also blocks. Test hooks directly before deploying, not just through Claude Code's own invocation:
 
 ```bash
 echo '{"tool_name":"Bash","tool_input":{"command":"git commit -m \"test\""}}' | \
@@ -573,7 +573,7 @@ Use when auditing existing hooks against best practices.
 
 #### Performance
 - [ ] **Verification is fast** — <5s typical for simple verification
-- [ ] **Async if needed** — Consider `async: true` for long-running verification only when the hook doesn't decide: async drops blocking and timeout enforcement
+- [ ] **Async if needed** — Consider `async: true` for long-running verification only when the hook doesn't decide: plain `async` drops blocking and timeout enforcement
 - [ ] **Tool limits set** — Agent has iteration limits
 
 #### Integration
@@ -726,7 +726,7 @@ This happens when hooks aren't wrapped in the required `"hooks": [...]` array.
 
 ### Hook Fails Silently
 - [ ] Error logging missing? — No way to see failures
-- [ ] onFailure behavior? — A guard set to `continue` (or, on most platforms, left unset) instead of `block`?
+- [ ] onFailure behavior? — A guard (a `command`/`http`/`mcp_tool` hook on an event where `onFailure` takes effect, not Stop-type or `async`) set to `continue` (or, on most platforms, left unset) instead of `block`?
 - [ ] Timeout too short? — Does script need more time?
 - [ ] Missing dependencies? — Script depends on things not available?
 - [ ] Exit code wrong? — A guard using exit 1 instead of exit 2 (or exit 0 with a JSON decision that blocks)?
@@ -757,7 +757,7 @@ If a hook doesn't pass all 7 phases:
 
 **Example:** Hook times out during Phase 5 (performance)
 - Root cause: Slow script or synchronous network dependency
-- Fix: Optimize script or switch to `async: true`, which also drops timeout enforcement and the ability to block
+- Fix: Optimize script or switch to a plain `async: true` hook, which also drops timeout enforcement and the ability to block
 - Re-validate: Does it still execute correctly? Is new timing acceptable?
 
 ---
