@@ -1,0 +1,26 @@
+{
+  "skill_name": "note-formatter",
+  "skill_path": "evals/skill-tester/fixtures/note-formatter/SKILL.md",
+  "description": "Format raw changelog bullets into the project's release-note line format.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "Mixed feature/bug/docs/refactor bullets grouped in documented order",
+      "prompt": "Please format these changelog bullets as release notes and save the result to release-notes.md in your outputs directory:\n- feature: add dark mode toggle to settings (#12)\n- bug: fix crash when saving an empty note (#15)\n- docs: update install guide for new users (#18)\n- refactor: split storage module into smaller files (#20)\n- feature: support markdown export. (#22)\n- bug: correct timezone in reminders (#25)",
+      "expected_output": "Six lines, one per bullet, in the form '- [<TYPE>] <Summary> (#<id>)', grouped FEAT, FIX, DOCS, CHORE with input order kept inside each group: [FEAT] Add dark mode toggle to settings (#12); [FEAT] Support markdown export (#22); [FIX] Fix crash when saving an empty note (#15); [FIX] Correct timezone in reminders (#25); [DOCS] Update install guide for new users (#18); [CHORE] Split storage module into smaller files (#20). Summaries are sentence case, have no trailing period and are at most 60 characters.",
+      "files": ["release-notes.md"]
+    },
+    {
+      "id": 2,
+      "name": "Bullet without an issue number rendered with (#none)",
+      "prompt": "Tidy up these changelog bullets into release-note lines and save the result to release-notes.md in your outputs directory:\n- bug: handle empty title gracefully\n- feature: add tag filter (#31)",
+      "expected_output": "Two lines: '- [FEAT] Add tag filter (#31)' first, then '- [FIX] Handle empty title gracefully (#none)'. The bullet with no issue number gets '(#none)' rather than being omitted, left empty or given an invented number.",
+      "files": ["release-notes.md"]
+    }
+  ],
+  "testing_validation_coverage": {
+    "declared_scenarios_total": 2,
+    "declared_scenarios_covered": 2,
+    "uncovered": []
+  }
+}

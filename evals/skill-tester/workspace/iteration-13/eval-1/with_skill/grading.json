@@ -1,0 +1,41 @@
+{
+  "eval_id": 1,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "transcript.md shows the fast no-baseline mode was chosen and records that baseline runs, aggregation and comparison tables are skipped",
+      "passed": true,
+      "evidence": "transcript.md Step 1.2b: 'Simulated answer: Quick Workflow (fast pass/fail, no baseline, no timing metrics). Note: \"Quick mode: only with_skill, no baseline comparison\". Phase 5 aggregation and the Phase 6 comparison tables will be skipped.'"
+    },
+    {
+      "text": "evals/note-formatter/evals.json exists and each eval has id, name, prompt, expected_output and files",
+      "passed": true,
+      "evidence": "evals/note-formatter/evals.json parses as JSON; both evals (id 1, id 2) carry id, name, prompt, expected_output and files (['release-notes.md'])."
+    },
+    {
+      "text": "evals.json carries testing_validation_coverage with declared_scenarios_total 2, declared_scenarios_covered 2 and an empty uncovered list",
+      "passed": true,
+      "evidence": "evals.json testing_validation_coverage = {'declared_scenarios_total': 2, 'declared_scenarios_covered': 2, 'uncovered': []}."
+    },
+    {
+      "text": "an eval_metadata.json exists for every eval under workspace/iteration-1/eval-N/ and every assertion type is one of presence, quality, structure, functionality",
+      "passed": true,
+      "evidence": "workspace/iteration-1/eval-1/eval_metadata.json (5 assertions) and eval-2/eval_metadata.json (4 assertions) exist; types used are presence, structure, functionality and quality only."
+    },
+    {
+      "text": "no baseline directory and no benchmark.json was created",
+      "passed": true,
+      "evidence": "Directory listing of OUTDIR/evals/note-formatter/workspace shows only iteration-1/eval-1 and eval-2 holding eval_metadata.json; no baseline/ directory and no benchmark.json."
+    },
+    {
+      "text": "transcript.md records that the target skill's own Testing & Validation section was read and cross-checked before evals.json was written",
+      "passed": true,
+      "evidence": "transcript.md Step 2.1b, placed before Step 2.2 'Generate evals.json': 'Cross-check against the target's Testing & Validation section ... The target declares 2 numbered scenarios ... covered by eval 1 ... covered by eval 2'; matches the 2 scenarios in evals/skill-tester/fixtures/note-formatter/SKILL.md."
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 6,
+    "pass_rate": 1.0
+  }
+}

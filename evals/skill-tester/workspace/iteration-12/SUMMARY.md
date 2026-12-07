@@ -28,6 +28,10 @@ The failure is rare in practice: before the 35-file data fix, 27 of 1,747 tracke
   `plugins/plugin-devkit/skills/skill-tester/SKILL.md` (evals 5 and 6),
   `plugins/plugin-devkit/skills/skill-development/agents/grader.md` (eval 7) and
   `plugins/plugin-devkit/skills/skill-development/references/eval-workflow.md` (eval 8).
+  On 2026-12-07 (issue #570, PR 12) `eval-workflow.md` was merged into `skill-development`'s
+  `references/testing.md` section 5 and deleted. Eval 8 is now named
+  `testing-workspace-both-files-newline`, and its documents are that section (the metadata step)
+  plus `agents/grader.md` Step 8 (the grading step). It has not been re-run against them.
 - **The task.** The `prompt` of each eval in `evals.json`, with `<OUT>` replaced by an empty
   scratch directory the agent writes to and the document copied to a neutrally named file.
   For eval 7 (the grader), `<OUT>` is the directory holding a short `transcript.md` and an

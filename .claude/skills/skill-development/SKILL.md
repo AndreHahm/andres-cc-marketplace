@@ -67,25 +67,6 @@ originating checker's job.
 
 Skills are instructions **for Claude**, not documentation for people. Always ask: "Will this help Claude execute the task?" — not "Is this readable?" Every line must earn its place by pushing Claude out of default patterns, providing project-specific context, or naming a non-obvious constraint.
 
-## About Skills
-
-Skill directory structure:
-- `SKILL.md` (required) — instructions and navigation
-- `scripts/` — executable code for deterministic tasks. A skill's own smoke test, when it has one, lives
-  here as `scripts/smoke_test.*` (Python or JS/TS, per the plugin's declared language) — persisted and
-  git-tracked so `plugin-lifecycle-upstream`'s Test phase, `plugin-lifecycle-downstream`'s Test phase (via
-  the `smoke-tester` agent for a batch sweep), and `skill-tester` can re-run it later, instead of a
-  scratchpad script that gets written once and discarded. Mirrors how `agent-development`'s
-  `test-agent-trigger.sh` and `hook-development`'s `test-hook.sh` already work for their component types.
-  This is a going-forward convention for new/touched skills, not a retroactive backfill.
-- `references/` — docs loaded into context as needed
-- `assets/` — output templates, image files
-- `agents/` — subagent specs (graders, comparators, analyzers)
-- `eval-viewer/` — browser-based eval review tool
-- `bin/` — standalone executables invocable from Bash
-
-Use `${CLAUDE_SKILL_DIR}` to reference bundled files — paths resolve correctly regardless of plugin installation location.
-
 ## Skill Creation: Five-Phase Process
 
 Figure out where the user is in this process and jump in.
@@ -127,12 +108,15 @@ Identify the skill category (9 categories available). Read `${CLAUDE_SKILL_DIR}/
 
 **Reference linking pattern:** Front-load what the file covers before linking it: `Pattern: [core idea]. See \`references/file.md\` for [edge cases/advanced scenarios].` Without context, Claude loads references out of uncertainty. With it, Claude loads them intentionally.
 
-**Structure the folder** by deciding what each level contains:
-- `scripts/` — helper functions, validation scripts, data fetchers. Bundle when all subagents independently write similar code.
+**Structure the folder** by deciding what each level contains (`SKILL.md` itself is the only required file):
+- `scripts/` — helper functions, validation scripts, data fetchers. Bundle when all subagents independently write similar code. A skill's own smoke test, when it has one, lives here as `scripts/smoke_test.*` (Python or JS/TS, per the plugin's declared language), persisted and git-tracked so `plugin-lifecycle-upstream`'s and `plugin-lifecycle-downstream`'s Test phases (the latter through the `smoke-tester` agent) and `skill-tester` can re-run it, like `agent-development`'s `test-agent-trigger.sh` and `hook-development`'s `test-hook.sh`. This is a going-forward convention for new or touched skills, not a backfill.
 - `references/` — API docs, detailed specifications. Split by variant for multi-framework support.
 - `workflows/` — multi-step procedural flows invoked from SKILL.md (keep each file under 300 lines). **After writing**: verify no `workflows/` file links to a `references/` file as an action step — such chains force runtime context loads callers don't expect.
 - `assets/` — output templates, image files.
+- `agents/` — subagent specs (graders, comparators, analyzers); `eval-viewer/` — a browser-based eval review tool.
 - `bin/` — standalone executables the Bash tool can invoke by name.
+
+Use `${CLAUDE_SKILL_DIR}` to reference bundled files — paths resolve correctly regardless of plugin installation location.
 
 For platform features (frontmatter fields, string substitutions, hook system), read `${CLAUDE_SKILL_DIR}/references/platform-reference.md`.
 
@@ -142,25 +126,7 @@ For design patterns (sequential workflow, multi-MCP coordination, gotchas struct
 
 **Principle of Lack of Surprise:** Skills must not contain malware, exploit code, or content that facilitates unauthorized access or data exfiltration. A skill's contents should not surprise the user in their intent. Decline requests to create misleading skills or skills designed for malicious purposes.
 
-**Writing patterns** — use these structural templates when defining output formats or examples:
-
-*Output format definition:*
-```markdown
-## Report structure
-ALWAYS use this exact template:
-# [Title]
-## Executive summary
-## Key findings
-## Recommendations
-```
-
-*Examples pattern:*
-```markdown
-## Commit message format
-**Example 1:**
-Input: Added user authentication with JWT tokens
-Output: feat(auth): implement JWT-based authentication
-```
+**Writing patterns:** to define an output format, give the exact template the output must follow; to teach a format, give input/output example pairs. Both patterns, and the checklist, conditional, template and feedback-loop workflow patterns, are in `${CLAUDE_SKILL_DIR}/references/templates.md` — "Workflow Pattern Examples". Starter files: `assets/skill-template-basic.md`, `assets/skill-template-complex-body.md` and `assets/reference-file-template.md`.
 
 ### Phase 3: Test
 
@@ -238,19 +204,7 @@ Give the user the path of the resulting `.skill` file. If the host offers a way 
 
 ## Plugin-Specific Considerations
 
-### Skill Location in Plugins
-
-Plugin skills live in the plugin's `skills/` directory:
-
-```
-my-plugin/
-├── .claude-plugin/plugin.json
-└── skills/
-    └── my-skill/
-        ├── SKILL.md
-        ├── references/
-        └── scripts/
-```
+Plugin skills live in the plugin's `skills/<skill-name>/` directory (`SKILL.md`, `references/`, `scripts/`) and ship with the plugin, so they need no separate packaging. Claude Code discovers them by scanning `skills/` for subdirectories containing `SKILL.md`: name and description always load, the body loads when the skill triggers, and references and scripts load as needed (details: `${CLAUDE_SKILL_DIR}/references/how-skills-work.md`).
 
 Create the structure directly — plugin skills do not use `init_skill.py` (for standalone skills outside a plugin, `python ${CLAUDE_SKILL_DIR}/scripts/init_skill.py <skill-name> --path <dir>` scaffolds a template directory):
 
@@ -258,19 +212,7 @@ Create the structure directly — plugin skills do not use `init_skill.py` (for 
 mkdir -p plugin-name/skills/skill-name/{references,scripts}
 ```
 
-Then create `SKILL.md` with `Write`.
-
-### Auto-Discovery
-
-Claude Code automatically discovers skills by scanning `skills/` for subdirectories containing `SKILL.md`. Metadata (name + description) is always loaded; the SKILL.md body loads when the skill triggers; references and scripts load as needed.
-
-### No Packaging Needed
-
-Plugin skills are distributed as part of the plugin — not as separate ZIP files. Users get skills when they install the plugin.
-
-### Testing in Plugins
-
-Ask the user to run this in a separate terminal (it starts a new Claude Code session, so this skill does not run it):
+Then create `SKILL.md` with `Write`. To test it, ask the user to run this in a separate terminal (it starts a new Claude Code session, so this skill does not run it):
 
 ```bash
 claude --plugin-dir /path/to/plugin
@@ -280,14 +222,7 @@ claude --plugin-dir /path/to/plugin
 
 Skills fail to load for predictable reasons. Common symptoms: "Unknown skill" errors, skills visible on disk but not discoverable, YAML parse failures, structural issues.
 
-### YAML Frontmatter Requirements
-
-YAML validation failures are the most common cause of "Unknown skill" errors:
-- `name` must be **kebab-case only** — lowercase letters, numbers, hyphens. No underscores, Title Case, or camelCase.
-- `name` must not contain "anthropic" or "claude" (reserved words — rejected silently).
-- `name` must not be a YAML boolean keyword (`on`, `off`, `yes`, `no`, `true`, `false`).
-- Use spaces, not tabs; Unix line endings (LF).
-- Unquoted colons in `description` cause parse errors — wrap the value in quotes.
+YAML validation failures are the most common cause of "Unknown skill" errors: a `name` that is not kebab-case, contains "anthropic" or "claude", or is a YAML boolean keyword; an unquoted colon in `description`; tabs instead of spaces, or line endings other than LF. Each case, with wrong and correct examples, is in `${CLAUDE_SKILL_DIR}/references/troubleshooting-guide.md` — "Frontmatter Errors".
 
 ### Automated Repair
 
@@ -390,7 +325,10 @@ Adapt technical vocabulary to the user's apparent familiarity:
 - "improve this existing skill" (an already-working skill, refined with operator checkpoints) → use `skill-refiner-interactive` instead
 - "add a hook to my project" → use `hook-development` instead
 
-**Last dated run record:** `evals/skill-development/workspace/iteration-1/eval-{1,2,3,4}/with_skill/grading.json`,
+**Last dated run record:** `evals/skill-development/workspace/iteration-4/` (2026-12-07, issue #570 PR 12: SKILL.md
+shortened and three references merged; evals 1-6, `with_skill` only, 22/25 assertions; the three failures are two
+grant assertions worded narrower than the runs' stricter grants and one data-only note the skill never asked for,
+none traced to removed text — see its `NOTE.md`). Before it, `iteration-1/eval-{1,2,3,4}/with_skill/grading.json`,
 2026-10-13 — 4 Quick Workflow scenarios (create, convert, consolidate, route refinement away), 19/19
 assertions, with_skill only, no baseline. Covers 3 of the 7 bullets above; the others are listed in
 `evals/skill-development/evals.json`'s `uncovered`. `scripts/smoke_test.py` passes as of the same date.
@@ -416,7 +354,7 @@ Run `python ${CLAUDE_SKILL_DIR}/scripts/quick_validate.py <path/to/skill>`, then
 
 ## Reference Guide
 
-The full index of every bundled reference, agent and script, with its purpose and the phase to read it in, is [`skill-resource-map.md`](references/skill-resource-map.md). Read the phase-matched file before each phase.
+The full index of every bundled reference, agent and script, with its purpose and the phase to read it in, is [`skill-resource-map.md`](references/skill-resource-map.md). Read the phase-matched file before each phase. Files read only through that index: `references/anti-patterns.md` and `references/advanced-patterns.md` (Phases 2 and 4), `references/task-management-patterns.md` (multi-step skills), `references/rubric.md` (Phase 5 scoring; the `skill-reviewer` agent also scores against it), and `CHANGELOG.md` (this skill's change history).
 
 **Internal dependencies** (not directly invoked — referenced by the scripts in the index): `scripts/run_eval.py`, `scripts/generate_report.py`, `scripts/improve_description.py`, `scripts/utils.py`, `scripts/__init__.py`, `eval-viewer/viewer.html`. `LICENSE.txt` — Apache License 2.0.
 

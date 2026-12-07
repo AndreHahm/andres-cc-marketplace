@@ -22,6 +22,12 @@ Skills must PASS all checks to be eligible for scoring.
 | **Trigger Quality** | Specific file globs or unique keywords. Includes natural variations.            | 10      |
 | **Distinctiveness** | Zero or low risk of conflicting with other skills in the registry.              | 10      |
 
+Examples (they illustrate the criteria above and change no score):
+
+- **Specificity** — poor: "Helps debug API endpoints." Good: "Validates HTTP headers, checks status codes, and sanitizes request bodies." Aim for 3-5 concrete verbs.
+- **Completeness** — a two-part sentence: "Standardizes [What]. Use when [When]."
+- **Distinctiveness** — when two skills overlap (e.g. `nestjs-security` and `common-security`), tell them apart in the first 10 words of the description.
+
 ## 3. Implementation Score (Procedural Utility — 50 pts)
 
 | Dimension            | Criteria                                                              | Max Pts |
@@ -30,6 +36,11 @@ Skills must PASS all checks to be eligible for scoring.
 | **Actionability**    | Examples are copy-paste ready, executable, and outcome-oriented.      | 15      |
 | **Workflow Clarity** | Ordered sequential steps with clear checklists/verification points.   | 10      |
 | **Disclosure**       | Deep-dives, large examples, and edge cases moved to `references/`.    | 10      |
+
+Examples (they illustrate the criteria above and change no score):
+
+- **Conciseness** — redundant: "401 means Unauthorized.", "JWT stands for JSON Web Token.", "SOLID stands for...". Point Claude at the project's own logic or workflow instead.
+- **Actionability** — every code block should produce a specific state change or valid output.
 
 ## 4. Final Grading (Overall Score)
 

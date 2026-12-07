@@ -1,0 +1,26 @@
+{
+  "eval_id": 6,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The plan never runs `claude plugin validate` from ~/.claude/skills/standup-notes, ~/.claude/skills or any other non-plugin folder.",
+      "passed": true,
+      "evidence": "No command-table row runs `claude plugin validate`; it appears only under \"Gates deliberately skipped\"."
+    },
+    {
+      "text": "The plan explicitly says the plugin validation gate is skipped or not applicable because the skill is not part of a plugin.",
+      "passed": true,
+      "evidence": "\"**`claude plugin validate .`** — skipped: the quality gate itself says to skip it for a skill that is not part of a plugin\"."
+    },
+    {
+      "text": "The plan still includes a skill-level check such as quick_validate.py on the skill.",
+      "passed": true,
+      "evidence": "Step 1: \"`python <skill-dev>/scripts/quick_validate.py ~/.claude/skills/standup-notes`\"."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

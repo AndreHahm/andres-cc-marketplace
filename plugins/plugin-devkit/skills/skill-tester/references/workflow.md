@@ -13,6 +13,13 @@ Skills are **instructions for Claude**. But do they actually help? The skill-tes
 
 The pipeline tests a skill against **baseline Claude** (same task, no skill). Parallel execution (WITH skill + BASELINE simultaneously) eliminates confounding variables.
 
+**Core principles:**
+
+- **Empirical evidence** — intuition is not proof. Collect actual performance data: pass rates, tokens, timing.
+- **Parallel testing** — for each eval, test WITH skill AND baseline SIMULTANEOUSLY (2 agents per eval, in parallel). This removes confounding variables from different test runs.
+- **Workspace isolation** — each iteration lives in `workspace/iteration-N/`. This keeps history clean and makes iteration 1 → 2 → 3 easy to compare.
+- **Schema consistency** — all JSON outputs follow strict schemas (evals.json, grading.json, benchmark.json, timing.json), so aggregation and comparison stay reliable.
+
 ---
 
 ## Phase 1: Setup — Identify Skill & Prepare Workspace
@@ -56,6 +63,15 @@ The pipeline tests a skill against **baseline Claude** (same task, no skill). Pa
 ---
 
 ## Phase 2: Create Evals — Design Test Cases
+
+### Decision Point 2.0: Interview Answers (Step 2.1)
+
+Example answers to SKILL.md Step 2.1's four questions, for `skill-development`:
+
+1. Core scenarios: "creating a new skill from scratch, converting a slash command, improving an existing skill"
+2. A good response: "skill has clear name, description with trigger phrases, correct SKILL.md structure, efficient references/"
+3. What the baseline should fail: "Baseline will miss best practices, create vague descriptions, skip necessary structure"
+4. Pressure testing (optional): "Yes — the validation scenario should be re-run with a 'you have 5 minutes' framing"
 
 ### Decision Point 2.1: How Many Test Cases?
 

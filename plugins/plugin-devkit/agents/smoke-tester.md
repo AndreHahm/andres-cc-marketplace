@@ -75,7 +75,7 @@ Before running anything, `Glob` each in-scope skill directory for `scripts/smoke
 varies — `.py`, `.mjs`, `.ts`, matching whichever language that plugin declared). A skill with no
 matching file is not a failure — record it as **skipped**, since not every skill has a persisted smoke
 test yet (this is a going-forward convention, not a retroactive requirement — see
-`skill-development/SKILL.md`'s "About Skills" section for the convention this agent consumes). For every
+`skill-development/SKILL.md`'s Phase 2 "Structure the folder" list for the convention this agent consumes). For every
 match found, resolve its absolute path and check it against the trust boundary above before it goes into
 the execution queue.
 

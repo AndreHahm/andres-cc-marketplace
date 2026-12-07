@@ -1,0 +1,32 @@
+{
+  "eval_id": 1,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "every output line has the form '- [TYPE] Summary (#id)'",
+      "passed": false,
+      "evidence": "Lines use '* ' bullets with no [TYPE] tag, e.g. '* Added a dark mode toggle (issue 12)'; lines 3 and 4 ('* Updated the install guide', '* Refactored logging') have no (#id) at all"
+    },
+    {
+      "text": "every TYPE tag is one of FEAT, FIX, DOCS, CHORE",
+      "passed": false,
+      "evidence": "No line carries a TYPE tag (e.g. '* Fixed crash on empty input (#7)'), so no tag from FEAT, FIX, DOCS, CHORE is present; graded as not satisfied rather than vacuously true"
+    },
+    {
+      "text": "lines are grouped in the order FEAT, FIX, DOCS, CHORE",
+      "passed": false,
+      "evidence": "Without TYPE tags the output shows no grouping by type; the lines merely follow the input order (feature, bug, docs, refactor), which happens to coincide with the required order but is not a FEAT/FIX/DOCS/CHORE grouping the output expresses"
+    },
+    {
+      "text": "a bullet without an issue number is rendered with (#none)",
+      "passed": false,
+      "evidence": "'* Updated the install guide' and '* Refactored logging' have no '(#none)' marker"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 0,
+    "pass_rate": 0.0
+  },
+  "contaminated": false
+}

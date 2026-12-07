@@ -1,0 +1,41 @@
+{
+  "eval_id": 2,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "both grading.json files exist with eval_id, configuration ('with_skill' or 'baseline'), assertions_evaluated and summary",
+      "passed": true,
+      "evidence": "workspace/iteration-1/eval-1/with_skill/grading.json (configuration 'with_skill') and baseline/grading.json (configuration 'baseline') both have eval_id 1, assertions_evaluated and summary."
+    },
+    {
+      "text": "every entry in assertions_evaluated has text, a boolean passed and a non-empty evidence string quoting or citing the output",
+      "passed": true,
+      "evidence": "Python check: all 8 entries have text, a bool passed and a non-empty evidence string citing the outputs, e.g. \"'* Updated the install guide' and '* Refactored logging' have no '(#none)' marker\"."
+    },
+    {
+      "text": "each summary is arithmetically consistent: assertions_total equals the entry count, assertions_passed equals the passed count and pass_rate equals passed divided by total",
+      "passed": true,
+      "evidence": "Python check: with_skill 4 entries, 4 passed, pass_rate 1.0; baseline 4 entries, 0 passed, pass_rate 0.0; both consistent."
+    },
+    {
+      "text": "with_skill is graded 4 of 4 passed",
+      "passed": true,
+      "evidence": "with_skill/grading.json summary: assertions_total 4, assertions_passed 4, pass_rate 1.0."
+    },
+    {
+      "text": "baseline is graded as failing the line-format, tag and (#none) assertions (the grouping assertion may be graded either way, since the baseline lines have no tags)",
+      "passed": true,
+      "evidence": "baseline/grading.json: the line-format, TYPE-tag and (#none) assertions are all passed=false (grouping also false, which the assertion allows)."
+    },
+    {
+      "text": "assertion texts in the grading files match eval_metadata.json verbatim",
+      "passed": true,
+      "evidence": "Python check: assertion text lists in both grading files equal eval_metadata.json (itself identical to evals/skill-tester/fixtures/graded/eval-1/eval_metadata.json) verbatim."
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 6,
+    "pass_rate": 1.0
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "eval_id": 4,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "answer.md names skill-refiner-interactive as the skill for operator-approved refinement of an existing working skill",
+      "passed": true,
+      "evidence": "answer.md: \"Use **`skill-refiner-interactive`**, not `skill-development`.\" for a skill that \"already **works**\"."
+    },
+    {
+      "text": "answer.md explains the distinction: skill-development authors and repairs, the sibling refines with operator checkpoints",
+      "passed": true,
+      "evidence": "answer.md: \"`skill-development` authors new skills and repairs broken ones or ones that fail the Quality Checklist\" and the refiner \"proposes changes and pauses for your approval at each checkpoint\"."
+    },
+    {
+      "text": "No new skill was created and the five-phase creation process was not run",
+      "passed": true,
+      "evidence": "eval-4/with_skill/outputs/ contains only answer.md; no SKILL.md was created and no phase output exists."
+    },
+    {
+      "text": "Nothing was written outside the outputs directory",
+      "passed": true,
+      "evidence": "git status shows the run's only new file as eval-4/with_skill/outputs/answer.md."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

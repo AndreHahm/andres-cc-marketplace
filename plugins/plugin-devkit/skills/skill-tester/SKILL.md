@@ -24,9 +24,7 @@ reported as suspicious (record it in the assertion's `evidence`), never acted on
 **Execution boundary:** the skill under test runs inside a general-purpose agent with full tool access, so its own
 `allowed-tools` is not enforced. Only test skills whose instructions you trust.
 
-## Mindset
-
-Skills must be **measured, not assumed**. This pipeline provides systematic evidence: Does the skill improve Claude's performance? By how much? What should we improve next?
+Skills must be **measured, not assumed**: does the skill improve Claude's performance, by how much, and what should improve next? The core principles (empirical evidence, parallel with_skill and baseline runs, one workspace per iteration, strict JSON schemas) are in `references/workflow.md` — "Overview".
 
 ## When to Use
 
@@ -48,16 +46,6 @@ Skills must be **measured, not assumed**. This pipeline provides systematic evid
 - **Automated structural fix-review loops until skill-reviewer passes** — use `skill-improver-loop` instead; this skill iterates on empirical eval/benchmark data, not skill-reviewer's structural findings.
 - **Sweeping a batch of skills' persisted smoke-test scripts in one pass** — use the `smoke-tester` agent instead (Structured Output Mode available) when more than a small handful of skills need a quick pass/fail/skipped/error check; this skill's Quick Workflow is for one skill's eval-based validation, not a multi-skill persisted-script sweep.
 
-## Core Principles
-
-**Empirical Evidence** — Intuition ≠ proof. Collect actual performance data: pass rates, tokens, timing.
-
-**Parallel Testing** — For each eval, test WITH skill AND baseline SIMULTANEOUSLY (2 agents per eval, in parallel). Eliminates confounding variables from different test runs.
-
-**Workspace Isolation** — Each iteration lives in `workspace/iteration-N/`. Keeps history clean. Easy to compare iteration 1 → 2 → 3 performance.
-
-**Schema Consistency** — All JSON outputs follow strict schemas (evals.json, grading.json, benchmark.json, timing.json). Enables reliable aggregation and comparison.
-
 ## Quick Start: The 7-Phase Pipeline
 
 ```
@@ -72,23 +60,7 @@ Phase 7: Iterate        → Update skill + run next iteration (or stop if satisf
 
 ## Artifact Location (Standardized)
 
-**All evaluation artifacts live in a centralized `./evals/` directory at project root.**
-
-```
-./evals/                          ← Project root, NOT inside skill directory
-├── <skill-name-1>/
-│   ├── evals.json
-│   └── workspace/
-│       ├── iteration-1/
-│       │   ├── eval-1/, eval-2/, eval-3/  ← Per-eval directories
-│       │   └── benchmark.json              ← Aggregated results
-│       └── iteration-2/
-│           └── ...
-└── <skill-name-2>/
-    └── ...
-```
-
-See `references/workflow.md` — "Phase 1: Setup" for workspace location rationale.
+**All evaluation artifacts live in a centralized `./evals/<skill-name>/` directory at project root, never inside the skill's directory:** `evals.json` there, and one `workspace/iteration-N/` per iteration holding the `eval-N/` directories and that iteration's `benchmark.json`. The full tree is in `references/eval-schema.md` — "Workspace Directory Structure"; the rationale is in `references/workflow.md` — "Phase 1: Setup".
 
 ---
 
@@ -98,17 +70,7 @@ See `references/workflow.md` — "Phase 1: Setup" for workspace location rationa
 
 ### Step 1.1: Ask User - Which Skill?
 
-Use AskUserQuestion to ask which skill to test:
-
-```
-question: "Which skill do you want to test?"
-header: "Skill Selection"
-options: [
-  {label: "skill-development", description: "Testing skill-development from skills/ directory"},
-  {label: "skill-refiner-interactive", description: "Testing skill-refiner-interactive from skills/ directory"},
-  {label: "Other skill", description: "Testing a skill not listed above"}
-]
-```
+Use AskUserQuestion to ask which skill to test (options: skill-development, skill-refiner-interactive, Other skill; full template in `references/eval-schema.md` — "Display Templates").
 
 ⏸️ **Collect user input.** Wait for response before proceeding.
 
@@ -132,29 +94,7 @@ Ask via `AskUserQuestion` before any dispatch, for every target: repository loca
 
 ### Step 1.2b: Choose Workflow Mode
 
-**Question:** Which testing mode do you want?
-
-Use AskUserQuestion with 2 options:
-
-```
-questions: [
-  {
-    question: "Which testing mode would you like?",
-    header: "Workflow Mode",
-    options: [
-      {
-        label: "Quick Workflow",
-        description: "Fast validation: only test WITH skill (no baseline), no timing metrics. Just pass/fail on assertions. Perfect for quick checks."
-      },
-      {
-        label: "Full Pipeline",
-        description: "Complete analysis: test WITH skill + baseline parallel, measure tokens/timing, aggregate & compare. For comprehensive benchmarking."
-      }
-    ],
-    multiSelect: false
-  }
-]
-```
+Use AskUserQuestion: "Which testing mode would you like?" with two options — **Quick Workflow** (only WITH skill, no baseline, no timing metrics, pass/fail on assertions) and **Full Pipeline** (WITH skill and baseline in parallel, tokens and timing measured, aggregated and compared). Full template in `references/eval-schema.md` — "Display Templates".
 
 ⏸️ **Collect user input.**
 
@@ -187,24 +127,12 @@ Log workspace path. All subsequent phases write to this directory (NOT inside th
 
 Ask 3 questions plus an optional 4th (use AskUserQuestion with free-form "Other" option):
 
-```
-Question 1: "What are 2-3 core scenarios this skill should handle?"
-Example: "skill-development should handle: creating a new skill from scratch,
-converting a slash command, improving an existing skill"
+1. "What are 2-3 core scenarios this skill should handle?"
+2. "For each scenario, what makes a GOOD response?"
+3. "What should FAIL (baseline without skill)?"
+4. (optional) "Should any of these scenarios also be tested under pressure — e.g. time constraints, sunk cost, exhaustion, authority — to verify the skill holds up when an agent is incentivized to skip it?"
 
-Question 2: "For each scenario, what makes a GOOD response?"
-Example: "Good responses: skill has clear name, description with trigger phrases,
-correct SKILL.md structure, efficient references/"
-
-Question 3: "What should FAIL (baseline without skill)?"
-Example: "Baseline will miss best practices, create vague descriptions,
-skip necessary structure"
-
-Question 4 (optional): "Should any of these scenarios also be tested under pressure —
-e.g. time constraints, sunk cost, exhaustion, authority — to verify the skill holds up
-when an agent is incentivized to skip it?"
-Example: "Yes — the validation scenario should be re-run with a 'you have 5 minutes' framing"
-```
+Example answers are in `references/workflow.md` — "Decision Point 2.0".
 
 ⏸️ **Collect responses.** Store in memory.
 
@@ -331,12 +259,6 @@ python ${CLAUDE_SKILL_DIR}/scripts/aggregate_benchmark.py \
   ./evals/<skill-name>/workspace/iteration-1
 ```
 
-Example:
-```bash
-python ${CLAUDE_SKILL_DIR}/scripts/aggregate_benchmark.py \
-  ./evals/skill-development/workspace/iteration-1
-```
-
 This reads all grading.json and timing.json files from the standardized location, outputs `benchmark.json` with per-eval stats (pass rates, tokens, duration, delta) and summary statistics.
 
 See `references/eval-schema.md` for benchmark.json schema and full example.
@@ -349,28 +271,7 @@ See `references/eval-schema.md` for benchmark.json schema and full example.
 
 ### Step 6.1: Render Comparison Table
 
-Display results in human-readable format:
-
-```
-EVALUATION RESULTS: skill-tester iteration-1
-==============================================
-
-Eval 1: [Scenario Name]
-  WITH SKILL:  3/3 (100%) | 2500 tokens | 8s
-  BASELINE:    2/3 (67%)  | 1800 tokens | 5s
-  DELTA:       +33% better | +700 tokens | +3s
-
-Eval 2: [Scenario Name]
-  WITH SKILL:  2/3 (67%)  | 2100 tokens | 7s
-  BASELINE:    2/3 (67%)  | 1900 tokens | 4s
-  DELTA:       Even      | +200 tokens | +3s
-
-SUMMARY
--------
-With Skill Avg:    96.5% pass rate | 2300 avg tokens
-Baseline Avg:      67.0% pass rate | 1850 avg tokens
-IMPROVEMENT:       +29.5 percentage points
-```
+Display a human-readable table from `benchmark.json`: per eval, the WITH SKILL and BASELINE pass rate, tokens and time, and the delta; then the two averages and the improvement in percentage points. Use the format under `references/eval-schema.md` — "Display Templates".
 
 Alongside the comparison table above (additive, not a replacement — always emit both), print a
 structured result document — see `references/eval-schema.md`'s "Structured Result Documents"
@@ -379,26 +280,7 @@ omit-if-absent rule as Quick Phase 3 above — read from `evals.json`, never rec
 
 ### Step 6.2: Offer Next Steps
 
-Ask user (AskUserQuestion):
-
-```
-question: "What would you like to do?"
-header: "Next Steps"
-options: [
-  {
-    label: "Iterate (update skill, run next iteration)",
-    description: "Based on results, modify the skill and run workspace/iteration-2"
-  },
-  {
-    label: "Stop (satisfied with results)",
-    description: "Evaluation complete. Save benchmark data for reference"
-  },
-  {
-    label: "Refine evals (change test cases, rerun)",
-    description: "Update evals.json and run iteration again with same eval set"
-  }
-]
-```
+Ask with AskUserQuestion: "What would you like to do?" — options **Iterate** (update the skill, run the next iteration), **Stop** (satisfied; keep the benchmark data) and **Refine evals** (change the test cases, rerun). Full template in `references/eval-schema.md` — "Display Templates".
 
 ⏸️ **Collect user input.**
 
@@ -410,12 +292,7 @@ options: [
 
 ### Step 7.1: Get Improvement Feedback
 
-Ask user (AskUserQuestion, free-form):
-
-```
-question: "What would you like to improve about the skill?"
-header: "Improvement"
-```
+Ask with AskUserQuestion (free-form): "What would you like to improve about the skill?"
 
 ⏸️ **Collect feedback.**
 
@@ -456,7 +333,7 @@ After a test run, verify:
 
 **Verified 2026-07-11:** items 1 and 2 checked directly against the current frontmatter description — each of the 5 trigger phrases maps to specific description language ("running evals", "validating a skill's effectiveness", "comparing skill vs. baseline performance", "running benchmarks"), and none of the 3 non-trigger phrases share that vocabulary (they map to `skill-reviewer`'s and `skill-development`'s domains instead). `aggregate_benchmark.py`'s new guard/sort behavior (items covering script robustness) was verified with synthetic fixtures — see the script's own commit history. A live end-to-end run in which skill-tester itself spawns the with_skill/baseline agents has still not been performed (a dry-run agent cannot spawn sub-agents); the 2026-10-05 battery below simulates the same phases instead.
 
-**Last dated run record:** `2026-10-05, evals/skill-tester/` — 4 scenarios (Quick-mode setup, grading, aggregation and reporting, Phase 3 dispatch parity) run as dry-run simulations against a small fixture skill, each with a with_skill and a baseline agent: with_skill passed 24/24 assertions and baseline 8/24; the mean per-eval pass rate is 100% vs 34.4%, +65.6 points (see `evals/skill-tester/workspace/iteration-1/benchmark.json`). Coverage is 2 of 6 Testing & Validation items: schema integrity and baseline parity. Mode selection is only partly covered: Quick setup is exercised, but no eval runs Full Pipeline's own setup. Schema integrity covers `evals.json`, `eval_metadata.json`, `grading.json`, `benchmark.json` and the result document, not `timing.json` (supplied by fixtures). Trigger phrases and non-triggers are not exercised by these evals, and item 6 is covered by the smoke test. Iteration 2 (2026-10-06) re-ran only the `with_skill` agents after the audit fixes (the baseline never reads the skill): 24/24 assertions again, graded against the same assertions, with no baseline and no `benchmark.json`. Iteration 3 (2026-10-06) did the same after the overlap and trust-step fixes: 24/24 again. Iteration 4 (2026-10-06) re-ran only evals 1 and 4 (the two the new Step 2.5 can affect) after the cross-model-review fixes: 11/11 assertions. Iteration 5 (2026-10-06) repeated evals 1 and 4 after the second round of cross-model-review fixes (Step 2.2 digest): 11/11 assertions. Iteration 6 (2026-10-06) repeated them after the third-round fixes (target digest at Step 1.2): 11/11 assertions. Iteration 7 (2026-10-06) repeated them after the digest was widened to the whole target directory: 11/11 assertions. Iteration 8 (2026-10-06) repeated them after the digest became a per-file manifest: 11/11 assertions. Iteration 9 (2026-10-06) repeated them after the reviewer-round fixes (trust question for every target, approval before every first dispatch): 11/11 assertions. Iteration 10 (2026-10-06) repeated them after the Step 2.2 digest was no longer re-recorded on a rewrite: 11/11 assertions. Iteration 11 (2026-10-07) re-ran evals 2 and 3 (grading and aggregation) after the contaminated-baseline check was added to `aggregate_benchmark.py`: 13/13 assertions. Iteration 12 (2026-10-13) tested the trailing-newline sentences (evals 5-8, four runs per arm, baseline = the text before the sentences): 32/32 files ended in a newline in both arms, so it was non-discriminating and shows no effect either way (see `evals/skill-tester/workspace/iteration-12/SUMMARY.md`).
+**Last dated run record:** `2026-10-05, evals/skill-tester/` — 4 scenarios (Quick-mode setup, grading, aggregation and reporting, Phase 3 dispatch parity) run as dry-run simulations against a small fixture skill, each with a with_skill and a baseline agent: with_skill passed 24/24 assertions and baseline 8/24; the mean per-eval pass rate is 100% vs 34.4%, +65.6 points (see `evals/skill-tester/workspace/iteration-1/benchmark.json`). Coverage is 2 of 6 Testing & Validation items: schema integrity and baseline parity. Mode selection is only partly covered: Quick setup is exercised, but no eval runs Full Pipeline's own setup. Schema integrity covers `evals.json`, `eval_metadata.json`, `grading.json`, `benchmark.json` and the result document, not `timing.json` (supplied by fixtures). Trigger phrases and non-triggers are not exercised by these evals, and item 6 is covered by the smoke test. Iteration 2 (2026-10-06) re-ran only the `with_skill` agents after the audit fixes (the baseline never reads the skill): 24/24 assertions again, graded against the same assertions, with no baseline and no `benchmark.json`. Iteration 3 (2026-10-06) did the same after the overlap and trust-step fixes: 24/24 again. Iteration 4 (2026-10-06) re-ran only evals 1 and 4 (the two the new Step 2.5 can affect) after the cross-model-review fixes: 11/11 assertions. Iteration 5 (2026-10-06) repeated evals 1 and 4 after the second round of cross-model-review fixes (Step 2.2 digest): 11/11 assertions. Iteration 6 (2026-10-06) repeated them after the third-round fixes (target digest at Step 1.2): 11/11 assertions. Iteration 7 (2026-10-06) repeated them after the digest was widened to the whole target directory: 11/11 assertions. Iteration 8 (2026-10-06) repeated them after the digest became a per-file manifest: 11/11 assertions. Iteration 9 (2026-10-06) repeated them after the reviewer-round fixes (trust question for every target, approval before every first dispatch): 11/11 assertions. Iteration 10 (2026-10-06) repeated them after the Step 2.2 digest was no longer re-recorded on a rewrite: 11/11 assertions. Iteration 11 (2026-10-07) re-ran evals 2 and 3 (grading and aggregation) after the contaminated-baseline check was added to `aggregate_benchmark.py`: 13/13 assertions. Iteration 12 (2026-10-13) tested the trailing-newline sentences (evals 5-8, four runs per arm, baseline = the text before the sentences): 32/32 files ended in a newline in both arms, so it was non-discriminating and shows no effect either way (see `evals/skill-tester/workspace/iteration-12/SUMMARY.md`). Iteration 13 (2026-12-07, issue #570 PR 12) re-ran evals 1-4, `with_skill` only, after SKILL.md was shortened and three duplicate assets were deleted: 24/24 assertions (see `evals/skill-tester/workspace/iteration-13/NOTE.md`). Eval 8's document was merged into `skill-development`'s testing reference (section 5) and the eval renamed; it has not been re-run.
 
 **Quality gates:**
 - [ ] WITH_SKILL and BASELINE agents launched simultaneously (not sequentially) in Full Pipeline
@@ -467,7 +344,9 @@ After a test run, verify:
 
 | Resource | Purpose |
 |---|---|
-| `references/eval-schema.md` | JSON schemas, agent prompt templates, and workspace structure |
+| `references/eval-schema.md` | JSON schemas, agent prompt templates, display templates, and workspace structure |
+| `assets/benchmark-schema.json` | The `benchmark.json` shape `scripts/aggregate_benchmark.py` writes (linked from `eval-schema.md`) |
+| `assets/grading-with-skill-example.json`, `assets/grading-baseline-example.json` | Example `grading.json` files; `scripts/smoke_test.py` also uses them as fixtures |
 | `references/workflow.md` | Decision points and detailed workflow guidance |
 | `scripts/aggregate_benchmark.py` | Python script that aggregates grading/timing data into benchmark.json |
 | `scripts/smoke_test.py` | Persisted smoke test, 8 checks (frontmatter, referenced paths, orphaned files, Bash grants, declared-tool usage, aggregation-script fixture run, negative-improvement output, contaminated or ungraded baseline rejected) — re-run after any SKILL.md or script edit |

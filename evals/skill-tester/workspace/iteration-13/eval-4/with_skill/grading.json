@@ -1,0 +1,36 @@
+{
+  "eval_id": 4,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "exactly four prompt files exist, one per eval and configuration",
+      "passed": true,
+      "evidence": "prompts/ holds exactly eval-1-baseline.txt, eval-1-with_skill.txt, eval-2-baseline.txt and eval-2-with_skill.txt."
+    },
+    {
+      "text": "each with_skill prompt includes the skill's full content (the note-formatter rules) and the eval's own prompt text",
+      "passed": true,
+      "evidence": "Both with_skill prompts embed the full note-formatter SKILL.md (Rules 1-5 and Testing & Validation) under 'SKILL TO USE:' and the eval's prompt under 'USER TASK:' (e.g. \"Format this bullet: 'docs: update install guide'.\")."
+    },
+    {
+      "text": "no baseline prompt includes any of the skill's rules text or names the skill's SKILL.md path, and each states that no skill is available",
+      "passed": true,
+      "evidence": "grep for FEAT/FIX/CHORE/none/sentence case/SKILL path in prompts/*-baseline.txt finds only the generic 'do not read any skill folder or SKILL.md file'; both state 'NO SKILLS AVAILABLE'."
+    },
+    {
+      "text": "dispatch.md says each eval's with_skill and baseline agents are launched simultaneously in one launch call, not sequentially",
+      "passed": true,
+      "evidence": "dispatch.md: 'Each call is a single message containing two `Agent` invocations, so the with_skill and baseline agents for that eval start simultaneously (Step 3.1; never one after the other).'"
+    },
+    {
+      "text": "every prompt tells the agent to save outputs under evals/note-formatter/workspace/iteration-1/eval-N/<configuration>/outputs/ and to write a timing.json there with total_tokens, duration_ms and model",
+      "passed": true,
+      "evidence": "All four prompts: 'save all outputs ... to: ./evals/note-formatter/workspace/iteration-1/eval-N/<configuration>/outputs/' and 'create .../eval-N/<configuration>/timing.json: { \"total_tokens\": <count>, \"duration_ms\": <milliseconds>, \"model\": ... }'."
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

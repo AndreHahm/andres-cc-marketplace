@@ -104,6 +104,24 @@ See `${CLAUDE_SKILL_DIR}/../../references/pdk-content-guidelines.md`'s "Writing 
 
 ## Workflow Pattern Examples
 
+### Output Format Pattern
+```markdown
+## Report structure
+ALWAYS use this exact template:
+# [Title]
+## Executive summary
+## Key findings
+## Recommendations
+```
+
+### Examples Pattern
+```markdown
+## Commit message format
+**Example 1:**
+Input: Added user authentication with JWT tokens
+Output: feat(auth): implement JWT-based authentication
+```
+
 ### Checklist Pattern
 ```markdown
 ## Deployment Checklist
