@@ -287,6 +287,17 @@ rationale — never silently drop a concept without stating why.
 
 **Eval evidence:** `evals/plugin-conception/evals.json` — 8 scenarios (Quick Workflow, `workspace/iteration-1`), 7/8 eval-covered (scenario 1's eval is invalidated by a scripted-premise flaw unrelated to this skill's behavior — see its own `grading.json`); the remaining scenarios below are design-review-verified.
 
+**Verify this skill activates on:**
+- "should this be a new plugin or an enhancement?"
+- "classify this idea"
+- "is this new or should it extend X?"
+- "turn these session findings into a concept"
+
+**Verify it does NOT activate on:**
+- "brainstorm with me what plugin I should build" → `plugin-ideation`; this skill only qualifies an idea before that interview
+- "which components should this plugin have?" with name and purpose already decided → `plugin-planning`
+- "build a plugin from scratch" → `plugin-lifecycle-upstream`, which runs this skill as its own Phase 1
+
 1. **From-scratch Create** — a rough idea with no session evidence; confirm the light brief (per
    `references/conception-brief-template.md`'s own light-variant section list) is produced and handed to
    `plugin-ideation`, never a padded-out full brief

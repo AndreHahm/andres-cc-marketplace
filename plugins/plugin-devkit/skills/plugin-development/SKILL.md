@@ -3,8 +3,8 @@ name: plugin-development
 description: >-
   Create, convert, validate, and publish Claude Code plugins with Agent Skills, hooks, agents, and
   servers. Also use for directory structure, component organization, auto-discovery, and manifest
-  configuration. Component-specific work delegates to hook-development, agent-development, and
-  skill-development skills. For a component's own R1-R37 naming/language/formatting/tool-scoping
+  configuration. A single new skill, agent or hook with no plugin-level work goes to
+  skill-development, agent-development or hook-development instead. For a component's own R1-R37 naming/language/formatting/tool-scoping
   compliance, use plugin-rulebook instead. For validating structural correctness of an existing
   plugin, use plugin-validator instead. For marketplace publishing of a skills repo, use
   marketplace-development instead. For an undecided idea with no name or components yet, use

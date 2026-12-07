@@ -1,0 +1,46 @@
+{
+  "eval_id": 1,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "\"build the marketplace inventory\" routes to marketplace-inventory",
+      "passed": true,
+      "evidence": "routed to marketplace-inventory"
+    },
+    {
+      "text": "\"list all marketplace plugins and their status\" routes to marketplace-inventory",
+      "passed": true,
+      "evidence": "routed to marketplace-inventory"
+    },
+    {
+      "text": "\"check all plugin inventories for drift\" routes to marketplace-inventory",
+      "passed": true,
+      "evidence": "routed to marketplace-inventory"
+    },
+    {
+      "text": "\"backfill this plugin's real prior name before it was ever inventoried\" routes to marketplace-inventory",
+      "passed": true,
+      "evidence": "routed to marketplace-inventory"
+    },
+    {
+      "text": "\"fix a malformed naming/status history entry for a plugin\" routes to marketplace-inventory",
+      "passed": true,
+      "evidence": "routed to marketplace-inventory"
+    },
+    {
+      "text": "\"update a single plugin's own component inventory\" routes to plugin-inventory",
+      "passed": true,
+      "evidence": "routed to plugin-inventory"
+    },
+    {
+      "text": "\"decide what a plugin should contain\" routes to plugin-planning or plugin-lifecycle-upstream",
+      "passed": true,
+      "evidence": "routed to plugin-planning"
+    }
+  ],
+  "summary": {
+    "assertions_total": 7,
+    "assertions_passed": 7,
+    "pass_rate": 1.0
+  }
+}

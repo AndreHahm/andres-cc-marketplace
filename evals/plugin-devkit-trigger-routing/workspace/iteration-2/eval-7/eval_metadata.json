@@ -1,0 +1,32 @@
+{
+  "eval_id": 7,
+  "name": "routing: plugin-lifecycle-maintenance",
+  "skill_path": "plugins/plugin-devkit/skills/plugin-lifecycle-maintenance/SKILL.md",
+  "assertions": [
+    {
+      "text": "\"improve this plugin based on the retro\" routes to plugin-lifecycle-maintenance",
+      "type": "functionality",
+      "target": "improve this plugin based on the retro"
+    },
+    {
+      "text": "\"enhance this plugin compared to X\" routes to plugin-lifecycle-maintenance",
+      "type": "functionality",
+      "target": "enhance this plugin compared to X"
+    },
+    {
+      "text": "\"run a self-check on plugin-devkit\" routes to plugin-lifecycle-maintenance",
+      "type": "functionality",
+      "target": "run a self-check on plugin-devkit"
+    },
+    {
+      "text": "\"check plugin-devkit's rules against upstream docs\" routes to plugin-lifecycle-maintenance",
+      "type": "functionality",
+      "target": "check plugin-devkit's rules against upstream docs"
+    },
+    {
+      "text": "\"build a new plugin\" routes to plugin-lifecycle-upstream or using-plugin-devkit",
+      "type": "functionality",
+      "target": "build a new plugin"
+    }
+  ]
+}
