@@ -94,7 +94,7 @@ Use when creating a hook from scratch.
 - [ ] **Error output captured** — Script has clear error messages to stderr
 
 ### Error Handling
-- [ ] **onFailure defined** — Behavior when the hook fails or times out (`block` or `continue`; `onError` is not a Claude Code field and is silently ignored). Applies to `command`, `http` and `mcp_tool` hooks only, and has no effect on `Stop`, `SubagentStop`, `TaskCompleted`, `TeammateIdle`, `async` or `asyncRewake` hooks
+- [ ] **onFailure defined** — Behavior when the hook fails or times out (`block` or `continue`; `onError` is not a Claude Code field and is silently ignored). Applies to `command`, `http` and `mcp_tool` hooks only (v2.1.295+; `mcp_tool` v2.1.328+), and has no effect on `Stop`, `SubagentStop`, `TaskCompleted`, `TeammateIdle`, `async` or `asyncRewake` hooks
 - [ ] **Validation before execution** — Checks input/state before running
 - [ ] **Graceful failure** — Fails without crashing plugin
 - [ ] **Error message useful** — User can debug what went wrong
