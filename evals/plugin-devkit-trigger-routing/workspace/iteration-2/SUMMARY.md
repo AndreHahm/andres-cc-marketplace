@@ -24,4 +24,6 @@ Phrase 35 ("just scaffold this one skill, the manifest is already decided") went
 arms. In iteration 1 the baseline sent it to `plugin-development`. The new exclusion is therefore not shown to
 cause the correct route, and the earlier miss looks like run-to-run variance.
 
-Limits: as in iteration 1, one run per arm, and no token or timing data.
+Limits: as in iteration 1. There was one run per arm and no token or timing data. All phrases were routed in
+one shared context per arm, which may lift the absolute pass rates. It does not affect the comparison
+between the arms, which got identical phrases.

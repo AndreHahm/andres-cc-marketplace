@@ -2,7 +2,8 @@
 
 Reads <iteration>/routes-with_skill.json and <iteration>/routes-baseline.json, and writes one
 eval per source skill: eval-N/eval_metadata.json and eval-N/{with_skill,baseline}/grading.json.
-Only the phrase ids present in the routes are graded. Run skill-tester's
+The expected phrase ids are 1 to the iteration's max_id under evals.json's reproduce.iterations;
+each arm must route exactly those ids, once each. Run skill-tester's
 aggregate_benchmark.py on the iteration afterwards for benchmark.json.
 
 Usage:
@@ -26,23 +27,44 @@ def claim(e: dict) -> str:
     return f'"{e["phrase"]}" routes to {" or ".join(e["accept"])}'
 
 
+def load_routes(path: Path, ids: set[int]) -> dict[int, str]:
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    got = [r["id"] for r in rows]
+    if len(got) != len(set(got)):
+        sys.exit(f"{path.name}: a phrase id appears more than once")
+    if set(got) != ids:
+        missing, extra = sorted(ids - set(got)), sorted(set(got) - ids)
+        sys.exit(f"{path.name}: missing ids {missing}, unexpected ids {extra}")
+    return {r["id"]: r["route"] for r in rows}
+
+
 def main() -> None:
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
     ws = Path(sys.argv[1])
-    routes = {
-        arm: {r["id"]: r["route"] for r in json.loads((ws / name).read_text(encoding="utf-8"))}
-        for arm, name in ARMS.items()
-    }
-    ids = set(routes["with_skill"])
-    if set(routes["baseline"]) != ids:
-        sys.exit("the two arms route different phrase ids")
+    pinned = json.loads((EVAL_DIR / "evals.json").read_text(encoding="utf-8"))["reproduce"][
+        "iterations"
+    ]
+    if ws.name not in pinned:
+        sys.exit(f"{ws.name} has no entry under reproduce.iterations in evals.json")
+    max_id = pinned[ws.name]["max_id"]
     expected = [
         e
         for e in json.loads((EVAL_DIR / "phrases-expected.json").read_text(encoding="utf-8"))
-        if e["id"] in ids
+        if e["id"] <= max_id
     ]
-    if {e["id"] for e in expected} != ids:
-        sys.exit("routes name a phrase id that phrases-expected.json lacks")
-    for n, skill in enumerate(sorted({e["source_skill"] for e in expected}), 1):
+    ids = {e["id"] for e in expected}
+    routes = {arm: load_routes(ws / name, ids) for arm, name in ARMS.items()}
+    skills = sorted({e["source_skill"] for e in expected})
+    stale = sorted(
+        d.name
+        for d in ws.glob("eval-*")
+        if not d.name.removeprefix("eval-").isdigit()
+        or int(d.name.removeprefix("eval-")) > len(skills)
+    )
+    if stale:
+        sys.exit(f"remove stale eval directories first, or aggregation will count them: {stale}")
+    for n, skill in enumerate(skills, 1):
         own = [e for e in expected if e["source_skill"] == skill]
         write_json(
             ws / f"eval-{n}" / "eval_metadata.json",

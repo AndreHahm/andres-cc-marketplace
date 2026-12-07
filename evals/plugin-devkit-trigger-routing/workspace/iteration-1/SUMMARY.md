@@ -19,4 +19,7 @@ No phrase that passed at HEAD fails with the new frontmatter.
 - Phrases 40 and 48 got a different accepted route in each arm. Both arms passed both phrases.
 
 Limits: one run per arm, the agent was asked to route rather than observed by Claude Code's own skill
-selector, and no token or timing data was recorded (`benchmark.json` shows 0 for both).
+selector, and no token or timing data was recorded (`benchmark.json` shows 0 for both). Each agent routed
+all phrases in one context, so neighbouring phrases can supply context that a single typed request lacks.
+The absolute pass rates may therefore be higher than isolated routing would give. Both arms got the same
+phrases in the same order, so the comparison between them is unaffected.
