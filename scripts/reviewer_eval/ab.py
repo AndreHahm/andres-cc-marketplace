@@ -229,6 +229,10 @@ def _run_once(plan: Plan, arm: str, raw: Path) -> dict:
             continue
         validated.append(review.relative_citations(result, plan.repo))
     validated = list(review.mark_symlinked(validated, plan.repo))
+    # The same marking CI does before the gate (issues #988 and #1041), so the eval's gate results
+    # match CI's for SKILL.md sections and example code.
+    validated = list(review.mark_skill_sections(validated, plan.repo))
+    validated = list(review.mark_example_code(validated, plan.repo))
     models = tuple(validated)  # before the script results, whose names are not reviewers
     validated.extend(
         review.ReviewResult(reviewer=o.name, verdict="script", findings=o.findings)
