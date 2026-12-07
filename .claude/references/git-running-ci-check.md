@@ -14,7 +14,8 @@ finished.
 
 Immediately before the action, never from an earlier read
 (`.claude/rules/recheck-state-before-side-effecting-action.md`, where the repository has it). Skip it when
-the branch has no open PR: there is no rollup to read then (see Limits). Run it once per action, or once per pair
+the branch has no open PR (`gh pr view --json state` for the branch finds no PR, or a `state` other
+than `OPEN`): there is no rollup to read then (see Limits). Run it once per action, or once per pair
 of actions when a body edit is followed directly by a push: the push's run supersedes the edit's anyway,
 so a second check would only ask about the run the first action started. That one check sorts the running
 checks against both actions (below), since a workflow can run on the push's event but not the edit's. A
