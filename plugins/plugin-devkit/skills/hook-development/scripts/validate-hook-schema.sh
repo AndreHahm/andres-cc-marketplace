@@ -105,21 +105,15 @@ for event in $(jqr "$EVENTS_FILTER"); do
   hook_count=$(jqr "${BASE_PREFIX}.\"$event\" | length")
 
   for ((i=0; i<hook_count; i++)); do
-    # Check matcher exists. Use has("matcher") rather than a value/emptiness
-    # test — an empty-string matcher ("") is a valid, documented pattern for
-    # events that don't discriminate by tool (Stop, SessionStart, etc.) and
-    # must not be reported as a missing field.
-    matcher_present=$(jqr "${BASE_PREFIX}.\"$event\"[$i] | has(\"matcher\")")
-    if [ "$matcher_present" != "true" ]; then
-      echo "❌ $event[$i]: Missing 'matcher' field"
-      error_count=$((error_count + 1))
-      continue
-    fi
+    # No matcher check: `matcher` is optional on every event. Claude Code's
+    # hooks reference treats an omitted matcher like "*" or "" (the group
+    # fires on every occurrence of the event), and on events without matcher
+    # support (Stop, UserPromptSubmit, ...) it is ignored anyway (issue #398).
 
     # Check hooks array exists
     hooks=$(jqr "${BASE_PREFIX}.\"$event\"[$i].hooks // empty")
     if [ -z "$hooks" ] || [ "$hooks" = "null" ]; then
-      echo "❌ $event[$i]: Missing 'hooks' array"
+      echo "❌ ${event}[$i]: Missing 'hooks' array"
       error_count=$((error_count + 1))
       continue
     fi
@@ -131,13 +125,13 @@ for event in $(jqr "$EVENTS_FILTER"); do
       hook_type=$(jqr "${BASE_PREFIX}.\"$event\"[$i].hooks[$j].type // empty")
 
       if [ -z "$hook_type" ]; then
-        echo "❌ $event[$i].hooks[$j]: Missing 'type' field"
+        echo "❌ ${event}[$i].hooks[$j]: Missing 'type' field"
         error_count=$((error_count + 1))
         continue
       fi
 
       if [ "$hook_type" != "command" ] && [ "$hook_type" != "prompt" ] && [ "$hook_type" != "http" ] && [ "$hook_type" != "mcp_tool" ] && [ "$hook_type" != "agent" ]; then
-        echo "❌ $event[$i].hooks[$j]: Invalid type '$hook_type' (must be one of: command, http, mcp_tool, prompt, agent)"
+        echo "❌ ${event}[$i].hooks[$j]: Invalid type '$hook_type' (must be one of: command, http, mcp_tool, prompt, agent)"
         error_count=$((error_count + 1))
         continue
       fi
@@ -146,42 +140,42 @@ for event in $(jqr "$EVENTS_FILTER"); do
       if [ "$hook_type" = "command" ]; then
         command=$(jqr "${BASE_PREFIX}.\"$event\"[$i].hooks[$j].command // empty")
         if [ -z "$command" ]; then
-          echo "❌ $event[$i].hooks[$j]: Command hooks must have 'command' field"
+          echo "❌ ${event}[$i].hooks[$j]: Command hooks must have 'command' field"
           error_count=$((error_count + 1))
         else
           # Check for hardcoded paths
           if [[ "$command" == /* ]] && [[ "$command" != *'${CLAUDE_PLUGIN_ROOT}'* ]]; then
-            echo "⚠️  $event[$i].hooks[$j]: Hardcoded absolute path detected. Consider using \${CLAUDE_PLUGIN_ROOT}"
+            echo "⚠️  ${event}[$i].hooks[$j]: Hardcoded absolute path detected. Consider using \${CLAUDE_PLUGIN_ROOT}"
             warning_count=$((warning_count + 1))
           fi
         fi
       elif [ "$hook_type" = "prompt" ] || [ "$hook_type" = "agent" ]; then
         prompt=$(jqr "${BASE_PREFIX}.\"$event\"[$i].hooks[$j].prompt // empty")
         if [ -z "$prompt" ]; then
-          echo "❌ $event[$i].hooks[$j]: '$hook_type' hooks must have 'prompt' field"
+          echo "❌ ${event}[$i].hooks[$j]: '$hook_type' hooks must have 'prompt' field"
           error_count=$((error_count + 1))
         fi
 
         # Check if prompt-based hooks are used on supported events
         if [ "$hook_type" = "prompt" ] && [ "$event" != "Stop" ] && [ "$event" != "SubagentStop" ] && [ "$event" != "UserPromptSubmit" ] && [ "$event" != "PreToolUse" ]; then
-          echo "⚠️  $event[$i].hooks[$j]: Prompt hooks may not be fully supported on $event (best on Stop, SubagentStop, UserPromptSubmit, PreToolUse)"
+          echo "⚠️  ${event}[$i].hooks[$j]: Prompt hooks may not be fully supported on $event (best on Stop, SubagentStop, UserPromptSubmit, PreToolUse)"
           warning_count=$((warning_count + 1))
         fi
       elif [ "$hook_type" = "http" ]; then
         url=$(jqr "${BASE_PREFIX}.\"$event\"[$i].hooks[$j].url // empty")
         if [ -z "$url" ]; then
-          echo "❌ $event[$i].hooks[$j]: 'http' hooks must have 'url' field"
+          echo "❌ ${event}[$i].hooks[$j]: 'http' hooks must have 'url' field"
           error_count=$((error_count + 1))
         fi
       elif [ "$hook_type" = "mcp_tool" ]; then
         server=$(jqr "${BASE_PREFIX}.\"$event\"[$i].hooks[$j].server // empty")
         tool=$(jqr "${BASE_PREFIX}.\"$event\"[$i].hooks[$j].tool // empty")
         if [ -z "$server" ]; then
-          echo "❌ $event[$i].hooks[$j]: 'mcp_tool' hooks must have 'server' field"
+          echo "❌ ${event}[$i].hooks[$j]: 'mcp_tool' hooks must have 'server' field"
           error_count=$((error_count + 1))
         fi
         if [ -z "$tool" ]; then
-          echo "❌ $event[$i].hooks[$j]: 'mcp_tool' hooks must have 'tool' field"
+          echo "❌ ${event}[$i].hooks[$j]: 'mcp_tool' hooks must have 'tool' field"
           error_count=$((error_count + 1))
         fi
       fi
@@ -190,13 +184,13 @@ for event in $(jqr "$EVENTS_FILTER"); do
       timeout=$(jqr "${BASE_PREFIX}.\"$event\"[$i].hooks[$j].timeout // empty")
       if [ -n "$timeout" ] && [ "$timeout" != "null" ]; then
         if ! [[ "$timeout" =~ ^[0-9]+$ ]]; then
-          echo "❌ $event[$i].hooks[$j]: Timeout must be a number"
+          echo "❌ ${event}[$i].hooks[$j]: Timeout must be a number"
           error_count=$((error_count + 1))
         elif [ "$timeout" -gt 600 ]; then
-          echo "⚠️  $event[$i].hooks[$j]: Timeout $timeout seconds is very high (max 600s)"
+          echo "⚠️  ${event}[$i].hooks[$j]: Timeout $timeout seconds is very high (max 600s)"
           warning_count=$((warning_count + 1))
         elif [ "$timeout" -lt 5 ]; then
-          echo "⚠️  $event[$i].hooks[$j]: Timeout $timeout seconds is very low"
+          echo "⚠️  ${event}[$i].hooks[$j]: Timeout $timeout seconds is very low"
           warning_count=$((warning_count + 1))
         fi
       fi
