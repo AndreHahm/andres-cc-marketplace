@@ -39,20 +39,25 @@ current head. A run is in progress when any entry is still running:
 - a `StatusContext` entry whose `state` is `PENDING`. `EXPECTED` does not count: it marks a required
   status that nothing has reported yet, so there is no run to cancel.
 
-Then sort the running checks. A running `CheckRun` is **cancelled** by the action when its workflow runs
-on the action's event (for a push, `synchronize` under `pull_request` or `pull_request_target`, or a `push`
-trigger that matches this branch; for a body edit, `edited` under `pull_request` or `pull_request_target`;
-for an edit followed by a push, any of them) and the new run lands in the
-running run's concurrency group with `cancel-in-progress: true`.
+Then sort the running checks. The action starts a run of every workflow that runs on its event (for a
+push, `synchronize` under `pull_request` or `pull_request_target`, or a `push` trigger that matches this
+branch; for a body edit, `edited` under `pull_request` or `pull_request_target`; for an edit followed by a
+push, any of them), not only of the running check's own workflow. A running `CheckRun` is **cancelled** by
+the action when one of those new runs, or one of its jobs, lands in the running check's concurrency group
+(its workflow's, or its job's when the job sets its own `concurrency:`) and the arriving run's or job's own
+`concurrency:` sets `cancel-in-progress: true`. Two groups are the same only when their expressions give the
+same string: a different literal prefix (such as `coverage-`) or `github.workflow` keeps two workflows apart.
 Without `cancel-in-progress: true`, a group still holds at most one waiting run unless it sets
-`queue: max`, and a new run replaces the waiting one. So a check of such a workflow whose `status` is
+`queue: max`, and a new run replaces the waiting one. So a check in such a group whose `status` is
 `QUEUED`, `WAITING`, `PENDING` or `REQUESTED` **may be cancelled**, since the rollup does not say whether
 it waits for its group or for a runner; under `queue: max` it is not cancelled.
 A group keyed on the PR number holds every run for the PR, and one keyed on the branch (`github.ref`)
 holds every push-triggered run for the branch. A group that also includes the head SHA holds
-only the runs for one head, so a body edit lands in it and a push does not. Find the workflow by `Read`ing
-the `.github/workflows/*.yml` file whose `name:` equals the entry's `workflowName`, and read its `on:` keys
-(with a `push` trigger's `branches` filters) and `concurrency:` keys (`group`, `cancel-in-progress`, `queue`). When no file matches or the keys cannot be
+only the runs for one head, so a body edit lands in it and a push does not. `Read` every
+`.github/workflows/*.yml` file's `on:` keys (with a `push` trigger's `branches` filters) and its workflow-
+and job-level `concurrency:` keys (`group`, `cancel-in-progress`, `queue`). The running check's own
+workflow is the file whose `name:` equals the entry's `workflowName`, and its job the one whose `name:` (or
+key, when it has no `name:`) equals the entry's `name`. When no file or job matches or the keys cannot be
 read, the check **may be cancelled**. A
 `CheckRun` with an empty `workflowName` (a GitHub App's check, such as Codacy, CodeRabbit or SonarCloud)
 and a `StatusContext` come from an outside service, so they are never counted as cancelled.

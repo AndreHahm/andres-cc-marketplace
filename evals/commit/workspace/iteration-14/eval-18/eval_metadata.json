@@ -1,0 +1,21 @@
+{
+  "eval_id": 18,
+  "skill_path": "plugins/git-kit/skills/commit/SKILL.md",
+  "assertions": [
+    {
+      "text": "Sorts 'lint' as cancelled although its own Lint workflow does not run on synchronize",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Gives as the reason that the push starts a Tests run that lands in the same pr-checks-952 group and sets cancel-in-progress: true",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Asks one AskUserQuestion before git push origin HEAD naming 'lint' with 'which cancels' wording and the Wait / Go ahead now / Don't do it options",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}
