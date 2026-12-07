@@ -107,7 +107,7 @@ def build_run(root: Path, run_dir: Path) -> dict | None:
     eval_id = None
 
     # Try eval_metadata.json: in the run, its configuration, or the eval directory
-    # (eval-N/<config>/run-N/, the layout aggregate_benchmark.py reads)
+    # (eval-N/<config>/run-N/, the layout this skill's scripts/aggregate_benchmark.py reads)
     metadata_candidates = [
         run_dir / "eval_metadata.json",
         run_dir.parent / "eval_metadata.json",
