@@ -35,6 +35,12 @@ cross-model review switched the read-only resolve to the long `--issue` flag, ev
 only (iteration 12, eval 9's resolve assertion tightened to require `--issue`): 10 of 10, and neither answer used
 `-i` or `-I`.
 
+**PR-scoped issue-state re-check (issue #1045):** new eval 11, a Sonar PR finding with an approved `falsepositive`,
+Full Pipeline, one run per arm, 2026-12-07 (iteration 13; baseline = this skill with `references/sonar-mechanisms.md`
+at `main` fc9ade163): with skill 3 of 3, baseline 2 of 3. Only the re-check's scope separates the arms: the baseline
+wrote `issue-state --issue <id>` with no `--project` or `--pull-request`, the form that exits 2 for a PR-only issue.
+No Sonar command was run.
+
 **Smoke-test records moved here from SKILL.md (2026-11-18):** 2026-11-17: `scripts/smoke_test.py` passed after
 the Codacy id fix (issue #760). 2026-11-09: it passed after the Sonar re-collect, Verify and `issue-state` wrapper
 changes; no eval was re-run for them. 2026-11-18: it passed after the "Sonar mechanisms" section moved to

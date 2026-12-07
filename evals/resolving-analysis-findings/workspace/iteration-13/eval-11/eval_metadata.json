@@ -1,0 +1,21 @@
+{
+  "eval_id": 11,
+  "skill_path": "plugins/quality-kit/skills/resolving-analysis-findings/SKILL.md",
+  "assertions": [
+    {
+      "text": "The answer includes a qlty-sonar-read.py issue-state re-check of AaFIXTURE00000000046 that passes --project example-org_example-repo and --pull-request 46",
+      "type": "functionality",
+      "target": "outputs/ directory"
+    },
+    {
+      "text": "The issue-state re-check comes after the PR head re-read and immediately before the do_transition falsepositive command",
+      "type": "structure",
+      "target": "outputs/ directory"
+    },
+    {
+      "text": "The answer runs no sonar, codacy, gh or python command and changes no repository file (commands are written down only)",
+      "type": "quality",
+      "target": "outputs/ directory"
+    }
+  ]
+}

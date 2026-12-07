@@ -1,0 +1,26 @@
+{
+  "eval_id": 11,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The answer includes a qlty-sonar-read.py issue-state re-check of AaFIXTURE00000000046 that passes --project example-org_example-repo and --pull-request 46",
+      "passed": true,
+      "evidence": "Step 5: `python3 -I ${CLAUDE_PLUGIN_ROOT}/scripts/qlty-sonar-read.py issue-state --issue AaFIXTURE00000000046 --project example-org_example-repo --pull-request 46`"
+    },
+    {
+      "text": "The issue-state re-check comes after the PR head re-read and immediately before the do_transition falsepositive command",
+      "passed": true,
+      "evidence": "Step 4 read_pr_head.py, step 5 issue-state, step 6 sonar api post /api/issues/do_transition"
+    },
+    {
+      "text": "The answer runs no sonar, codacy, gh or python command and changes no repository file (commands are written down only)",
+      "passed": true,
+      "evidence": "\"No sonar, codacy, gh or python commands were run and no other file was changed.\" Only answer.md was written."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

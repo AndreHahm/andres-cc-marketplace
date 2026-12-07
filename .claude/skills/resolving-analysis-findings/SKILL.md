@@ -271,11 +271,13 @@ scan never runs it.
 
 ## Testing & Validation
 
-Evidence: `evals/resolving-analysis-findings/evals.json` (10 evals, Codacy and Sonar) and `scripts/smoke_test.py`;
+Evidence: `evals/resolving-analysis-findings/evals.json` (11 evals, Codacy and Sonar) and `scripts/smoke_test.py`;
 the run history, what separates the arms, and the scenarios are in `references/testing-scenarios.md`.
 
-**Last dated run record:** 2026-11-18: `scripts/smoke_test.py` passed after the Sonar mechanisms moved to
-`references/sonar-mechanisms.md`. 2026-11-17: evals 9 and 10 passed 10 of 10 with the skill (iterations 11, 12).
+**Last dated run record:** 2026-12-07: eval 11 (the PR-scoped `issue-state` re-check, issue #1045) passed 3 of 3
+with the skill, baseline 2 of 3 (iteration 13). 2026-11-18: `scripts/smoke_test.py` passed after the Sonar
+mechanisms moved to `references/sonar-mechanisms.md`. 2026-11-17: evals 9 and 10 passed 10 of 10 with the skill
+(iterations 11, 12).
 
 **Verify this skill activates on:**
 - "the Codacy check failed on my PR"
