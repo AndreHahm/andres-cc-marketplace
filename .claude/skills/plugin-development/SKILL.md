@@ -4,11 +4,12 @@ description: >-
   Create, convert, validate, and publish Claude Code plugins with Agent Skills, hooks, agents, and
   servers. Also use for directory structure, component organization, auto-discovery, and manifest
   configuration. A single new skill, agent or hook with no plugin-level work goes to
-  skill-development, agent-development or hook-development instead. For a component's own R1-R37 naming/language/formatting/tool-scoping
-  compliance, use plugin-rulebook instead. For validating structural correctness of an existing
-  plugin, use plugin-validator instead. For marketplace publishing of a skills repo, use
-  marketplace-development instead. For an undecided idea with no name or components yet, use
-  plugin-lifecycle-upstream or plugin-ideation instead — this skill assumes a concept exists.
+  skill-development, agent-development or hook-development instead. For a component's own R1-R37
+  naming/language/formatting/tool-scoping compliance, use plugin-rulebook instead. For validating
+  structural correctness of an existing plugin, use plugin-validator instead. For marketplace
+  publishing of a skills repo, use marketplace-development instead. For an undecided idea with no
+  name or components yet, use plugin-lifecycle-upstream or plugin-ideation instead — this skill
+  assumes a concept exists.
 when_to_use: >-
   Use when scaffolding a plugin with a decided name and purpose, adding a component to an existing
   plugin, converting a project into a plugin, improving plugin structure, publishing a plugin
