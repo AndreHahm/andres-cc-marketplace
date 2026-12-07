@@ -294,12 +294,13 @@ color: blue
 
 ### Pattern 4: Database Analyst
 
-**Purpose:** Query database safely (read-only)
+**Purpose:** Query a database, with a best-effort hook against write statements (not read-only:
+the agent holds `Bash`)
 
 ```yaml
 ---
 name: db-analyst
-description: Analyze data with read-only queries
+description: Analyze data with SQL queries; a hook screens out write statements
 tools: Bash, Read
 hooks:
   PreToolUse:
@@ -595,9 +596,8 @@ hooks:
 INPUT=$(cat)
 TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 TOOL=$(echo "$INPUT" | jq -r '.tool_name // "unknown"')
-# program base name only (skipping NAME=value words): commands and paths can hold secrets or personal data
-TARGET=$(echo "$INPUT" | jq -r '(.tool_input.command // "") | split(" ") | map(select(length > 0 and (test("^[A-Za-z_][A-Za-z0-9_]*=") | not))) | (.[0] // "-") | split("/") | last')
-echo "$TIMESTAMP | $TOOL | $TARGET" >> /var/log/subagent-audit.log
+# tool name only: command text and paths can hold secrets or personal data, so none of it is logged
+echo "$TIMESTAMP | $TOOL" >> /var/log/subagent-audit.log
 
 exit 0
 ```

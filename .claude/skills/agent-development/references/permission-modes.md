@@ -446,7 +446,7 @@ color: blue
 ```yaml
 ---
 name: db-analyzer
-description: Execute read-only queries to analyze data
+description: Execute SELECT queries to analyze data (it holds Bash, so not read-only)
 tools: Bash, Read
 permissionMode: dontAsk
 model: haiku
