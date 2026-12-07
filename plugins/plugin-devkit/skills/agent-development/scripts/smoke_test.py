@@ -350,6 +350,59 @@ def check_trigger_script_runs_untrusted_agent_safely():
     return True, f"all {len(cases)} untrusted-agent cases pass"
 
 
+def check_trigger_script_leaves_no_session_folders():
+    # Issue #1039: each claude -p child runs in a new temporary directory, so a saved session
+    # or the empty folder Claude Code creates for it would pile up under ~/.claude/projects/.
+    script = SKILL_DIR / "scripts" / "test-agent-trigger.sh"
+    if not script.is_file():
+        return True, "scripts/test-agent-trigger.sh not found (skip)"
+    body = script.read_text(encoding="utf-8").split("<<'PY'\n")[-1].split("\nPY\n", 1)[0]
+    ns = {}
+    exec(body.split("agent_path = Path(sys.argv[1])", 1)[0], ns)
+    remove = ns["_remove_empty_session_folder"]
+    saved = os.environ.get("CLAUDE_CONFIG_DIR")
+    with tempfile.TemporaryDirectory() as config, tempfile.TemporaryDirectory() as project:
+        os.environ["CLAUDE_CONFIG_DIR"] = config
+        try:
+            slug = re.sub(r"[^A-Za-z0-9-]", "-", os.path.realpath(project))
+            folder = pathlib.Path(config) / "projects" / slug
+            (folder / "memory").mkdir(parents=True)
+            remove(project)
+            emptied = not folder.exists()
+            # A child that delegated leaves subagent metadata, which is removed too.
+            subagents = folder / "0000-session" / "subagents"
+            subagents.mkdir(parents=True)
+            (folder / "memory").mkdir()
+            (subagents / "agent-a1.meta.json").write_text("{}", encoding="utf-8")
+            remove(project)
+            meta_removed = not folder.exists()
+            # Anything else, a transcript included, keeps its folder.
+            subagents.mkdir(parents=True)
+            (subagents / "agent-a1.meta.json").write_text("{}", encoding="utf-8")
+            (subagents / "agent-a1.jsonl").write_text("{}", encoding="utf-8")
+            (folder / "session.jsonl").write_text("{}", encoding="utf-8")
+            remove(project)
+            kept = (folder / "session.jsonl").exists() and (subagents / "agent-a1.jsonl").exists()
+        finally:
+            if saved is None:
+                os.environ.pop("CLAUDE_CONFIG_DIR", None)
+            else:
+                os.environ["CLAUDE_CONFIG_DIR"] = saved
+    cases = {
+        "both claude calls pass --no-session-persistence": body.count('"--no-session-persistence"')
+        == 2,
+        "both claude calls remove their session folder": body.count("_remove_empty_session_folder(")
+        == 3,  # the definition and two calls
+        "an empty session folder is removed": emptied,
+        "a folder holding only subagent metadata is removed": meta_removed,
+        "a folder holding any other file is kept": kept,
+    }
+    failed = [name for name, ok in cases.items() if not ok]
+    if failed:
+        return False, "failed: " + ", ".join(failed)
+    return True, f"all {len(cases)} session-folder cases pass"
+
+
 def check_trigger_script_max_phrases():
     # Issue #776: plugin-lifecycle-upstream's Phase 7 relies on `--max-phrases 1` to test one
     # auto-derived phrase instead of the whole list. Runs offline: a failing `claude` stub makes
@@ -616,6 +669,7 @@ CHECKS = [
     check_trigger_script_detection_helpers,
     check_trigger_script_classifier_reply_parsing,
     check_trigger_script_runs_untrusted_agent_safely,
+    check_trigger_script_leaves_no_session_folders,
     check_trigger_script_max_phrases,
 ]
 

@@ -157,6 +157,8 @@ def remove_empty_session_folder(project_dir: str) -> None:
     other than a letter, digit or '-' replaced by '-') is observed, not documented, so this
     is best effort: it only calls rmdir, which removes nothing that holds a file, and a
     name that does not match is left alone. Call it after the child has exited.
+    agent-development's test-agent-trigger.sh holds an adapted copy; keep the slug rule in
+    step with it.
     """
     config_dir = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
     for path in {project_dir, os.path.realpath(project_dir)}:
