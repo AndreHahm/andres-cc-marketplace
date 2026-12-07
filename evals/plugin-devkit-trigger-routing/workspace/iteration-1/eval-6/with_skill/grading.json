@@ -1,0 +1,36 @@
+{
+  "eval_id": 6,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "\"run full QA on this plugin\" routes to plugin-lifecycle-downstream",
+      "passed": true,
+      "evidence": "routed to plugin-lifecycle-downstream"
+    },
+    {
+      "text": "\"run the downstream workflow\" routes to plugin-lifecycle-downstream",
+      "passed": true,
+      "evidence": "routed to plugin-lifecycle-downstream"
+    },
+    {
+      "text": "\"the upstream pipeline's Test phase just finished, now QA the result\" routes to plugin-lifecycle-downstream",
+      "passed": true,
+      "evidence": "routed to plugin-lifecycle-downstream"
+    },
+    {
+      "text": "\"just a compliance check on one component\" routes to plugin-rulebook-checker or plugin-rulebook",
+      "passed": true,
+      "evidence": "routed to plugin-rulebook"
+    },
+    {
+      "text": "\"audit this plugin\" routes to using-plugin-devkit or plugin-auditor",
+      "passed": true,
+      "evidence": "routed to using-plugin-devkit"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

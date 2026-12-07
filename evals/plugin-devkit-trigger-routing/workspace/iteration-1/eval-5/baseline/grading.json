@@ -1,0 +1,51 @@
+{
+  "eval_id": 5,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "\"grade this plugin\" routes to plugin-grader",
+      "passed": true,
+      "evidence": "routed to plugin-grader"
+    },
+    {
+      "text": "\"rank this skill from 1 to 10\" routes to plugin-grader",
+      "passed": true,
+      "evidence": "routed to plugin-grader"
+    },
+    {
+      "text": "\"score this Claude Code plugin\" routes to plugin-grader",
+      "passed": true,
+      "evidence": "routed to plugin-grader"
+    },
+    {
+      "text": "\"rate this skill and suggest improvements\" routes to plugin-grader",
+      "passed": true,
+      "evidence": "routed to plugin-grader"
+    },
+    {
+      "text": "\"grade this rule\" routes to plugin-grader",
+      "passed": true,
+      "evidence": "routed to plugin-grader"
+    },
+    {
+      "text": "\"review this skill\" routes to skill-reviewer",
+      "passed": true,
+      "evidence": "routed to skill-reviewer"
+    },
+    {
+      "text": "\"compare these two skills\" routes to plugin-comparison",
+      "passed": true,
+      "evidence": "routed to plugin-comparison"
+    },
+    {
+      "text": "\"import the latest plugin grades into the inventory\" routes to marketplace-inventory or plugin-inventory",
+      "passed": true,
+      "evidence": "routed to marketplace-inventory"
+    }
+  ],
+  "summary": {
+    "assertions_total": 8,
+    "assertions_passed": 8,
+    "pass_rate": 1.0
+  }
+}

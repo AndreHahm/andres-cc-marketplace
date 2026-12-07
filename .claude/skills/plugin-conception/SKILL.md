@@ -5,13 +5,14 @@ description: >-
   opportunity into a decision-ready classification (Create, Enhance, Repair, Consolidate,
   Reposition, Retain, Reject/Defer) before plugin-ideation's interview or plugin-planning/Fix
   begins. Runs a shared normalize/classify/shallow-overlap-check core from either starting point,
-  then produces a Conception Brief whose depth matches the classification — light for Create
-  (hands off to plugin-ideation unchanged), full for every other outcome (marketplace
-  integration, implementation plan, baseline contract). Use when the user asks "should this be a
-  new plugin or an enhancement", "classify this idea", "is this new or should it extend X", "turn
-  these session findings into a concept", or has a rough idea or session evidence that needs
-  qualifying before ideation or planning/Fix runs. Not a replacement for plugin-ideation's
-  interview or plugin-planning's component inventory — this is the qualifier that precedes both.
+  then produces a Conception Brief whose depth matches the classification — light for Create (hands
+  off to plugin-ideation unchanged), full for every other outcome (marketplace integration,
+  implementation plan, baseline contract). Not a replacement for plugin-ideation's interview or
+  plugin-planning's component inventory — this is the qualifier that precedes both.
+when_to_use: >-
+  Use when the user asks "should this be a new plugin or an enhancement", "classify this idea", "is
+  this new or should it extend X", "turn these session findings into a concept", or has a rough idea
+  or session evidence that needs qualifying before ideation or planning/Fix runs.
 argument-hint: "[rough idea, problem statement, or session-evidence source]"
 allowed-tools: Read Glob Grep Write Bash(date:*) Skill
 ---

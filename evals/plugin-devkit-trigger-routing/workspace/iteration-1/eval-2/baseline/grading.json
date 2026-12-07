@@ -1,0 +1,36 @@
+{
+  "eval_id": 2,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "\"should this be a new plugin or an enhancement?\" routes to plugin-conception",
+      "passed": true,
+      "evidence": "routed to plugin-conception"
+    },
+    {
+      "text": "\"classify this idea\" routes to plugin-conception",
+      "passed": true,
+      "evidence": "routed to plugin-conception"
+    },
+    {
+      "text": "\"is this new or should it extend X?\" routes to plugin-conception",
+      "passed": true,
+      "evidence": "routed to plugin-conception"
+    },
+    {
+      "text": "\"turn these session findings into a concept\" routes to plugin-conception",
+      "passed": true,
+      "evidence": "routed to plugin-conception"
+    },
+    {
+      "text": "\"brainstorm with me what plugin I should build\" routes to plugin-ideation",
+      "passed": true,
+      "evidence": "routed to plugin-ideation"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  }
+}

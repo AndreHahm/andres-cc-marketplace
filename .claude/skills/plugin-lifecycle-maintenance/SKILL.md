@@ -1,18 +1,18 @@
 ---
 name: plugin-lifecycle-maintenance
 description: >-
-  Orchestrates ongoing maintenance for an already-built plugin through four workflows —
-  retro-driven improvement, comparison-driven enhancement, keeping plugin-devkit's own
-  rules current, and plugin-devkit's own on-demand self-checks (reflexion, review,
-  validation, evaluation, grading, improvement, documentation) — each ending in a
-  human-approved, tested, documented, committed change. Use when the user asks to
-  "improve this plugin based on the retro", "enhance this plugin compared to X",
-  "check plugin-devkit's rules against upstream docs", "run a self-check on plugin-devkit", or wants to act on
-  findings from analyzing-sessions, plugin-comparison, or the dev-rules commands rather
-  than just reading a report. Never decides what to fix itself — the human always picks.
-  Reuses plugin-lifecycle-downstream's Fix phase and the dev-rules commands' own apply
-  steps. Not for a single, already-known fix — edit directly or use the matching Design
-  skill.
+  Orchestrates ongoing maintenance for an already-built plugin through four workflows — retro-driven
+  improvement, comparison-driven enhancement, keeping plugin-devkit's own rules current, and
+  plugin-devkit's own on-demand self-checks (reflexion, review, validation, evaluation, grading,
+  improvement, documentation) — each ending in a human-approved, tested, documented, committed
+  change. Never decides what to fix itself — the human always picks. Reuses
+  plugin-lifecycle-downstream's Fix phase and the dev-rules commands' own apply steps. Not for a
+  single, already-known fix — edit directly or use the matching Design skill.
+when_to_use: >-
+  Use when the user asks to "improve this plugin based on the retro", "enhance this plugin compared
+  to X", "check plugin-devkit's rules against upstream docs", "run a self-check on plugin-devkit",
+  or wants to act on findings from analyzing-sessions, plugin-comparison, or the dev-rules commands
+  rather than just reading a report.
 argument-hint: "[workflow: improve|enhance|self-upstream|self-service] [target]"
 allowed-tools: Read Glob Grep Write Edit WebFetch WebSearch TodoWrite Skill Agent Bash(mkdir:*) Bash(git add:*) Bash(git commit:*) Bash(git log:*) Bash(git diff:*) Bash(gh pr view:*) Bash(date:*) Bash(*/agent-cost-tracker.py:*) Bash(*/agent-development/scripts/test-agent-trigger.sh:*) Bash(*/hook-development/scripts/test-hook.sh:*) TaskCreate TaskUpdate
 ---

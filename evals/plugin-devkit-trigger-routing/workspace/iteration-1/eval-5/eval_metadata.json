@@ -1,0 +1,47 @@
+{
+  "eval_id": 5,
+  "name": "routing: plugin-grader",
+  "skill_path": "plugins/plugin-devkit/skills/plugin-grader/SKILL.md",
+  "assertions": [
+    {
+      "text": "\"grade this plugin\" routes to plugin-grader",
+      "type": "functionality",
+      "target": "grade this plugin"
+    },
+    {
+      "text": "\"rank this skill from 1 to 10\" routes to plugin-grader",
+      "type": "functionality",
+      "target": "rank this skill from 1 to 10"
+    },
+    {
+      "text": "\"score this Claude Code plugin\" routes to plugin-grader",
+      "type": "functionality",
+      "target": "score this Claude Code plugin"
+    },
+    {
+      "text": "\"rate this skill and suggest improvements\" routes to plugin-grader",
+      "type": "functionality",
+      "target": "rate this skill and suggest improvements"
+    },
+    {
+      "text": "\"grade this rule\" routes to plugin-grader",
+      "type": "functionality",
+      "target": "grade this rule"
+    },
+    {
+      "text": "\"review this skill\" routes to skill-reviewer",
+      "type": "functionality",
+      "target": "review this skill"
+    },
+    {
+      "text": "\"compare these two skills\" routes to plugin-comparison",
+      "type": "functionality",
+      "target": "compare these two skills"
+    },
+    {
+      "text": "\"import the latest plugin grades into the inventory\" routes to marketplace-inventory or plugin-inventory",
+      "type": "functionality",
+      "target": "import the latest plugin grades into the inventory"
+    }
+  ]
+}

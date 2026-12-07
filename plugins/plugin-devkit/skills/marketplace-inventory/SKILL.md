@@ -1,20 +1,19 @@
 ---
 name: marketplace-inventory
 description: >-
-  Builds and maintains the permanent, Git-tracked root JSON inventory for
-  the whole marketplace — .claude-plugin/marketplace-inventory.json.
-  Reconciles the current installable manifest with the canonical plugin
-  list, retains planned/deprecated/superseded/retired plugin records the
-  manifest doesn't, and reads each plugin's own plugin-inventory.json for
-  identity, status, domains, compatibility, and referential-integrity
-  checks. Use when the user asks to "build the marketplace inventory",
-  "list all marketplace plugins and their status", "update the marketplace
-  database", "import the latest plugin grades", "check all plugin
-  inventories for drift", "backfill a plugin's real prior name", or "fix a
-  malformed status/naming history entry". Repository-wide plugin membership and rollups are
-  this skill's job — a single plugin's own component inventory is
-  `plugin-inventory`'s job instead, and this skill never edits that file
-  directly; it only invokes `plugin-inventory` after explicit approval.
+  Builds and maintains the permanent, Git-tracked root JSON inventory for the whole marketplace —
+  .claude-plugin/marketplace-inventory.json. Reconciles the current installable manifest with the
+  canonical plugin list, retains planned/deprecated/superseded/retired plugin records the manifest
+  doesn't, and reads each plugin's own plugin-inventory.json for identity, status, domains,
+  compatibility, and referential-integrity checks. Repository-wide plugin membership and rollups are
+  this skill's job — a single plugin's own component inventory is `plugin-inventory`'s job instead,
+  and this skill never edits that file directly; it only invokes `plugin-inventory` after explicit
+  approval.
+when_to_use: >-
+  Use when the user asks to "build the marketplace inventory", "list all marketplace plugins and
+  their status", "update the marketplace database", "import the latest plugin grades", "check all
+  plugin inventories for drift", "backfill a plugin's real prior name", or "fix a malformed
+  status/naming history entry".
 argument-hint: "[mode: build|check|plan|apply|import-grading|repair-plugins|repair-history]"
 allowed-tools: Read Write Skill(plugin-inventory) Bash(python ${CLAUDE_PLUGIN_ROOT}/skills/marketplace-inventory/scripts/marketplace-inventory.py:*)
 ---

@@ -1,16 +1,17 @@
 ---
 name: plugin-lifecycle-downstream
 description: >-
-  Orchestrates the full downstream plugin QA lifecycle — Validate, Fix, Audit, optional
-  Deep Test, evidence-only Grading, and Documentation/Handoff — as one guided, twelve-phase
-  pipeline, resolving compliance and review findings through repeated fix/re-check cycles
-  before grading measures the verified result. Use when the user names this pipeline or
-  workflow directly — "run full QA on this plugin", "run the downstream workflow" — or
-  completes plugin-lifecycle-upstream's Test phase and wants to QA the result. A bare,
-  first-touch "audit this plugin" with nothing else specified should go through
-  `using-plugin-devkit` first to confirm full-pipeline depth (vs. `plugin-grader` alone) is
-  wanted. For a single score with no orchestration, invoke `plugin-grader` directly instead
-  of this pipeline.
+  Orchestrates the full downstream plugin QA lifecycle — Validate, Fix, Audit, optional Deep Test,
+  evidence-only Grading, and Documentation/Handoff — as one guided, twelve-phase pipeline, resolving
+  compliance and review findings through repeated fix/re-check cycles before grading measures the
+  verified result. A bare, first-touch "audit this plugin" with nothing else specified should go
+  through `using-plugin-devkit` first to confirm full-pipeline depth (vs. `plugin-grader` alone) is
+  wanted. For a single score with no orchestration, invoke `plugin-grader` directly instead of this
+  pipeline.
+when_to_use: >-
+  Use when the user names this pipeline or workflow directly — "run full QA on this plugin", "run
+  the downstream workflow" — or completes plugin-lifecycle-upstream's Test phase and wants to QA the
+  result.
 argument-hint: "[path to plugin directory]"
 allowed-tools: Read Glob Skill Agent Write Bash(git log -1:*) Bash(git show --stat:*) Bash(git status:*) Bash(git branch:*) Bash(gh pr view:*) Bash(${CLAUDE_PLUGIN_ROOT}/skills/agent-development/scripts/test-agent-trigger.sh:*) Bash(${CLAUDE_PLUGIN_ROOT}/skills/hook-development/scripts/test-hook.sh:*) TaskCreate TaskUpdate
 ---
