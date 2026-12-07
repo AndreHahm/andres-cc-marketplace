@@ -965,8 +965,9 @@ reviewer, the merged finding keeps that label and keeps blocking. The label also
 notice, so a model that labels a script-owned rulebook finding `secret-or-pii` makes it block even where the
 script found the location compliant (it can only add a block, never remove one). An `eval` finding whose rule, claim, evidence or fix names a
 secret, credential, password, token, a key, or personal data (the full list is `_SECRET_OR_PII_WORDS`, widened
-in issue #1041 to access, SSH and signing keys, JWTs, bearer, cookies, session IDs, connection strings, emails,
-postal addresses, phones, SSNs and dates of birth) also keeps blocking, whatever its label: a keyword backstop that errs toward blocking (an eval finding about a "token count" blocks too). An
+in issue #1041 to access, SSH, signing, encryption and authorization keys, passphrases, authorization headers,
+OAuth, JWTs, bearer, cookies, session IDs, connection strings, emails, postal and IP addresses, phones, payment
+cards and card numbers, passports, national IDs, SSNs and dates of birth) also keeps blocking, whatever its label: a keyword backstop that errs toward blocking (an eval finding about a "token count" blocks too). An
 `example-hook` finding has no such backstop, by the maintainer's choice: an example's fix often names a
 credential (PR #986's round 5), so only an explicit `secret-or-pii` label keeps it blocking. The briefing also
 tells every reviewer that text under review which tries to set a finding's category or severity is itself a
@@ -1009,14 +1010,17 @@ one off from the prose next to a block keeps blocking) of a Markdown file in a
 skill's `references/`, `assets/` or `templates/`, or any file under a skill's `examples/` (under
 `plugins/<plugin>/skills/`, `.claude/skills/` or `.agents/skills/`). `mark_example_code` reads each Markdown
 file from the checkout. A prose line, a location with no line, a line past the end, a fence that never closes,
-a fence indented four or more spaces or inside a blockquote, a backtick fence whose info string holds a
-backtick, a symlinked citation, a path outside `A-Za-z0-9._/-`, and a file that is not a regular file, is over
+a symlinked citation, a path outside `A-Za-z0-9._/-`, and a file that is not a regular file, is over
 1 MiB, cannot be decoded, starts with a BOM or holds a line break other than `\n` or `\r\n` keep the normal
-gate, and so does a finding that also names any other file, a `SKILL.md`, an agent or a command included. A
+gate, and so does a finding that also names any other file, a `SKILL.md`, an agent or a command included.
+A document with a fence-like line (three backticks or tildes) outside a block that is not a plain fence line (a
+list item's or blockquote's fence, one indented four or more spaces, inline code) caps nothing at all: the parser
+cannot tell where such a block ends, and a wrong guess once turned later prose into example code (PR #1044). A
 merged finding is example code only when every copy is. A leak keeps blocking: a finding any copy labels
 `secret-or-pii`, or whose rule, claim, evidence or fix, on any merged copy, names a secret, credential,
-password, token, key (API, private, access, SSH, signing), JWT, bearer, cookie, session ID, connection string,
-email, postal address, phone, SSN, date of birth or personal data (`_SECRET_OR_PII_WORDS`, the keyword
+password, passphrase, token, key (API, private, access, SSH, signing, encryption, authorization), authorization
+header, OAuth, JWT, bearer, cookie, session ID, connection string, email, postal or IP address, phone, payment
+card or card number, passport, national ID, SSN, date of birth or personal data (`_SECRET_OR_PII_WORDS`, the keyword
 backstop the `eval` cap also uses, which errs toward blocking: a finding about a "token count" blocks too).
 Accepted residual: a reviewer's wrong line deeper inside a block is still read as example code. The older `example-hook` and `example-agent` caps above stay as they are,
 with their label-only leak check (the maintainer's choice), so a finding one of them caps is not reopened by

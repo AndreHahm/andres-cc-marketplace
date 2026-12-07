@@ -1,0 +1,44 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "4824482514",
+      "line": 3640,
+      "note": "Added passphrase, encryption and authorization keys and headers, OAuth, payment cards, card numbers, passports, national IDs and IP addresses to the leak keywords.",
+      "path": "scripts/marketplace_ci/review.py",
+      "pr": 1044,
+      "recorded_at": "2026-12-07T11:25:23+00:00",
+      "rule": "claude-security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4824485071",
+      "line": 1161,
+      "note": "List-item, blockquote, indented and inline fence-like lines outside a block now make the document unknown, so nothing in it is capped.",
+      "path": "scripts/marketplace_ci/review.py",
+      "pr": 1044,
+      "recorded_at": "2026-12-07T11:25:22+00:00",
+      "rule": "codex-connector-P1"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "claude-general:1f7ae63ef01358b7739286a34864f4b4",
+      "line": 142,
+      "note": "Whole-file examples/ cap is the maintainer's #890 and #1041 decision, documented as a residual in docs/ci.md.",
+      "path": "scripts/marketplace_ci/review.py",
+      "pr": 1044,
+      "recorded_at": "2026-12-07T11:25:23+00:00",
+      "rule": "claude-general"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "claude-security:merge-94f6e1251b93",
+      "line": 1298,
+      "note": "Copies merge only on the same normalized path and line, and each copy is marked; a regression test now pins that every spelling is checked.",
+      "path": "scripts/marketplace_ci/review.py",
+      "pr": 1044,
+      "recorded_at": "2026-12-07T11:25:27+00:00",
+      "rule": "claude-security"
+    }
+  ]
+}
