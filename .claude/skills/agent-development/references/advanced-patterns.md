@@ -57,10 +57,9 @@ Use when analyzing data with SQL queries; not for any write/DDL operation.
 ```bash
 #!/bin/bash
 COMMAND=$(jq -r '.tool_input.command // empty')
-SQL=$(echo "$COMMAND" | sed "s/^.*'\([^']*\)'.*$/\1/")  # extract just the quoted SQL
 
-# Block write operations and PRAGMA statements (case-insensitive); allow SELECT
-if echo "$SQL" | grep -iE '(INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|TRUNCATE|GRANT|REVOKE|PRAGMA)' > /dev/null; then
+# Block write operations and PRAGMA statements anywhere in the command (case-insensitive)
+if echo "$COMMAND" | grep -iE '(INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|TRUNCATE|GRANT|REVOKE|PRAGMA)' > /dev/null; then
   echo "Security: Write operations and PRAGMA not allowed. Use SELECT only." >&2
   exit 2
 fi
@@ -124,12 +123,15 @@ hooks:
 
 **Rate limiting script** (`./scripts/rate-limit.sh`):
 
-**R18 exception (recorded):** this 35-line block is one complete, runnable script; splitting it would leave fragments that do not run.
+**R18 exception (recorded):** this 38-line block is one complete, runnable script; splitting it would leave fragments that do not run.
 
 ```bash
 #!/bin/bash
 
-RATE_LIMIT_FILE="/tmp/subagent-rate-limit-$RANDOM"
+# One counter per session, so every call in the session shares it. Not safe for parallel calls:
+# two hooks that run at once can both read the same count.
+SESSION=$(jq -r '.session_id // "default"' | tr -cd 'A-Za-z0-9_-')
+RATE_LIMIT_FILE="${TMPDIR:-/tmp}/subagent-rate-limit-${SESSION:-default}"
 MAX_COMMANDS_PER_MIN=10
 TIME_WINDOW=60
 
@@ -386,8 +388,8 @@ Use when executing database operations that need connection setup at start and c
 #!/bin/bash
 if [ -z "$DB_INITIALIZED" ]; then  # initialize connection (run once at start)
   export DB_INITIALIZED=1
-  source ~/.db-credentials  # load credentials
-  if ! mysql -h "$DB_HOST" -u "$DB_USER" -p"$DB_PASS" -e "SELECT 1" > /dev/null; then  # test connection
+  # host, user and password live in a chmod 600 option file, never on the command line
+  if ! mysql --defaults-extra-file="$HOME/.db-client.cnf" -e "SELECT 1" > /dev/null; then  # test connection
     echo "Database connection failed" >&2
     exit 1
   fi
@@ -400,7 +402,7 @@ exit 0
 ```bash
 #!/bin/bash
 # Close any open connections
-mysql -h "$DB_HOST" -u "$DB_USER" -p"$DB_PASS" -e "SELECT 1" 2>/dev/null
+mysql --defaults-extra-file="$HOME/.db-client.cnf" -e "SELECT 1" 2>/dev/null
 # Clear temporary files
 rm -f /tmp/db-query-*.sql
 # Log completion
