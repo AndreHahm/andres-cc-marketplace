@@ -111,7 +111,7 @@ Verify tool access matches the agent's purpose (principle of least privilege).
 | Read-only analysis | Read, Grep, Glob | Write, Edit, Bash |
 | Code review | Read, Grep, Glob | Write, Edit, Bash |
 | Code fixes | Read, Write, Edit, Bash | — |
-| Database analysis | Read, `Bash` — an agent's `tools` field has no Bash-scoping syntax at all; bare `Bash` is the only correct form (a scoped `Bash(cmd:*)` entry here is itself an R6 violation, the opposite of the skill/command case); hooks don't contain a plugin-scoped agent either, so give a plugin agent a read-only MCP tool instead of `Bash` | Write, Edit |
+| Database analysis | Read, `Bash` — an agent's `tools` field has no Bash-scoping syntax at all; bare `Bash` is the only correct form (a scoped `Bash(cmd:*)` entry here is itself an R6 violation, the opposite of the skill/command case); hooks don't contain a plugin-scoped agent either, so give a plugin agent a read-only MCP tool instead of `Bash` | Write, Edit (with `Bash` granted, the agent can still write files through the shell) |
 
 **Fix over-scoped tools:**
 ```yaml

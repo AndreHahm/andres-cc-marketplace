@@ -304,9 +304,7 @@ tools: Bash, Read
 hooks:
   PreToolUse:
     - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "./scripts/validate-readonly-query.sh"
+      hooks: [{ type: command, command: "./scripts/validate-readonly-query.sh" }]
 color: blue
 ---
 ```
@@ -478,21 +476,15 @@ hooks:
 **Validation script** (`./scripts/validate-readonly-query.sh`):
 ```bash
 #!/bin/bash
-
-# Read hook input from stdin
-INPUT=$(cat)
-
-# Extract the Bash command from input
-COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty')
+INPUT=$(cat)  # read hook input from stdin
+COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty')  # extract the Bash command
 
 # Block SQL write operations (case-insensitive)
 if echo "$COMMAND" | grep -iE '\b(INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|TRUNCATE)\b' > /dev/null; then
   echo "Error: Only SELECT queries are allowed" >&2
   exit 2  # Exit code 2 = block operation
 fi
-
-# Allow the operation
-exit 0
+exit 0  # allow the operation
 ```
 
 **Exit codes:**
@@ -520,15 +512,11 @@ hooks:
 **Linter script** (`./scripts/run-linter.sh`):
 ```bash
 #!/bin/bash
-
 # Run linter on modified files
-eslint --fix src/**/*.js
-
-if [ $? -ne 0 ]; then
+if ! eslint --fix src/**/*.js; then
   echo "Linting failed" >&2
   exit 1
 fi
-
 exit 0
 ```
 
@@ -559,9 +547,7 @@ tools: Bash, Read
 hooks:
   PreToolUse:
     - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "./scripts/block-dangerous.sh"
+      hooks: [{ type: command, command: "./scripts/block-dangerous.sh" }]
 color: blue
 ---
 ```
@@ -570,23 +556,12 @@ color: blue
 
 ```bash
 #!/bin/bash
+COMMAND=$(jq -r '.tool_input.command // empty')
 
-INPUT=$(cat)
-COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty')
-
-# Block dangerous patterns
-DANGEROUS_PATTERNS=(
-  "rm -rf"           # Recursive delete
-  "chmod 777"        # World-readable permissions
-  "> /dev/null"      # Silent output (suspicious)
-  "sudo "            # Privilege escalation
-)
-
-for pattern in "${DANGEROUS_PATTERNS[@]}"; do
-  if [[ "$COMMAND" =~ $pattern ]]; then
-    echo "Error: Blocked command pattern: $pattern" >&2
-    exit 2
-  fi
+# Block dangerous patterns: recursive delete, world-writable permissions,
+# silent output (suspicious), privilege escalation
+for pattern in "rm -rf" "chmod 777" "> /dev/null" "sudo "; do
+  [[ "$COMMAND" =~ $pattern ]] && { echo "Error: Blocked command pattern: $pattern" >&2; exit 2; }
 done
 
 exit 0

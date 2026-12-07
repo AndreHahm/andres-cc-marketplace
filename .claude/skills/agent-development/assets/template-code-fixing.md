@@ -58,8 +58,7 @@ Report what was fixed:
 **Fix:** [What was changed]
 
 **Files Modified:**
-- file1.js: [What changed]
-- file2.py: [What changed]
+- [file]: [What changed] (one line per file)
 
 **Testing:** [How to verify fix]
 ```

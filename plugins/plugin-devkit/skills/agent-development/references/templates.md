@@ -34,7 +34,6 @@ Template file: `${CLAUDE_SKILL_DIR}/assets/example-db-analyzer.md`
 ```bash
 #!/bin/bash
 # PreToolUse hook: blocks write operations for database safety
-
 INPUT=$(cat)
 COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty')
 
@@ -42,7 +41,6 @@ if echo "$COMMAND" | grep -iE '\b(INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|TRUNCAT
   echo "Blocked: Write operations not allowed. Use SELECT queries only." >&2
   exit 2
 fi
-
 exit 0
 ```
 
@@ -234,6 +232,6 @@ Template file: `${CLAUDE_SKILL_DIR}/assets/template-plugin-agent.md`
 
 **Customize:**
 - `name`: Agent identifier (3–64 chars, lowercase-hyphens)
-- `description`: Two or three sentences: "Use this agent when [condition].", then "Typical triggers include ...", then an optional scope or constraints sentence
+- `description`: Two or three sentences: "Use this agent when [condition].", then "Typical triggers include ...", then an optional scope or constraints sentence, as a `>-` block scalar when over 80 characters
 - `tools`: Restrict to minimum needed (principle of least privilege)
-- Body: Replace all `[...]` placeholders with specific content for your domain
+- Body: Replace all `[...]` placeholders with specific content for your domain; keep `## When to invoke` as the last section

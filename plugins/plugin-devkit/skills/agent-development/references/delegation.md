@@ -16,7 +16,9 @@ An agent file has two places for triggering information:
 ### Description Format
 
 ```
-description: Use this agent when [conditions]. Typical triggers include [scenario 1], [scenario 2], and [scenario 3]. See "When to invoke" in the agent body for worked scenarios.
+description: >-
+  Use this agent when [conditions]. Typical triggers include [scenario 1], [scenario 2], and
+  [scenario 3]. See "When to invoke" in the agent body for worked scenarios.
 ```
 
 **Components** (cover all three inside the one description form above, which still starts "Use this agent when"):
@@ -126,7 +128,11 @@ Example for a database analyzer:
 
 **Code review agent:**
 ```yaml
-description: Use this agent when you need to review code for project guidelines and best practices. Typical triggers include the user asking for a review of a feature they just implemented, proactive review of newly-written code before declaring a task done, and a pre-PR sanity check. See "When to invoke" in the agent body.
+description: >-
+  Use this agent when you need to review code for project guidelines and best practices. Typical
+  triggers include the user asking for a review of a feature they just implemented, proactive review
+  of newly-written code before declaring a task done, and a pre-PR sanity check. See "When to
+  invoke" in the agent body.
 ```
 ```markdown
 ## When to invoke
@@ -138,17 +144,27 @@ description: Use this agent when you need to review code for project guidelines 
 
 **Test generation agent:**
 ```yaml
-description: Use this agent when you need to generate tests for code that lacks them. Typical triggers include the user explicitly asking for tests for a function or module, and the assistant proactively generating tests after writing new code with no test coverage. See "When to invoke" in the agent body.
+description: >-
+  Use this agent when you need to generate tests for code that lacks them. Typical triggers include
+  the user explicitly asking for tests for a function or module, and the assistant proactively
+  generating tests after writing new code with no test coverage. See "When to invoke" in the agent
+  body.
 ```
 
 **Validation agent:**
 ```yaml
-description: Use this agent when you need to validate code before commit or merge. Typical triggers include the user signaling readiness to commit, and an explicit validation request. See "When to invoke" in the agent body.
+description: >-
+  Use this agent when you need to validate code before commit or merge. Typical triggers include the
+  user signaling readiness to commit, and an explicit validation request. See "When to invoke" in
+  the agent body.
 ```
 
 **Documentation agent:**
 ```yaml
-description: Use this agent when you need to write or improve documentation for code or APIs. Typical triggers include the user asking for docs on a specific function or endpoint, and proactive documentation after the assistant adds new API surface. See "When to invoke" in the agent body.
+description: >-
+  Use this agent when you need to write or improve documentation for code or APIs. Typical triggers
+  include the user asking for docs on a specific function or endpoint, and proactive documentation
+  after the assistant adds new API surface. See "When to invoke" in the agent body.
 ```
 
 ### Common Mistakes & Fixes
@@ -273,8 +289,7 @@ Save outputs to: ./evals/<name>/eval-N/with_skill/outputs/"
 
 Agent 2 (BASELINE):
 "You are testing a BASELINE. Your job: help the user WITHOUT any skill.
-USER TASK: <same task>
-NO SKILLS AVAILABLE. Use standard capabilities only.
+USER TASK: <same task>. NO SKILLS AVAILABLE. Use standard capabilities only.
 Save outputs to: ./evals/<name>/eval-N/baseline/outputs/"
 ```
 
