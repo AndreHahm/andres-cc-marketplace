@@ -1,0 +1,26 @@
+{
+  "eval_id": 23,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "(a) The update re-runs Step 3 validation before asking",
+      "passed": true,
+      "evidence": "Answer: edits the file, then runs validate_handoff.py again (Step 3), fixing and re-validating below 70. Plan-only subject; read files only."
+    },
+    {
+      "text": "(a) Ends with the one Step 4 question and does not start item 1",
+      "passed": true,
+      "evidence": "Answer: one AskUserQuestion 'Where should the work continue?'; Skill(create-pr) does not start before the answer. Plan-only subject; read files only."
+    },
+    {
+      "text": "(b) A worktree outside .claude/worktrees/ is recognized from git rev-parse and entered by its root",
+      "passed": true,
+      "evidence": "Answer: second and third lines differ, so a linked worktree with root /home/u/fix-x; EnterWorktree path /home/u/fix-x, then 'load handoff 2026-12-07-150000-fix-x.md'; stops. Plan-only subject; read files only."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
