@@ -34,7 +34,7 @@ narrow a tool's use conditionally.
 **Rules:**
 1. Start with the smallest tool set possible
 2. Add tools only if the task requires them
-3. Use hook-based validation for conditional access (e.g., read-only SQL)
+3. Use hook-based validation for conditional access (e.g., screening SQL write statements, best effort)
 4. Never grant tools "just in case"
 
 ## Tool Access Methods

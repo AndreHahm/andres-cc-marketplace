@@ -11,6 +11,36 @@
       "rule": "correctness"
     },
     {
+      "disposition": "accepted",
+      "finding": "0ccb27712a13a71f375596edd06aa76d",
+      "line": 430,
+      "note": "40-line block keeps its recorded exception note directly above it (size-rules.md form).",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:56:19+00:00",
+      "rule": "plugin-rulebook:R18"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "18512298eba8b837fb2874411e476c4c",
+      "line": 586,
+      "note": "One-line note directly above a whole example is the R18 exception form size-rules.md documents.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:56:18+00:00",
+      "rule": "plugin-rulebook:R18"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "1b6883111d5331dd376a84226d7e17fd",
+      "line": 466,
+      "note": "Data-analyst example no longer grants Write; it has Bash and Read only.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:56:17+00:00",
+      "rule": "plugin-rulebook:R6"
+    },
+    {
       "disposition": "fixed",
       "finding": "22fa54d8f57cff8065ffe86b60cbbfb8",
       "line": 594,
@@ -212,6 +242,36 @@
     },
     {
       "disposition": "fixed",
+      "finding": "7477138597-fc4b0c63-1",
+      "line": 74,
+      "note": "Good-pattern description drops read-only and write-blocked claims; two write-blocked promises in how-subagents-work.md removed too.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:56:19+00:00",
+      "rule": "claude-delta-general"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "7477138597-fc4b0c63-2",
+      "line": 37,
+      "note": "Rule now says a hook screens SQL write statements, best effort.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/tool-scoping.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:56:20+00:00",
+      "rule": "claude-delta-general"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "7477138597-fc4b0c63-3",
+      "line": 586,
+      "note": "The production example block has 61 content lines, matching its note (counted).",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:56:20+00:00",
+      "rule": "claude-delta-general"
+    },
+    {
+      "disposition": "fixed",
       "finding": "8c541a14f48187de7bf3300633b5d9d6",
       "line": 376,
       "note": "Setup is described and written as a per-call connectivity check that blocks on failure; the no-op close step and the connection claims in two sibling files are gone.",
@@ -239,6 +299,26 @@
       "pr": 1040,
       "recorded_at": "2026-12-07T09:55:06+00:00",
       "rule": "credential-leakage"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "92ac3212bd0de3f298d719c76c2aefea",
+      "line": 464,
+      "note": "24-line complete agent example keeps its recorded exception note directly above it.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:56:19+00:00",
+      "rule": "plugin-rulebook:R18"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "9b254bf036b4c4ae7ca46d334389993d",
+      "line": 303,
+      "note": "Repeat of 5621dac4e851: user decided the database examples keep Bash to show the hook; the text calls the hook best effort.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/tool-scoping.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:56:18+00:00",
+      "rule": "permission-risk"
     },
     {
       "disposition": "accepted",
@@ -289,6 +369,16 @@
       "pr": 1040,
       "recorded_at": "2026-12-07T09:16:11+00:00",
       "rule": "skill-reviewer"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "c8aa7dc88af938baceefaf6574802890",
+      "line": 468,
+      "note": "Write removed from the data-analyst example. permissionMode dontAsk is kept: it auto-denies prompts (permission-modes.md), it does not grant.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/configuration-reference.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:56:17+00:00",
+      "rule": "permission-risk"
     },
     {
       "disposition": "accepted",

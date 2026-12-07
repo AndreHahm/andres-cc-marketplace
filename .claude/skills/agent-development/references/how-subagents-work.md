@@ -41,7 +41,7 @@ Claude evaluates incoming requests against subagent descriptions using natural l
 [Action]. Use when [trigger contexts/scenarios]. [Scope/constraints].
 ```
 
-Example: "Execute read-only database queries. Use when analyzing data, generating reports, or exploring structure. SELECT only; write operations blocked."
+Example: "Execute read-only database queries. Use when analyzing data, generating reports, or exploring structure. SELECT only."
 
 This tells Claude:
 - **When**: User asks to analyze data, generate reports, explore structure
@@ -314,7 +314,7 @@ Example comparison:
 > "Execute database commands. Use for database work."
 
 **Good** (specific):
-> "Execute read-only database queries to analyze data. Use when exploring tables, generating reports, or analyzing patterns. SELECT only; writes blocked."
+> "Execute read-only database queries to analyze data. Use when exploring tables, generating reports, or analyzing patterns. SELECT only."
 
 The good version includes:
 - Specific action (read-only queries)
