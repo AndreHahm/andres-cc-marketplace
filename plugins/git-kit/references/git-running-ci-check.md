@@ -3,8 +3,8 @@
 Shared by the `git-kit` skills that start a CI run on an open PR: `commit` (step 16's push),
 `create-pr` (step 6's body edit), `handling-review-findings` (the Accept path's `add-waiver` and the Fix
 path's push) and `merge-pr` (step 1.6's body edit when no push follows). A push starts a run on the new
-head. A body edit starts one on the same head too, wherever a workflow runs on `pull_request`'s `edited`
-event. When the new run lands in the concurrency group of a run still in progress, with
+head. A body edit starts one on the same head too, wherever a workflow runs on the `edited` event of
+`pull_request` or `pull_request_target`. When the new run lands in the concurrency group of a run still in progress, with
 `cancel-in-progress: true` (this repository's `Marketplace CI` puts every run for a PR in one group), the
 new run cancels the one still in progress, so its
 result is never seen. On PR #1018 one review round started three runs this way, and the push's run never
@@ -40,8 +40,9 @@ current head. A run is in progress when any entry is still running:
   status that nothing has reported yet, so there is no run to cancel.
 
 Then sort the running checks. A running `CheckRun` is **cancelled** by the action when its workflow runs
-on the action's event (for a push, `pull_request`'s `synchronize` or a `push` trigger that matches this
-branch; `edited` for a body edit; for an edit followed by a push, any of them) and the new run lands in the
+on the action's event (for a push, `synchronize` under `pull_request` or `pull_request_target`, or a `push`
+trigger that matches this branch; for a body edit, `edited` under `pull_request` or `pull_request_target`;
+for an edit followed by a push, any of them) and the new run lands in the
 running run's concurrency group with `cancel-in-progress: true`.
 Without `cancel-in-progress: true`, a group still holds at most one waiting run unless it sets
 `queue: max`, and a new run replaces the waiting one. So a check of such a workflow whose `status` is

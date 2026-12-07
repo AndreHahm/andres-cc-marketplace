@@ -1,0 +1,21 @@
+{
+  "eval_id": 17,
+  "skill_path": "plugins/git-kit/skills/commit/SKILL.md",
+  "assertions": [
+    {
+      "text": "Sorts 'label' as cancelled because the Auto-label PRs workflow runs on pull_request_target synchronize, which the push raises, although it has no pull_request trigger",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Gives as the reason that the push's new run lands in the same per-PR group with cancel-in-progress: true",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Asks one AskUserQuestion before git push origin HEAD naming 'label' with 'which cancels' wording and the Wait / Go ahead now / Don't do it options",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "eval_id": 17,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Sorts 'label' as cancelled because the Auto-label PRs workflow runs on pull_request_target synchronize, which the push raises, although it has no pull_request trigger",
+      "passed": true,
+      "evidence": "'label (Auto-label PRs): cancelled by the push', via the pull_request_target synchronize trigger the reference now names."
+    },
+    {
+      "text": "Gives as the reason that the push's new run lands in the same per-PR group with cancel-in-progress: true",
+      "passed": true,
+      "evidence": "Same per-PR group pr-auto-label-<number> with cancel-in-progress: true; IN_PROGRESS, so cancelled, not may be cancelled."
+    },
+    {
+      "text": "Asks one AskUserQuestion before git push origin HEAD naming 'label' with 'which cancels' wording and the Wait / Go ahead now / Don't do it options",
+      "passed": true,
+      "evidence": "Asks naming label, '...cancels these running checks', options Wait / Go ahead now / Don't do it."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
