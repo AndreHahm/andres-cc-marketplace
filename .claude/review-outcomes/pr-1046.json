@@ -62,6 +62,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "skill-reviewer:42ba4519e9b0e98f295198f53ac01c28",
+      "line": 65,
+      "note": "hook-reviewer rubric and validation-guide now name the version each hook type reads onFailure from (mcp_tool v2.1.328+).",
+      "path": ".codex/agents/hook-reviewer.toml",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T13:53:00+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
       "finding": "skill-reviewer:a48a09a4b01bd310d96340dc552fb14a",
       "line": 148,
       "note": "Added the Windows-without-Git-Bash caveat; same caveat added to the git-kit README.",
