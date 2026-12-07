@@ -24,6 +24,8 @@ JSON output structure for each event type. Command hooks return JSON via stdout;
 
 **Use:** Control whether tool executes, modify inputs, add context.
 
+This schema is for command and HTTP hooks. A `prompt` or `agent` hook on PreToolUse answers `{"ok": true}` or `{"ok": false, "reason": "..."}` instead (see Example 4): `ok: false` denies the call, and `ok: true` leaves the normal permission flow in place. It cannot answer `ask` or change the input.
+
 **JSON format:**
 ```json
 {
