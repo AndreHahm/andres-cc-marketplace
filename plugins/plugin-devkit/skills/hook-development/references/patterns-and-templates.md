@@ -102,10 +102,9 @@ Copy-paste starting points and proven implementation patterns for Claude Code ho
 }
 ```
 
-**Error behavior options:**
-- `"warn"` — Log warning, continue (safe for most cases)
-- `"fail"` — Fail hook but don't crash plugin
-- `"continue"` — Silently continue (only if errors are expected)
+**`onFailure` values** (what happens when the hook fails; see `references/how-hooks-work.md`, "Hook Failure & onFailure"):
+- `"continue"` — Non-blocking error: a notice is shown and the action goes ahead (advisory hooks such as this validator)
+- `"block"` — The failure blocks like exit 2 (guards and policy hooks)
 
 **CRITICAL: Exit Code Strategy**
 
@@ -121,14 +120,14 @@ fi
 # Case 2: Optional check, Claude doesn't need to know
 if some_optional_check_fails; then
   echo "Debug info" >&2
-  exit 1  # Hidden from Claude (verbose mode only)
+  exit 1  # Hidden from Claude (verbose mode only), with onFailure "continue"; blocks under "block"
 fi
 
 # Case 3: Success
 exit 0
 ```
 
-**Exit 2 is the ONLY way to communicate hook failures to Claude.**
+**Exit 2 is the exit code that puts a failure message in front of Claude** (exit 0 with a JSON decision whose reason Claude sees also works; see `references/exit-code-behavior.md`).
 
 ---
 
@@ -387,7 +386,7 @@ exit 0
 **Exit code behavior:**
 - `exit 0` = success (no error shown)
 - `exit 2` = blocking error (stderr shown to Claude, he can understand and fix)
-- `exit 1` = non-blocking error (stderr only in verbose mode, Claude never sees it)
+- `exit 1` = a failure: under this example's `"onFailure": "block"` it blocks like exit 2 (without that setting, a non-blocking error whose stderr shows only in verbose mode)
 
 ---
 

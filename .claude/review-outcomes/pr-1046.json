@@ -52,6 +52,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "plugin-rulebook-checker:92c5fa28270d7885525fb435f4f26920",
+      "line": 140,
+      "note": "Round 6: the onFailure block example summary in patterns-and-templates now says exit 1 blocks; stale warn/fail/continue options replaced.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/exit-code-behavior.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T15:03:48+00:00",
+      "rule": "plugin-rulebook:R20"
+    },
+    {
+      "disposition": "fixed",
       "finding": "plugin-rulebook-checker:beb8f1192e75df9a5d4ac9a430635275",
       "line": 249,
       "note": "Pass criteria accept a script-side runtime cap for a plain async hook instead of an ignored timeout.",
@@ -168,6 +178,16 @@
       "path": "plugins/plugin-devkit/skills/hook-development/references/exit-code-behavior.md",
       "pr": 1046,
       "recorded_at": "2026-12-07T14:27:28+00:00",
+      "rule": "guidance-accuracy"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "skill-reviewer:82610a81bcc88d43097ce3fb34c1cd96",
+      "line": 178,
+      "note": "Round 6: verified against the hooks reference; valid JSON on a nonzero exit now decides unless onFailure block, across exit-code-behavior, decision-schemas, how-hooks-work and SKILL.md.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/exit-code-behavior.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T15:03:47+00:00",
       "rule": "guidance-accuracy"
     },
     {

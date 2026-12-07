@@ -70,9 +70,9 @@ exit 0
 
 **Severity:** Critical - blocks the action.
 
-**stdout handling:** Ignored (JSON not parsed)
+**stdout handling:** JSON that passes schema validation is still read, but the action stays blocked with most JSON, even a `"allow"` decision (`continue: false` on `Stop`/`SubagentStop` is the exception the hooks reference names; see [Signaling Mode](#signaling-mode-exit-code-vs-structured-json))
 
-**stderr handling:** Used as error message and shown to Claude
+**stderr handling:** Used as error message and shown to Claude, unless the JSON makes a blocking decision: then its reason is the message
 
 **Action:** Blocks the operation
 
@@ -106,9 +106,9 @@ Result: If .gitignore missing, tool blocked with message "Missing .gitignore fil
 
 ### Exit Code 1, 3-255: Non-blocking Error
 
-**Severity:** A hook failure: a non-blocking error (unset can block on Windows without Git Bash, see the matrix below), unless the hook sets `"onFailure": "block"` (`command`/`http`/`mcp_tool` hooks on events where it applies), which then blocks like exit 2. See [Combining Exit Codes with onFailure](#combining-exit-codes-with-onfailure).
+**Severity:** Without valid JSON on stdout, a hook failure: a non-blocking error (unset can block on Windows without Git Bash, see the matrix below), unless the hook sets `"onFailure": "block"` (`command`/`http`/`mcp_tool` hooks on events where it applies), which then blocks like exit 2. See [Combining Exit Codes with onFailure](#combining-exit-codes-with-onfailure).
 
-**stdout handling:** Ignored
+**stdout handling:** Ignored, unless it is JSON that passes schema validation: then the JSON fields decide and the exit is not a failure, except under `"onFailure": "block"` (see [Signaling Mode](#signaling-mode-exit-code-vs-structured-json))
 
 **stderr handling:** A failure notice is shown; the stderr detail only in verbose mode (not to Claude)
 
@@ -140,7 +140,12 @@ A hook must choose exactly one signaling mode:
 - **Exit-code mode** — `0` = pass, `2` = block (stderr fed to Claude), other = non-blocking error (blocks like exit 2 under `"onFailure": "block"`, on hooks where it applies).
 - **Structured JSON mode** — exit `0` and print a JSON object to stdout for finer-grained control (decision, `additionalContext`, `updatedInput`, etc. — see `references/decision-schemas.md`).
 
-**Claude Code only parses JSON when the exit code is `0`.** If a hook exits `2` and also prints JSON, the JSON is ignored — only the stderr text is used as the blocking reason. Don't combine exit code `2` with JSON output.
+**Exit `0` is the intended exit code for JSON output**, but Claude Code also reads JSON that passes schema validation on other exit codes (hooks reference, "Exit code output"):
+
+- **Exit `1` or any code other than `0` and `2`, with valid JSON:** the JSON fields decide and the exit code is ignored, unless the hook sets `"onFailure": "block"` (where it applies): then the run counts as a failure and blocks.
+- **Exit `2` with JSON:** the action stays blocked; a `PreToolUse` call stays blocked even when the JSON returns `"allow"`. If the JSON makes a blocking decision, its reason replaces stderr as the message.
+
+Keep to one mode anyway: exit `0` with JSON, or exit `2` with the reason on stderr.
 
 ---
 
@@ -175,7 +180,8 @@ The hook's `onFailure` setting decides what happens when the hook **fails**; it 
 |---------|-----------|----------|
 | Exit 0 | any | Success: stdout JSON (if any) is applied |
 | Exit 2 | any | Blocking verdict for that event (e.g. a PreToolUse tool call is blocked); not a failure |
-| Exit 1 or any other code | `continue` or unset | Non-blocking error: notice shown, action proceeds (unset can block on Windows without Git Bash, for a shell-form `PreToolUse`, `PermissionRequest` or `PreSkillShellCommand` hook) |
+| Exit 1 or any other code, with JSON that passes schema validation | `continue` or unset | Not a failure: the JSON fields decide (a JSON block decision blocks) and the exit code is ignored |
+| Exit 1 or any other code, without valid JSON | `continue` or unset | Non-blocking error: notice shown, action proceeds (unset can block on Windows without Git Bash, for a shell-form `PreToolUse`, `PermissionRequest` or `PreSkillShellCommand` hook) |
 | Exit 1 or any other code | `block` | Blocked like exit 2, even if the hook printed JSON that allows the action |
 | Timeout, can't start, invalid JSON | `continue` or unset | Non-blocking error: action proceeds (unset can block on Windows without Git Bash, for a shell-form `PreToolUse`, `PermissionRequest` or `PreSkillShellCommand` hook) |
 | Timeout, can't start, invalid JSON | `block` | Blocked like exit 2 |

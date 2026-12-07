@@ -311,11 +311,11 @@ reasoning.
 |---|---|
 | `0` | Pass/continue |
 | `2` | Block — stderr content is fed to Claude |
-| other | Non-blocking warning — logged, execution continues |
+| other | Non-blocking warning — logged, execution continues (blocks under `"onFailure": "block"`; valid JSON on stdout decides instead, see below) |
 
 Some events have exceptions to this contract (e.g. `SessionStart` never blocks) — see `references/exit-code-behavior.md`. Blocking/error messages go to stderr; informational context output goes to stdout.
 
-A hook must pick one signaling mode: exit-code mode, or structured JSON on stdout with exit `0`. JSON output is ignored whenever the exit code is `2`. All hook output (stdout, `additionalContext`, `systemMessage`) is capped at 10,000 characters — summarize large results and write details to a file. HTTP hooks cannot block via a non-2xx status; return `2xx` with a JSON decision body instead.
+A hook must pick one signaling mode: exit-code mode, or structured JSON on stdout with exit `0`. Valid JSON on another exit code is still read: exit `2` blocks whatever it says, and any other nonzero exit lets the JSON decide unless `"onFailure": "block"` makes the run a failure. All hook output (stdout, `additionalContext`, `systemMessage`) is capped at 10,000 characters — summarize large results and write details to a file. HTTP hooks cannot block via a non-2xx status; return `2xx` with a JSON decision body instead.
 
 Full semantics and JSON schemas: `references/exit-code-behavior.md`, `references/decision-schemas.md`.
 
