@@ -1343,7 +1343,14 @@ LineRanges = dict[str, tuple[tuple[int, int], ...]]
 _RangesView = Mapping[str, tuple[tuple[int, int], ...]]
 
 
-def parse_changed_line_ranges(diff_text: str) -> LineRanges:
+# A hunk of a `-U0` diff: (old start, old count, new start, new count), as its header gives them.
+Hunk = tuple[int, int, int, int]
+_HUNK_OLD_START = re.compile(r"^@@ -(\d+)")
+
+
+def parse_changed_line_ranges(
+    diff_text: str, hunks: dict[str, list[Hunk]] | None = None
+) -> LineRanges:
     """Map each changed path to its changed new-side line ranges (inclusive),
     from `git diff -U0` output. A pure deletion has no new-side line, so it
     touches the two lines either side of the removal. A deleted file has no
@@ -1358,7 +1365,8 @@ def parse_changed_line_ranges(diff_text: str) -> LineRanges:
     split on "\\n" only (git counts lines that way; str.splitlines() would also
     split on form feed and U+2028 and desync the count). Raises ValueError on
     a quoted path header or on any unexpected line outside a hunk body: the
-    caller must treat that as "ranges unavailable", never as "nothing changed"."""
+    caller must treat that as "ranges unavailable", never as "nothing changed".
+    `hunks`, when given, receives each new-side path's hunks in diff order."""
     ranges: dict[str, list[tuple[int, int]]] = {}
     changed_in_full: set[str] = set()
     path: str | None = None
@@ -1402,6 +1410,13 @@ def parse_changed_line_ranges(diff_text: str) -> LineRanges:
             continue
         end = start + 1 if new_count == 0 else start + new_count - 1
         ranges.setdefault(path, []).append((start, end))
+        if hunks is not None:
+            old_start = _HUNK_OLD_START.match(line)
+            if old_start is None:
+                raise ValueError(f"hunk header without an old start: {line!r}")
+            hunks.setdefault(path, []).append(
+                (int(old_start.group(1)), old_count, start, new_count)
+            )
     for full_path in changed_in_full:
         ranges.setdefault(full_path, []).append((1, sys.maxsize))
     return {p: tuple(r) for p, r in ranges.items()}
@@ -1413,19 +1428,29 @@ def parse_changed_line_ranges(diff_text: str) -> LineRanges:
 _MAX_DIFF_BYTES = 64 * 1024 * 1024
 
 
-def compute_changed_line_ranges(repo: Path, base_sha: str) -> LineRanges | None:
-    """Changed new-side line ranges for `base_sha...HEAD`, or None when they
-    cannot be computed (git cannot run or fails, the output is over
-    `_MAX_DIFF_BYTES`, or the parser refuses it). None makes the blocking check
-    keep blocking on every Critical/Major. Config and attributes that could
-    change what git prints are pinned off: path quoting (core.quotepath),
-    prefixes, external diff drivers, textconv, and `--text` so a PR-controlled
-    `.gitattributes` entry such as `-diff` or `binary` cannot turn hunks into
-    "Binary files differ"."""
+def compute_changed_line_ranges(
+    repo: Path,
+    base_sha: str,
+    *,
+    revs: str | None = None,
+    paths: Sequence[str] = (),
+    hunks: dict[str, list[Hunk]] | None = None,
+) -> LineRanges | None:
+    """Changed new-side line ranges for `base_sha...HEAD` (or `revs`, limited
+    to `paths` when given), or None when they cannot be computed (git cannot
+    run or fails, the output is over `_MAX_DIFF_BYTES`, or the parser refuses
+    it). None makes the blocking check keep blocking on every Critical/Major.
+    Config and attributes that could change what git prints are pinned off:
+    path quoting (core.quotepath), prefixes, external diff drivers, textconv,
+    and `--text` so a PR-controlled `.gitattributes` entry such as `-diff` or
+    `binary` cannot turn hunks into "Binary files differ". `paths` are
+    literal, never patterns. `hunks`, when given, receives each path's hunks
+    (`parse_changed_line_ranges`)."""
     try:
         with subprocess.Popen(
             [
                 "git",
+                "--literal-pathspecs",
                 "-c",
                 "core.quotepath=false",
                 "diff",
@@ -1437,7 +1462,8 @@ def compute_changed_line_ranges(repo: Path, base_sha: str) -> LineRanges | None:
                 "--src-prefix=a/",
                 "--dst-prefix=b/",
                 "--find-renames",
-                f"{base_sha}...HEAD",
+                revs if revs is not None else f"{base_sha}...HEAD",
+                *(["--", *paths] if paths else []),
             ],
             cwd=repo,
             stdout=subprocess.PIPE,
@@ -1454,7 +1480,7 @@ def compute_changed_line_ranges(repo: Path, base_sha: str) -> LineRanges | None:
     except OSError:
         return None
     try:
-        return parse_changed_line_ranges(output.decode("utf-8", errors="surrogateescape"))
+        return parse_changed_line_ranges(output.decode("utf-8", errors="surrogateescape"), hunks)
     except ValueError:
         return None
 
@@ -1805,7 +1831,11 @@ def anchor_resolved(repo: Path, anchor_sha: str) -> bool:
 
 
 def narrow_to_unreviewed(
-    repo: Path, changed: Sequence[ChangedPath], base_sha: str, anchor_sha: str
+    repo: Path,
+    changed: Sequence[ChangedPath],
+    base_sha: str,
+    anchor_sha: str,
+    head: str = "HEAD",
 ) -> tuple[ChangedPath, ...]:
     """The entries of `changed` (the PR delta at HEAD) whose PR-side patch differs from the
     one at `anchor_sha`, the head an earlier CI run reviewed. A path the PR changes the same
@@ -1818,11 +1848,231 @@ def narrow_to_unreviewed(
     kept = []
     for cp in changed:
         paths = [p for p in (cp.old_path, cp.new_path) if p is not None]
-        now = _pr_side_patch(repo, base_sha, "HEAD", paths)
+        now = _pr_side_patch(repo, base_sha, head, paths)
         then = _pr_side_patch(repo, base_sha, anchor_sha, paths)
         if now is None or then is None or now != then:
             kept.append(cp)
     return tuple(kept)
+
+
+def _merge_spans(spans: Iterable[tuple[int, int]]) -> list[tuple[int, int]]:
+    merged: list[tuple[int, int]] = []
+    for start, end in sorted(spans):
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def _subtract_spans(
+    a: Iterable[tuple[int, int]], b: Iterable[tuple[int, int]]
+) -> list[tuple[int, int]]:
+    """The inclusive line spans in `a` and not in `b`."""
+    out: list[tuple[int, int]] = []
+    cut = _merge_spans(b)
+    for start, end in _merge_spans(a):
+        for c_start, c_end in cut:
+            if c_end < start or c_start > end:
+                continue
+            if c_start > start:
+                out.append((start, c_start - 1))
+            start = c_end + 1
+            if start > end:
+                break
+        if start <= end:
+            out.append((start, end))
+    return out
+
+
+def _unchanged_runs(hunks: Sequence[Hunk]) -> list[tuple[int, int, int]]:
+    """(first, last, shift) for each run of old-side lines `hunks` (one file's `-U0` hunks, in
+    order) leave unchanged: old line `n` of a run is new line `n + shift`. The last run ends at
+    `sys.maxsize`."""
+    runs: list[tuple[int, int, int]] = []
+    old_next, shift = 1, 0
+    for old_start, old_count, _new_start, new_count in hunks:
+        # A pure insertion's old start is the line it follows, which stays unchanged.
+        last = old_start - 1 if old_count else old_start
+        if last >= old_next:
+            runs.append((old_next, last, shift))
+        old_next = old_start + old_count if old_count else old_start + 1
+        shift += new_count - old_count
+    runs.append((old_next, sys.maxsize, shift))
+    return runs
+
+
+def map_unchanged_line(hunks: Sequence[Hunk], line: int) -> int | None:
+    """Where old-side line `line` is on the new side when `hunks` leave it unchanged, else None
+    (the hunks change or remove it)."""
+    for first, last, shift in _unchanged_runs(hunks):
+        if first <= line <= last:
+            return line + shift
+    return None
+
+
+@dataclass(frozen=True)
+class AnchorDelta:
+    """`anchor_delta_scope`'s result with what the carry needs: `paths` the kept paths
+    (`_changed_path_set`), `ranges` the lines the model review judges, `narrowed` the paths whose
+    ranges are fewer than the PR's (a clean edit, see `anchor_delta_scope`), and `hunks` each kept
+    path's `git diff -U0 <anchor>..HEAD` hunks."""
+
+    changed: tuple[ChangedPath, ...]
+    paths: frozenset[str]
+    ranges: LineRanges
+    narrowed: frozenset[str]
+    hunks: Mapping[str, Sequence[Hunk]]
+
+
+def _added_spans(hunks: Sequence[Hunk]) -> list[tuple[int, int]]:
+    """The new-side lines `hunks` add or change, without a removal's join point."""
+    return _merge_spans(
+        (new_start, new_start + new_count - 1)
+        for _old_start, _old_count, new_start, new_count in hunks
+        if new_count
+    )
+
+
+def _within(first: int, last: int, spans: Sequence[tuple[int, int]]) -> bool:
+    return any(start <= first and last <= end for start, end in spans)
+
+
+def _anchor_delta(
+    repo: Path,
+    changed: Sequence[ChangedPath],
+    base_sha: str,
+    anchor_sha: str,
+    pr_ranges: LineRanges | None,
+    head: str = "HEAD",
+) -> AnchorDelta | None:
+    kept_changed = narrow_to_unreviewed(repo, changed, base_sha, anchor_sha, head)
+    if pr_ranges is None:
+        return None
+    paths = _changed_path_set(kept_changed)
+    if not paths:
+        return AnchorDelta(kept_changed, frozenset(), {}, frozenset(), {})
+    since_hunks: dict[str, list[Hunk]] = {}
+    since = compute_changed_line_ranges(
+        repo, base_sha, revs=f"{anchor_sha}..{head}", paths=paths, hunks=since_hunks
+    )
+    # What the anchor's own pull request changed, numbered at the anchor: the lines its run judged.
+    anchor_hunks: dict[str, list[Hunk]] = {}
+    judged = compute_changed_line_ranges(
+        repo, base_sha, revs=f"{base_sha}...{anchor_sha}", paths=paths, hunks=anchor_hunks
+    )
+    head_hunks: dict[str, list[Hunk]] = {}
+    at_head = compute_changed_line_ranges(
+        repo, base_sha, revs=f"{base_sha}...{head}", paths=paths, hunks=head_hunks
+    )
+    if since is None or judged is None or at_head is None:
+        return None
+    kept = frozenset(paths)
+    scoped: LineRanges = {}
+    narrowed: set[str] = set()
+    for path, spans in pr_ranges.items():
+        if path not in kept:
+            continue
+        scoped[path] = spans
+        later = since.get(path)
+        file_hunks = since_hunks.get(path, [])
+        if later is None or (1, sys.maxsize) in later or not file_hunks:
+            # No hunk (the patch differs only against a moved base, a mode change, a binary
+            # file) or a whole-file change since (renamed, re-added, re-moded): every PR line.
+            continue
+        anchor_own = _added_spans(anchor_hunks.get(path, ()))
+        head_own = _added_spans(head_hunks.get(path, ()))
+        # A clean edit: every hunk since the anchor adds or changes lines that are the pull
+        # request's own at the head, and replaces only lines the anchor's pull request had added.
+        # Anything else (a removal, a change to a base line, a rebase or merge that brought base
+        # changes into the file) judges every PR line of the file, as before issue #1052.
+        clean = all(
+            new_count
+            and _within(new_start, new_start + new_count - 1, head_own)
+            and (not old_count or _within(old_start, old_start + old_count - 1, anchor_own))
+            for old_start, old_count, new_start, new_count in file_hunks
+        )
+        if not clean:
+            continue
+        # A HEAD line was judged when the hunks leave it unchanged and it maps to a line the
+        # anchor's pull request added (all of a file it added or renamed); a line unchanged since
+        # the anchor that was base content there (an older base's line, re-added after a rebase,
+        # including one either side of a removal) was never judged and stays.
+        earlier = [(1, sys.maxsize)] if (1, sys.maxsize) in judged.get(path, ()) else anchor_own
+        reviewed = [
+            (max(first, start) + shift, min(min(last, end) + shift, sys.maxsize))
+            for first, last, shift in _unchanged_runs(file_hunks)
+            for start, end in earlier
+            if max(first, start) <= min(last, end)
+        ]
+        scoped[path] = tuple(_subtract_spans(spans, reviewed))
+        narrowed.add(path)
+    # A kept path absent from `pr_ranges` (a deletion, a pure rename, a mode change, a binary
+    # file) stays without ranges, which the gate counts as changed in full.
+    return AnchorDelta(kept_changed, kept, scoped, frozenset(narrowed), since_hunks)
+
+
+def anchor_delta_scope(
+    repo: Path,
+    changed: Sequence[ChangedPath],
+    base_sha: str,
+    anchor_sha: str,
+    pr_ranges: LineRanges | None,
+    pr_head: str | None = None,
+    pr_base: str | None = None,
+) -> tuple[tuple[ChangedPath, ...], LineRanges | None]:
+    """What a run with an anchor gates and briefs model findings on (issue #1052): the entries of
+    `changed` whose PR-side patch changed since `anchor_sha` (`narrow_to_unreviewed`), each with
+    all its PR ranges `pr_ranges`, except a file whose changes since the anchor are a clean edit:
+    every `git diff -U0 <anchor>..HEAD` hunk adds or changes lines that are the pull request's own
+    at HEAD (`<base>...HEAD`) and replaces only lines the anchor's pull request had added
+    (`<base>...<anchor>`). Such a file keeps only the PR lines the anchor's run did not judge: a
+    HEAD line counts as judged when the hunks leave it unchanged and it maps to a line
+    `<base>...<anchor>` changed, so a line of an older base the pull request re-adds is judged. A
+    removal, a change to a base line, or base changes a rebase or merge brought into the file
+    keep all its PR ranges. `pr_head`, on a merge ref (HEAD^2), is the PR head and `pr_base`
+    the base the carry uses there (the event's base SHA; `base_sha` when not given): the checks
+    run again in that frame, where compute-scope's carry decides, and a file is narrowed only
+    when both frames narrow it, while a file that frame keeps and this one drops (the base a
+    branch update merged in changes it there only) is kept with all its PR ranges. So the carry
+    never releases a finding the gate then treats as judged or leaves out. None, so the
+    caller keeps the whole PR's ranges or fails closed, when `pr_ranges` is None or a diff
+    cannot be computed; an anchor this checkout cannot resolve keeps no entry and None."""
+    if not anchor_resolved(repo, anchor_sha):
+        return (), None
+    delta = _anchor_delta(repo, changed, base_sha, anchor_sha, pr_ranges)
+    if delta is None:
+        return narrow_to_unreviewed(repo, changed, base_sha, anchor_sha), None
+    if pr_ranges is None or not pr_head:
+        return delta.changed, delta.ranges
+    if not pr_base:
+        # The carry's base is unknown, so its frame cannot be checked: the whole PR.
+        return delta.changed, None
+    frame_base = pr_base
+    at_pr_head = _anchor_delta(
+        repo,
+        changed,
+        frame_base,
+        anchor_sha,
+        compute_changed_line_ranges(repo, frame_base, revs=f"{frame_base}...{pr_head}"),
+        pr_head,
+    )
+    if at_pr_head is None:
+        return delta.changed, None
+    ranges = dict(delta.ranges)
+    for path in delta.narrowed - at_pr_head.narrowed:
+        ranges[path] = pr_ranges[path]
+    for path in delta.narrowed & at_pr_head.narrowed:
+        # Both frames narrow it, so they number the same lines: every line the PR head's frame
+        # keeps (the lines the carry may release on) must be kept here too, or the file is
+        # judged in full.
+        if _subtract_spans(at_pr_head.ranges.get(path, ()), delta.ranges[path]):
+            ranges[path] = pr_ranges[path]
+    for path in at_pr_head.paths - delta.paths:
+        if path in pr_ranges:
+            ranges[path] = pr_ranges[path]
+    extra = tuple(cp for cp in at_pr_head.changed if cp not in delta.changed)
+    return (*delta.changed, *extra), ranges
 
 
 # Blocking findings carry forward (issue #639, requirement R7): a blocking finding of the anchor
@@ -2819,7 +3069,9 @@ def carry_findings(
     readable_tracked: Collection[int] | None = None,
 ) -> CarryOutcome:
     """The anchor run's blocking and waived findings whose file has not changed since the anchor
-    (or the anchor cannot be resolved here, so that cannot be told, Codex R9), split by whether a
+    (or the anchor cannot be resolved here, so that cannot be told, Codex R9), or, for a blocking
+    model finding, whose flagged line this run's model review does not judge again (issue #1052:
+    still at the head, on a PR line outside the lines changed since the anchor), split by whether a
     waiver of the pull request body applies (R7). Every anchor carries (Codex R10: no trust
     check). An entry that cannot be read (no usable path or rule, more entries than can be
     checked) raises CarryError rather than silently not blocking. Each returned entry holds
@@ -2852,6 +3104,57 @@ def carry_findings(
     # R18: carried copies of one finding (rule, path, anchor line) keep a mark only when every
     # copy carries the same one, as `merge_carried_findings` records a mismatch.
     copy_marks: dict[tuple[str, str, str], set[object]] = {}
+    delta: AnchorDelta | None = None  # _anchor_delta's, looked up once
+    anchor_prints: dict[str, list[str] | None] = {}
+
+    def model_line_at_head(path: str, fingerprint: object, line: int) -> tuple[bool, int | None]:
+        """(released, line) for a blocking model finding in a file changed since the anchor
+        (issue #1052). A file the model gate judges in full (not narrowed by
+        `anchor_delta_scope`) releases it, as before issue #1052: its line is judged again. In a
+        narrowed file it is released only when its line is judged again: the flagged line, its
+        fingerprint's only occurrence at the anchor and at its recorded line there, maps through
+        `git diff -U0 <anchor>..HEAD` onto a line the gate judges (a changed line: the hunk that
+        changed it). Otherwise it is kept, at the mapped line, or at its recorded line when it
+        cannot be mapped: unknown is not "judged again"."""
+        nonlocal delta
+        if delta is None:
+            try:
+                # Uncollapsed, as run-codex-review scopes it: a finding on an identical mirror
+                # path is judged there too.
+                changed = compute_pr_delta(repo, base_sha)
+            except PrDeltaError as exc:
+                raise CarryError("cannot compute the pull request's changed paths") from exc
+            found = _anchor_delta(
+                repo, changed, base_sha, anchor_sha, compute_changed_line_ranges(repo, base_sha)
+            )
+            if found is None:
+                # Unknown is not "judged again": releasing the finding would fail open.
+                raise CarryError("cannot compute the lines changed since the anchor")
+            delta = found
+        if path not in delta.paths:
+            return False, line
+        if path not in delta.narrowed:
+            return True, None
+        spans = delta.ranges.get(path, ())
+        if line <= 0:
+            return bool(spans), 0  # a finding without a line counts while its file has lines
+        if not (isinstance(fingerprint, str) and _FINGERPRINT.fullmatch(fingerprint)):
+            return False, None
+        if fingerprint_at(repo, anchor_sha, path, line) != fingerprint:
+            return False, None
+        locate_fingerprint(repo, anchor_sha, path, fingerprint, line, anchor_prints)
+        if (anchor_prints.get(path) or []).count(fingerprint) != 1:
+            return False, None  # a copy of the text elsewhere: which one was flagged is unclear
+        hunks = delta.hunks.get(path, ())
+        at = map_unchanged_line(hunks, line)
+        if at is not None:
+            return any(s <= at <= e for s, e in spans), at
+        for old_start, old_count, new_start, new_count in hunks:
+            if old_count and old_start <= line <= old_start + old_count - 1:
+                last = new_start + new_count - 1 if new_count else new_start + 1
+                return any(s <= last and new_start <= e for s, e in spans), max(new_start, 1)
+        return False, None
+
     for entry in findings:
         if (
             isinstance(entry, dict)
@@ -2890,10 +3193,26 @@ def carry_findings(
         # anchor entry that already recorded the briefed line counts too.
         briefed_key = (rule, path, entry.get("fingerprint"))
         briefed_origin = BRIEFED_REVIEWER in _entry_reviewers(entry) or briefed_key in briefed_keys
-        # A changed file releases a blocking finding: the file is reviewed again. Unless a waiver
-        # of the body applies to it now: then it is carried as waived, so a reviewer that leaves
-        # it out does not lose it, and removing the waiver makes it block again (R7).
+        fingerprint = entry.get("fingerprint")
+        if not (isinstance(fingerprint, str) and _FINGERPRINT.fullmatch(fingerprint)):
+            fingerprint = (
+                finding_fingerprint(repo, anchor_sha, base_sha, path, line) if resolved else None
+            )
+            if line == 0:
+                fingerprint = "-"
+        scripted = entry.get("source") == "script" or entry.get("origin_source") == "script"
+        # A changed file releases a blocking finding when the file is reviewed again. Unless a
+        # waiver of the body applies to it now: then it is carried as waived, so a reviewer that
+        # leaves it out does not lose it, and removing the waiver makes it block again (R7). A
+        # script finding is reviewed again whenever its file changed, since the scripts gate the
+        # whole PR delta (R13); a model one only when its flagged line is gone or changed since
+        # the anchor, since the model review now gates only those lines (issue #1052).
         released = resolved and not unchanged[path] and not is_waived and not briefed_origin
+        model_kept = False
+        mapped: int | None = None
+        if released and not scripted:
+            released, mapped = model_line_at_head(path, fingerprint, line)
+            model_kept = not released
         # A marked finding whose issue applies now is kept like one a waiver line names (R18).
         tracked_now = entry.get("tracked_issue") in tracked
         if (
@@ -2902,15 +3221,12 @@ def carry_findings(
             and not any(w.rule == rule and w.path == path for w in waivers)
         ):
             continue
-        fingerprint = entry.get("fingerprint")
-        if not (isinstance(fingerprint, str) and _FINGERPRINT.fullmatch(fingerprint)):
-            fingerprint = (
-                finding_fingerprint(repo, anchor_sha, base_sha, path, line) if resolved else None
-            )
-            if line == 0:
-                fingerprint = "-"
         anchor_line = line
-        if resolved and not unchanged[path]:
+        if model_kept:
+            # Kept at the line the anchor diff maps it to, never at a copy of its text elsewhere.
+            if mapped is not None:
+                line = mapped
+        elif resolved and not unchanged[path]:
             # A waived finding is kept while its flagged line still exists, found at the head by
             # its fingerprint, so removing the waiver later makes it block again (R7). A reviewer
             # need not report it anew, so dropping it here would lose it for good. An edited or
@@ -2947,6 +3263,9 @@ def carry_findings(
         reviewers = _entry_reviewers(entry)
         carried: dict = {"rule": rule, "path": path, "line": line}
         carried["severity"] = _carry_severity(entry)
+        if scripted:
+            # Kept through the merge, so a later carry still releases it when its file changes.
+            carried["origin_source"] = "script"
         if fingerprint is not None:
             carried["fingerprint"] = fingerprint
         mark = entry.get("tracked_issue")
@@ -3168,6 +3487,9 @@ def merge_carried_findings(result: object, carried: object, expected_count: str)
             isinstance(mark, int) and not isinstance(mark, bool) and mark > 0
         ):
             raise CarryError("a carried finding has no usable tracked issue")
+        origin_source = entry.get("origin_source")
+        if origin_source not in (None, "script"):
+            raise CarryError("a carried finding has no usable origin source")
         key = finding_waiver_key(rule, path, line)
         covering = [
             f for f in present.get(key, []) if waiver is not None or f.get("blocking") is True
@@ -3204,6 +3526,7 @@ def merge_carried_findings(result: object, carried: object, expected_count: str)
                 "waiver_line": waiver_line if waiver is not None else None,
                 "tracked_issue": mark,
                 "source": "carried",
+                **({"origin_source": origin_source} if origin_source else {}),
             }
         )
         present.setdefault(key, []).append(added[-1])
@@ -3859,6 +4182,8 @@ def render_diff_scope(
     ranges: LineRanges,
     changed_paths: Iterable[str] = (),
     whole_file: Iterable[str] = (),
+    *,
+    since_anchor: bool = False,
 ) -> str:
     """The `[diff scope]` briefing appended to a reviewer's instructions: which
     lines of each reviewed path this PR changed, so the model judges those and
@@ -3868,13 +4193,23 @@ def render_diff_scope(
     counts as changed in full there; a reviewed path the PR did not touch (the
     dependency closure of a `full`-mode run) is context only. `whole_file` names
     the paths the gate counts as changed in full because of a symlink (a changed
-    link, or a path that resolves into a changed link's target). Every path must
-    match `_BRIEFING_SAFE_PATH`; callers check that before rendering."""
+    link, or a path that resolves into a changed link's target). With
+    `since_anchor` the ranges are the lines to judge on a run with an anchor
+    (`anchor_delta_scope`, issue #1052): the text says so, and a path whose
+    ranges are empty reads as context. Every path must match
+    `_BRIEFING_SAFE_PATH`; callers check that before rendering."""
     changed = frozenset(changed_paths)
     whole = frozenset(whole_file)
+    opening = (
+        "This pull request was reviewed before; only the lines listed below are to be judged "
+        "now. Any other line of its changes was judged then and is context now, like any "
+        "unchanged line"
+        if since_anchor
+        else "This pull request changed only the lines listed below"
+    )
     lines = [
         "[diff scope]",
-        "This pull request changed only the lines listed below; a listed range may be "
+        f"{opening}; a listed range may be "
         "only the point where lines were removed. Read the rest of each file for "
         "context. Report a finding when it is on one of the changed lines, or when a "
         "change here, a removal included, plausibly causes or exposes it elsewhere: anchor that "
@@ -3895,6 +4230,8 @@ def render_diff_scope(
             lines.append(f"{path}: entire file")
         elif spans and (1, sys.maxsize) not in spans and len(spans) <= _MAX_BRIEFING_SPANS:
             lines.append(f"{path}: lines {_format_ranges(spans)}")
+        elif since_anchor and spans == ():
+            lines.append(f"{path}: nothing left to judge since the last review (context only)")
         elif spans or path in changed:
             lines.append(f"{path}: entire file")
         else:
@@ -4995,6 +5332,7 @@ def _dispatch_one(
     changed_ranges: LineRanges | None = None,
     changed_paths: Iterable[str] = (),
     whole_file: Iterable[str] = (),
+    since_anchor: bool = False,
     exceptions_briefing: str = "",
     guardrails_script: Path | None = None,
     start_unsandboxed: bool = False,
@@ -5024,7 +5362,9 @@ def _dispatch_one(
         # Narrows what the model judges; the gate (`_classify`) still decides
         # what blocks. None means the ranges could not be computed, and then
         # every Critical/Major blocks, so the reviewer is not narrowed either.
-        briefing = render_diff_scope(reviewer_scope, changed_ranges, changed_paths, whole_file)
+        briefing = render_diff_scope(
+            reviewer_scope, changed_ranges, changed_paths, whole_file, since_anchor=since_anchor
+        )
     if exceptions_briefing:
         briefing = f"{briefing}\n\n{exceptions_briefing}" if briefing else exceptions_briefing
     try:
@@ -5259,6 +5599,7 @@ def dispatch_reviewers(
     budget_seconds: float = DISPATCH_BUDGET_SECONDS,
     changed_ranges: LineRanges | None = None,
     changed_paths: Iterable[str] = (),
+    since_anchor: bool = False,
     exceptions: Sequence[ExceptionEntry] = (),
     accepted_findings: Sequence[Waiver] = (),
     tracked_issues: Sequence[Mapping[str, object]] = (),
@@ -5284,7 +5625,9 @@ def dispatch_reviewers(
 
     `changed_ranges` (from `compute_changed_line_ranges`) adds a `[diff scope]`
     briefing to each instruction so the reviewer reports on the PR's changed
-    lines only; `None` leaves the instruction exactly as the base SHA has it. `exceptions`
+    lines only; `None` leaves the instruction exactly as the base SHA has it. With
+    `since_anchor` the ranges are `anchor_delta_scope`'s, and the briefing says the lines are
+    the ones changed since the last review (issue #1052). `exceptions`
     (the documented-exceptions registry) is appended to every reviewer's instruction as its own
     briefing, whatever `changed_ranges` is. `accepted_findings` (the pull request's waivers, R7)
     is appended the same way, as data: only the waivers whose flagged line is still at `repo`'s
@@ -5452,6 +5795,7 @@ def dispatch_reviewers(
                 changed_ranges=changed_ranges,
                 changed_paths=changed_paths,
                 whole_file=whole_file,
+                since_anchor=since_anchor,
                 exceptions_briefing=briefing_for(name),
                 guardrails_script=guardrails_script,
                 start_unsandboxed=start_unsandboxed,

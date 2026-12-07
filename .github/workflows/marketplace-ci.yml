@@ -1372,7 +1372,8 @@ jobs:
             echo "unresolved=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # R7: the last reviewed run's blocking findings keep blocking while their file is unchanged,
+      # R7: the last reviewed run's blocking findings keep blocking while their file is unchanged
+      # (a model finding: while its flagged line is unchanged since the anchor, issue #1052),
       # unless the PR body's `## Accepted Review Findings` section waives them. Runs from the
       # base-restored code. Anything but a clean decision reports "error", which publish blocks on.
       - name: Carry forward the last review's blocking findings
@@ -2147,6 +2148,9 @@ jobs:
           # this fallback and the variable, so keep the expression in this exact shape.
           CODEX_KIT_REVIEW_TIMEOUT_MS: ${{ vars.CODEX_KIT_REVIEW_TIMEOUT_MS || '600000' }}
           BASE_SHA: ${{ steps.delta_base.outputs.sha }}
+          # The base compute-scope's carry uses (issue #1052): the model gate narrows a file only
+          # when that frame agrees.
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           ANCHOR_SHA: ${{ needs.compute-scope.outputs.anchor_sha }}
           REPO: ${{ github.repository }}
         run: |
@@ -2170,7 +2174,7 @@ jobs:
           fi
           uv run python -m scripts.marketplace_ci run-codex-review \
             --base-sha "$BASE_SHA" \
-            --ci-delta --anchor-sha "$ANCHOR_SHA" \
+            --ci-delta --anchor-sha "$ANCHOR_SHA" --pr-base-sha "$PR_BASE_SHA" \
             --accepted-findings "$RUNNER_TEMP/accepted-findings.json" \
             --prior-findings "$RUNNER_TEMP/prior-in/prior-findings.json" \
             --output codex-review-result.json

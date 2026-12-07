@@ -485,10 +485,16 @@ def test_a_waiver_matches_a_rule_with_spaces():
     assert parse_waivers(non_ascii, _never_open) == set()
 
 
+def _third(text):
+    # The findings below flag line 3, so it must exist: since issue #1052 a model finding whose
+    # line cannot be found at the anchor keeps blocking.
+    return f"1\n2\n{text}\n"
+
+
 def test_a_finding_on_an_unchanged_file_is_carried_until_waived(git_repo):
-    base = _commit(git_repo, "base", a_py="a\n", b_py="b\n")
-    anchor = _commit(git_repo, "pr 1", a_py="a2\n", b_py="b2\n")
-    _commit(git_repo, "pr 2", b_py="b3\n")  # fixes the b_py finding's file, leaves a_py
+    base = _commit(git_repo, "base", a_py=_third("a"), b_py=_third("b"))
+    anchor = _commit(git_repo, "pr 1", a_py=_third("a2"), b_py=_third("b2"))
+    _commit(git_repo, "pr 2", b_py=_third("b3"))  # fixes the b_py finding's line, leaves a_py
     result = _result(
         _finding("a_py"),
         _finding("b_py"),
@@ -1259,8 +1265,8 @@ def test_a_merge_that_cannot_be_done_is_an_error(result, carried, count):
 def test_a_carried_finding_still_blocks_two_runs_later_until_fixed_or_waived(git_repo):
     """Run A blocks on a_py; run B reviews only b_py (clean) and carries a_py; run C, whose
     anchor is B, must still carry it. It is released once a_py changes or is waived."""
-    base = _commit(git_repo, "base", a_py="a\n", b_py="b\n", c_py="c\n")
-    head_a = _commit(git_repo, "pr 1", a_py="a2\n")
+    base = _commit(git_repo, "base", a_py=_third("a"), b_py="b\n", c_py="c\n")
+    head_a = _commit(git_repo, "pr 1", a_py=_third("a2"))
     result_a = _result(_finding("a_py"))
     head_b = _commit(git_repo, "pr 2", b_py="b2\n")
     carried_b = carry_blocking_findings(git_repo.root, base, head_a, result_a, "", _never_open)
@@ -1273,7 +1279,7 @@ def test_a_carried_finding_still_blocks_two_runs_later_until_fixed_or_waived(git
     assert [(f["rule"], f["path"], f["line"]) for f in carried_c] == [("R6", "a_py", 3)]
     waived = "## Accepted Review Findings\n- R6 a_py:3 – accepted\n"
     assert carry_blocking_findings(git_repo.root, base, head_b, result_b, waived, _never_open) == []
-    _commit(git_repo, "pr 4", a_py="a3\n")  # the flagged file changes: reviewed again, not carried
+    _commit(git_repo, "pr 4", a_py=_third("a3"))  # the flagged line changes: reviewed again
     assert carry_blocking_findings(git_repo.root, base, head_b, result_b, "", _never_open) == []
 
 
@@ -2255,8 +2261,8 @@ def test_a_carried_finding_survives_a_chain_of_skipped_runs_past_the_run_window(
     record the carried finding, each the next one's anchor. Before D2 those runs wrote nothing,
     so the chain fell back to run A, which drops out of the 30-run window. Only a waiver or a
     change to a_py ends it."""
-    base = _commit(git_repo, "base", a_py="a\n", b_py="b\n")
-    anchor = _commit(git_repo, "pr 1", a_py="a2\n")
+    base = _commit(git_repo, "base", a_py=_third("a"), b_py="b\n")
+    anchor = _commit(git_repo, "pr 1", a_py=_third("a2"))
     result = _result(_finding("a_py"))
     for i in range(32):
         head = _commit(git_repo, f"tests only {i}", tests__t_py=f"{i}\n")
@@ -2267,7 +2273,7 @@ def test_a_carried_finding_survives_a_chain_of_skipped_runs_past_the_run_window(
     assert result["status"] == "findings"
     waived = "## Accepted Review Findings\n- R6 a_py:3 – accepted\n"
     assert carry_blocking_findings(git_repo.root, base, anchor, result, waived, _never_open) == []
-    _commit(git_repo, "fix", a_py="a3\n")
+    _commit(git_repo, "fix", a_py=_third("a3"))
     assert carry_blocking_findings(git_repo.root, base, anchor, result, "", _never_open) == []
 
 

@@ -50,7 +50,19 @@ def test_the_refusal_and_dispatch_steps_take_their_base_from_the_derived_output(
     for name in (REFUSE_NAME, DISPATCH_NAME):
         step = _step(job, name)
         assert "BASE_SHA: ${{ steps.delta_base.outputs.sha }}" in step, name
-        assert "github.event.pull_request.base.sha" not in step, name
+        # Issue #1052: only the dispatch step names the event's base, as PR_BASE_SHA, which
+        # run-codex-review diffs against the PR head (HEAD^2), never the merge ref.
+        allowed = (
+            ("          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}",)
+            if name == DISPATCH_NAME
+            else ()
+        )
+        uses = [line for line in step.splitlines() if "github.event.pull_request.base.sha" in line]
+        assert all(line in allowed for line in uses), name
+        if name == DISPATCH_NAME:
+            assert uses and '--pr-base-sha "$PR_BASE_SHA"' in step
+            # $PR_BASE_SHA is used only as that argument (fifth security pass, m3)
+            assert step.count("$PR_BASE_SHA") == step.count('--pr-base-sha "$PR_BASE_SHA"') == 1
 
 
 def test_no_step_after_the_derive_step_diffs_the_merge_ref_against_the_event_base():
@@ -59,6 +71,8 @@ def test_no_step_after_the_derive_step_diffs_the_merge_ref_against_the_event_bas
     after = job[job.index(DERIVE_NAME) :]
     steps = re.split(r"^      - ", after, flags=re.M)
     diffing = [step for step in steps if re.search(r'"\$BASE_SHA"\.\.\.?HEAD', step)]
+    # Issue #1052: the event's base, passed as PR_BASE_SHA, is never diffed against the merge ref.
+    assert not any(re.search(r'"\$PR_BASE_SHA"\.\.\.?HEAD', step) for step in steps)
     assert diffing  # the Tier-1 refusal step, at least
     for step in diffing:
         assert "BASE_SHA: ${{ steps.delta_base.outputs.sha }}" in step, step[:80]

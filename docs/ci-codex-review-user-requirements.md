@@ -118,7 +118,13 @@ current head:
 - Line numbers and blob ids are ignored, so a rebase that only shifts the change compares equal.
 - Three context lines pin each change's position, so a change moved elsewhere in a file is reviewed.
 
-The reviewers may still read whole files for context.
+The reviewers may still read whole files for context. Within those files, the model reviewers are briefed
+on, and their findings block on, the pull request's changed lines; in a file whose changes since the
+anchor only add or edit the pull request's own lines (a clean edit, issue #1052), only those the anchor's run
+did not judge: there a line unchanged since the anchor that the anchor's own pull request had changed is
+context, and a finding on one is a notice, while a line an older base had, which a rebased pull request
+adds back, is judged. A removal, a change to a base line, undoing a pull-request change, or base changes
+brought into the file judge every changed line of the file. The first run (R4) judges every changed line.
 
 Current behavior: a moved base branch or a rebase is accepted. Only this pull-request-side patch comparison
 decides what is reviewed again.
@@ -134,7 +140,11 @@ a reviewer reports it anew, until the flagged code changes (issue #808).
 
 - **Carry forward.** CI reads the anchor run's blocking findings from its `codex-review-result` artifact. A
   finding whose file is unchanged since the anchor blocks again, without a new Codex call. A finding whose
-  file changed is not carried: the file is in the delta (R6) and is reviewed again. A run that carries
+  file changed is carried only while no run reviews it again (issue #1052): a script finding is not carried,
+  since the scripts check the whole pull request on every run (R13); a model finding is carried unless
+  its file is judged in full again, or its flagged line, mapped from the anchor to the head through the
+  diff between them, is one the model review judges now (R6). A finding whose line cannot be mapped is
+  carried. A run that carries
   findings records them as blocking findings: a run that reviews writes them into its own
   `codex-review-result`, and a run that skips the Codex call because nothing is left to review writes them
   into its `codex-review-skip` record (R5). A run whose carried findings cannot be recorded reports
@@ -299,9 +309,11 @@ Status: approved (maintainer, 2026-11-16, issue #753)
 
 ## R13. The deterministic checks still see the whole pull request
 
-Only the reviewer dispatch is narrowed. The script verifiers, the structural checks and the diff-scoped
-blocking gate use the whole pull request delta. A finding blocks when it sits on any line the pull request
-changed in a reviewed file. A carried finding (R7) blocks on a file that is unchanged since the anchor.
+Only the reviewer dispatch, and the lines a model finding is judged on (R6, issue #1052), are narrowed. The
+script verifiers, the structural checks and the diff-scoped blocking gate for their findings use the whole
+pull request delta: a script finding blocks when it sits on any line the pull request changed. A carried
+finding (R7) blocks on a file that is unchanged since the anchor, or, for a model finding, on a line the
+model review does not judge again (R6).
 
 Status: approved
 
@@ -512,8 +524,9 @@ follows the previous run's own remediation. Each reviewer is therefore briefed w
 - **Without it, the review as before.** No anchor, or a list that cannot be written, passed on or read: no
   briefing, noted in the job log. It never fails a job.
 - **Accepted residual:** a pull request can try to make a reviewer write a remediation that talks the next
-  run's reviewers out of a finding. The carry (R7) does not prevent this: it releases a blocking finding
-  once its file changes, and only a reviewer reporting it again makes it block. The wording and the bounds
+  run's reviewers out of a finding. The carry (R7) does not prevent this for a finding whose flagged line
+  changes: it is released then, and only a reviewer reporting it again makes it block. Since issue #1052 a
+  change elsewhere in the file no longer releases it. The wording and the bounds
   above limit the risk; `security-reviewer` and the deterministic checks are not briefed, and gate-critical
   paths are left out.
 - **Accepted residual:** `security-reviewer` is never passed the briefing, but the other reviewers'
