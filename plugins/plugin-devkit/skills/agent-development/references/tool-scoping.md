@@ -532,7 +532,7 @@ exit 0
 **When:** Runs when subagent finishes
 **Use case:** Cleanup resources, close connections
 
-**Example: Close database connection**
+**Example: Clean up a database agent's files**
 
 ```yaml
 hooks:
@@ -597,8 +597,10 @@ INPUT=$(cat)
 TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 TOOL=$(echo "$INPUT" | jq -r '.tool_name // "unknown"')
 # tool name only: command text and paths can hold secrets or personal data, so none of it is logged
-echo "$TIMESTAMP | $TOOL" >> /var/log/subagent-audit.log
-
+if ! echo "$TIMESTAMP | $TOOL" >> /var/log/subagent-audit.log; then  # an unrecorded call is blocked
+  echo "Audit log write failed" >&2
+  exit 2
+fi
 exit 0
 ```
 

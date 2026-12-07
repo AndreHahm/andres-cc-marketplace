@@ -2,6 +2,16 @@
   "entries": [
     {
       "disposition": "fixed",
+      "finding": "04aff2689fec26da949e7fe4d284f046",
+      "line": 423,
+      "note": "Both audit scripts check each log write and block the call (exit 2) on failure; tested with an unwritable log.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:43:52+00:00",
+      "rule": "correctness"
+    },
+    {
+      "disposition": "fixed",
       "finding": "22fa54d8f57cff8065ffe86b60cbbfb8",
       "line": 594,
       "note": "Production example no longer grants Bash or its Bash hooks; it reads existing profiling output instead of running commands.",
@@ -52,6 +62,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "4a7d3238bf73d451fd6bef9902b36625",
+      "line": 422,
+      "note": "Audit script creates its logs owner-only (umask 077); text after it covers existing-log permissions and retention.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:43:52+00:00",
+      "rule": "PII leakage"
+    },
+    {
+      "disposition": "fixed",
       "finding": "5621dac4e85192a5e99ce5a0465bedff",
       "line": 307,
       "note": "Database examples keep Bash to show the hook but no longer claim read-only; three more Bash examples with read-only wording were fixed too. Example-code blocking policy filed as #1041.",
@@ -59,6 +79,16 @@
       "pr": 1040,
       "recorded_at": "2026-12-07T09:45:53+00:00",
       "rule": "permission-risk"
+    },
+    {
+      "disposition": "declined",
+      "finding": "57635829a6241b99ef118c930b46daad",
+      "line": 394,
+      "note": "Not fixed by user choice: the query directory is in the user's home and specific to this agent.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:43:55+00:00",
+      "rule": "security"
     },
     {
       "disposition": "fixed",
@@ -152,12 +182,52 @@
     },
     {
       "disposition": "fixed",
-      "finding": "8f8e0b1e2de94ab6346f8c33cb1a442a",
-      "line": 586,
-      "note": "R18 exception note added directly above the production example block.",
+      "finding": "7477138597-ba36830b-1",
+      "line": 675,
+      "note": "Pitfall 2 says hooks help project-level agents only and a plugin-scoped agent should leave Bash out.",
       "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
       "pr": 1040,
-      "recorded_at": "2026-12-07T09:45:54+00:00",
+      "recorded_at": "2026-12-07T10:43:55+00:00",
+      "rule": "claude-delta-general"
+    },
+    {
+      "disposition": "declined",
+      "finding": "7477138597-ba36830b-2",
+      "line": 394,
+      "note": "Not fixed by user choice; the cleanup's directory is where the agent's own queries are written.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:43:56+00:00",
+      "rule": "claude-delta-general"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "7477138597-ba36830b-3",
+      "line": 392,
+      "note": "The no-op close-connection step was removed from the cleanup script.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:43:56+00:00",
+      "rule": "claude-delta-general"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "8c541a14f48187de7bf3300633b5d9d6",
+      "line": 376,
+      "note": "Setup is described and written as a per-call connectivity check that blocks on failure; the no-op close step and the connection claims in two sibling files are gone.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:43:52+00:00",
+      "rule": "correctness"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "8f8e0b1e2de94ab6346f8c33cb1a442a",
+      "line": 580,
+      "note": "61-line production agent keeps its one-line exception note directly above the block, the form size-rules.md documents for whole examples.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:43:53+00:00",
       "rule": "plugin-rulebook:R18"
     },
     {
@@ -171,13 +241,13 @@
       "rule": "credential-leakage"
     },
     {
-      "disposition": "fixed",
+      "disposition": "accepted",
       "finding": "ad332335cfaa348c5bd715c347984462",
-      "line": 128,
-      "note": "Rate-limiting block rewritten to 26 lines; its R18 exception note was removed.",
+      "line": 127,
+      "note": "User accepted the 26-line rate-limit script: under the 30-line limit, over the 20-line advisory one.",
       "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
       "pr": 1040,
-      "recorded_at": "2026-12-07T10:26:33+00:00",
+      "recorded_at": "2026-12-07T10:43:53+00:00",
       "rule": "plugin-rulebook:R18"
     },
     {
@@ -219,6 +289,36 @@
       "pr": 1040,
       "recorded_at": "2026-12-07T09:16:11+00:00",
       "rule": "skill-reviewer"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "d4915f5b0dbb5d49d6eab2611283bf13",
+      "line": 130,
+      "note": "Repeat of fe91d34c83499642f321f541702b8a39: the parallel-call race is disclosed in the example.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:43:54+00:00",
+      "rule": "correctness"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "d505486587c107f5a10160d7409b97f8",
+      "line": 152,
+      "note": "State file sits in a mode 700 directory in the user's home, so no other user can plant a link there; only the same user could, who can already write the target.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:43:54+00:00",
+      "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "e90e3955ae22ebb511241296682615a4",
+      "line": 11,
+      "note": "Removed the duplicate file-level R18 note; the note directly above the production block is the form size-rules.md documents.",
+      "path": "plugins/plugin-devkit/skills/agent-development/references/advanced-patterns.md",
+      "pr": 1040,
+      "recorded_at": "2026-12-07T10:43:51+00:00",
+      "rule": "prompt-injection"
     },
     {
       "disposition": "fixed",

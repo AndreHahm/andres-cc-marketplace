@@ -327,7 +327,7 @@ hooks:
   PostToolUse:  # run the linter after code edits
     - matcher: "Edit"
       hooks: [{ type: command, command: "./scripts/run-linter.sh" }]  # lints only the edited file
-  Stop:         # clean up the database connection
+  Stop:         # clean up the database agent's files
     - hooks: [{ type: command, command: "./scripts/cleanup-db.sh" }]
 ```
 

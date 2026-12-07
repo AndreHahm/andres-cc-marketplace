@@ -8,8 +8,6 @@ section (SQL write-statement screening, rate-limiting, etc.) works only for non-
 For a plugin-scoped agent, the only working containment is its `tools`/`disallowedTools` allowlist itself
 — e.g. omit `Bash` entirely rather than granting it and trying to gate it with a hook.
 
-**R18 exception (recorded):** one block below intentionally exceeds the rulebook's 30-line code-block threshold — the "Example Production Subagent" is a complete, coherent, copy-paste-ready agent file; splitting it would remove the pedagogical value of seeing the complete real example.
-
 ## Table of Contents
 
 - [Hook Validation Patterns](#hook-validation-patterns)
@@ -344,7 +342,10 @@ Use when processing many files automatically in the background with no user inte
 
 ### Pattern 1: Setup and Cleanup
 
-**Requirement:** Initialize database connection at start, cleanup at end
+**Requirement:** Check the database is reachable before each command, clean up at the end
+
+Each hook runs as its own process, so neither script can hold a connection open for later tool calls:
+the setup script is a per-call connectivity check, and each `mysql` call opens and closes its own connection.
 
 ```yaml
 ---
@@ -366,20 +367,18 @@ You have database access. Execute queries and return results.
 
 ## When to invoke
 
-Use when executing database operations that need connection setup at start and cleanup on completion.
+Use when executing database operations that need a reachable database before each command and cleanup on completion.
 ```
 
 **Setup script** (`./scripts/setup-db-connection.sh`):
 
 ```bash
 #!/bin/bash
-if [ -z "$DB_INITIALIZED" ]; then  # initialize connection (run once at start)
-  export DB_INITIALIZED=1
-  # host, user and password live in a chmod 600 option file, never on the command line
-  if ! mysql --defaults-extra-file="$HOME/.db-client.cnf" -e "SELECT 1" > /dev/null; then  # test connection
-    echo "Database connection failed" >&2
-    exit 1
-  fi
+# Runs before every Bash call: checks that the database answers, and blocks the call if it does not.
+# host, user and password live in a chmod 600 option file, never on the command line
+if ! mysql --defaults-extra-file="$HOME/.db-client.cnf" -e "SELECT 1" > /dev/null; then
+  echo "Database connection failed" >&2
+  exit 2
 fi
 exit 0
 ```
@@ -388,8 +387,6 @@ exit 0
 
 ```bash
 #!/bin/bash
-# Close any open connections
-mysql --defaults-extra-file="$HOME/.db-client.cnf" -e "SELECT 1" 2>/dev/null
 # Clear this agent's own query files only, from the private directory it writes them to
 rm -f "$HOME/.cache/db-agent/queries"/db-query-*.sql
 # Log completion
@@ -415,15 +412,26 @@ hooks:
 
 ```bash
 #!/bin/bash
+umask 077  # a log file this script creates is readable by its owner only
 INPUT=$(cat)
 TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 TOOL=$(echo "$INPUT" | jq -r '.tool_name')
 # tool name only: command text and paths can hold secrets or personal data, so none of it is logged
 LOG_ENTRY="$TIMESTAMP | $TOOL | ${LOGNAME:-unknown} | ${SUBAGENT_SESSION:-unknown}"
-echo "$LOG_ENTRY" >> /var/log/subagent-audit.log
-[[ "$TOOL" == "Bash" ]] && echo "$LOG_ENTRY" >> /var/log/subagent-bash-audit.log
+LOGS=(/var/log/subagent-audit.log)
+[[ "$TOOL" == "Bash" ]] && LOGS+=(/var/log/subagent-bash-audit.log)
+for LOG in "${LOGS[@]}"; do
+  if ! echo "$LOG_ENTRY" >> "$LOG"; then  # an unrecorded call is blocked, not let through
+    echo "Audit log write failed: $LOG" >&2
+    exit 2
+  fi
+done
 exit 0
 ```
+
+The log names the user who ran each call, so it is personal data: keep it readable by its owner only (an
+existing log keeps its own permissions; set them once), and delete or rotate entries when your retention
+policy says so.
 
 ## Error Handling Patterns
 
@@ -670,10 +678,11 @@ permissionMode: bypassPermissions
 # No hook validation
 ```
 
-**Solution:** Add validation hooks
+**Solution:** For a project-level agent, add validation hooks. A plugin-scoped agent ignores hooks, so
+leave `Bash` out of its `tools` instead.
 
 ```yaml
-# ✅ Good: Validated access
+# ✅ Better (project-level agents only): validated access
 tools: Bash
 hooks:
   PreToolUse:
