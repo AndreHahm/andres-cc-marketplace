@@ -52,6 +52,26 @@
     },
     {
       "disposition": "fixed",
+      "finding": "plugin-rulebook-checker:beb8f1192e75df9a5d4ac9a430635275",
+      "line": 249,
+      "note": "Pass criteria accept a script-side runtime cap for a plain async hook instead of an ignored timeout.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/validation-guide.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T14:27:28+00:00",
+      "rule": "plugin-rulebook:R20"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "plugin-rulebook-checker:cf66ddbac677a59310583b33231c05c5",
+      "line": 729,
+      "note": "Troubleshooting question now limited to guards on hooks where onFailure takes effect.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/validation-guide.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T14:27:28+00:00",
+      "rule": "plugin-rulebook:R20"
+    },
+    {
+      "disposition": "fixed",
       "finding": "plugin-rulebook-checker:dab6b509737b2c3cf66cf5440bd91237",
       "line": 37,
       "note": "Phase 4 exit-code guidance now allows exit 0 with a blocking JSON decision, matching the checklist; whole file swept.",
@@ -92,6 +112,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "skill-reviewer:11a7a60cfda59959234ed33e6343b869",
+      "line": 181,
+      "note": "Matrix heading now limits the block rows to hooks where onFailure applies; timeout bullet and signaling line carry the same scope.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/exit-code-behavior.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T14:27:28+00:00",
+      "rule": "guidance-accuracy"
+    },
+    {
+      "disposition": "fixed",
       "finding": "skill-reviewer:121575a4a1de0ea21a2afe47419e8170",
       "line": 191,
       "note": "SKILL.md, validation-guide and components-in-plugins now name asyncRewake beside async.",
@@ -109,6 +139,26 @@
       "pr": 1046,
       "recorded_at": "2026-12-07T13:53:00+00:00",
       "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "skill-reviewer:5788c6ef06bdd1d7ce7f34a4933872de",
+      "line": 161,
+      "note": "The matrix now states the key exemptions inline; the pointer to how-hooks-work.md stays for the full list.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/exit-code-behavior.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T14:27:28+00:00",
+      "rule": "reference-chain"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "skill-reviewer:7887570bdf5c6731c3a0823765a903f6",
+      "line": 178,
+      "note": "Both unset rows now note that unset can block on Windows without Git Bash.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/exit-code-behavior.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T14:27:28+00:00",
+      "rule": "guidance-accuracy"
     },
     {
       "disposition": "fixed",

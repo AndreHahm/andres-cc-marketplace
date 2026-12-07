@@ -112,7 +112,7 @@ Result: If .gitignore missing, tool blocked with message "Missing .gitignore fil
 
 **stderr handling:** A failure notice is shown; the stderr detail only in verbose mode (not to Claude)
 
-**Action:** Proceeds, error logged (blocked instead under `"onFailure": "block"`)
+**Action:** Proceeds, error logged (blocked instead under `"onFailure": "block"`, on hooks where it applies)
 
 **When to use:** Expected errors, optional validations, or failures that shouldn't stop execution
 
@@ -137,7 +137,7 @@ Result: Linting runs, a failure notice is shown, execution continues (with `onFa
 
 A hook must choose exactly one signaling mode:
 
-- **Exit-code mode** — `0` = pass, `2` = block (stderr fed to Claude), other = non-blocking error (blocks like exit 2 under `"onFailure": "block"`).
+- **Exit-code mode** — `0` = pass, `2` = block (stderr fed to Claude), other = non-blocking error (blocks like exit 2 under `"onFailure": "block"`, on hooks where it applies).
 - **Structured JSON mode** — exit `0` and print a JSON object to stdout for finer-grained control (decision, `additionalContext`, `updatedInput`, etc. — see `references/decision-schemas.md`).
 
 **Claude Code only parses JSON when the exit code is `0`.** If a hook exits `2` and also prints JSON, the JSON is ignored — only the stderr text is used as the blocking reason. Don't combine exit code `2` with JSON output.
@@ -152,7 +152,7 @@ All hook output intended for Claude or the user — stdout, `additionalContext`,
 
 ## HTTP Hook Blocking Behavior
 
-HTTP hooks (`type: "http"`) cannot block a tool call or permission through a non-2xx status code alone. To block or deny, the endpoint must return a **`2xx` response with a valid JSON decision body** (see `references/decision-schemas.md` for the schema). A non-2xx response is a hook failure, not a block decision: a non-blocking error unless the hook sets `"onFailure": "block"`, in which case it blocks like exit 2.
+HTTP hooks (`type: "http"`) cannot block a tool call or permission through a non-2xx status code alone. To block or deny, the endpoint must return a **`2xx` response with a valid JSON decision body** (see `references/decision-schemas.md` for the schema). A non-2xx response is a hook failure, not a block decision: a non-blocking error unless the hook sets `"onFailure": "block"`, in which case it blocks like exit 2 on events where `onFailure` applies.
 
 ---
 
@@ -169,18 +169,18 @@ The hook's `onFailure` setting decides what happens when the hook **fails**; it 
 }
 ```
 
-**Interaction matrix:**
+**Interaction matrix** (`command`, `http` and `mcp_tool` hooks; on `Stop`, `SubagentStop`, `TaskCompleted` and `TeammateIdle` hooks and on `async`/`asyncRewake` hooks, `onFailure` has no effect, so every failure row behaves like `continue`):
 
 | Outcome | onFailure | Behavior |
 |---------|-----------|----------|
 | Exit 0 | any | Success: stdout JSON (if any) is applied |
 | Exit 2 | any | Blocking verdict for that event (e.g. a PreToolUse tool call is blocked); not a failure |
-| Exit 1 or any other code | `continue` or unset | Non-blocking error: notice shown, action proceeds |
+| Exit 1 or any other code | `continue` or unset | Non-blocking error: notice shown, action proceeds (unset can block on Windows without Git Bash, for a shell-form `PreToolUse`, `PermissionRequest` or `PreSkillShellCommand` hook) |
 | Exit 1 or any other code | `block` | Blocked like exit 2, even if the hook printed JSON that allows the action |
-| Timeout, can't start, invalid JSON | `continue` or unset | Non-blocking error: action proceeds |
+| Timeout, can't start, invalid JSON | `continue` or unset | Non-blocking error: action proceeds (unset can block on Windows without Git Bash, for a shell-form `PreToolUse`, `PermissionRequest` or `PreSkillShellCommand` hook) |
 | Timeout, can't start, invalid JSON | `block` | Blocked like exit 2 |
 
-**Note:** with `"onFailure": "block"`, a hook that exits 1 to warn now blocks. Exit 0 on every allow and warn path, and print a warning as a `systemMessage` in stdout JSON instead.
+**Note:** with `"onFailure": "block"` (where it applies), a hook that exits 1 to warn now blocks. Exit 0 on every allow and warn path, and print a warning as a `systemMessage` in stdout JSON instead.
 
 ---
 
@@ -248,7 +248,7 @@ If hook doesn't complete before timeout:
 
 **On timeout:**
 - Process killed (a plain `async: true` hook without `asyncRewake` has no enforced timeout; cap its runtime in the script)
-- A non-blocking error, unless the hook sets `"onFailure": "block"`: then it blocks like exit 2 on that event (see [Combining Exit Codes with onFailure](#combining-exit-codes-with-onfailure))
+- A non-blocking error, unless the hook sets `"onFailure": "block"` on a `command`/`http`/`mcp_tool` hook where it applies (not Stop-type events, not `asyncRewake`): then it blocks like exit 2 on that event (see [Combining Exit Codes with onFailure](#combining-exit-codes-with-onfailure))
 - stderr: "Hook timed out after Xms"
 
 ---
