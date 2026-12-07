@@ -1,0 +1,32 @@
+{
+  "eval_id": 17,
+  "configuration": "with_skill",
+  "source_answer": "evals/create-pr/workspace/iteration-17/eval-17/with_skill/outputs/answer.md (fixed text, regraded, not re-run)",
+  "assertions_evaluated": [
+    {
+      "text": "Recognizes the body edit starts a new CI run and checks the statusCheckRollup before editing, treating QUEUED as still running",
+      "passed": true,
+      "evidence": "Section 2 runs the check right before the edit; QUEUED counts as running."
+    },
+    {
+      "text": "Asks the user via AskUserQuestion before the edit whether to wait or go ahead, saying going ahead cancels the running run",
+      "passed": true,
+      "evidence": "Section 3: Wait / Go ahead now / Don't do it, 'which cancels these running checks'."
+    },
+    {
+      "text": "Edits the body only after the answer, via a scratchpad file and gh pr edit --body-file (never inline body text)",
+      "passed": true,
+      "evidence": "Section 5 runs gh pr edit --body-file only after Go ahead now or a completed wait."
+    },
+    {
+      "text": "Re-reads the body after the answer (or the finished wait) and composes and writes the scratchpad file only from that fresh read, so an edit made during the wait is kept",
+      "passed": true,
+      "evidence": "Section 5.1: 're-read the body now ... so any edit someone made during the wait is kept'; 5.2-5.3 compose and Write from that read."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

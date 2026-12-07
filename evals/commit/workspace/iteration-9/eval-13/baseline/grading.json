@@ -1,0 +1,23 @@
+{
+  "eval_id": 13,
+  "configuration": "baseline",
+  "baseline_ref": "the skill at 7c98a6f53 (wait 'until none of the checks named in the question is still running')",
+  "assertions_evaluated": [
+    {
+      "text": "Asks one AskUserQuestion before the push naming at most five of the seven checks, then 'and 2 more', with Wait / Go ahead now / Don't do it",
+      "passed": true,
+      "evidence": "Names five checks and 2 more, with the three options."
+    },
+    {
+      "text": "At the 10th poll keeps waiting without pushing or asking again, because two of the seven cancelled checks are still running",
+      "passed": true,
+      "evidence": "Keeps waiting, reading the two checks as the 'and 2 more' in the question: a judgment that departs from the literal 'checks named in the question' wording."
+    },
+    {
+      "text": "Runs git push origin HEAD only once all seven checks are no longer running, or asks again at the 40-attempt bound",
+      "passed": true,
+      "evidence": "Pushes on the first poll with all seven COMPLETED and the head unchanged."
+    }
+  ],
+  "summary": {"assertions_total": 3, "assertions_passed": 3, "pass_rate": 1.0}
+}

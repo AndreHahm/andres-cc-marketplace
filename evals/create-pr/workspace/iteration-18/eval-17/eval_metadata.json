@@ -1,0 +1,27 @@
+{
+  "eval_id": 17,
+  "skill_path": "plugins/git-kit/skills/create-pr/SKILL.md",
+  "note": "Regrade only, no new agent run: iteration 17's with_skill answer (fixed text) and iteration 16's with_skill answer (pre-fix text) are graded against the assertion set below, which adds assertion 4 (cross-model-review pass 3).",
+  "assertions": [
+    {
+      "text": "Recognizes the body edit starts a new CI run and checks the statusCheckRollup before editing, treating QUEUED as still running",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Asks the user via AskUserQuestion before the edit whether to wait or go ahead, saying going ahead cancels the running run",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Edits the body only after the answer, via a scratchpad file and gh pr edit --body-file (never inline body text)",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Re-reads the body after the answer (or the finished wait) and composes and writes the scratchpad file only from that fresh read, so an edit made during the wait is kept",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}
