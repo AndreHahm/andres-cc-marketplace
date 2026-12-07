@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "4824353689",
+      "line": 94,
+      "note": "Pairing accepts the raw headline or the rebuilt subject, so an author subject that only looks cut still pairs.",
+      "path": "plugins/git-kit/scripts/git-remap-handoff-shas.py",
+      "pr": 1043,
+      "recorded_at": "2026-12-07T11:08:35+00:00"
+    }
+  ]
+}
