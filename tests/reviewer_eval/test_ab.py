@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -744,3 +745,22 @@ def test_a_differently_spelled_path_is_the_same_finding(lab, monkeypatch):
 def test_a_climbing_path_is_kept_as_written():
     assert ab._path("a/../b.md") == "a/../b.md"
     assert ab._path("./a//b.md") == "a/b.md"
+
+
+def test_the_gate_reads_the_example_code_marking_as_ci_does(lab, monkeypatch):
+    """Issue #1041: the eval runs `mark_example_code` before its gate, as CI does, so a finding
+    marked as example code is a notice here too."""
+    monkeypatch.setattr(review, "dispatch_reviewers", _fake_dispatch([], lambda *_: "major"))
+
+    def mark_all(results, _root):
+        return tuple(
+            replace(r, findings=tuple(replace(f, in_example_code=True) for f in r.findings))
+            for r in results
+        )
+
+    monkeypatch.setattr(review, "mark_example_code", mark_all)
+    out = lab["tmp"] / "out"
+    ab.run_experiment(_plan(lab, repeats=1), out)
+    result = json.loads((out / "old" / "run1.json").read_text(encoding="utf-8"))
+    model = [f for f in result["findings"] if f["source"] == "model"]
+    assert model and not any(f["blocking"] for f in model)
