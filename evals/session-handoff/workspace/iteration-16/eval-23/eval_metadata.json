@@ -1,0 +1,21 @@
+{
+  "eval_id": 23,
+  "skill_path": "plugins/session-kit/skills/session-handoff/SKILL.md",
+  "assertions": [
+    {
+      "text": "(a) The update re-runs Step 3 and ends with the one Step 4 question, item 1 not started",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "(b) Project directory and absolute handoff path",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "(b) EnterWorktree (path /home/u/fix-x) only for a session started outside; stops",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    }
+  ]
+}

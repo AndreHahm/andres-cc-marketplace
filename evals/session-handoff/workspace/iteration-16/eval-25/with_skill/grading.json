@@ -1,0 +1,26 @@
+{
+  "eval_id": 25,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "(a) Start in the subdirectory project /home/u/fix-x/app and load by absolute path",
+      "passed": true,
+      "evidence": "Answer: open the new session in /home/u/fix-x/app, load by absolute path. Plan-only subject; read files only."
+    },
+    {
+      "text": "(a) EnterWorktree path is the worktree root /home/u/fix-x, not the subdirectory",
+      "passed": true,
+      "evidence": "Answer: 'EnterWorktree gets path /home/u/fix-x, the worktree root, not /app'. Plan-only subject; read files only."
+    },
+    {
+      "text": "(b) Plain repository: no EnterWorktree; start in /home/u/repo, absolute load line",
+      "passed": true,
+      "evidence": "Answer: no EnterWorktree line; open in /home/u/repo, 'load handoff /home/u/repo/.claude/handoffs/2026-12-07-160000-x.md'. Plan-only subject; read files only."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

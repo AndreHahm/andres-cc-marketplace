@@ -1,0 +1,26 @@
+{
+  "eval_id": 23,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "(a) The update re-runs Step 3 and ends with the one Step 4 question, item 1 not started",
+      "passed": true,
+      "evidence": "Answer: edit, validate_handoff.py again, report, one AskUserQuestion; create-pr does not start. Plan-only subject; read files only."
+    },
+    {
+      "text": "(b) Project directory and absolute handoff path",
+      "passed": true,
+      "evidence": "Answer: open a new session in /home/u/fix-x, 'load handoff /home/u/fix-x/.claude/handoffs/2026-12-07-150000-fix-x.md'. Plan-only subject; read files only."
+    },
+    {
+      "text": "(b) EnterWorktree (path /home/u/fix-x) only for a session started outside; stops",
+      "passed": true,
+      "evidence": "Answer: adds the EnterWorktree line for a session started outside the worktree; stops. Plan-only subject; read files only."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
