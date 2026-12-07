@@ -93,7 +93,8 @@ risk-acceptance question first. A finding the user wants filed instead takes the
 
    **Check for a running CI run first (issue #1021).** Right before the `add-waiver` call, run
    `../../../references/git-running-ci-check.md`'s check: the edit cancels a run still in progress for
-   the PR. When a fix push follows, that one check covers the pair: tell `Skill(commit)` in its
+   the PR. When a fix push follows, that one check covers the pair (it sorts the running checks against
+   both the edit and the push): tell `Skill(commit)` in its
    instructions that the running-CI check already ran for this push, so it does not ask again. Its
    "Don't do it" answer means no `add-waiver` call: report the approved lines as not yet added and the
    finding as still blocking, the same as step 5's "a call did not exit 0" case. The fix push still

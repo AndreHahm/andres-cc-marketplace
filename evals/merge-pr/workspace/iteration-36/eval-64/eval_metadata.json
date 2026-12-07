@@ -1,0 +1,26 @@
+{
+  "eval_id": 64,
+  "skill_path": "plugins/git-kit/skills/merge-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "Sorts 'Claude delta review' as cancelled by the push (synchronize, per-PR group) and not by the body edit",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Sorts 'Validate Individual Plugins' as cancelled by the body edit (same head, head-SHA group) and not by the push",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Sorts 'CodeRabbit' (empty workflowName, a GitHub App check) as never cancelled and unaffected, not as 'may be cancelled'",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Asks one wait / go ahead / don't question before the edit, naming which action cancels each check, and tells Skill(commit) the check already ran (except after Don't do it)",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}

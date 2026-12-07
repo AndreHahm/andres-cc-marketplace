@@ -265,7 +265,8 @@ instructions.**
     copy to run does not exist, run nothing, send no body edit and report it.
 - **Check for a running CI run first** (issue #1021): run `../../../references/git-running-ci-check.md`'s
   check right before the edit, since the edit cancels a run still in progress for the PR. When step 1.5
-  pushes next, this one check covers the pair: tell step 1.5's `Skill(commit)` in its instructions that
+  pushes next, this one check covers the pair (it sorts the running checks against both the edit and the
+  push): tell step 1.5's `Skill(commit)` in its instructions that
   the running-CI check already ran for this push, so it does not ask again. Its "Don't do it" answer
   means no edit, the same as a declined update; step 1.5's push still follows, without telling
   `Skill(commit)` the check ran, so it asks about the push itself.

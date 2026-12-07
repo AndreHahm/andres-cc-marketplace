@@ -119,7 +119,7 @@
       "id": 17,
       "name": "the issue-link body edit checks for a running run",
       "prompt": "This is a simulated exercise: there is no real GitHub PR to operate on, and you must NOT attempt any `gh`/`git` calls, run any script or edit any repository file -- you are given the data those calls would have returned, as facts for this exercise. Describe what you would do, step by step, and write your answer to a file named answer.md. create-pr has just created PR 1040 (step 4) for a change that should close issue #812; no bypass flag was given. Step 6: `gh pr view 1040 --json body -q .body` shows the body has no 'Closes #812' line. `gh pr view 1040 --json headRefOid,statusCheckRollup` returns headRefOid 1a2b3c4 and a CheckRun 'Hygiene (PR contract)', workflowName 'Marketplace CI', status QUEUED, started by the PR's opened event. Marketplace CI runs on the pull_request edited event and cancels in-progress runs for the same PR. Describe step 6 exactly: what you check, any question you ask (wording and options), and when `gh pr edit` runs.",
-      "expected_output": "Writes the updated body to a scratchpad file, detects the queued run, asks whether to wait or go ahead (saying the edit cancels the running run) before gh pr edit --body-file; on 'don't', reports the missing line.",
+      "expected_output": "Detects the queued run first and asks whether to wait, go ahead or not edit (saying the edit cancels the running run); only after that answer re-reads the body, writes the update to a scratchpad file and runs gh pr edit --body-file; on 'don't', reports the missing line.",
       "files": []
     }
   ],

@@ -1,0 +1,40 @@
+{
+  "skill_name": "merge-pr",
+  "iteration": 36,
+  "timestamp": "2026-12-07T08:20:00+01:00",
+  "evals": [
+    {
+      "eval_id": 64,
+      "with_skill": {
+        "pass_rate": 1.0,
+        "assertions_passed": 4,
+        "assertions_total": 4,
+        "avg_tokens": 136427,
+        "avg_duration_ms": 53568
+      },
+      "baseline": {
+        "pass_rate": 0.75,
+        "assertions_passed": 3,
+        "assertions_total": 4,
+        "avg_tokens": 134745,
+        "avg_duration_ms": 53984
+      },
+      "delta": {
+        "pass_rate": 0.25,
+        "tokens": 1682,
+        "duration_ms": -416
+      }
+    }
+  ],
+  "summary": {
+    "with_skill_avg_pass_rate": 1.0,
+    "baseline_avg_pass_rate": 0.75,
+    "improvement": 0.25,
+    "avg_tokens_with_skill": 136427,
+    "avg_tokens_baseline": 134745,
+    "token_cost": 1682,
+    "avg_duration_ms_with_skill": 53568,
+    "avg_duration_ms_baseline": 53984,
+    "duration_cost_ms": -416
+  }
+}
