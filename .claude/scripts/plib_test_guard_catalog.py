@@ -29,7 +29,8 @@ sys.modules["plib_guard_catalog"] = G
 _SPEC.loader.exec_module(G)
 
 VALIDATOR = str(G.VALIDATOR)
-UV_CALL = f'uv run --isolated --no-project --no-config python -I "{VALIDATOR}"'
+UV_PREFIX = " ".join(G.VALIDATOR_PREFIX)  # the skills' form, as their allowed-tools grant it
+UV_CALL = f'{UV_PREFIX} "{VALIDATOR}"'
 
 
 class Base(unittest.TestCase):
@@ -161,7 +162,7 @@ class ShellCommands(Base):
 
     def test_other_validator_forms_are_denied(self):
         fake = self.proj / "plib_catalog_validate.py"
-        fake_call = f'uv run --isolated --no-project --no-config python -I "{fake}"'
+        fake_call = f'{UV_PREFIX} "{fake}"'
         self.assertIsNotNone(self.shell(f"{fake_call} hash .claude/prompts/a.md"))
         with_pkg = UV_CALL.replace("uv run", "uv run --with evil")
         self.assertIsNotNone(self.shell(f"{with_pkg} hash .claude/prompts/a.md"))
@@ -202,6 +203,33 @@ class ShellCommands(Base):
 
     def test_other_variables_in_a_validator_call_are_denied(self):
         self.assertIsNotNone(self.shell(f"{UV_CALL} hash $HOME/../.claude/prompts/a.md"))
+
+    def test_quoted_text_in_a_validator_call_is_allowed(self):
+        target = ".claude/prompts/drafts/a.md"
+        for tool in ("Bash", "PowerShell"):
+            with self.subTest(tool=tool):
+                command = f"{UV_CALL} hash {target} --note 'cost (usd), $5; #1 @x'"
+                self.assertIsNone(self.shell(command, tool=tool))
+                self.assertIsNone(self.shell(f'{UV_CALL} hash "{target}"', tool=tool))
+
+    def test_shell_code_inside_quotes_of_a_validator_call_is_denied(self):
+        for command in (
+            f'{UV_CALL} hash .claude/prompts/a.md "$(rm .claude/prompts/a.md)"',
+            f'{UV_CALL} hash .claude/prompts/a.md "`rm x`"',
+            f'{UV_CALL} hash .claude/prompts/a.md "a\\" ; rm .claude/prompts/a.md ; \\""',
+            f"{UV_CALL} hash .claude/prompts/a.md 'unterminated",
+            # PowerShell pairs a straight quote with a typographic one.
+            f"{UV_CALL} hash .claude/prompts/a.md 'x’ ; rm .claude/prompts/a.md ; 'y'",
+        ):
+            with self.subTest(command=command):
+                self.assertIsNotNone(self.shell(command, tool="PowerShell"))
+                self.assertIsNotNone(self.shell(command))
+
+    def test_unquoted_backslash_validator_path_counts_only_for_powershell(self):
+        native = str(G.VALIDATOR).replace("/", "\\")
+        command = f"{UV_PREFIX} {native} hash .claude/prompts/drafts/a.md"
+        self.assertIsNone(self.shell(command, tool="PowerShell"))
+        self.assertIsNotNone(self.shell(command))  # bash would read the backslashes as escapes
 
     def test_path_forms_from_a_subfolder_are_recognized(self):
         sub = self.proj / "plugins" / "x"
@@ -247,11 +275,13 @@ class ShellCommands(Base):
             with self.subTest(command=command):
                 self.assertIsNotNone(self.shell(command, tool=tool))
 
-    def test_cwd_inside_the_catalog_does_not_deny_unrelated_writes(self):
+    def test_cwd_inside_the_catalog_denies_writes_and_allows_reads(self):
         inside = self.proj / ".claude" / "prompts" / "drafts"
         inside.mkdir()
-        event = {"tool_name": "Bash", "tool_input": {"command": "echo x > ../../../notes.txt"}}
-        self.assertIsNone(G.check(event, inside))
+        for command, denied in (("rm a.md", True), ("echo x > b.md", True), ("cat a.md", False)):
+            with self.subTest(command=command):
+                event = {"tool_name": "Bash", "tool_input": {"command": command}}
+                self.assertEqual(G.check(event, inside) is not None, denied)
 
     def test_malformed_tool_input_is_allowed(self):
         self.assertIsNone(G.check({"tool_name": "Bash", "tool_input": ["rm"]}, self.proj))
@@ -324,6 +354,17 @@ class Wrapper(Base):
             '{"catalog_root": "docs/prompts"}', encoding="utf-8"
         )
         event = {"tool_name": "Write", "tool_input": {"file_path": "docs/prompts/a.md"}}
+        self.assert_denied(self.run_hook(event))
+
+    def test_cwd_inside_the_catalog_reaches_the_full_check(self):
+        inside = self.proj / ".claude" / "prompts" / "drafts"
+        inside.mkdir()
+        event = {"tool_name": "Bash", "tool_input": {"command": "rm a.md"}}
+        self.assert_denied(self.run_hook(event, cwd=inside))
+
+    def test_path_with_an_escaped_quote_reaches_the_full_check(self):
+        target = 'x"/../.claude/prompts/a.md'  # a folder named x" in front of the catalog
+        event = {"tool_name": "Write", "tool_input": {"file_path": target}}
         self.assert_denied(self.run_hook(event))
 
     def test_catalog_name_alone_reaches_the_full_check(self):

@@ -141,10 +141,15 @@ let through with a warning when the hook itself errors) must be stated in the RE
 background process and connector stands. Amended 2026-11-17 by the owner to allow the RET-3 hint as the
 one exception to "nothing automatic".
 
+**Amended 2026-12-07 (PUR-4, CFG-5, owner decision):** the validator runs only on a Python that uv itself
+manages, so a project's `.venv` cannot choose its interpreter (CFG-5). If uv has none yet, the first
+validator call downloads one (about 30 MB), a network connection the plugin makes without a page import.
+Nothing else is fetched; the hook needs no managed Python.
+
 Source: V4 §Purpose; owner decision 2026-11-16. State: met (2026-12-07: `plib-guard-catalog.sh`; shell
 commands judged by text, write-shaped only; a hook failure warns and lets the call through, owner
 decisions 2026-12-07). Confirmed: yes
-(2026-11-16).
+(2026-11-16; amended 2026-12-07).
 
 ### PUR-5: Local library now; Notion becomes the main library later
 
@@ -1280,8 +1285,8 @@ Source: code (`uv run --isolated --no-project --no-config`; README records a non
 up a repository `.venv`); owner decision 2026-11-17. State: **partial** (uv isolation: met; Python `-I`
 and whether `PYTHONPATH` reaches the checker: not met, unverified; hook: met, 2026-12-07, `-I` on every
 tier and `uv` run from the hook's own folder, so a project `.venv` cannot choose its interpreter; the
-skills' own validator calls: a project `.venv` chooses their base interpreter, checked against uv 0.13.5
-on 2026-12-07: not met). Confirmed: yes
+skills' own validator calls: met, 2026-12-07, `--python-preference only-managed`, after uv 0.13.5 was seen
+building the run on a project `.venv`'s base interpreter, PUR-4 amended). Confirmed: yes
 (2026-11-17).
 
 ### CFG-6: Attached files have a size limit I can set per project

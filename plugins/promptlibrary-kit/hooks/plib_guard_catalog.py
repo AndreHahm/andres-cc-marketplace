@@ -18,7 +18,6 @@ import importlib.util
 import json
 import os
 import re
-import shlex
 import sys
 from pathlib import Path
 
@@ -48,7 +47,17 @@ FILE_TOOLS = {"Write": "file_path", "Edit": "file_path", "NotebookEdit": "notebo
 SHELL_TOOLS = {"Bash", "PowerShell"}
 # The one form the skills use (their allowed-tools); anything else, such as `uv run --with <pkg>`,
 # could load other code before the validator.
-VALIDATOR_PREFIX = ["uv", "run", "--isolated", "--no-project", "--no-config", "python", "-I"]
+VALIDATOR_PREFIX = [
+    "uv",
+    "run",
+    "--isolated",
+    "--no-project",
+    "--no-config",
+    "--python-preference",
+    "only-managed",
+    "python",
+    "-I",
+]
 # How the skills may write the validator's path before the shell expands it: the plugin root
 # variable, or this repository's .claude/ mirror (resolve-plugin-root-to-claude-mirror.md).
 _VALIDATOR_VARIABLES = (
@@ -56,10 +65,13 @@ _VALIDATOR_VARIABLES = (
     "$CLAUDE_PLUGIN_ROOT/scripts/plib_catalog_validate.py",
     "$PWD/.claude/scripts/plib_catalog_validate.py",
 )
-# Anything that lets bash or PowerShell run more than the one validator call: separators,
-# redirection, substitution, variables, PowerShell's ( ) { } @ and arrays.
-_META = re.compile(r"[;&|<>`\n\r$(){}@,]")
-_SAFE_ARG = re.compile(r"^[\w ./:\\=+~-]+$")
+# What lets bash or PowerShell run more than the one validator call, outside quotes: separators,
+# redirection, substitution, variables, PowerShell's ( ) { } @ and arrays. Inside single quotes
+# both shells read text literally; inside double quotes both expand `$` and backticks.
+_META_OUTSIDE = frozenset(";&|<>`\n\r$(){}@,")
+_META_IN_DOUBLE = frozenset("$`\n\r")
+# PowerShell also reads typographic quotes as quotes, where this scan would not.
+_SMART_QUOTES = frozenset("‘’‚‛“”„‟")
 
 # Commands and PowerShell cmdlets that can change a file, matched as whole words in the
 # lowercased command after the protected paths are cut out of it (so a prompt named `install`
@@ -145,15 +157,17 @@ def _path_forms(name: str, place: Path, cwd: Path, project_root: Path | None) ->
         except ValueError:  # another drive
             pass
     forms.add("catalog.yaml" if name == "catalog" else "promptlibrary-kit/approvals")
-    # A form made only of `..` parts (cwd inside the catalog) would match unrelated commands.
+    # A form made only of `..` parts would match unrelated commands; a cwd inside the place is
+    # handled by _shell_check instead.
     return [f for f in forms if f and set(f.split("/")) - {".", ".."}]
 
 
 def _expand_validator_variables(command: str, cwd: Path) -> str:
+    # Forward slashes: an expanded value is never read for escapes, unlike a typed backslash.
     values = {
-        "${CLAUDE_PLUGIN_ROOT}": str(HERE.parent),
-        "$CLAUDE_PLUGIN_ROOT": str(HERE.parent),
-        "$PWD": str(cwd),
+        "${CLAUDE_PLUGIN_ROOT}": HERE.parent.as_posix(),
+        "$CLAUDE_PLUGIN_ROOT": HERE.parent.as_posix(),
+        "$PWD": cwd.as_posix(),
     }
     for written in _VALIDATOR_VARIABLES:
         variable = written.split("/", 1)[0]
@@ -161,19 +175,52 @@ def _expand_validator_variables(command: str, cwd: Path) -> str:
     return command
 
 
-def is_own_validator_call(command: str, cwd: Path) -> bool:
+def split_plain_words(command: str, tool: str) -> list[str] | None:
+    """The words of a command that holds no shell code, else None. Backslashes stay literal, as
+    PowerShell reads them; bash reads an unquoted one, or one before `"` or `\\` inside double
+    quotes, as an escape, so those are refused rather than guessed."""
+    if any(ch in _SMART_QUOTES for ch in command):
+        return None
+    words: list[str] = []
+    word: list[str] = []
+    quote = None
+    has_word = False
+    for i, ch in enumerate(command):
+        if quote == "'":
+            if ch == "'":
+                quote = None
+            else:
+                word.append(ch)
+        elif quote == '"':
+            if ch == '"':
+                quote = None
+            elif ch in _META_IN_DOUBLE or (ch == "\\" and command[i + 1 : i + 2] in ('"', "\\")):
+                return None
+            else:
+                word.append(ch)
+        elif ch in ("'", '"'):
+            quote, has_word = ch, True
+        elif ch in " \t":
+            if has_word:
+                words.append("".join(word))
+                word, has_word = [], False
+        elif ch in _META_OUTSIDE or (ch == "\\" and tool == "Bash"):
+            return None
+        else:
+            word.append(ch)
+            has_word = True
+    if quote is not None:
+        return None
+    if has_word:
+        words.append("".join(word))
+    return words
+
+
+def is_own_validator_call(command: str, cwd: Path, tool: str = "Bash") -> bool:
     """True for a single, plain call of this plugin's own validator in the skills' form."""
-    command = _expand_validator_variables(command, cwd)
-    if _META.search(command):
-        return False
-    try:
-        argv = shlex.split(command)
-    except ValueError:
-        return False
+    argv = split_plain_words(_expand_validator_variables(command, cwd), tool)
     n = len(VALIDATOR_PREFIX)
-    if len(argv) <= n + 1 or argv[:n] != VALIDATOR_PREFIX:
-        return False
-    if not all(_SAFE_ARG.match(arg) for arg in argv[n:]):
+    if argv is None or len(argv) <= n + 1 or argv[:n] != VALIDATOR_PREFIX:
         return False
     target = Path(argv[n])
     fold = v._case_insensitive(SCRIPTS)
@@ -188,12 +235,15 @@ def write_shaped(text: str) -> bool:
 
 
 def _shell_check(tool: str, command: str, cwd: Path) -> str | None:
-    if is_own_validator_call(command, cwd):
+    if is_own_validator_call(command, cwd, tool):
         return None
     text = _norm_text(command)
     places, project_root = protected_places(cwd)
     named = []
     for name, place in places:
+        if _same_or_inside(cwd, place):  # any relative path may point into it
+            named.append(name)
+            continue
         forms = _path_forms(name, place, cwd, project_root)
         if any(form in text for form in forms):
             named.append(name)
