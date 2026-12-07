@@ -21,6 +21,16 @@
       "rule": "documentation-accuracy"
     },
     {
+      "disposition": "fixed",
+      "finding": "dependency-reviewer:7ed0ceda7c68112ff5cae904dc42dfd5",
+      "line": 249,
+      "note": "Pass criteria now limit onFailure to the hook types and events where it applies and note the plain-async timeout.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/validation-guide.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T14:09:27+00:00",
+      "rule": "error-handling"
+    },
+    {
       "disposition": "accepted",
       "finding": "dependency-reviewer:b8ffb795fd867e39e8cbc87c6469b993",
       "line": 13,
@@ -41,6 +51,16 @@
       "rule": "error-handling"
     },
     {
+      "disposition": "fixed",
+      "finding": "plugin-rulebook-checker:dab6b509737b2c3cf66cf5440bd91237",
+      "line": 37,
+      "note": "Phase 4 exit-code guidance now allows exit 0 with a blocking JSON decision, matching the checklist; whole file swept.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/validation-guide.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T14:09:27+00:00",
+      "rule": "plugin-rulebook:R20"
+    },
+    {
       "disposition": "declined",
       "finding": "plugin-rulebook-checker:e55122d4dd2558893b5fb5a7fbeabb06",
       "line": 21,
@@ -49,6 +69,26 @@
       "pr": 1046,
       "recorded_at": "2026-12-07T13:37:48+00:00",
       "rule": "plugin-rulebook:R5"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "security-reviewer:7ed0ceda7c68112ff5cae904dc42dfd5",
+      "line": 249,
+      "note": "Same defect as the dependency-reviewer finding on this line; fixed by the same edit.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/validation-guide.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T14:09:27+00:00",
+      "rule": "guidance-accuracy"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "security-reviewer:d2b81c5ae38d2e43778b162b5517bfea",
+      "line": 729,
+      "note": "Troubleshooting item now asks about a guard set to continue or left unset, not every hook.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/validation-guide.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-07T14:09:27+00:00",
+      "rule": "guidance-accuracy"
     },
     {
       "disposition": "fixed",
