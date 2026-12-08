@@ -62,7 +62,7 @@ step 5).
    approved fix and the review it needs is applied and verified locally (new findings decided in a
    further batch) and everything is pushed once, after step 1.6, via `Skill(commit)` with `--push`; the
    run then continues at step 2 and never restarts from step 1. Untouched items are drafted only after one
-   opt-in (an earlier "File an issue" answer is that opt-in, touched or not), and filed via `Skill(github-issue-lifecycle)` only after each draft's `AskUserQuestion` approval. Before that push it also runs step 2's thread read against the recorded outcomes: a thread with no outcome joins the batch, and every working-ledger entry for this PR is promoted into the push, which carries the records alone when there is nothing else to push (issue #1055). It
+   opt-in (an earlier "File an issue" answer is that opt-in, touched or not), and filed via `Skill(github-issue-lifecycle)` only after each draft's `AskUserQuestion` approval. Before that push it also runs step 2's thread read against the recorded outcomes: a thread with no outcome joins the batch, and every working-ledger entry for this PR is promoted into the push, which carries the records alone when there is nothing else to push (issue #1055). Records an earlier run promoted but did not commit (the checkout's own uncommitted outcomes file) count as recorded and go out in that push too; that file is checked when first read, and one that does not parse or holds another PR's entries stops the run. It
    always reports a summary, even when it finds nothing.
 1.6. **PR-body currency check.** Follow `references/session-open-items-and-body-check.md`'s step 1.6
    exactly. In short: compare the body's Open Items, cited SHAs, stated test results and Related Issue
@@ -185,7 +185,8 @@ them.
      the report; a failed read or parse stops, and so does any thread whose id is missing, naming those
      threads by id (when a thread's first comment was deleted, its id changes and the user records the
      thread again under its current first comment id); entries for other findings, such as a CI finding's
-     fingerprint, are allowed) and, when step 1.5's checkout check passed, the local working ledger
+     fingerprint, are allowed, and the filter ignores an entry for another PR rather than stopping on it; only
+     step 1.5's read of the checkout's file stops on one) and, when step 1.5's checkout check passed, the local working ledger
      (`.claude/review-ledger.local.json` at the checkout root, read with `Read`; a missing file has no
      entries) holds no entry whose `pr` equals this PR's number (compared as an integer, so a string form such as
      `"851"` counts as equal). Otherwise stop: the outcomes were not
