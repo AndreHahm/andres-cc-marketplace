@@ -103,7 +103,8 @@ was not checked under `artifact_notes`; report all four. Kept leftovers are remo
 own cleanup. A failure there never means the session itself was not deleted. An `artifact_errors` entry without a
 `kind` means the removal was refused as a whole: the session is the current one, the same ID still has a transcript
 in another project, or the transcripts could not all be checked (the projects folder or a project folder is missing,
-unreadable, a symlink or a junction, or `CLAUDE_CONFIG_DIR` points somewhere other than `~/.claude`).
+unreadable, a symlink or a junction, or changed while it was read, or `CLAUDE_CONFIG_DIR` points somewhere other than
+`~/.claude`).
 
 This will also report any task lists that become orphaned (deleted immediately if `--delete-tasks` was
 used, otherwise reported for Step 4 below). Delete through this script only — never a manual `rm`, which
@@ -150,7 +151,7 @@ removes them by age. Entries the script looked at but would not offer (live, rec
 name beside the transcripts) are listed under `skipped` with a reason. `notes` says when the scratchpad scan or a
 folder was not checked (for example on Windows). Mention both, but never offer them for deletion. Claude Code's own
 tool folders in the temp area are ignored silently. If the projects folder is missing or unreadable (Claude Code's
-config folder was moved, say), a project folder in it is a symlink or junction (never followed) or cannot be read, or
+config folder was moved, say), a project folder in it is a symlink or junction (never followed), cannot be read or changed while it was read, or
 `CLAUDE_CONFIG_DIR` points somewhere other than `~/.claude`, the scan refuses with exit 2 rather than treating
 scratchpads as orphaned: report that, and offer nothing.
 

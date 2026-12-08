@@ -42,6 +42,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "codex-delta:filesystem-safety:0c27a2f90b",
+      "line": 232,
+      "note": "Each listing is bound to the checked folder (fstat device and inode on POSIX, a re-check after listing on Windows); a mismatch refuses. The remaining Windows swap-and-swap-back gap is disclosed in the docstring (user's choice).",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T12:07:21+00:00",
+      "rule": "filesystem-safety"
+    },
+    {
+      "disposition": "fixed",
       "finding": "codex-delta:filesystem-safety:a91e6649cf",
       "line": 144,
       "note": "Refuted in round 1; reversed in round 2 on new evidence (the docstring's never-followed promise) and fixed by refusing.",
@@ -62,12 +72,32 @@
     },
     {
       "disposition": "fixed",
+      "finding": "codex-delta:filesystem_safety:400a4fb6f1",
+      "line": 232,
+      "note": "Each listing is bound to the checked folder (fstat device and inode on POSIX, a re-check after listing on Windows); a mismatch refuses.",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T12:07:21+00:00",
+      "rule": "filesystem-safety"
+    },
+    {
+      "disposition": "fixed",
       "finding": "codex-delta:path-safety:3640d1f545",
       "line": 153,
       "note": "A symlinked, junctioned or unreadable project entry now refuses the scan and every removal; listings use O_NOFOLLOW where available.",
       "path": "plugins/session-kit/scripts/sess_artifacts.py",
       "pr": 1058,
       "recorded_at": "2026-12-08T11:51:02+00:00",
+      "rule": "path-safety"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta:path-safety:e15a747ea6",
+      "line": 232,
+      "note": "Each listing is bound to the checked folder (fstat device and inode on POSIX, a re-check after listing on Windows); a mismatch refuses.",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T12:07:21+00:00",
       "rule": "path-safety"
     }
   ]

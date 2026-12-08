@@ -280,6 +280,54 @@ class TestFindOrphanArtifacts:
         finally:
             os.chmod(tree["projects"], 0o700)
 
+    @staticmethod
+    def _swap_for_empty(proj: Path) -> None:
+        """Replace a project folder with an empty one of the same name (new inode)."""
+        proj.rename(proj.with_name(proj.name + "-moved"))
+        proj.mkdir()
+
+    @pytest.mark.skipif(
+        not (getattr(os, "O_NOFOLLOW", 0) and os.listdir in os.supports_fd),
+        reason="needs descriptor-based listing",
+    )
+    @pytest.mark.parametrize("which", ["projects", "proj"])
+    def test_folder_swapped_before_listing_refuses(self, tree, monkeypatch, which):
+        # PR #1058 Codex round 3: a projects or project folder swapped for an empty one
+        # between the check and the listing must refuse, not hide its transcripts.
+        (tree["proj"] / f"{ORPHAN}.jsonl").write_text("{}\n", encoding="utf-8")
+        _artifact(tree["scratch"] / PROJ, ORPHAN)
+        real_open = os.open
+        target = str(tree[which])
+
+        def swapping_open(path, *args, **kwargs):
+            if path == target:
+                self._swap_for_empty(tree[which])
+            return real_open(path, *args, **kwargs)
+
+        monkeypatch.setattr(sess_artifacts.os, "open", swapping_open)
+        with pytest.raises(ValueError, match="changed after it was checked"):
+            _scan(tree)
+
+    @pytest.mark.parametrize("which", ["projects", "proj"])
+    def test_folder_swapped_during_path_listing_refuses(self, tree, monkeypatch, which):
+        # The Windows-style fallback (no descriptor listing) checks the folder again after
+        # listing it by path.
+        (tree["proj"] / f"{ORPHAN}.jsonl").write_text("{}\n", encoding="utf-8")
+        _artifact(tree["scratch"] / PROJ, ORPHAN)
+        monkeypatch.setattr(sess_artifacts.os, "supports_fd", set())
+        real_listdir = os.listdir
+        target = str(tree[which])
+
+        def swapping_listdir(path="."):
+            names = real_listdir(path)
+            if path == target:
+                self._swap_for_empty(tree[which])
+            return names
+
+        monkeypatch.setattr(sess_artifacts.os, "listdir", swapping_listdir)
+        with pytest.raises(ValueError, match="changed after it was checked"):
+            _scan(tree)
+
     def test_other_config_dir_refuses(self, tree, tmp_path, monkeypatch):
         # PR #1058 security review M2: every config dir shares the scratch root.
         monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "other-profile"))
@@ -293,6 +341,16 @@ class TestFindOrphanArtifacts:
         monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(sess_artifacts.CLAUDE_HOME))
         _artifact(tree["proj"], ORPHAN)
         assert [c["session_id"] for c in _scan(tree)["candidates"]] == [ORPHAN]
+
+    def test_symlink_refusal_uses_the_first_lstat(self, tree, tmp_path, monkeypatch):
+        # Security re-review m1: the entry's first lstat decides, so a second check that
+        # disagrees (the entry changed in between) cannot turn a link into a skip.
+        elsewhere = tmp_path / "elsewhere-proj"
+        elsewhere.mkdir()
+        _symlink(elsewhere, tree["projects"] / "-linked-proj")
+        monkeypatch.setattr(sess_artifacts, "_is_link", lambda _path: False)
+        with pytest.raises(ValueError, match="symlink or junction"):
+            _scan(tree)
 
     def test_plain_file_in_projects_folder_is_ignored(self, tree):
         (tree["projects"] / "notes.txt").write_text("x", encoding="utf-8")
