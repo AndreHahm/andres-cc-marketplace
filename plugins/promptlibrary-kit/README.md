@@ -108,8 +108,8 @@ run.
   observed in 2.1.322, not documented); `remember` refuses otherwise and `prompt-execution` refuses an
   unattended run. An environment can set that variable, so it guards against an unattended run by
   mistake, not against someone who sets it on purpose.
-- The plugin's one hook (PUR-4) runs before every `Write`, `Edit`, `NotebookEdit`, `Bash` and
-  `PowerShell` call. It denies a file write whose target resolves inside the catalog or the approvals
+- The plugin's one hook (PUR-4) runs before every `Write`, `Edit`, `MultiEdit`, `NotebookEdit`, `Bash`
+  and `PowerShell` call. It denies a file write whose target resolves inside the catalog or the approvals
   folder (on Windows a `/c/...` or `/mnt/c/...` path counts both as written and as `c:/...`), and a shell command that names one of them (as an absolute path, also in Git Bash's `/c/...`
   or WSL's `/mnt/c/...` form, or relative to the current or project folder) and looks like a write: a
   redirect, `rm`, `mv`, `cp`, `sed`, `awk`, `curl`, `robocopy`, an interpreter or shell,

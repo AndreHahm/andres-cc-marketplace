@@ -1,6 +1,6 @@
 #!/bin/bash
-# PreToolUse guard for promptlibrary-kit (PUR-4): blocks Write, Edit, NotebookEdit, Bash and
-# PowerShell calls that change the catalog or the approvals file outside the plugin's validator.
+# PreToolUse guard for promptlibrary-kit (PUR-4): blocks Write, Edit, MultiEdit, NotebookEdit, Bash
+# and PowerShell calls that change the catalog or the approvals file outside the plugin's validator.
 #
 # A text pre-check keeps the common case fast (owner decision 2026-12-07): Python starts only when
 # the call's path or command mentions the catalog folder (as the plugin default names it),

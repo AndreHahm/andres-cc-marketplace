@@ -1,7 +1,7 @@
 """PreToolUse guard for promptlibrary-kit (PUR-4).
 
-Denies a Write, Edit or NotebookEdit whose target is inside the catalog or the approvals folder,
-and a Bash or PowerShell command that names one of them and looks like a write, unless the
+Denies a Write, Edit, MultiEdit or NotebookEdit whose target is inside the catalog or the approvals
+folder, and a Bash or PowerShell command that names one of them and looks like a write, unless the
 command is a single call of this plugin's own validator. Started by plib-guard-catalog.sh only
 after its text pre-check matched; the wrapper passes the session's working folder as argv[1],
 because it runs this script from the hook's own folder.
@@ -43,7 +43,12 @@ except Exception as exc:
     sys.stderr.write(f"promptlibrary-kit guard hook failed: {type(exc).__name__}: {exc}\n")
     sys.exit(CHECK_FAILED)
 
-FILE_TOOLS = {"Write": "file_path", "Edit": "file_path", "NotebookEdit": "notebook_path"}
+FILE_TOOLS = {
+    "Write": "file_path",
+    "Edit": "file_path",
+    "MultiEdit": "file_path",
+    "NotebookEdit": "notebook_path",
+}
 SHELL_TOOLS = {"Bash", "PowerShell"}
 # The one form the skills use (their allowed-tools); anything else, such as `uv run --with <pkg>`,
 # could load other code before the validator.
