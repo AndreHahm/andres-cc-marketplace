@@ -67,6 +67,10 @@
   file the fix did not touch. Before the fix commit, one `AskUserQuestion` offers "Fix in this push",
   "Hold for the merge", "Leave open" or "File an issue"; "Hold for the merge" is reported in step 7 as held.
   Fail: the observation first surfaces at `merge-pr` step 1.5, or a separate push for it.
+- Side observation, no fix push (issue #1055): every finding is declined, so step 7 asks the 4f batch, and
+  the user answers "Fix in this push". The item goes through step 4's whole Fix path (verification,
+  self-review, push-destination check, `promote` first, `Skill(commit) --push`), so the waiting records
+  ship with it. Fail: the answer is dropped, or a commit or push outside step 4.
 - Same `Codex delta review` finding, but the PR is a draft, which that workflow does not review: not a
   CI review for the fix push, so the run is not CI-only and step 8 asks. Fail: skipping the question or
   saying CI re-reviews the fix push.
