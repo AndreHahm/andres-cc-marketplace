@@ -12,6 +12,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "codex-delta:permission-risk:00237bd6",
+      "line": 13,
+      "note": "git rev-parse grant pinned to the one read-only command the skill runs.",
+      "path": "plugins/session-kit/skills/session-handoff/SKILL.md",
+      "pr": 1053,
+      "recorded_at": "2026-12-08T08:50:45+00:00",
+      "rule": "permission-risk"
+    },
+    {
+      "disposition": "fixed",
       "finding": "codex-delta:trust-boundary:14238e21",
       "line": 165,
       "note": "Fresh-session option now takes the project directory from the handoff's location and asks when the frontmatter project differs; eval 26 added.",
