@@ -69,6 +69,17 @@ class FileTools(Base):
     def test_notebook_edit_into_catalog_is_denied(self):
         self.assertIsNotNone(self.file("NotebookEdit", ".claude/prompts/x.ipynb"))
 
+    def test_multi_edit_into_catalog_is_denied(self):
+        self.assertIsNotNone(self.file("MultiEdit", ".claude/prompts/a.md"))
+        self.assertIsNotNone(self.file("MultiEdit", str(self.approvals / "abc.json")))
+
+    def test_hook_matcher_names_every_guarded_tool(self):
+        hooks = json.loads((G.HERE / "hooks.json").read_text(encoding="utf-8"))
+        matcher = hooks["hooks"]["PreToolUse"][0]["matcher"]
+        for tool in [*G.FILE_TOOLS, *G.SHELL_TOOLS]:
+            with self.subTest(tool=tool):
+                self.assertRegex(tool, matcher)
+
     def test_write_to_catalog_root_itself_is_denied(self):
         self.assertIsNotNone(self.file("Write", ".claude/prompts"))
 
