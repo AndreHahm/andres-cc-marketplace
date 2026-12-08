@@ -309,7 +309,7 @@ A plugin `hooks/hooks.json` requires the outer `"hooks"` wrapper (see "Hook Conf
       }
     ],
     "Stop": [
-      { "matcher": "*", "hooks": [{ "type": "prompt", "prompt": "Verify tests were run if code was modified" }] }
+      { "hooks": [{ "type": "prompt", "prompt": "Verify tests were run if code was modified" }] }
     ]
   }
 }

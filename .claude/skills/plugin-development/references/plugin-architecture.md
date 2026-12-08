@@ -472,7 +472,6 @@ my-plugin/
     ],
     "Stop": [
       {
-        "matcher": ".*",
         "hooks": [
           {
             "type": "command",

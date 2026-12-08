@@ -667,7 +667,6 @@ bash ${CLAUDE_PLUGIN_ROOT}/skills/kubernetes-ops/scripts/validate-manifest.sh de
   ],
   "Stop": [
     {
-      "matcher": ".*",
       "hooks": [
         {
           "type": "command",
