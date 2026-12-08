@@ -455,7 +455,8 @@ a fresh `gh repo view` (skill-reviewer M1, 2026-08-31):**
   other way stops the run before the push
 - An earlier step 1.5 promoted two records but its commit was declined: the working ledger has no entries
   for the PR, the head's file lacks them and the checkout's own `pr-<number>.json` holds them, uncommitted →
-  those threads are not asked about again, and the file is staged in this step's push; a file that no longer
+  those threads are not asked about again (except under a `fixed` entry, whose thread is asked again, and a
+  "left unrecorded" answer for it stops the run before the push), and the file is staged in this step's push; a file that no longer
   parses as step 2 reads it, or holds another PR's entries, stops the run when it is read, before the batch,
   `promote` and step 1.6
 - Step 1.5's records commit lands but its push fails → the run stops before step 2 and says the local branch
