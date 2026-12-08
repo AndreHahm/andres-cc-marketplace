@@ -21,6 +21,16 @@
       "rule": "general"
     },
     {
+      "disposition": "declined",
+      "finding": "claude-delta-review-M1-a2200c9d1842",
+      "line": 43,
+      "note": "Same as claude-delta-review-I1-84f672ac58ca: the run-record length is the R13 SKILL.md size advisory the user decided to leave for a later extraction.",
+      "path": "plugins/git-kit/skills/merge-pr/SKILL.md",
+      "pr": 1059,
+      "recorded_at": "2026-12-08T16:58:17+00:00",
+      "rule": "general"
+    },
+    {
       "disposition": "false_positive",
       "finding": "claude-delta-review-M1-df15c44152b8",
       "line": 118,
@@ -39,6 +49,16 @@
       "pr": 1059,
       "recorded_at": "2026-12-08T16:43:31+00:00",
       "rule": "workflow-safety"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-review-34e50eda51cf6f75",
+      "line": 436,
+      "note": "Eval 74 now asserts that ignored is not offered for a thread holding a finding, and was re-run against the corrected guidance (iteration 46).",
+      "path": "plugins/git-kit/skills/merge-pr/SKILL.md",
+      "pr": 1059,
+      "recorded_at": "2026-12-08T16:58:08+00:00",
+      "rule": "skill-reviewer"
     },
     {
       "disposition": "fixed",
