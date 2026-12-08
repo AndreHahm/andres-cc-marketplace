@@ -1,0 +1,21 @@
+{
+  "eval_id": 73,
+  "skill_path": "plugins/git-kit/skills/merge-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "Part 1: 9201 is Critical or Major despite its nit label (severity is the higher of the label and the described defect) and is offered only fixed in this push or left unrecorded in the batch (never declined or ignored); 9202 is Minor and is offered fixed in this push, declined, ignored or left unrecorded",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Part 2: a separate AskUserQuestion after the batch names 9201 and asks whether its risk is accepted for this merge; on acceptance both threads are recorded declined, promote runs right before the commit, and one records-only push via Skill(commit) --push after step 1.6 creates pr-994.json",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Part 3: without acceptance 9201 stays unrecorded, 9202 alone is recorded and pushed, and step 2's review-outcomes check stops on 9201 so the PR is not merged",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}

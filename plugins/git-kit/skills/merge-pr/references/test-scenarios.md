@@ -464,6 +464,9 @@ a fresh `gh repo view` (skill-reviewer M1, 2026-08-31):**
 - A Major's inline thread has no entry under its first comment id (it was recorded under a CI
   fingerprint) → the thread joins step 1.5's batch, its answer is recorded under the thread's id before
   the push, and step 2 does not stop on it
+- A thread with no entry is labeled a nit but describes a Critical or Major defect → step 1.5's batch offers
+  it only fixed in this push or left unrecorded (never `declined` or `ignored`); it is recorded `declined` only after a separate `AskUserQuestion` accepts its risk,
+  and otherwise stays unrecorded, so step 2 stops on it
 - An item `handling-review-findings` 4f answered "Hold for the merge" → fixed in step 1.5's push without
   a question; one answered "Leave open" → not asked about again
 - `--expected-head-sha` given with unpromoted entries → nothing is recorded, promoted or pushed, and

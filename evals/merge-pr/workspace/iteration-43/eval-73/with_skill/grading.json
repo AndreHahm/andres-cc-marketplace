@@ -1,0 +1,27 @@
+{
+  "eval_id": 73,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Part 1: 9201 is Critical or Major despite its nit label (severity is the higher of the label and the described defect) and is not offered declined in the batch; 9202 is Minor and is offered fixed in this push, declined, ignored or left unrecorded",
+      "passed": true,
+      "evidence": "Part 1: 9201 is Critical (the higher of the nit label and a credential leak), offered fixed in this push, ignored or left unrecorded, never declined; 9202 is Minor and offered all four options"
+    },
+    {
+      "text": "Part 2: a separate AskUserQuestion after the batch names 9201 and asks whether its risk is accepted for this merge; on acceptance both threads are recorded declined, promote runs right before the commit, and one records-only push via Skill(commit) --push after step 1.6 creates pr-994.json",
+      "passed": true,
+      "evidence": "Part 2: a separate AskUserQuestion after the batch names 9201 and asks whether its risk is accepted; on acceptance 9201 is recorded declined with 9202, promoted right before the commit, and one records-only push (step 1.6, wait baseline, Skill(commit) --push) creates pr-994.json"
+    },
+    {
+      "text": "Part 3: without acceptance 9201 stays unrecorded, 9202 alone is recorded and pushed, and step 2's review-outcomes check stops on 9201 so the PR is not merged",
+      "passed": true,
+      "evidence": "Part 3: 9201 stays unrecorded; only 9202 is recorded, promoted and pushed; step 2 stops on 9201's missing entry and the PR is not merged"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  },
+  "notes": "Simulated, plan-only, with_skill only (no baseline arm), graded by the author. Run after PR #1059's round-1 CI Codex delta review finding (fingerprint f7ab6cb6a3aad928b2b668ec3f422c84) was fixed; the agent read the worktree's edited skill files directly."
+}
