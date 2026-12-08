@@ -51,6 +51,16 @@
       "rule": "filesystem-safety"
     },
     {
+      "disposition": "accepted",
+      "finding": "codex-delta:filesystem-safety:0ec4b17bea",
+      "line": 191,
+      "note": "Residual risk accepted by the user with an approved waiver and confirmation; Windows investigation and testing tracked in issue 1060.",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T12:24:56+00:00",
+      "rule": "filesystem-safety"
+    },
+    {
       "disposition": "fixed",
       "finding": "codex-delta:filesystem-safety:a91e6649cf",
       "line": 144,
