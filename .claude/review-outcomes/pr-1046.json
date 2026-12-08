@@ -141,6 +141,16 @@
       "rule": "guidance-accuracy"
     },
     {
+      "disposition": "declined",
+      "finding": "skill-reviewer:00bad6e9a18fde1022092c257bcb58f1",
+      "line": 318,
+      "note": "Non-blocking Minor (continue false on Stop/SubagentStop vs exit 2 wording); user chose to merge without another round.",
+      "path": "plugins/plugin-devkit/skills/hook-development/SKILL.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T06:34:24+00:00",
+      "rule": "accuracy"
+    },
+    {
       "disposition": "fixed",
       "finding": "skill-reviewer:11a7a60cfda59959234ed33e6343b869",
       "line": 181,
@@ -161,6 +171,16 @@
       "rule": "documentation-correctness"
     },
     {
+      "disposition": "declined",
+      "finding": "skill-reviewer:18f70ec54862bdaee3e4f5ad5a80b357",
+      "line": 273,
+      "note": "Repeat of the round-8 R14 advisory (reference-to-reference link); declined again by the user.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/decision-schemas.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T06:34:25+00:00",
+      "rule": "self-containment"
+    },
+    {
       "disposition": "fixed",
       "finding": "skill-reviewer:26bd00ab95c0d4ee81a099113094ca68",
       "line": 205,
@@ -178,6 +198,16 @@
       "path": "plugins/plugin-devkit/skills/hook-development/references/decision-schemas.md",
       "pr": 1046,
       "recorded_at": "2026-12-08T06:20:43+00:00",
+      "rule": "accuracy"
+    },
+    {
+      "disposition": "declined",
+      "finding": "skill-reviewer:42b22d3032cdb317c310b15eecedbf0c",
+      "line": 190,
+      "note": "Non-blocking Minor (Windows-without-Git-Bash note beside the valid-JSON row); user chose to merge without another round.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/exit-code-behavior.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T06:34:24+00:00",
       "rule": "accuracy"
     },
     {
