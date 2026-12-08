@@ -194,7 +194,7 @@ fi
 # Check if file exists before processing
 if [ ! -f "$FILE_PATH" ]; then
   echo "File not found: $FILE_PATH" >&2
-  exit 1
+  exit 1  # non-blocking error unless "onFailure": "block" (see Error Handling below); exit 2 blocks
 fi
 ```
 

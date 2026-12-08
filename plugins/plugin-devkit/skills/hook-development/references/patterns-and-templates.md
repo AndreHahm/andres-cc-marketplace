@@ -344,12 +344,13 @@ exit 0
 
 **Complete example:** Validation hook that prevents commits with issues.
 
+`UserPromptSubmit` has no matcher support: a `matcher` there is silently ignored, so the hooks under it run on every prompt. To act only on certain prompts, check the `prompt` input field inside a command hook's script.
+
 ```json
 {
   "hooks": {
     "UserPromptSubmit": [
       {
-        "matcher": "commit",
         "hooks": [
           {
             "type": "command",
@@ -893,8 +894,6 @@ about never crashing uncaught, not about which decision the degraded path makes.
 | `^(Read\|Glob\|Grep)$` | Any file read | Audit reads |
 | `\.js$` | Files ending in .js | JS-specific action |
 | `\.py$` | Files ending in .py | Python-specific action |
-| `commit\|push` | Text contains commit or push | Version control |
-| `test\|spec` | Text contains test or spec | Test-related |
 | `mcp__.*__delete` | Any MCP delete tool | Protect MCP operations |
 | `.*` | Matches everything | Run always (use sparingly) |
 
@@ -902,7 +901,6 @@ about never crashing uncaught, not about which decision the degraded path makes.
 ```json
 { "matcher": "^(Write|Edit)$" }   // Tool names: exact match
 { "matcher": "\\.js$" }            // File pattern: .js files
-{ "matcher": "commit|push" }       // Text pattern: commit or push
 ```
 
 ---

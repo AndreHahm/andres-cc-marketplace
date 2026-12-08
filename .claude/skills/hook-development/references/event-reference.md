@@ -212,12 +212,7 @@ See `references/mcp-tools.md` for the full `mcp_tool` reference.
 
 **Performance:** Must be <100ms (happens before processing)
 
-**Example matcher:**
-```json
-{
-  "matcher": "commit|push|deploy"  // Special handling for deployment commands
-}
-```
+**Matcher:** none. A `matcher` on `UserPromptSubmit` is silently ignored; to act only on certain prompts, check the `prompt` input field inside a command hook's script.
 
 ---
 
