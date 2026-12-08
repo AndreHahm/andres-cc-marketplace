@@ -165,7 +165,9 @@ candidate's own `project` from the scan:
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_store.py" delete-artifact '<session-dir|scratchpad>' '<session-id>' --project '<project>'
 ```
 
-Pass the same `--grace-hours N` the scan used. Each call removes only the one leftover shown in that row, never the
+The project and session ID come from folder names on disk, so quote them as Step 3 says: keep the single quotes,
+write a single quote inside a value as `'\''`, and never switch to double quotes. Pass the same `--grace-hours N` the
+scan used. Each call removes only the one leftover shown in that row, never the
 same session ID in another project. The script re-checks every condition right before removing, so it can refuse a candidate the scan listed (its session wrote a
 transcript in the meantime, for example). It reports removed paths under `paths`, entries it left alone under
 `skipped` and failed removals under `errors`; report each as it is and move on. Remove through this script only, never a raw `rm -r`.
