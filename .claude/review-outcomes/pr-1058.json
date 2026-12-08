@@ -142,6 +142,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "codex-delta:deletion-safety:f527544fd7",
+      "line": 501,
+      "note": "Removal goes through a descriptor pinned to the checked parent (rmtree dir_fd); by path only on Windows, the #1060 limit.",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T15:32:05+00:00",
+      "rule": "deletion-safety"
+    },
+    {
+      "disposition": "fixed",
       "finding": "codex-delta:filesystem-safety:0c27a2f90b",
       "line": 232,
       "note": "Each listing is bound to the checked folder (fstat device and inode on POSIX, a re-check after listing on Windows); a mismatch refuses. The remaining Windows swap-and-swap-back gap is disclosed in the docstring (user's choice).",

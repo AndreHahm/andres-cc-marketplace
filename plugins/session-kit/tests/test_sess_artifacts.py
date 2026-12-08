@@ -532,6 +532,29 @@ class TestDeleteOrphanArtifact:
         assert "changed" in result["errors"][0]["error"]
         assert target.exists() and (target / "subagents" / "agent-1.jsonl").exists()
 
+    @pytest.mark.skipif(
+        not getattr(os, "O_NOFOLLOW", 0), reason="no descriptor-pinned removal (Windows)"
+    )
+    def test_ancestor_swapped_after_last_check_is_refused(self, tree, tmp_path, monkeypatch):
+        # Codex delta review (PR #1058): a folder above the parent swapped after the last
+        # path check must not redirect the removal; it goes through the pinned parent.
+        _artifact(tree["proj"], ORPHAN)
+        elsewhere = tmp_path / "elsewhere-projects"
+        target = _artifact(elsewhere / PROJ, ORPHAN)
+        real = sess_artifacts._unchanged
+
+        def _swap_after_check(*args):
+            ok = real(*args)
+            tree["projects"].rename(tmp_path / "moved-projects")
+            _symlink(elsewhere, tree["projects"])
+            return ok
+
+        monkeypatch.setattr(sess_artifacts, "_unchanged", _swap_after_check)
+        result = _delete(tree, "session-dir", ORPHAN)
+        assert "parent changed" in result["errors"][0]["error"]
+        assert target.exists() and (target / "subagents" / "agent-1.jsonl").exists()
+        assert (tmp_path / "moved-projects" / PROJ / ORPHAN / "subagents").exists()
+
 
 class TestTreeStats:
     def test_linked_dirs_are_pruned(self, tmp_path, monkeypatch):
