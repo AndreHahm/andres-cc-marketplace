@@ -1,6 +1,16 @@
 {
   "entries": [
     {
+      "disposition": "fixed",
+      "finding": "4837049002",
+      "line": 412,
+      "note": "Fixed in b32b209e0: Pattern 10's stage scripts filter on the prompt field and its prompt hook passes non-deployment prompts. Same finding as claude-general:441d0e10b377da228ac9bd5d7f76f634, recorded here under its thread comment id.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/advanced-hooks.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T07:59:27+00:00",
+      "rule": "claude-general"
+    },
+    {
       "disposition": "false_positive",
       "finding": "claude-delta:cdx-stop-review-gate-hook-230",
       "line": 230,
