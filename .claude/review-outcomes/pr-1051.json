@@ -2,6 +2,116 @@
   "entries": [
     {
       "disposition": "fixed",
+      "finding": "4840730368",
+      "line": 13,
+      "note": "CodeRabbit review on 25cd14b45; fixed in the CodeRabbit fix commit; guard tests 59/59 Windows, WSL green; security-reviewer and plugin-rulebook-checker run.",
+      "path": "plugins/promptlibrary-kit/hooks/hooks.json",
+      "pr": 1051,
+      "recorded_at": "2026-12-08T15:24:57+00:00",
+      "rule": "onerror-ignored"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4840730393",
+      "line": 119,
+      "note": "CodeRabbit review on 25cd14b45; fixed in the CodeRabbit fix commit; guard tests 59/59 Windows, WSL green; security-reviewer and plugin-rulebook-checker run. Also drops $null from Bash's harmless set (security review m1).",
+      "path": "plugins/promptlibrary-kit/hooks/plib_guard_catalog.py",
+      "pr": 1051,
+      "recorded_at": "2026-12-08T15:24:57+00:00",
+      "rule": "nul-null-device-per-shell"
+    },
+    {
+      "disposition": "declined",
+      "finding": "4840730406",
+      "line": 262,
+      "note": "CodeRabbit review on 25cd14b45; declined by owner decision 2026-12-08: false-positive deny, same class as round-2 l86.",
+      "path": "plugins/promptlibrary-kit/hooks/plib_guard_catalog.py",
+      "pr": 1051,
+      "recorded_at": "2026-12-08T15:24:58+00:00",
+      "rule": "git-pathspec-write-verb"
+    },
+    {
+      "disposition": "declined",
+      "finding": "4840730416",
+      "line": 264,
+      "note": "CodeRabbit review on 25cd14b45; declined by owner decision 2026-12-08: false-positive deny, same mechanism as round-2 l175.",
+      "path": "plugins/promptlibrary-kit/hooks/plib_guard_catalog.py",
+      "pr": 1051,
+      "recorded_at": "2026-12-08T15:24:58+00:00",
+      "rule": "substring-path-forms"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4840730426",
+      "line": 312,
+      "note": "CodeRabbit review on 25cd14b45; fixed in the CodeRabbit fix commit; guard tests 59/59 Windows, WSL green; security-reviewer and plugin-rulebook-checker run. Network paths judged by text only; local device prefixes stripped (security review M1).",
+      "path": "plugins/promptlibrary-kit/hooks/plib_guard_catalog.py",
+      "pr": 1051,
+      "recorded_at": "2026-12-08T15:24:59+00:00",
+      "rule": "unc-realpath"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4840730436",
+      "line": 39,
+      "note": "CodeRabbit review on 25cd14b45; fixed in the CodeRabbit fix commit; guard tests 59/59 Windows, WSL green; security-reviewer and plugin-rulebook-checker run. nocasematch instead of the bash-4 expansion; not run on a real bash 3.2.",
+      "path": "plugins/promptlibrary-kit/hooks/plib-guard-catalog.sh",
+      "pr": 1051,
+      "recorded_at": "2026-12-08T15:25:00+00:00",
+      "rule": "bash4-lowercase"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4840730443",
+      "line": 109,
+      "note": "CodeRabbit review on 25cd14b45; fixed in the CodeRabbit fix commit; guard tests 59/59 Windows, WSL green; security-reviewer and plugin-rulebook-checker run.",
+      "path": "plugins/promptlibrary-kit/hooks/plib-guard-catalog.sh",
+      "pr": 1051,
+      "recorded_at": "2026-12-08T15:25:00+00:00",
+      "rule": "approvals-cwd-precheck"
+    },
+    {
+      "disposition": "declined",
+      "finding": "4840730454",
+      "line": 125,
+      "note": "CodeRabbit review on 25cd14b45; declined by owner decision 2026-12-08: documented fast-path trade-off (2026-12-07); Major risk accepted by owner for merge.",
+      "path": "plugins/promptlibrary-kit/hooks/plib-guard-catalog.sh",
+      "pr": 1051,
+      "recorded_at": "2026-12-08T15:25:01+00:00",
+      "rule": "file-tool-fast-path"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4840730465",
+      "line": 262,
+      "note": "CodeRabbit review on 25cd14b45; fixed in the CodeRabbit fix commit; guard tests 59/59 Windows, WSL green; security-reviewer and plugin-rulebook-checker run.",
+      "path": "plugins/promptlibrary-kit/scripts/plib_test_guard_catalog.py",
+      "pr": 1051,
+      "recorded_at": "2026-12-08T15:25:02+00:00",
+      "rule": "test-path-spaces"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4840730477",
+      "line": 399,
+      "note": "CodeRabbit review on 25cd14b45; fixed in the CodeRabbit fix commit; guard tests 59/59 Windows, WSL green; security-reviewer and plugin-rulebook-checker run.",
+      "path": "plugins/promptlibrary-kit/scripts/plib_test_guard_catalog.py",
+      "pr": 1051,
+      "recorded_at": "2026-12-08T15:25:02+00:00",
+      "rule": "precheck-skip-assert"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4840730488",
+      "line": 57,
+      "note": "CodeRabbit review on 25cd14b45; fixed in the CodeRabbit fix commit; guard tests 59/59 Windows, WSL green; security-reviewer and plugin-rulebook-checker run. Hook drops UV_PYTHON; the skills' validator calls are documented as an exception in the README.",
+      "path": "plugins/promptlibrary-kit/skills/prompt-execution/SKILL.md",
+      "pr": 1051,
+      "recorded_at": "2026-12-08T15:25:02+00:00",
+      "rule": "uv-python-override"
+    },
+    {
+      "disposition": "fixed",
       "finding": "claude-delta.7514360208.harmless-redirect",
       "line": 112,
       "note": "Fixed in 25cd14b45: fd and device names must end the redirect word; quotes and backticks no longer end it. Self-review skipped by the user; guard tests green on Windows and WSL; security-reviewer re-check pass.",
@@ -49,116 +159,6 @@
       "pr": 1051,
       "recorded_at": "2026-12-08T11:34:20+00:00",
       "rule": "write-verb-coverage"
-    },
-    {
-      "disposition": "fixed",
-      "finding": "coderabbit.4840730368",
-      "line": 13,
-      "note": "CodeRabbit review on 25cd14b45; fixed in the CodeRabbit fix commit; guard tests 59/59 Windows, WSL green; security-reviewer and plugin-rulebook-checker run.",
-      "path": "plugins/promptlibrary-kit/hooks/hooks.json",
-      "pr": 1051,
-      "recorded_at": "2026-12-08T14:17:01+00:00",
-      "rule": "onerror-ignored"
-    },
-    {
-      "disposition": "fixed",
-      "finding": "coderabbit.4840730393",
-      "line": 119,
-      "note": "CodeRabbit review on 25cd14b45; fixed in the CodeRabbit fix commit; guard tests 59/59 Windows, WSL green; security-reviewer and plugin-rulebook-checker run. Also drops $null from Bash's harmless set (security review m1).",
-      "path": "plugins/promptlibrary-kit/hooks/plib_guard_catalog.py",
-      "pr": 1051,
-      "recorded_at": "2026-12-08T14:17:01+00:00",
-      "rule": "nul-null-device-per-shell"
-    },
-    {
-      "disposition": "declined",
-      "finding": "coderabbit.4840730406",
-      "line": 262,
-      "note": "CodeRabbit review on 25cd14b45; declined by owner decision 2026-12-08: false-positive deny, same class as round-2 l86.",
-      "path": "plugins/promptlibrary-kit/hooks/plib_guard_catalog.py",
-      "pr": 1051,
-      "recorded_at": "2026-12-08T14:17:05+00:00",
-      "rule": "git-pathspec-write-verb"
-    },
-    {
-      "disposition": "declined",
-      "finding": "coderabbit.4840730416",
-      "line": 264,
-      "note": "CodeRabbit review on 25cd14b45; declined by owner decision 2026-12-08: false-positive deny, same mechanism as round-2 l175.",
-      "path": "plugins/promptlibrary-kit/hooks/plib_guard_catalog.py",
-      "pr": 1051,
-      "recorded_at": "2026-12-08T14:17:05+00:00",
-      "rule": "substring-path-forms"
-    },
-    {
-      "disposition": "fixed",
-      "finding": "coderabbit.4840730426",
-      "line": 312,
-      "note": "CodeRabbit review on 25cd14b45; fixed in the CodeRabbit fix commit; guard tests 59/59 Windows, WSL green; security-reviewer and plugin-rulebook-checker run. Network paths judged by text only; local device prefixes stripped (security review M1).",
-      "path": "plugins/promptlibrary-kit/hooks/plib_guard_catalog.py",
-      "pr": 1051,
-      "recorded_at": "2026-12-08T14:17:02+00:00",
-      "rule": "unc-realpath"
-    },
-    {
-      "disposition": "fixed",
-      "finding": "coderabbit.4840730436",
-      "line": 39,
-      "note": "CodeRabbit review on 25cd14b45; fixed in the CodeRabbit fix commit; guard tests 59/59 Windows, WSL green; security-reviewer and plugin-rulebook-checker run. nocasematch instead of the bash-4 expansion; not run on a real bash 3.2.",
-      "path": "plugins/promptlibrary-kit/hooks/plib-guard-catalog.sh",
-      "pr": 1051,
-      "recorded_at": "2026-12-08T14:17:03+00:00",
-      "rule": "bash4-lowercase"
-    },
-    {
-      "disposition": "fixed",
-      "finding": "coderabbit.4840730443",
-      "line": 109,
-      "note": "CodeRabbit review on 25cd14b45; fixed in the CodeRabbit fix commit; guard tests 59/59 Windows, WSL green; security-reviewer and plugin-rulebook-checker run.",
-      "path": "plugins/promptlibrary-kit/hooks/plib-guard-catalog.sh",
-      "pr": 1051,
-      "recorded_at": "2026-12-08T14:17:03+00:00",
-      "rule": "approvals-cwd-precheck"
-    },
-    {
-      "disposition": "declined",
-      "finding": "coderabbit.4840730454",
-      "line": 125,
-      "note": "CodeRabbit review on 25cd14b45; declined by owner decision 2026-12-08: documented fast-path trade-off (2026-12-07); Major risk accepted by owner for merge.",
-      "path": "plugins/promptlibrary-kit/hooks/plib-guard-catalog.sh",
-      "pr": 1051,
-      "recorded_at": "2026-12-08T14:17:04+00:00",
-      "rule": "file-tool-fast-path"
-    },
-    {
-      "disposition": "fixed",
-      "finding": "coderabbit.4840730465",
-      "line": 262,
-      "note": "CodeRabbit review on 25cd14b45; fixed in the CodeRabbit fix commit; guard tests 59/59 Windows, WSL green; security-reviewer and plugin-rulebook-checker run.",
-      "path": "plugins/promptlibrary-kit/scripts/plib_test_guard_catalog.py",
-      "pr": 1051,
-      "recorded_at": "2026-12-08T14:17:03+00:00",
-      "rule": "test-path-spaces"
-    },
-    {
-      "disposition": "fixed",
-      "finding": "coderabbit.4840730477",
-      "line": 399,
-      "note": "CodeRabbit review on 25cd14b45; fixed in the CodeRabbit fix commit; guard tests 59/59 Windows, WSL green; security-reviewer and plugin-rulebook-checker run.",
-      "path": "plugins/promptlibrary-kit/scripts/plib_test_guard_catalog.py",
-      "pr": 1051,
-      "recorded_at": "2026-12-08T14:17:04+00:00",
-      "rule": "precheck-skip-assert"
-    },
-    {
-      "disposition": "fixed",
-      "finding": "coderabbit.4840730488",
-      "line": 57,
-      "note": "CodeRabbit review on 25cd14b45; fixed in the CodeRabbit fix commit; guard tests 59/59 Windows, WSL green; security-reviewer and plugin-rulebook-checker run. Hook drops UV_PYTHON; the skills' validator calls are documented as an exception in the README.",
-      "path": "plugins/promptlibrary-kit/skills/prompt-execution/SKILL.md",
-      "pr": 1051,
-      "recorded_at": "2026-12-08T14:17:04+00:00",
-      "rule": "uv-python-override"
     }
   ]
 }
