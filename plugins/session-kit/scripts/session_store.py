@@ -15,13 +15,17 @@ Usage as CLI:
                                  [--since DATE] [--until DATE] [--format json|table]
   python3 session_store.py task-lists
   python3 session_store.py delete-session <id> [--delete-tasks]
+                                 [--delete-artifacts [--grace-hours N]]
   python3 session_store.py delete-task <task-list-id> <task-id>
   python3 session_store.py delete-task-list <task-list-id>
   python3 session_store.py orphan-task-lists
+  python3 session_store.py orphan-artifacts [--grace-hours N]
+  python3 session_store.py delete-artifact <session-dir|scratchpad> <id> [--grace-hours N]
   python3 session_store.py session-detail <id>
   python3 session_store.py current
 
-Global overrides (any command): --projects-base PATH --tasks-base PATH
+Global overrides: --projects-base PATH --tasks-base PATH (read commands only; delete-session,
+delete-task, delete-task-list and delete-artifact always use the real bases)
 --format json is the same as --json; both default to table for
 list/search/timeline/tasks -- every other command always prints JSON.
 """
@@ -38,6 +42,16 @@ from typing import Any, NoReturn
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from sess_artifacts import (  # noqa: E402
+    DEFAULT_FILE_HISTORY_BASE,
+    DEFAULT_GRACE_HOURS,
+    DEFAULT_SESSION_ENV_BASE,
+    default_scratch_root,
+    delete_orphan_artifact,
+    delete_session_artifacts,
+    find_orphan_artifacts,
+    validate_grace_hours,
+)
 from sess_formatters import (  # noqa: E402
     format_duration,
     format_size,
@@ -711,16 +725,32 @@ def delete_session(
     projects_base: str | None = None,
     tasks_base: str | None = None,
     delete_orphaned_tasks: bool = False,
+    delete_artifacts: bool = False,
+    file_history_base: str | None = None,
+    session_env_base: str | None = None,
+    scratch_root: str | None = None,
+    grace_hours: float = DEFAULT_GRACE_HOURS,
 ) -> dict:
     """
     Delete a session JSONL file. Finds any matching task lists and optionally
     deletes them too. Uses resolve_session() to find the file.
+
+    With delete_artifacts, also removes the session's own directory beside the
+    transcript, its file-history, session-env and scratchpad (sess_artifacts).
+    scratch_root=None means "no scratchpad root" -- the CLI passes the real one.
+    Leftovers changed within grace_hours are kept (a session open in another window
+    has no other liveness signal once its transcript is gone).
     """
     if not is_valid_id(session_id):
         raise ValueError(f"Invalid session ID: {session_id}")
 
     p_base = projects_base or DEFAULT_PROJECTS_BASE
     t_base = tasks_base or DEFAULT_TASKS_BASE
+
+    if delete_artifacts:
+        # Validate before anything is deleted, so a bad window never leaves a
+        # half-done deletion behind.
+        validate_grace_hours(grace_hours)
 
     session_path = resolve_session(session_id, projects_base=p_base)
     _assert_path_within_base(session_path, p_base)
@@ -760,6 +790,28 @@ def delete_session(
     }
     if task_deletion_error:
         result["taskDeletionError"] = task_deletion_error
+
+    if delete_artifacts:
+        # Same degraded-but-honest reporting as the task cascade: the session is
+        # already gone, so an artifact failure is reported, never raised.
+        try:
+            artifacts = delete_session_artifacts(
+                session_id,
+                projects_base=p_base,
+                file_history_base=file_history_base or DEFAULT_FILE_HISTORY_BASE,
+                session_env_base=session_env_base or DEFAULT_SESSION_ENV_BASE,
+                scratch_root=scratch_root,
+                grace_hours=grace_hours,
+            )
+            result["artifactsDeleted"] = artifacts["deleted"]
+            result["artifactsSkipped"] = artifacts["skipped"]
+            result["artifactErrors"] = artifacts["errors"]
+            result["artifactNotes"] = artifacts["notes"]
+        except (OSError, ValueError) as err:
+            result["artifactsDeleted"] = []
+            result["artifactsSkipped"] = []
+            result["artifactErrors"] = [{"error": str(err)}]
+            result["artifactNotes"] = []
     return result
 
 
@@ -1187,6 +1239,16 @@ def _exit_with_error(err: Any, code: int) -> NoReturn:
     sys.exit(code)
 
 
+def _parse_grace_hours(value: str | None) -> float:
+    """Strict: an invalid grace window is an error, never a silent fall back to a default."""
+    if value is None:
+        return DEFAULT_GRACE_HOURS
+    try:
+        return validate_grace_hours(float(value))
+    except ValueError as err:
+        _exit_with_error(f"Invalid --grace-hours: {value} ({err})", 2)
+
+
 def _to_output_session(s: dict) -> dict:
     return {
         "session_id": s["sessionId"],
@@ -1204,8 +1266,8 @@ def _to_output_session(s: dict) -> dict:
 def main() -> None:  # noqa: C901 — mirrors the original CLI's flat dispatch shape
     # Windows' default console codepage can't encode arbitrary Unicode (e.g. non-ASCII
     # characters in a user's message text); force UTF-8 so print()/stderr never crash on it.
-    sys.stdout.reconfigure(encoding="utf-8")  # ty: ignore[unresolved-attribute]
-    sys.stderr.reconfigure(encoding="utf-8")  # ty: ignore[unresolved-attribute]
+    sys.stdout.reconfigure(encoding="utf-8")  # ty: ignore[missing-union-attribute]
+    sys.stderr.reconfigure(encoding="utf-8")  # ty: ignore[missing-union-attribute]
 
     argv = sys.argv[1:]
 
@@ -1239,8 +1301,8 @@ def main() -> None:  # noqa: C901 — mirrors the original CLI's flat dispatch s
     if not command:
         sys.stderr.write(
             "Usage: python3 session_store.py <list|search|timeline|cleanup|tasks|task-lists|"
-            "delete-session|delete-task|delete-task-list|orphan-task-lists|session-detail|"
-            "current> ...\n"
+            "delete-session|delete-task|delete-task-list|orphan-task-lists|orphan-artifacts|"
+            "delete-artifact|session-detail|current> ...\n"
         )
         sys.exit(1)
 
@@ -1446,6 +1508,8 @@ def main() -> None:  # noqa: C901 — mirrors the original CLI's flat dispatch s
             if not session_id or session_id.startswith("-"):
                 _exit_with_error("Missing session ID", 2)
             delete_tasks = "--delete-tasks" in argv
+            delete_artifacts = "--delete-artifacts" in argv
+            grace = _parse_grace_hours(get_flag("--grace-hours"))
             try:
                 # Deliberately ignores any --projects-base/--tasks-base the caller passed --
                 # this script's allowed-tools grant is Bash(...:*), which permits arbitrary
@@ -1459,6 +1523,11 @@ def main() -> None:  # noqa: C901 — mirrors the original CLI's flat dispatch s
                     projects_base=DEFAULT_PROJECTS_BASE,
                     tasks_base=DEFAULT_TASKS_BASE,
                     delete_orphaned_tasks=delete_tasks,
+                    delete_artifacts=delete_artifacts,
+                    file_history_base=DEFAULT_FILE_HISTORY_BASE,
+                    session_env_base=DEFAULT_SESSION_ENV_BASE,
+                    scratch_root=default_scratch_root(),
+                    grace_hours=grace,
                 )
             except ValueError as err:
                 _exit_with_error(err, 2)
@@ -1470,7 +1539,49 @@ def main() -> None:  # noqa: C901 — mirrors the original CLI's flat dispatch s
             }
             if "taskDeletionError" in result:
                 out["task_deletion_error"] = result["taskDeletionError"]
+            if delete_artifacts:
+                out["artifacts_deleted"] = result["artifactsDeleted"]
+                out["artifacts_skipped"] = result["artifactsSkipped"]
+                out["artifact_errors"] = result["artifactErrors"]
+                out["artifact_notes"] = result["artifactNotes"]
             print(to_json(out))
+
+        elif command == "orphan-artifacts":
+            grace = _parse_grace_hours(get_flag("--grace-hours"))
+            # Read-only, so --projects-base is honored like the other read commands;
+            # the scratchpad root is always the real one.
+            print(
+                to_json(
+                    find_orphan_artifacts(
+                        projects_base=projects_base or DEFAULT_PROJECTS_BASE,
+                        scratch_root=default_scratch_root(),
+                        grace_hours=grace,
+                    )
+                )
+            )
+
+        elif command == "delete-artifact":
+            cmd_idx = argv.index("delete-artifact")
+            kind = argv[cmd_idx + 1] if cmd_idx + 1 < len(argv) else None
+            session_id = argv[cmd_idx + 2] if cmd_idx + 2 < len(argv) else None
+            if not kind or kind.startswith("-"):
+                _exit_with_error("Missing artifact kind", 2)
+            if not session_id or session_id.startswith("-"):
+                _exit_with_error("Missing session ID", 2)
+            grace = _parse_grace_hours(get_flag("--grace-hours"))
+            try:
+                # Fixed bases, not the caller-supplied override -- see delete-session's
+                # matching comment above for why.
+                result = delete_orphan_artifact(
+                    kind,
+                    session_id,
+                    projects_base=DEFAULT_PROJECTS_BASE,
+                    scratch_root=default_scratch_root(),
+                    grace_hours=grace,
+                )
+            except ValueError as err:
+                _exit_with_error(err, 2)
+            print(to_json(result))
 
         elif command == "delete-task":
             cmd_idx = argv.index("delete-task")

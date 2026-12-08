@@ -1,0 +1,571 @@
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+import sess_artifacts
+from sess_artifacts import (
+    delete_orphan_artifact,
+    delete_session_artifacts,
+    find_orphan_artifacts,
+    is_session_uuid,
+    validate_grace_hours,
+)
+from session_store import delete_session
+
+ORPHAN = "11111111-1111-4111-8111-111111111111"
+LIVE_TRANSCRIPT = "22222222-2222-4222-8222-222222222222"
+CURRENT = "33333333-3333-4333-8333-333333333333"
+FRESH = "44444444-4444-4444-8444-444444444444"
+PROJ = "-home-me-proj"
+DAY = 24 * 3600
+SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "session_store.py"
+POSIX = hasattr(os, "getuid")
+
+
+def _symlink(target: Path, link: Path) -> None:
+    """Create a directory symlink, or skip the test where that is not permitted (Windows)."""
+    try:
+        os.symlink(target, link, target_is_directory=True)
+    except (OSError, NotImplementedError) as err:
+        pytest.skip(f"symlinks unavailable: {err}")
+
+
+def _age(path: Path, seconds_ago: float) -> None:
+    """Set the mtime of a whole tree (symlinks left as they are) to `seconds_ago`."""
+    ts = time.time() - seconds_ago
+    for dirpath, dirnames, filenames in os.walk(path):
+        for name in dirnames + filenames:
+            entry = os.path.join(dirpath, name)
+            if not os.path.islink(entry):
+                os.utime(entry, (ts, ts))
+            elif os.utime in os.supports_follow_symlinks:
+                os.utime(entry, (ts, ts), follow_symlinks=False)
+            else:
+                pytest.skip("cannot set a symlink's own mtime on this platform")
+    os.utime(path, (ts, ts))
+
+
+def _artifact(parent: Path, session_id: str, seconds_ago: float = 3 * DAY) -> Path:
+    d = parent / session_id
+    (d / "subagents").mkdir(parents=True)
+    (d / "subagents" / "agent-1.jsonl").write_text("x" * 10, encoding="utf-8")
+    _age(d, seconds_ago)
+    return d
+
+
+@pytest.fixture(autouse=True)
+def _no_current_session(monkeypatch):
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+
+
+@pytest.fixture
+def tree(tmp_path):
+    projects = tmp_path / "projects"
+    proj = projects / PROJ
+    proj.mkdir(parents=True)
+    (proj / f"{LIVE_TRANSCRIPT}.jsonl").write_text('{"type":"system"}\n', encoding="utf-8")
+    (proj / "memory").mkdir()
+    scratch = tmp_path / "tmp" / "claude-1000"
+    (scratch / PROJ).mkdir(parents=True)
+    os.chmod(scratch, 0o700)
+    os.chmod(scratch / PROJ, 0o700)
+    fh = tmp_path / "file-history"
+    env = tmp_path / "session-env"
+    fh.mkdir()
+    env.mkdir()
+    return {"projects": projects, "proj": proj, "scratch": scratch, "fh": fh, "env": env}
+
+
+def _scan(tree, **kw):
+    return find_orphan_artifacts(str(tree["projects"]), str(tree["scratch"]), **kw)
+
+
+def _delete(tree, kind, sid, **kw):
+    return delete_orphan_artifact(kind, sid, str(tree["projects"]), str(tree["scratch"]), **kw)
+
+
+def _cascade(tree, sid, **kw):
+    return delete_session_artifacts(
+        sid, str(tree["projects"]), str(tree["fh"]), str(tree["env"]), str(tree["scratch"]), **kw
+    )
+
+
+class TestIsSessionUuid:
+    def test_accepts_lowercase_uuid(self):
+        assert is_session_uuid(ORPHAN)
+
+    @pytest.mark.parametrize(
+        "value", ["memory", "..", "ABCDEF00-1111-4111-8111-111111111111", ORPHAN + "x", "a/b"]
+    )
+    def test_rejects_other_names(self, value):
+        assert not is_session_uuid(value)
+
+
+class TestValidateGraceHours:
+    @pytest.mark.parametrize("value", [1, 1.5, 24, 1000])
+    def test_accepts_at_least_one_hour(self, value):
+        assert validate_grace_hours(value) == value
+
+    @pytest.mark.parametrize("value", [0, 0.5, -1, float("nan"), float("inf")])
+    def test_rejects_below_minimum_and_non_finite(self, value):
+        with pytest.raises(ValueError):
+            validate_grace_hours(value)
+
+
+class TestFindOrphanArtifacts:
+    def test_lists_orphan_session_dir_and_scratchpad(self, tree):
+        _artifact(tree["proj"], ORPHAN)
+        _artifact(tree["scratch"] / PROJ, ORPHAN)
+        result = _scan(tree)
+        kinds = sorted((c["kind"], c["session_id"]) for c in result["candidates"])
+        assert kinds == [("scratchpad", ORPHAN), ("session-dir", ORPHAN)]
+        assert result["total_size_bytes"] == 20
+        assert all(c["file_count"] == 1 for c in result["candidates"])
+        assert result["scratch_root"] == str(tree["scratch"])
+
+    def test_never_lists_artifacts_of_a_session_with_a_transcript(self, tree):
+        _artifact(tree["proj"], LIVE_TRANSCRIPT)
+        _artifact(tree["scratch"] / PROJ, LIVE_TRANSCRIPT)
+        assert _scan(tree)["candidates"] == []
+
+    def test_transcript_in_another_project_still_counts(self, tree):
+        other = tree["projects"] / "-other"
+        other.mkdir()
+        (other / f"{ORPHAN}.jsonl").write_text("{}\n", encoding="utf-8")
+        _artifact(tree["proj"], ORPHAN)
+        assert _scan(tree)["candidates"] == []
+
+    def test_skips_current_session(self, tree, monkeypatch):
+        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", CURRENT)
+        _artifact(tree["scratch"] / PROJ, CURRENT)
+        result = _scan(tree)
+        assert result["candidates"] == []
+        assert result["skipped"][0]["reason"] == "current session"
+
+    def test_skips_entries_changed_within_grace(self, tree):
+        _artifact(tree["proj"], FRESH, seconds_ago=3600)
+        result = _scan(tree)
+        assert result["candidates"] == []
+        assert result["skipped"][0]["reason"] == "changed within grace window"
+
+    def test_a_recent_file_deep_inside_keeps_the_tree(self, tree):
+        d = _artifact(tree["proj"], FRESH)
+        os.utime(d / "subagents" / "agent-1.jsonl")  # touched now
+        assert _scan(tree)["candidates"] == []
+
+    def test_shorter_window_lists_older_entries(self, tree):
+        _artifact(tree["proj"], FRESH, seconds_ago=2 * 3600)
+        assert [c["session_id"] for c in _scan(tree, grace_hours=1)["candidates"]] == [FRESH]
+
+    @pytest.mark.parametrize("value", [0, -1])
+    def test_rejects_window_below_minimum(self, tree, value):
+        with pytest.raises(ValueError):
+            _scan(tree, grace_hours=value)
+
+    def test_non_uuid_names_are_never_candidates(self, tree):
+        (tree["proj"] / "not-a-session").mkdir()
+        (tree["scratch"] / PROJ / "bash-edit-diff").mkdir()  # tool dir inside a project dir
+        tool = tree["scratch"] / "bash-edit-diff"  # tool dir directly under the scratch root
+        (tool / "x").mkdir(parents=True)
+        os.chmod(tool, 0o700)
+        _age(tool, 3 * DAY)
+        result = _scan(tree)
+        assert result["candidates"] == []
+        reasons = {s["path"]: s["reason"] for s in result["skipped"]}
+        # Reported beside transcripts; expected (silent) under the scratch root.
+        assert reasons == {str(tree["proj"] / "not-a-session"): "not a session ID"}
+
+    def test_symlinked_entry_is_skipped(self, tree, tmp_path):
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        _symlink(outside, tree["proj"] / ORPHAN)
+        result = _scan(tree)
+        assert result["candidates"] == []
+        assert result["skipped"][0]["reason"] == "symlink or not a directory"
+
+    def test_symlinked_scratch_project_dir_is_not_entered(self, tree, tmp_path):
+        target = tmp_path / "elsewhere"
+        _artifact(target, ORPHAN)
+        _symlink(target, tree["scratch"] / "-linked-proj")
+        assert _scan(tree)["candidates"] == []
+
+    def test_symlinked_scratch_root_is_refused(self, tree, tmp_path):
+        real = tmp_path / "real-scratch"
+        _artifact(real / PROJ, ORPHAN)
+        link = tmp_path / "claude-link"
+        _symlink(real, link)
+        result = find_orphan_artifacts(str(tree["projects"]), str(link))
+        assert result["candidates"] == []
+        assert "scratchpad not checked" in result["notes"][0]
+
+    @pytest.mark.skipif(not POSIX, reason="POSIX permission bits")
+    def test_scratch_dirs_writable_by_others_are_refused(self, tree):
+        _artifact(tree["scratch"] / PROJ, ORPHAN)
+        os.chmod(tree["scratch"] / PROJ, 0o777)
+        assert _scan(tree)["candidates"] == []
+        os.chmod(tree["scratch"] / PROJ, 0o700)
+        os.chmod(tree["scratch"], 0o775)
+        result = _scan(tree)
+        assert result["candidates"] == []
+        assert "writable by others" in result["notes"][0]
+
+    @pytest.mark.skipif(not POSIX or os.geteuid() == 0, reason="needs a non-root POSIX user")
+    def test_unreadable_subdir_counts_as_fresh(self, tree):
+        d = _artifact(tree["proj"], ORPHAN)
+        locked = d / "locked"
+        locked.mkdir()
+        _age(d, 3 * DAY)
+        os.chmod(locked, 0)
+        try:
+            result = _scan(tree)
+        finally:
+            os.chmod(locked, 0o700)
+        assert result["candidates"] == []
+        assert result["skipped"][0]["reason"] == "could not be read fully"
+
+    def test_no_scratch_root_is_noted(self, tree):
+        result = find_orphan_artifacts(str(tree["projects"]), None)
+        assert "no numeric user ID" in result["notes"][0]
+
+    def test_missing_roots_are_fine(self, tmp_path):
+        result = find_orphan_artifacts(str(tmp_path / "nope"), str(tmp_path / "nope2"))
+        assert result["candidates"] == [] and result["notes"] == []
+
+    def test_does_not_scan_session_env_or_file_history(self, tree):
+        # D2: these are left to Claude Code's own age-based sweep.
+        _artifact(tree["fh"], ORPHAN)
+        _artifact(tree["env"], ORPHAN)
+        assert _scan(tree)["candidates"] == []
+
+
+class TestDeleteOrphanArtifact:
+    def test_deletes_orphan_scratchpad(self, tree):
+        d = _artifact(tree["scratch"] / PROJ, ORPHAN)
+        result = _delete(tree, "scratchpad", ORPHAN)
+        assert result["paths"] == [str(d)] and result["freed_bytes"] == 10
+        assert result["skipped"] == [] and result["errors"] == []
+        assert not d.exists()
+
+    def test_refuses_session_with_transcript(self, tree):
+        d = _artifact(tree["proj"], LIVE_TRANSCRIPT)
+        with pytest.raises(ValueError, match="transcript"):
+            _delete(tree, "session-dir", LIVE_TRANSCRIPT)
+        assert d.exists()
+
+    def test_refuses_current_session(self, tree, monkeypatch):
+        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", CURRENT)
+        d = _artifact(tree["scratch"] / PROJ, CURRENT)
+        with pytest.raises(ValueError, match="current session"):
+            _delete(tree, "scratchpad", CURRENT)
+        assert d.exists()
+
+    def test_keeps_target_inside_grace(self, tree):
+        d = _artifact(tree["proj"], FRESH, seconds_ago=60)
+        result = _delete(tree, "session-dir", FRESH)
+        assert result["deleted"] is False
+        assert result["skipped"] == [{"path": str(d), "reason": "changed within grace window"}]
+        assert d.exists()
+
+    def test_rejects_window_below_minimum(self, tree):
+        d = _artifact(tree["proj"], ORPHAN)
+        with pytest.raises(ValueError):
+            _delete(tree, "session-dir", ORPHAN, grace_hours=0)
+        assert d.exists()
+
+    @pytest.mark.parametrize("kind", ["file-history", "session-env", "../x", ""])
+    def test_rejects_unscanned_kinds(self, tree, kind):
+        with pytest.raises(ValueError, match="kind"):
+            _delete(tree, kind, ORPHAN)
+
+    @pytest.mark.parametrize("sid", ["..", "../../etc", "memory", ORPHAN + "/.."])
+    def test_rejects_non_uuid_ids(self, tree, sid):
+        with pytest.raises(ValueError, match="Invalid session ID"):
+            _delete(tree, "session-dir", sid)
+
+    def test_symlinked_artifact_is_skipped_and_target_kept(self, tree, tmp_path):
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        (outside / "keep").write_text("k", encoding="utf-8")
+        _symlink(outside, tree["proj"] / ORPHAN)
+        result = _delete(tree, "session-dir", ORPHAN)
+        assert result["skipped"][0]["reason"] == "symlink or not a directory"
+        assert (outside / "keep").exists()
+
+    def test_symlinked_duplicate_does_not_block_the_real_one(self, tree, tmp_path):
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        _symlink(outside, tree["proj"] / ORPHAN)
+        other = tree["projects"] / "-other"
+        real = _artifact(other, ORPHAN)
+        result = _delete(tree, "session-dir", ORPHAN)
+        assert result["paths"] == [str(real)] and not real.exists()
+        assert outside.exists()
+
+    def test_symlink_inside_tree_is_removed_not_followed(self, tree, tmp_path):
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        (outside / "keep").write_text("k", encoding="utf-8")
+        d = _artifact(tree["proj"], ORPHAN)
+        _symlink(outside, d / "link")
+        _age(d, 3 * DAY)
+        _delete(tree, "session-dir", ORPHAN)
+        assert not d.exists() and (outside / "keep").exists()
+
+    def test_transcript_appearing_before_removal_stops_it(self, tree, monkeypatch):
+        d = _artifact(tree["proj"], ORPHAN)
+        real = sess_artifacts._transcript_ids
+        calls = {"n": 0}
+
+        def _late_transcript(base):
+            calls["n"] += 1
+            return real(base) | ({ORPHAN} if calls["n"] > 1 else set())
+
+        monkeypatch.setattr(sess_artifacts, "_transcript_ids", _late_transcript)
+        result = _delete(tree, "session-dir", ORPHAN)
+        assert "transcript" in result["errors"][0]["error"]
+        assert d.exists()
+
+    def test_failed_removal_is_reported_not_raised(self, tree, monkeypatch):
+        _artifact(tree["proj"], ORPHAN)
+
+        def _boom(*_a, **_k):
+            raise OSError("read-only file")
+
+        monkeypatch.setattr(sess_artifacts.shutil, "rmtree", _boom)
+        result = _delete(tree, "session-dir", ORPHAN)
+        assert result["deleted"] is False
+        assert "read-only file" in result["errors"][0]["error"]
+
+    def test_missing_artifact_is_an_error(self, tree):
+        with pytest.raises(ValueError, match="No session-dir artifact"):
+            _delete(tree, "session-dir", ORPHAN)
+
+
+class TestDeleteSessionArtifacts:
+    def test_removes_all_four_kinds(self, tree):
+        paths = [
+            _artifact(tree["proj"], ORPHAN),
+            _artifact(tree["fh"], ORPHAN),
+            _artifact(tree["env"], ORPHAN),
+            _artifact(tree["scratch"] / PROJ, ORPHAN),
+        ]
+        result = _cascade(tree, ORPHAN)
+        assert sorted(d["kind"] for d in result["deleted"]) == [
+            "file-history",
+            "scratchpad",
+            "session-dir",
+            "session-env",
+        ]
+        assert result["errors"] == [] and result["skipped"] == []
+        assert not any(p.exists() for p in paths)
+
+    def test_keeps_recent_leftovers_of_a_possibly_open_session(self, tree):
+        # Security review M1: once the transcript is gone, the grace window is the only
+        # sign that the session may still be open in another window.
+        old = _artifact(tree["env"], ORPHAN)
+        recent = _artifact(tree["fh"], ORPHAN, seconds_ago=300)
+        result = _cascade(tree, ORPHAN)
+        assert [d["kind"] for d in result["deleted"]] == ["session-env"]
+        assert result["skipped"] == [
+            {"kind": "file-history", "path": str(recent), "reason": "changed within grace window"}
+        ]
+        assert recent.exists() and not old.exists()
+
+    def test_refuses_while_transcript_exists(self, tree):
+        d = _artifact(tree["fh"], LIVE_TRANSCRIPT)
+        with pytest.raises(ValueError, match="transcript"):
+            _cascade(tree, LIVE_TRANSCRIPT)
+        assert d.exists()
+
+    def test_refuses_current_session(self, tree, monkeypatch):
+        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", CURRENT)
+        d = _artifact(tree["env"], CURRENT)
+        with pytest.raises(ValueError, match="current session"):
+            _cascade(tree, CURRENT)
+        assert d.exists()
+
+    def test_transcript_appearing_before_removal_stops_it(self, tree, monkeypatch):
+        d = _artifact(tree["env"], ORPHAN)
+        real = sess_artifacts._transcript_ids
+        calls = {"n": 0}
+
+        def _late_transcript(base):
+            calls["n"] += 1
+            return real(base) | ({ORPHAN} if calls["n"] > 1 else set())
+
+        monkeypatch.setattr(sess_artifacts, "_transcript_ids", _late_transcript)
+        result = _cascade(tree, ORPHAN)
+        assert result["deleted"] == []
+        assert "transcript" in result["errors"][0]["error"]
+        assert d.exists()
+
+    def test_symlinked_artifact_is_skipped_not_followed(self, tree, tmp_path):
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        (outside / "keep").write_text("k", encoding="utf-8")
+        _symlink(outside, tree["env"] / ORPHAN)
+        result = _cascade(tree, ORPHAN)
+        assert result["skipped"][0]["kind"] == "session-env"
+        assert (outside / "keep").exists()
+
+    def test_symlinked_base_counts_as_traversal(self, tree, tmp_path):
+        # The path rebuilt from a base must resolve inside that base.
+        real_env = tmp_path / "real-env"
+        _artifact(real_env, ORPHAN)
+        linked_env = tmp_path / "linked-env"
+        _symlink(real_env, linked_env)
+        monkey_root = tmp_path / "decoy"
+        monkey_root.mkdir()
+        # _remove_if_stale compares the artifact against the root it came from; a root
+        # that differs from where the path resolves is refused.
+        outcome = None
+        with pytest.raises(ValueError, match="traversal"):
+            outcome = sess_artifacts._remove_if_stale(
+                str(linked_env / ORPHAN),
+                str(monkey_root),
+                ORPHAN,
+                str(tree["projects"]),
+                24,
+                time.time(),
+            )
+        assert outcome is None and (real_env / ORPHAN).exists()
+
+    def test_non_uuid_id_touches_nothing(self, tree):
+        memory = tree["proj"] / "memory"
+        (tree["fh"] / "memory").mkdir()
+        result = _cascade(tree, "memory")
+        assert result["deleted"] == [] and "not a session UUID" in result["notes"][-1]
+        assert memory.exists() and (tree["fh"] / "memory").exists()
+
+    def test_no_scratch_root_is_noted(self, tree):
+        result = delete_session_artifacts(
+            ORPHAN, str(tree["projects"]), str(tree["fh"]), str(tree["env"]), None
+        )
+        assert "no numeric user ID" in result["notes"][0]
+
+    def test_rejects_traversal_id(self, tree):
+        result = _cascade(tree, "..")
+        assert result["deleted"] == [] and "not a session UUID" in result["notes"][-1]
+
+
+class TestDeleteSessionCascade:
+    def _session(self, tree, seconds_ago=3 * DAY):
+        (tree["proj"] / f"{ORPHAN}.jsonl").write_text('{"type":"system"}\n', encoding="utf-8")
+        return [
+            _artifact(tree["proj"], ORPHAN, seconds_ago),
+            _artifact(tree["fh"], ORPHAN, seconds_ago),
+            _artifact(tree["env"], ORPHAN, seconds_ago),
+            _artifact(tree["scratch"] / PROJ, ORPHAN, seconds_ago),
+        ]
+
+    def _delete(self, tree, tmp_path, **kw):
+        return delete_session(
+            ORPHAN,
+            projects_base=str(tree["projects"]),
+            tasks_base=str(tmp_path / "tasks"),
+            file_history_base=str(tree["fh"]),
+            session_env_base=str(tree["env"]),
+            scratch_root=str(tree["scratch"]),
+            **kw,
+        )
+
+    def test_without_flag_keeps_artifacts_and_output_shape(self, tree, tmp_path):
+        paths = self._session(tree)
+        result = self._delete(tree, tmp_path)
+        assert "artifactsDeleted" not in result
+        assert all(p.exists() for p in paths)
+
+    def test_with_flag_removes_every_artifact(self, tree, tmp_path):
+        paths = self._session(tree)
+        result = self._delete(tree, tmp_path, delete_artifacts=True)
+        assert len(result["artifactsDeleted"]) == 4
+        assert result["artifactErrors"] == [] and result["artifactsSkipped"] == []
+        assert not any(p.exists() for p in paths)
+        assert not (tree["proj"] / f"{ORPHAN}.jsonl").exists()
+
+    def test_with_flag_keeps_recent_leftovers(self, tree, tmp_path):
+        paths = self._session(tree, seconds_ago=60)
+        result = self._delete(tree, tmp_path, delete_artifacts=True)
+        assert result["artifactsDeleted"] == [] and len(result["artifactsSkipped"]) == 4
+        assert all(p.exists() for p in paths)
+
+    def test_invalid_window_is_refused_before_anything_is_deleted(self, tree, tmp_path):
+        self._session(tree)
+        with pytest.raises(ValueError):
+            self._delete(tree, tmp_path, delete_artifacts=True, grace_hours=0)
+        assert (tree["proj"] / f"{ORPHAN}.jsonl").exists()
+
+    def test_artifact_failure_is_reported_not_raised(self, tree, tmp_path, monkeypatch):
+        self._session(tree)
+
+        def _boom(*_a, **_k):
+            raise OSError("permission denied")
+
+        monkeypatch.setattr("session_store.delete_session_artifacts", _boom)
+        result = self._delete(tree, tmp_path, delete_artifacts=True)
+        assert result["deleted"] is True
+        assert "permission denied" in result["artifactErrors"][0]["error"]
+
+
+class TestCli:
+    def _run(self, *args, home):
+        # Hermetic: a fake home (HOME on POSIX, USERPROFILE on Windows) and a fake temp dir,
+        # so the CLI never reads or touches the real ~/.claude or temp scratchpads.
+        temp = home / "tmp"
+        temp.mkdir(exist_ok=True)
+        env = {**os.environ, "HOME": str(home), "USERPROFILE": str(home)}
+        env.update({"TMPDIR": str(temp), "TEMP": str(temp), "TMP": str(temp)})
+        env.pop("CLAUDE_CODE_SESSION_ID", None)
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), *args],
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+        )
+
+    def test_orphan_artifacts_prints_json(self, tmp_path):
+        proj = tmp_path / ".claude" / "projects" / PROJ
+        _artifact(proj, ORPHAN)
+        out = self._run("orphan-artifacts", home=tmp_path)
+        assert out.returncode == 0, out.stderr
+        data = json.loads(out.stdout)
+        assert [c["session_id"] for c in data["candidates"]] == [ORPHAN]
+        assert data["grace_hours"] == 24
+
+    @pytest.mark.parametrize("value", ["abc", "-1", "0", "0.5", "nan", "inf", "1e999"])
+    def test_invalid_grace_hours_is_an_error(self, tmp_path, value):
+        out = self._run("orphan-artifacts", "--grace-hours", value, home=tmp_path)
+        assert out.returncode == 2
+        assert "grace-hours" in out.stderr
+
+    def test_delete_session_rejects_invalid_window_first(self, tmp_path):
+        proj = tmp_path / ".claude" / "projects" / PROJ
+        proj.mkdir(parents=True)
+        transcript = proj / f"{ORPHAN}.jsonl"
+        transcript.write_text("{}\n", encoding="utf-8")
+        out = self._run(
+            "delete-session", ORPHAN, "--delete-artifacts", "--grace-hours", "0", home=tmp_path
+        )
+        assert out.returncode == 2 and transcript.exists()
+
+    def test_delete_artifact_ignores_projects_base_override(self, tmp_path):
+        # A caller-chosen --projects-base must never become the deletion root. The fake
+        # home also holds the same artifact, so the call has a real target to compare.
+        chosen = tmp_path / "chosen"
+        chosen_dir = _artifact(chosen / PROJ, ORPHAN)
+        home_dir = _artifact(tmp_path / ".claude" / "projects" / PROJ, ORPHAN)
+        out = self._run(
+            "delete-artifact", "session-dir", ORPHAN, "--projects-base", str(chosen), home=tmp_path
+        )
+        assert out.returncode == 0, out.stderr
+        assert json.loads(out.stdout)["paths"] == [str(home_dir)]
+        assert chosen_dir.exists() and not home_dir.exists()
+
+    def test_delete_artifact_missing_args(self, tmp_path):
+        assert self._run("delete-artifact", home=tmp_path).returncode == 2
+        assert self._run("delete-artifact", "session-dir", home=tmp_path).returncode == 2

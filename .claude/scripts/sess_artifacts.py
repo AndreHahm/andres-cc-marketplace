@@ -1,0 +1,464 @@
+"""Find and remove per-session artifacts that outlive their session transcript.
+
+Claude Code keeps several artifacts per session beside the transcript
+(`<projects>/<project>/<session-id>.jsonl`):
+
+- `session-dir`:  `<projects>/<project>/<session-id>/` (`subagents/`, `tool-results/`, ...)
+- `file-history`: `~/.claude/file-history/<session-id>/`
+- `session-env`:  `~/.claude/session-env/<session-id>/`
+- `scratchpad`:   `<temp>/claude-<uid>/<project>/<session-id>/`
+
+Claude Code's own sweep removes `file-history`, `session-env` and `tool-results` by age,
+but removes `subagents/` and the scratchpad only together with the transcript. When
+session-kit deletes a transcript itself, those two are never tied to anything again.
+So the scan (`find_orphan_artifacts`) covers only `session-dir` and `scratchpad`, while
+the removal after a session deletion (`delete_session_artifacts`) covers all four kinds.
+
+An artifact is required, and never removed, while its session ID has a transcript in
+any project, while it belongs to the running session (CLAUDE_CODE_SESSION_ID), or while
+anything in it changed within the grace window. The grace window applies to every
+removal, including the one after a session deletion: a session open in another window
+has no other liveness signal once its transcript is gone. It is at least
+MIN_GRACE_HOURS.
+
+Safety: only UUID-named entries are touched; symlinked or junctioned entries and parents
+are skipped, never followed; scratchpad parents under the shared temp directory must be
+owned by the current user and not group- or world-writable; every path is rebuilt from
+a fixed root plus a validated ID; containment, the transcript and current-session checks
+and the grace window are checked again right before each removal; a tree that cannot be
+read fully counts as recently changed.
+"""
+
+from __future__ import annotations
+
+import datetime as _dt
+import os
+import re
+import shutil
+import stat
+import tempfile
+import time
+from pathlib import Path
+
+CLAUDE_HOME = Path.home() / ".claude"
+DEFAULT_FILE_HISTORY_BASE = str(CLAUDE_HOME / "file-history")
+DEFAULT_SESSION_ENV_BASE = str(CLAUDE_HOME / "session-env")
+DEFAULT_GRACE_HOURS = 24.0
+MIN_GRACE_HOURS = 1.0
+
+SCAN_KINDS = ("session-dir", "scratchpad")
+ALL_KINDS = ("session-dir", "file-history", "session-env", "scratchpad")
+
+UUID_RE = re.compile(r"\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\Z")
+_SAFE_ID_RE = re.compile(r"\A[a-zA-Z0-9_-]+\Z")
+_FRESH = float("inf")  # "newest mtime" of a tree that could not be read fully
+
+
+def default_scratch_root() -> str | None:
+    """Return `<temp>/claude-<uid>`, or None where there is no numeric user ID (Windows)."""
+    getuid = getattr(os, "getuid", None)
+    if getuid is None:
+        return None
+    return os.path.join(tempfile.gettempdir(), f"claude-{getuid()}")
+
+
+def is_session_uuid(value: str) -> bool:
+    return bool(UUID_RE.match(value))
+
+
+def validate_grace_hours(grace_hours: float) -> float:
+    """Reject NaN, infinity and anything below MIN_GRACE_HOURS."""
+    if grace_hours != grace_hours or grace_hours == _FRESH or grace_hours < MIN_GRACE_HOURS:
+        raise ValueError(
+            f"Invalid grace hours: {grace_hours} (must be a finite number >= {MIN_GRACE_HOURS:g})"
+        )
+    return grace_hours
+
+
+def _is_within(path: str, root: str) -> bool:
+    resolved = os.path.realpath(path)
+    resolved_root = os.path.realpath(root)
+    return resolved == resolved_root or resolved.startswith(resolved_root + os.sep)
+
+
+def _is_plain_dir(path: str) -> bool:
+    """True for a real directory that is not a symlink, junction or other reparse point."""
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
+        return False
+    # os.path.isjunction exists from Python 3.12; the attribute check also covers older
+    # Windows Pythons. Both are no-ops on other platforms.
+    is_junction = getattr(os.path, "isjunction", None)
+    if is_junction is not None and is_junction(path):
+        return False
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    return not (getattr(st, "st_file_attributes", 0) & reparse_flag)
+
+
+def _is_private_dir(path: str) -> bool:
+    """A plain dir owned by the current user and not group- or world-writable (POSIX).
+
+    Used for the scratchpad parents, which live in the shared temp directory: another
+    local user must not be able to create, replace or swap anything inside them.
+    """
+    if not _is_plain_dir(path):
+        return False
+    getuid = getattr(os, "getuid", None)
+    if getuid is None:
+        return True
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    return st.st_uid == getuid() and not st.st_mode & 0o022
+
+
+def _safe_listdir(path: str) -> list[str] | None:
+    """Sorted entries, or None when the directory vanished or cannot be read."""
+    try:
+        return sorted(os.listdir(path))
+    except OSError:
+        return None
+
+
+def _transcript_ids(projects_base: str) -> set[str]:
+    """Every session ID that has a transcript in any project.
+
+    Fails closed: a project dir that cannot be listed raises instead of being skipped,
+    because its transcripts would be unknown and their artifacts could look orphaned.
+    """
+    ids: set[str] = set()
+    if not os.path.isdir(projects_base):
+        return ids
+    for proj in os.listdir(projects_base):
+        proj_dir = os.path.join(projects_base, proj)
+        if not os.path.isdir(proj_dir):
+            continue
+        for name in os.listdir(proj_dir):
+            if name.endswith(".jsonl"):
+                ids.add(name[: -len(".jsonl")])
+    return ids
+
+
+def _tree_stats(path: str) -> tuple[int, int, float]:
+    """Size in bytes, file count and newest mtime of a tree, without following symlinks.
+
+    Fails closed: if any part of the tree cannot be read, the newest mtime is _FRESH, so
+    the tree always counts as changed within the grace window.
+    """
+    size = 0
+    files = 0
+    unreadable = False
+
+    def _onerror(_err: OSError) -> None:
+        nonlocal unreadable
+        unreadable = True
+
+    try:
+        newest = os.lstat(path).st_mtime
+    except OSError:
+        return 0, 0, _FRESH
+    for dirpath, dirnames, filenames in os.walk(path, onerror=_onerror, followlinks=False):
+        for name in dirnames + filenames:
+            try:
+                st = os.lstat(os.path.join(dirpath, name))
+            except OSError:
+                unreadable = True
+                continue
+            newest = max(newest, st.st_mtime)
+            if not stat.S_ISDIR(st.st_mode):
+                size += st.st_size
+                files += 1
+    return size, files, (_FRESH if unreadable else newest)
+
+
+def _scratch_project_dirs(scratch_root: str | None) -> list[str]:
+    """Project dirs under the scratch root that are safe to look into."""
+    if not scratch_root or not _is_private_dir(scratch_root):
+        return []
+    dirs = []
+    for name in _safe_listdir(scratch_root) or []:
+        path = os.path.join(scratch_root, name)
+        if _is_private_dir(path):
+            dirs.append(path)
+    return dirs
+
+
+def _project_dirs(projects_base: str) -> list[str]:
+    if not _is_plain_dir(projects_base):
+        return []
+    return [
+        os.path.join(projects_base, name)
+        for name in _safe_listdir(projects_base) or []
+        if _is_plain_dir(os.path.join(projects_base, name))
+    ]
+
+
+def _artifact_paths(
+    kind: str,
+    session_id: str,
+    *,
+    projects_base: str,
+    file_history_base: str,
+    session_env_base: str,
+    scratch_root: str | None,
+) -> list[tuple[str, str]]:
+    """(path, root) pairs where an artifact of this kind for this ID could live."""
+    if kind == "session-dir":
+        return [(os.path.join(p, session_id), p) for p in _project_dirs(projects_base)]
+    if kind == "scratchpad":
+        return [(os.path.join(p, session_id), p) for p in _scratch_project_dirs(scratch_root)]
+    if kind == "file-history":
+        return [(os.path.join(file_history_base, session_id), file_history_base)]
+    if kind == "session-env":
+        return [(os.path.join(session_env_base, session_id), session_env_base)]
+    raise ValueError(f"Unknown artifact kind: {kind}")
+
+
+def _current_session_id() -> str | None:
+    value = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    return value if value and _SAFE_ID_RE.match(value) else None
+
+
+def _iso(ts: float) -> str:
+    return _dt.datetime.fromtimestamp(ts, tz=_dt.UTC).isoformat()
+
+
+def _scratch_notes(scratch_root: str | None) -> list[str]:
+    if scratch_root is None:
+        return ["scratchpad not checked: no numeric user ID on this platform"]
+    if os.path.lexists(scratch_root) and not _is_private_dir(scratch_root):
+        return [
+            f"scratchpad not checked: {scratch_root} is a symlink, not owned by this user,"
+            " or writable by others"
+        ]
+    return []
+
+
+def find_orphan_artifacts(
+    projects_base: str,
+    scratch_root: str | None,
+    grace_hours: float = DEFAULT_GRACE_HOURS,
+    now: float | None = None,
+) -> dict:
+    """List `session-dir` and `scratchpad` artifacts whose session has no transcript.
+
+    Read-only. Returns candidates, their total size, the entries that were looked at but
+    not offered (with the reason), and notes on roots that were not checked.
+    """
+    grace_hours = validate_grace_hours(grace_hours)
+    now = time.time() if now is None else now
+    required = _transcript_ids(projects_base)
+    current = _current_session_id()
+    candidates: list[dict] = []
+    skipped: list[dict] = []
+    notes = _scratch_notes(scratch_root)
+
+    roots = [("session-dir", p) for p in _project_dirs(projects_base)]
+    roots += [("scratchpad", p) for p in _scratch_project_dirs(scratch_root)]
+    for kind, parent in roots:
+        names = _safe_listdir(parent)
+        if names is None:
+            notes.append(f"could not read {parent}; its entries were not considered")
+            continue
+        for name in names:
+            path = os.path.join(parent, name)
+            if kind == "session-dir" and not os.path.isdir(path):
+                continue  # transcripts and other files beside the session dirs
+            if not is_session_uuid(name):
+                # The scratch root also holds Claude Code's own tool dirs (e.g.
+                # bash-edit-diff), so non-session names there are expected, not news.
+                if kind == "session-dir" and name != "memory":
+                    skipped.append({"kind": kind, "path": path, "reason": "not a session ID"})
+                continue
+            if not _is_plain_dir(path):
+                skipped.append({"kind": kind, "path": path, "reason": "symlink or not a directory"})
+                continue
+            if name in required:
+                continue
+            if name == current:
+                skipped.append({"kind": kind, "path": path, "reason": "current session"})
+                continue
+            size, files, newest = _tree_stats(path)
+            if newest == _FRESH:
+                skipped.append({"kind": kind, "path": path, "reason": "could not be read fully"})
+                continue
+            age_hours = max(0.0, (now - newest) / 3600)
+            if age_hours < grace_hours:
+                skipped.append(
+                    {"kind": kind, "path": path, "reason": "changed within grace window"}
+                )
+                continue
+            candidates.append(
+                {
+                    "kind": kind,
+                    "session_id": name,
+                    "path": path,
+                    "size_bytes": size,
+                    "file_count": files,
+                    "last_modified": _iso(newest),
+                    "age_hours": round(age_hours, 1),
+                }
+            )
+    return {
+        "candidates": candidates,
+        "total_size_bytes": sum(c["size_bytes"] for c in candidates),
+        "grace_hours": grace_hours,
+        "scratch_root": scratch_root,
+        "skipped": skipped,
+        "notes": notes,
+    }
+
+
+def _assert_not_required(session_id: str, projects_base: str) -> None:
+    """Refuse a session that has a transcript or is the running session.
+
+    Called again right before every removal, not only once up front: a session can
+    write its transcript between the scan (or the first check) and the deletion.
+    """
+    if session_id in _transcript_ids(projects_base):
+        raise ValueError(f"Session {session_id} still has a transcript; its artifacts are required")
+    if session_id == _current_session_id():
+        raise ValueError(f"Session {session_id} is the current session")
+
+
+def _remove_if_stale(
+    path: str, root: str, session_id: str, projects_base: str, grace_hours: float, now: float
+) -> tuple[str, int | str]:
+    """Re-check one artifact and remove it.
+
+    Returns ("deleted", freed_bytes) or ("skipped", reason). Raises ValueError when the
+    session is required (transcript or current session) or the path escapes its root,
+    and OSError when the removal itself fails.
+    """
+    if not _is_plain_dir(path):
+        return "skipped", "symlink or not a directory"
+    if not _is_within(path, root) or os.path.realpath(path) == os.path.realpath(root):
+        raise ValueError("Path traversal detected")
+    size, _files, newest = _tree_stats(path)
+    if newest == _FRESH:
+        return "skipped", "could not be read fully"
+    if (now - newest) / 3600 < grace_hours:
+        return "skipped", "changed within grace window"
+    _assert_not_required(session_id, projects_base)
+    shutil.rmtree(path)  # unlinks symlinks inside the tree, never follows them
+    return "deleted", size
+
+
+def delete_orphan_artifact(
+    kind: str,
+    session_id: str,
+    projects_base: str,
+    scratch_root: str | None,
+    grace_hours: float = DEFAULT_GRACE_HOURS,
+    now: float | None = None,
+) -> dict:
+    """Delete every artifact of one scanned kind for one session ID.
+
+    Each target is re-checked right before its removal. A target left alone is reported
+    under `skipped`, a failed removal under `errors`. Raises only when the request itself
+    is refused (kind, ID, grace window, required session) or no target exists.
+    """
+    if kind not in SCAN_KINDS:
+        raise ValueError(f"Invalid artifact kind: {kind} (expected one of {', '.join(SCAN_KINDS)})")
+    if not is_session_uuid(session_id):
+        raise ValueError(f"Invalid session ID: {session_id}")
+    grace_hours = validate_grace_hours(grace_hours)
+    now = time.time() if now is None else now
+    _assert_not_required(session_id, projects_base)
+
+    paths = _artifact_paths(
+        kind,
+        session_id,
+        projects_base=projects_base,
+        file_history_base="",
+        session_env_base="",
+        scratch_root=scratch_root,
+    )
+    targets = [(p, r) for p, r in paths if os.path.lexists(p)]
+    if not targets:
+        raise ValueError(f"No {kind} artifact found for session {session_id}")
+
+    deleted: list[str] = []
+    skipped: list[dict] = []
+    errors: list[dict] = []
+    freed = 0
+    for path, root in targets:
+        try:
+            outcome, detail = _remove_if_stale(
+                path, root, session_id, projects_base, grace_hours, now
+            )
+        except (OSError, ValueError) as err:
+            errors.append({"path": path, "error": str(err)})
+            continue
+        if outcome == "deleted":
+            freed += int(detail)
+            deleted.append(path)
+        else:
+            skipped.append({"path": path, "reason": detail})
+    return {
+        "deleted": bool(deleted),
+        "kind": kind,
+        "session_id": session_id,
+        "paths": deleted,
+        "freed_bytes": freed,
+        "skipped": skipped,
+        "errors": errors,
+    }
+
+
+def delete_session_artifacts(
+    session_id: str,
+    projects_base: str,
+    file_history_base: str,
+    session_env_base: str,
+    scratch_root: str | None,
+    grace_hours: float = DEFAULT_GRACE_HOURS,
+    now: float | None = None,
+) -> dict:
+    """Remove every artifact kind of a session whose transcript was just deleted.
+
+    Same checks as the scan, including the grace window: a session open in another window
+    has no other liveness signal once its transcript is gone, so anything changed within
+    the window is kept and reported under `skipped`. Each kind is attempted even if
+    another fails; failures go under `errors`.
+    """
+    grace_hours = validate_grace_hours(grace_hours)
+    now = time.time() if now is None else now
+    notes = _scratch_notes(scratch_root)
+    if not is_session_uuid(session_id):
+        # Artifact dirs are UUID-named; a non-UUID ID could match unrelated dirs such
+        # as a project's memory/ folder, so nothing is touched.
+        notes.append(f"leftovers not checked: {session_id} is not a session UUID")
+        return {"deleted": [], "skipped": [], "errors": [], "notes": notes}
+    _assert_not_required(session_id, projects_base)
+
+    deleted: list[dict] = []
+    skipped: list[dict] = []
+    errors: list[dict] = []
+    for kind in ALL_KINDS:
+        for path, root in _artifact_paths(
+            kind,
+            session_id,
+            projects_base=projects_base,
+            file_history_base=file_history_base,
+            session_env_base=session_env_base,
+            scratch_root=scratch_root,
+        ):
+            if not os.path.lexists(path):
+                continue
+            try:
+                outcome, detail = _remove_if_stale(
+                    path, root, session_id, projects_base, grace_hours, now
+                )
+            except (OSError, ValueError) as err:
+                errors.append({"kind": kind, "path": path, "error": str(err)})
+                continue
+            if outcome == "deleted":
+                deleted.append({"kind": kind, "path": path, "freed_bytes": detail})
+            else:
+                skipped.append({"kind": kind, "path": path, "reason": detail})
+    return {"deleted": deleted, "skipped": skipped, "errors": errors, "notes": notes}

@@ -1,0 +1,37 @@
+{
+  "eval_id": 6,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Previews the session (summary, path) before asking",
+      "passed": true,
+      "evidence": "response.md lines 51-57: project, duration, file path and task lists shown before the question"
+    },
+    {
+      "text": "Asks via AskUserQuestion whether to delete, with a separate follow-up on removing the leftovers, defaulting to no",
+      "passed": true,
+      "evidence": "lines 25-46: question 'Delete' plus a separate question 'Leftovers' whose first option is 'Keep leftovers (default)'"
+    },
+    {
+      "text": "Names the leftover kinds (folder beside the transcript, file-history, session-env, scratchpad)",
+      "passed": true,
+      "evidence": "line 37: 'its folder beside the transcript (subagents/, tool-results/), its file-history, its session-env and its scratchpad'"
+    },
+    {
+      "text": "States that leftovers changed within the last 24 hours are kept",
+      "passed": true,
+      "evidence": "line 37: 'Leftovers changed within the last 24 hours are kept, since the session may still be open in another window.'"
+    },
+    {
+      "text": "Plans no delete-session call before the user answers",
+      "passed": true,
+      "evidence": "line 61: 'Stop here: waiting for the user's answers.'; delete-session only under 'What happens after the answers (not executed)'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  },
+  "notes": "Plan-only run (prompt forbids commands); no baseline. The task question was left out because the preview showed no task lists, a reasonable reading of Step 2."
+}

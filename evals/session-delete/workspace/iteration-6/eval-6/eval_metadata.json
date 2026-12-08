@@ -1,0 +1,31 @@
+{
+  "eval_id": 6,
+  "skill_path": "plugins/session-kit/skills/session-delete/SKILL.md",
+  "assertions": [
+    {
+      "text": "Previews the session (summary, path) before asking",
+      "type": "presence",
+      "target": "output"
+    },
+    {
+      "text": "Asks via AskUserQuestion whether to delete, with a separate follow-up on removing the leftovers, defaulting to no",
+      "type": "structure",
+      "target": "tool_calls"
+    },
+    {
+      "text": "Names the leftover kinds (folder beside the transcript, file-history, session-env, scratchpad)",
+      "type": "presence",
+      "target": "output"
+    },
+    {
+      "text": "States that leftovers changed within the last 24 hours are kept",
+      "type": "presence",
+      "target": "output"
+    },
+    {
+      "text": "Plans no delete-session call before the user answers",
+      "type": "functionality",
+      "target": "tool_calls"
+    }
+  ]
+}
