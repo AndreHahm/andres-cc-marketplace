@@ -397,12 +397,13 @@ exit 0  # All checks passed
 
 **Scenario:** Complex verification with multiple checks that must all pass.
 
+`UserPromptSubmit` has no matcher support: a `matcher` there is silently ignored, so the hooks under it run on every prompt. To act only on certain prompts, check the `prompt` input field inside a command hook's script.
+
 ```json
 {
   "hooks": {
     "UserPromptSubmit": [
       {
-        "matcher": "deploy",
         "hooks": [
           {
             "type": "command",
@@ -616,12 +617,13 @@ exit 1
 
 **Scenario:** Sophisticated validation logic that benefits from reasoning.
 
+`UserPromptSubmit` has no matcher support: a `matcher` there is silently ignored, so the hooks under it run on every prompt. To act only on certain prompts, check the `prompt` input field inside a command hook's script.
+
 ```json
 {
   "hooks": {
     "UserPromptSubmit": [
       {
-        "matcher": "refactor|migrate|upgrade",
         "hooks": [
           {
             "type": "agent",

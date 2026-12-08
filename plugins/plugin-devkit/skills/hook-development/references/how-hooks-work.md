@@ -206,13 +206,6 @@ Hook action runs
 }
 ```
 
-**Text patterns** (substring match):
-```json
-{
-  "matcher": "commit"  // Matches any prompt containing "commit"
-}
-```
-
 **Tool patterns** (specific to tool events):
 ```json
 {
@@ -231,7 +224,6 @@ Hook action runs
 | `.*` | Any tool | ✓ Match | Matches everything (dangerous!) |
 | `\.js$` | File: test.js | ✓ Match | File ends in .js |
 | `\.js$` | File: test.ts | ✗ No match | Wrong extension |
-| `commit\|push` | Prompt: "git commit" | ✓ Match | Contains "commit" |
 
 ### Common Matcher Mistakes
 
@@ -386,7 +378,7 @@ User submits prompt
     ↓
 UserPromptSubmit event
     ↓
-Hook matcher evaluates
+Every hook under the event fires (no matcher on UserPromptSubmit)
     ↓
 Hook action executes (command/prompt/agent)
     ↓ (Claude waits here)
@@ -409,7 +401,7 @@ User submits prompt
     ↓
 UserPromptSubmit event
     ↓
-Hook matcher evaluates
+Every hook under the event fires (no matcher on UserPromptSubmit)
     ↓
 Hook action starts in background
     ↓

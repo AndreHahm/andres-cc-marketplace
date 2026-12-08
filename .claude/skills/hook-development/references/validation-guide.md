@@ -644,12 +644,13 @@ Use when creating hooks for production or team use.
 ```
 
 ### Pattern: Validate Before Commit
+`UserPromptSubmit` has no matcher support: a `matcher` there is silently ignored, so the hooks under it run on every prompt. To act only on certain prompts, check the `prompt` input field inside a command hook's script.
+
 ```json
 {
   "hooks": {
     "UserPromptSubmit": [
       {
-        "matcher": "commit|push",
         "hooks": [{
           "type": "command",
           "command": "${CLAUDE_PLUGIN_ROOT}/scripts/pre-commit-check.sh",
