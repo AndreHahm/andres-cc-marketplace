@@ -60,6 +60,7 @@ def _artifact(parent: Path, session_id: str, seconds_ago: float = 3 * DAY) -> Pa
 @pytest.fixture(autouse=True)
 def _no_current_session(monkeypatch):
     monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
 
 
 @pytest.fixture
@@ -112,7 +113,9 @@ class TestValidateGraceHours:
     def test_accepts_at_least_one_hour(self, value):
         assert validate_grace_hours(value) == value
 
-    @pytest.mark.parametrize("value", [0, 0.5, -1, float("nan"), float("inf")])
+    @pytest.mark.parametrize(
+        "value", [0, 0.5, -1, float("nan"), float("inf"), float("-inf"), 10**400, "24"]
+    )
     def test_rejects_below_minimum_and_non_finite(self, value):
         with pytest.raises(ValueError):
             validate_grace_hours(value)
@@ -249,6 +252,52 @@ class TestFindOrphanArtifacts:
         _symlink(tree["projects"], link)
         with pytest.raises(ValueError, match="Projects directory"):
             find_orphan_artifacts(str(link), str(tree["scratch"]))
+
+    def test_symlinked_project_folder_refuses_the_scan(self, tree, tmp_path):
+        # PR #1058 security review: a symlinked project folder is never followed. Its
+        # transcripts would be unknown, so the scan refuses instead of skipping it.
+        elsewhere = tmp_path / "elsewhere-proj"
+        elsewhere.mkdir()
+        (elsewhere / f"{ORPHAN}.jsonl").write_text("{}\n", encoding="utf-8")
+        _symlink(elsewhere, tree["projects"] / "-linked-proj")
+        _artifact(tree["scratch"] / PROJ, ORPHAN)
+        with pytest.raises(ValueError, match="symlink or junction"):
+            _scan(tree)
+        with pytest.raises(ValueError, match="symlink or junction"):
+            _delete(tree, "scratchpad", ORPHAN)
+
+    @pytest.mark.skipif(not POSIX or os.geteuid() == 0, reason="needs a non-root POSIX user")
+    def test_projects_folder_without_search_permission_refuses(self, tree):
+        # PR #1058 security review M1: read without search permission lists the names,
+        # but every lstat fails. That must refuse, not skip every project.
+        _artifact(tree["scratch"] / PROJ, ORPHAN)
+        os.chmod(tree["projects"], 0o400)
+        try:
+            with pytest.raises(ValueError, match="Cannot check project entry"):
+                _scan(tree)
+            with pytest.raises(ValueError, match="Cannot check project entry"):
+                _delete(tree, "scratchpad", ORPHAN)
+        finally:
+            os.chmod(tree["projects"], 0o700)
+
+    def test_other_config_dir_refuses(self, tree, tmp_path, monkeypatch):
+        # PR #1058 security review M2: every config dir shares the scratch root.
+        monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "other-profile"))
+        _artifact(tree["scratch"] / PROJ, ORPHAN)
+        with pytest.raises(ValueError, match="CLAUDE_CONFIG_DIR"):
+            _scan(tree)
+        with pytest.raises(ValueError, match="CLAUDE_CONFIG_DIR"):
+            _cascade(tree, ORPHAN)
+
+    def test_default_config_dir_is_accepted(self, tree, monkeypatch):
+        monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(sess_artifacts.CLAUDE_HOME))
+        _artifact(tree["proj"], ORPHAN)
+        assert [c["session_id"] for c in _scan(tree)["candidates"]] == [ORPHAN]
+
+    def test_plain_file_in_projects_folder_is_ignored(self, tree):
+        (tree["projects"] / "notes.txt").write_text("x", encoding="utf-8")
+        _artifact(tree["proj"], ORPHAN)
+        assert [c["session_id"] for c in _scan(tree)["candidates"]] == [ORPHAN]
 
     @pytest.mark.skipif(not POSIX or os.geteuid() == 0, reason="needs a non-root POSIX user")
     @pytest.mark.parametrize("which", ["projects", "proj"])

@@ -11,6 +11,16 @@
       "rule": "general"
     },
     {
+      "disposition": "fixed",
+      "finding": "claude-delta:general:dd22399cb0",
+      "line": 11,
+      "note": "The module docstring now cites the Claude Code docs pages behind the sweep claim.",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T11:51:02+00:00",
+      "rule": "general"
+    },
+    {
       "disposition": "accepted",
       "finding": "codex-delta:R13:42468032da",
       "line": 130,
@@ -31,14 +41,34 @@
       "rule": "plugin-rulebook:R13"
     },
     {
-      "disposition": "false_positive",
+      "disposition": "fixed",
       "finding": "codex-delta:filesystem-safety:a91e6649cf",
       "line": 144,
-      "note": "Refuted: the scan only reads names; skipping symlinked project dirs would hide their transcripts and make their artifacts deletable.",
+      "note": "Refuted in round 1; reversed in round 2 on new evidence (the docstring's never-followed promise) and fixed by refusing.",
       "path": "plugins/session-kit/scripts/sess_artifacts.py",
       "pr": 1058,
-      "recorded_at": "2026-12-08T11:28:03+00:00",
+      "recorded_at": "2026-12-08T11:51:02+00:00",
       "rule": "filesystem-safety"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta:filesystem-safety:e7c3e40e4b",
+      "line": 154,
+      "note": "Same defect as the path-safety finding; fixed by refusing instead of skipping.",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T11:51:02+00:00",
+      "rule": "filesystem-safety"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta:path-safety:3640d1f545",
+      "line": 153,
+      "note": "A symlinked, junctioned or unreadable project entry now refuses the scan and every removal; listings use O_NOFOLLOW where available.",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T11:51:02+00:00",
+      "rule": "path-safety"
     }
   ]
 }
