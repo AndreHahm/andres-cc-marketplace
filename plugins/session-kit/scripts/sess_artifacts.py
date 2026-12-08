@@ -139,11 +139,25 @@ def _transcript_ids(projects_base: str) -> set[str]:
             f"Projects directory {projects_base} is missing or not a plain directory;"
             " cannot tell which sessions still have a transcript"
         )
-    for proj in os.listdir(projects_base):
+    try:
+        projects = os.listdir(projects_base)
+    except OSError as err:
+        raise ValueError(
+            f"Cannot list projects directory {projects_base} ({err.strerror});"
+            " cannot tell which sessions still have a transcript"
+        ) from err
+    for proj in projects:
         proj_dir = os.path.join(projects_base, proj)
         if not os.path.isdir(proj_dir):
             continue
-        for name in os.listdir(proj_dir):
+        try:
+            names = os.listdir(proj_dir)
+        except OSError as err:
+            raise ValueError(
+                f"Cannot list project directory {proj_dir} ({err.strerror});"
+                " cannot tell which sessions still have a transcript"
+            ) from err
+        for name in names:
             if name.endswith(".jsonl"):
                 ids.add(name[: -len(".jsonl")])
     return ids

@@ -250,6 +250,19 @@ class TestFindOrphanArtifacts:
         with pytest.raises(ValueError, match="Projects directory"):
             find_orphan_artifacts(str(link), str(tree["scratch"]))
 
+    @pytest.mark.skipif(not POSIX or os.geteuid() == 0, reason="needs a non-root POSIX user")
+    @pytest.mark.parametrize("which", ["projects", "proj"])
+    def test_unreadable_projects_dir_refuses_with_a_clean_error(self, tree, which):
+        # PR #1058 CI review: an unlistable projects base or project dir raised a bare
+        # OSError, which the CLI does not catch; it must be the same ValueError refusal.
+        _artifact(tree["scratch"] / PROJ, ORPHAN)
+        os.chmod(tree[which], 0o300)
+        try:
+            with pytest.raises(ValueError, match="Cannot list project"):
+                _scan(tree)
+        finally:
+            os.chmod(tree[which], 0o700)
+
     def test_candidates_name_their_project(self, tree):
         _artifact(tree["scratch"] / PROJ, ORPHAN)
         assert _scan(tree)["candidates"][0]["project"] == PROJ

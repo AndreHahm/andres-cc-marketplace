@@ -1,0 +1,44 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "claude-delta:general:49f53c340c",
+      "line": 142,
+      "note": "Both directory listings in the transcript scan now raise the CLI's ValueError; regression tests added.",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T11:28:03+00:00",
+      "rule": "general"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "codex-delta:R13:42468032da",
+      "line": 130,
+      "note": "Non-blocking R13 soft warning; user chose to leave the file size as is.",
+      "path": "plugins/session-kit/skills/session-delete/SKILL.md",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T11:28:03+00:00",
+      "rule": "plugin-rulebook:R13"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "codex-delta:R13:7647170116",
+      "line": 222,
+      "note": "Non-blocking R13 soft warning; user chose to leave the file size as is.",
+      "path": "plugins/session-kit/skills/session-cleanup/SKILL.md",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T11:28:03+00:00",
+      "rule": "plugin-rulebook:R13"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "codex-delta:filesystem-safety:a91e6649cf",
+      "line": 144,
+      "note": "Refuted: the scan only reads names; skipping symlinked project dirs would hide their transcripts and make their artifacts deletable.",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T11:28:03+00:00",
+      "rule": "filesystem-safety"
+    }
+  ]
+}
