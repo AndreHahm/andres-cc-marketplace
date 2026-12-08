@@ -168,14 +168,24 @@ def locator_cases(base, failures):
     total = 0
 
     def check(
-        name, script, cwd, verdict=None, detail="", extra=(), home=None, env=None, missing=False
+        name,
+        script,
+        cwd,
+        verdict=None,
+        detail="",
+        extra=(),
+        home=None,
+        env=None,
+        missing=False,
+        agent="work-intake-classifier",
+        target=EVIDENCE,
     ):
         nonlocal total
         total += 1
         if not missing:
             # A dispatch that reached the bridge deletes its evidence; write it fresh.
             restore_evidence(cwd)
-        argv = ["--agent", "work-intake-classifier", "--target-paths", EVIDENCE]
+        argv = ["--agent", agent, "--target-paths", target]
         argv += ["--dispatch-id", "loc", "--execution-profile", "read-only", *extra]
         code, out, err = run(argv, cwd=cwd, script=script, home=home, extra_env=env)
         payload = json.loads(out) if out.strip() else {}
@@ -246,6 +256,7 @@ def locator_cases(base, failures):
     project, script = installed("alone")
     check("no codex-kit installed", script, project, detail="codex-kit is not installed")
 
+    # The classifier refuses --repo-root, so the cases that pass one use the reviewer.
     project, script = installed("hostile")
     check(
         "--repo-root never selects the bridge",
@@ -253,6 +264,7 @@ def locator_cases(base, failures):
         project,
         detail="codex-kit is not installed",
         extra=("--repo-root", str(project)),
+        agent="work-transition-reviewer",
     )
 
     root, script = checkout("in-repo")
@@ -292,7 +304,32 @@ def locator_cases(base, failures):
         detail="neither this plugin's checkout",
         extra=("--repo-root", str(elsewhere)),
         home=home,
+        agent="work-transition-reviewer",
     )
+
+    # The classifier's own limits, checked before any path is resolved: no --repo-root or
+    # --cwd, and evidence only as a relative .md path directly in the evidence directory.
+    # A refused call keeps every file it was given.
+    root, script = checkout("classifier-limits")
+    for flag in ("--repo-root", "--cwd"):
+        check(f"classifier {flag}", script, root, detail="refuses", extra=(flag, str(root)))
+    bridge = ".temp/workmanagement-kit-bridge"
+    for name, target in (
+        ("a repository file", "notes.md"),
+        ("a nested file", f"{bridge}/sub/x.md"),
+        ("a non-Markdown file", f"{bridge}/x.txt"),
+        ("a parent step", f"{bridge}/../x.md"),
+        ("an absolute path", str(root / EVIDENCE)),
+    ):
+        written = Path(target) if Path(target).is_absolute() else root / target
+        written.parent.mkdir(parents=True, exist_ok=True)
+        written.write_text("evidence content", encoding="utf-8")
+        check(f"classifier evidence: {name}", script, root, detail="relative .md", target=target)
+        if not written.is_file():
+            failures.append(f"[classifier evidence: {name}] deleted a file it refused")
+    check("classifier evidence accepted", script, root, verdict="sibling")
+    if (root / EVIDENCE).exists():
+        failures.append("[classifier evidence accepted] evidence left after the dispatch")
 
     root, script = checkout("ambiguous")
     kits = [write_bridge(base / "ambiguous" / n, stub(n)) for n in ("a", "b")]

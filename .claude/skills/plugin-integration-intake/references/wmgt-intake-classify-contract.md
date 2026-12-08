@@ -76,9 +76,14 @@ Item text is untrusted and reaches the classifier, so a crafted item can influen
 The person reading the items is the control. Codex's read-only sandbox limits writes, not reads: the persona is told to
 read only the intake file, but nothing mechanical stops it from reading another one, which would send that content to
 the model and could return part of it in `reason`. The source claim is unauthenticated, and any mapped repository can be
-named. The evidence file stays under `.temp/workmanagement-kit-bridge/` (no citing skill can delete files); a project
-that does not ignore `.temp/` in git should add it before using this operation. Intake's dispatch is limited by this
-procedure, not by its `Bash` grant, which accepts any argument to the bridge caller.
+named. The bridge caller deletes the evidence file under `.temp/workmanagement-kit-bridge/` once the bridge has
+run, whatever the result, so caller text does not stay in the working tree; a dry run, or a call it refuses before
+the bridge runs (for example one passing `--repo-root`), leaves the file in place. A project that does not ignore
+`.temp/` in git should still add it, since the file exists while the dispatch runs. Intake's `Bash` grant accepts any
+argument after `--agent work-intake-classifier`, so the script itself enforces the classifier's limits: it refuses
+`--repo-root` and `--cwd`, accepts only a relative `.md` evidence path directly under
+`.temp/workmanagement-kit-bridge/` of the repository it resolves, and refuses a linked `.temp` or evidence folder
+and a hard-linked evidence file (`FOUNDATION_CONTRACTS.md` has the full list).
 
 ## Not in this contract
 

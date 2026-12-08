@@ -46,6 +46,9 @@ target with more than one hard link, are refused. Not covered: a file swapped be
 check and Codex reading it. Once the
 bridge has run, the targets are deleted (rechecked first); a dry run or a refusal before the
 bridge runs keeps them for a retry.
+work-intake-classifier is held tighter, because intake's grant pre-approves any arguments after
+its pinned --agent: it refuses --repo-root and --cwd, and each target must be written as a
+relative .md path directly under .temp/workmanagement-kit-bridge/.
 This does not confine what Codex reads: the bridge's read-only sandbox limits writes, not reads.
 """
 
@@ -63,7 +66,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import NoReturn
 
-AGENTS = {"work-transition-reviewer", "work-intake-classifier"}
+CLASSIFIER = "work-intake-classifier"
+AGENTS = {"work-transition-reviewer", CLASSIFIER}
 
 # The only profile this caller passes on; both personas only review.
 _EXECUTION_PROFILES = {"read-only"}
@@ -356,6 +360,19 @@ def dispatch(
         raise ValueError(f"unknown agent {agent!r}, expected one of {sorted(AGENTS)}")
     if not target_paths:
         raise ValueError("target_paths must be non-empty")
+    # Intake's grant pre-approves any arguments after --agent work-intake-classifier, so the
+    # classifier's limits are enforced here, before any path is resolved: the default root
+    # only, and evidence named exactly as the intake procedure writes it.
+    if agent == CLASSIFIER:
+        if repo_root is not None or cwd is not None:
+            raise ValueError(f"{CLASSIFIER} refuses --repo-root and --cwd")
+        for t in target_paths:
+            p = Path(t)
+            if p.is_absolute() or p.parent != EVIDENCE_DIR or p.suffix != ".md":
+                raise ValueError(
+                    f"{CLASSIFIER} evidence {t!r} must be a relative .md path directly "
+                    f"under {EVIDENCE_DIR.as_posix()}/"
+                )
     # bridge-invoke.mjs itself refuses danger-full-access -- rejected here too,
     # as a local, no-cost defense-in-depth check across the process boundary,
     # not a replacement for the bridge's own authoritative refusal.

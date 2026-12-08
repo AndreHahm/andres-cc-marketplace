@@ -38,7 +38,9 @@ so the prefix grant cannot be widened by later arguments. It also refuses a root
 target that is not a regular file directly in `<root>/.temp/workmanagement-kit-bridge/` (not in a subdirectory), or a `.temp` or evidence
 directory that is a symlink or junction, and a target with more than one hard link (evidence is written
 fresh, so a second link means it shares content with another file), so the grant can name no other file as
-evidence. Not covered: a file swapped between this check and Codex reading it. It does not confine what Codex reads: its read-only sandbox limits writes, not reads,
+evidence. For `work-intake-classifier` it is stricter, because intake's grant pre-approves any
+arguments after the pinned `--agent`: it refuses `--repo-root` and `--cwd` outright, and accepts each target
+only as a relative `.md` path directly under `.temp/workmanagement-kit-bridge/`. Not covered: a file swapped between this check and Codex reading it. It does not confine what Codex reads: its read-only sandbox limits writes, not reads,
 so beyond the named targets the defence is the bridge's prompt-level content trust boundary:
 
 1. **Write the evidence to review** (the transition record, proposed hierarchy, or intake payload
