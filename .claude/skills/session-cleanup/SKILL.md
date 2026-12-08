@@ -176,7 +176,7 @@ transcript in the meantime, for example). It reports removed paths under `paths`
 
 - The `cleanup` and `orphan-artifacts` commands only identify candidates — deletion always happens as a separate, explicitly `AskUserQuestion`-confirmed `delete-session`/`delete-task-list`/`delete-artifact` call (Steps 3-5), never automatically
 - Leftovers of a session that still has a transcript, or of the current session, are never removed, by either path
-- Leftovers changed within the grace window (at least 1 hour) are never removed, by either path; a session open in another window keeps its leftovers even when its transcript is deleted
+- Leftovers changed within the grace window (at least 1 hour) are never removed, by either path. The window is the only sign that a session may still be open in another window once its transcript is deleted: an open session that changed nothing within it can lose its leftovers
 - No hook guards these commands, the same as the other delete commands here: the script's own checks (session-ID format, no symlink following, path containment, the re-check before each removal) and the confirmation above are the guard
 - Always show the full list before asking for confirmation
 - Delete one session or leftover at a time, reporting each
