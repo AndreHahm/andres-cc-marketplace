@@ -206,8 +206,8 @@ it instead of continuing without a record.
   ledger, which lasts across sessions, and the next push this PR makes anyway carries them: **any fix
   commit of this PR runs `promote` first whenever the working ledger holds entries for the PR**, in any
   round (promote merges into the tracked file, and a later record for the same finding replaces the earlier
-  one); without one, `merge-pr` step 1.5 promotes them into its pre-merge push (its
-  `references/session-open-items-and-body-check.md`). Step 7 says the records are local and unpushed, and
+  one); without one, `merge-pr` step 1.5 promotes them into its pre-merge push
+  (`merge-pr/references/session-open-items-and-body-check.md`). Step 7 says the records are local and unpushed, and
   that the next fix push or `merge-pr` carries them. A failed promote is reported, never silently skipped,
   and does not block the merge.
 
