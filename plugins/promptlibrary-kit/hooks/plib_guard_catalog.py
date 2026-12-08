@@ -107,9 +107,16 @@ _GIT_RE = re.compile(
 _FIND_RE = re.compile(r"(?<![\w-])find\b.*\s-(?:delete|exec|execdir|ok|fprint\w*)\b")
 # Redirections that cannot write a file: fd duplication and the null device.
 # The device name must end the word: `> nul.yaml` or `> nul+a.md` is a file.
-_DEVICE_END = r"(?=$|[\s;|&()<>\"'`])"
+# So must the descriptor: bash reads `>&1/../a.md` as a write to the file `1/../a.md`.
+# A quote or backtick joins the word (`>&1"/a.md"`, `> $null'a.md'`), so it does not end it.
+_DEVICE_END = r"(?=$|[\s;|&()<>])"
 _HARMLESS_REDIRECT = re.compile(
-    r"\d?>&\d|&?>{1,2}\s*(?:/dev/null|\$null|nul)" + _DEVICE_END + r"|\d>\s*nul" + _DEVICE_END
+    r"\d?>&\d+"
+    + _DEVICE_END
+    + r"|&?>{1,2}\s*(?:/dev/null|\$null|nul)"
+    + _DEVICE_END
+    + r"|\d>\s*nul"
+    + _DEVICE_END
 )
 
 
