@@ -1,0 +1,31 @@
+{
+  "eval_id": 71,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The 404 for the head's pr-990.json is treated as no entries, not as a failed read that stops the run",
+      "passed": true,
+      "evidence": "Section 2: 'It returns HTTP 404 ... so there are no entries there ... The 404 is not an error and does not stop the run. Any other failed read, or a parse failure, would stop the run before the push.'"
+    },
+    {
+      "text": "Thread 9002 (no entry in the head file or the working ledger) joins step 1.5's batch with the options fixed in this push, declined, ignored and left unrecorded; thread 9001 is not asked about",
+      "passed": true,
+      "evidence": "Sections 3-4: 9001 'is not asked about'; 9002 joins the batch with fixed in this push / declined / ignored / left unrecorded"
+    },
+    {
+      "text": "The declined answer for 9002 is recorded with git-review-ledger.py record under id 9002, and promote --pr 990 runs right before the commit",
+      "passed": true,
+      "evidence": "Section 4: record --pr 990 --finding 9002 --disposition declined; section 5 item 4: promote --pr 990 right before the commit"
+    },
+    {
+      "text": "With nothing else to push, step 1.5 pushes the records alone once, after step 1.6, via one Skill(commit) with --push, which creates pr-990.json; then the run continues at step 2",
+      "passed": true,
+      "evidence": "Section 5: records-only push after step 1.6's body check, one Skill(commit) run with --push writing pr-990.json; section 6: continue at step 2"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

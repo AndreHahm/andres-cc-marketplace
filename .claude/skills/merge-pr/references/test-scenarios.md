@@ -449,6 +449,10 @@ a fresh `gh repo view` (skill-reviewer M1, 2026-08-31):**
   one push
 - Same ledger, but nothing to fix → step 1.5 pushes the records alone, once, after step 1.6; step 2 then
   waits for that run and passes the review-outcomes check
+- The head has no `.claude/review-outcomes/pr-<number>.json` yet (the read returns `404`) and the working
+  ledger holds this PR's entries → step 1.5 counts the head as having no entries, puts any thread
+  without a ledger entry into its batch, and promotes, so its push creates the file; a read failing any
+  other way stops the run before the push
 - A Major's inline thread has no entry under its first comment id (it was recorded under a CI
   fingerprint) → the thread joins step 1.5's batch, its answer is recorded under the thread's id before
   the push, and step 2 does not stop on it
