@@ -323,7 +323,7 @@
             "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/plib-guard-catalog.sh\"",
             "shell": "bash",
             "timeout": 30,
-            "onError": "warn"
+            "onFailure": "continue"
           }
         ]
       },

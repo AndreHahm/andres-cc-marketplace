@@ -129,10 +129,10 @@ run.
   sets it (`prompts`), `catalog.yaml` or `promptlibrary-kit`, or a `.claude/promptlibrary-kit.local.json`
   exists in the current or project folder; it never reads a `Write`'s content. Only then does the full check run,
   through `uv` (only on a Python uv itself installed, never downloading one, and with an inherited
-  `VIRTUAL_ENV` dropped, so neither a `.venv` nor that variable chooses its interpreter), else `python3`,
+  `VIRTUAL_ENV` and `UV_PYTHON` dropped, so neither a `.venv` nor those variables choose its interpreter), else `python3`,
   else `python`, each in isolated mode (`-I`) and each tried only if it starts. It cannot see your answers to the skills' questions (SEC-3).
 - **If the hook itself fails** (no working `uv`, `python3` or `python`, an error in the check or its
-  30-second timeout), the call goes through and Claude Code shows a warning (`"onError": "warn"`, owner
+  30-second timeout), the call goes through and Claude Code shows a warning (`"onFailure": "continue"`, owner
   decision 2026-12-07), so a broken hook never blocks unrelated work. An interpreter that fails to run
   the check is followed by the next one before that happens. While the hook is broken the catalog's
   fingerprint check still blocks a changed prompt, but a direct edit of the approvals file is not stopped.
@@ -171,7 +171,9 @@ run.
   `.venv` names, which a repository could point at its own program; with it, uv uses only a Python it
   installed itself, and downloads one on first use when it has none (owner decision 2026-12-07). An
   inherited `VIRTUAL_ENV` still chooses the interpreter even with that option (uv 0.13.5, checked
-  2026-12-07), and the skills' calls do not drop it: not covered yet.
+  2026-12-07), and so does an inherited `UV_PYTHON`, which uv treats as an explicit request that
+  `only-managed` still allows. The skills' calls drop neither: not covered yet (the guard hook drops
+  both).
   The validator itself runs as `python -I` (Python's isolated mode; checked 2026-11-26 that the flag reaches
   the interpreter through `uv run`), so `PYTHONPATH` and other `PYTHON*` variables, the user site folder and
   the script's own folder cannot put a module such as `sitecustomize` in front of it. A `sitecustomize` or
