@@ -442,7 +442,6 @@ See language-specific guides for:
   ],
   "Stop": [
     {
-      "matcher": ".*",
       "hooks": [
         {
           "type": "command",

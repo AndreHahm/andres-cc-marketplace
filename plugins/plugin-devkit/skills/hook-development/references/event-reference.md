@@ -438,12 +438,7 @@ See `references/mcp-tools.md` for the full `mcp_tool` reference.
 
 **Important:** Should be very quick (user expecting to stop)
 
-**Example matcher:**
-```json
-{
-  "matcher": ".*"  // Always cleanup on stop
-}
-```
+**Matcher:** none. A `matcher` on `Stop` is silently ignored; the hook runs on every stop.
 
 ---
 

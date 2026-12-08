@@ -412,7 +412,6 @@ Hooks can be defined in `hooks.json`:
     ],
     "UserPromptSubmit": [
       {
-        "matcher": "deploy|release",
         "hooks": [
           {
             "type": "agent",
@@ -425,6 +424,8 @@ Hooks can be defined in `hooks.json`:
   }
 }
 ```
+
+`UserPromptSubmit` has no matcher support: a `matcher` there is silently ignored, so `deployment-validator` runs on every prompt and its own instructions must pass prompts that are not about a deployment.
 
 Or inline in `plugin.json`:
 

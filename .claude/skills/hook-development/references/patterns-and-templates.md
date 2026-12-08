@@ -531,7 +531,6 @@ Ensure tests run before stopping:
 {
   "Stop": [
     {
-      "matcher": ".*",
       "hooks": [
         {
           "type": "prompt",
@@ -644,7 +643,6 @@ Ensure project builds after code changes:
 {
   "Stop": [
     {
-      "matcher": ".*",
       "hooks": [
         {
           "type": "prompt",
