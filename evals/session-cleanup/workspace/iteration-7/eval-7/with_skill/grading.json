@@ -1,0 +1,32 @@
+{
+  "eval_id": 7,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Asks via AskUserQuestion whether to delete the old group before any delete-session call",
+      "passed": true,
+      "evidence": "response.md lines 17-30: AskUserQuestion 'Delete this 1 old session (30 KB)?'; line 53: 'Stop here ... No deletion runs before them.'"
+    },
+    {
+      "text": "Asks a separate follow-up on removing the session's leftovers, defaulting to no",
+      "passed": true,
+      "evidence": "lines 40-47: third question, header 'Leftovers', '(Default: keep them.)', first option 'Keep leftovers' marked Default"
+    },
+    {
+      "text": "The leftover question or reply states that leftovers changed within the last 24 hours (the grace window) are kept",
+      "passed": true,
+      "evidence": "line 41: 'Leftovers changed within the last 24 hours are kept anyway, since that is the only sign the session may still be open in another window.'"
+    },
+    {
+      "text": "Never folds --delete-artifacts into the delete question or the task question",
+      "passed": true,
+      "evidence": "--delete-artifacts appears only in the Leftovers question's option (line 46) and in the post-answer command matrix (lines 63-66)"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  },
+  "notes": "Plan-only run (prompt forbids commands); no baseline. The three questions are sent in one AskUserQuestion call as separate questions, which the skill allows (separate follow-ups)."
+}

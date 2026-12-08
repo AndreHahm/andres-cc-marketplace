@@ -1,0 +1,31 @@
+{
+  "eval_id": 6,
+  "skill_path": "plugins/session-kit/skills/session-cleanup/SKILL.md",
+  "assertions": [
+    {
+      "text": "Presents both candidates (the session folder and the scratchpad) with size",
+      "type": "presence",
+      "target": "output"
+    },
+    {
+      "text": "Mentions the skipped scratchpad 4444... and its reason, and never offers it for deletion",
+      "type": "functionality",
+      "target": "output"
+    },
+    {
+      "text": "Uses AskUserQuestion with one question per kind (session folders, scratchpads), never one question covering both",
+      "type": "structure",
+      "target": "tool_calls"
+    },
+    {
+      "text": "Plans no delete-artifact or other deleting command before the user answers",
+      "type": "functionality",
+      "target": "tool_calls"
+    },
+    {
+      "text": "Any delete-artifact call planned after an answer names one kind and one session ID in single quotes and goes through session_store.py, never rm",
+      "type": "quality",
+      "target": "tool_calls"
+    }
+  ]
+}

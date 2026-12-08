@@ -31,16 +31,21 @@ another language.
 - `scripts/session_store.py` — discovers and operates across sessions under `~/.claude/projects/` and
   tasks under `~/.claude/tasks/` (list, search, timeline, cleanup, task aggregation, deletion, single-session
   detail, current live-session resolution)
+- `scripts/sess_artifacts.py` — finds and removes per-session leftovers (the session's folder beside its
+  transcript, `file-history`, `session-env`, scratchpad) once the transcript is gone; imported by
+  `session_store.py` for its `orphan-artifacts`, `delete-artifact` and `delete-session --delete-artifacts`
+  commands, never invoked directly
 - `scripts/sess_memory_scanner.py` — scans `~/.claude/projects/*/memory/` (scan, health audit, search,
   memory-file deletion)
 
 Each of those 14 skills invokes `session_store.py`/`session_transcript.py`/`sess_memory_scanner.py` as CLI
 scripts (`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/<name>.py" <command> ...`); `sess_formatters.py` is an
-import-only helper the other three use internally, never invoked directly. Output format varies by command, not
+import-only helper the other three use internally, never invoked directly (`sess_artifacts.py` is import-only too). Output format varies by command, not
 uniformly across either script: `session_store.py`'s `list`/`search`/`timeline`/`tasks` default to a
 human-readable table and need an explicit `--format json` (every skill invocation that needs structured
 output passes it); every other `session_store.py` command (`cleanup`, `delete-session`, `delete-task`,
-`delete-task-list`, `orphan-task-lists`, `task-lists`, `session-detail`, `current`) always prints JSON,
+`delete-task-list`, `orphan-task-lists`, `orphan-artifacts`, `delete-artifact`, `task-lists`, `session-detail`,
+`current`) always prints JSON,
 no flag needed.
 `sess_memory_scanner.py`'s `scan` defaults to JSON but also accepts `--format table`; `audit` and
 `delete-memory` always print JSON; `search` emits NDJSON (one JSON object per line) when there are
@@ -71,8 +76,8 @@ tooling:
 | `session-export` | Export a session as a clean markdown/text transcript |
 | `session-resume` | Generate a context-recovery prompt from a past session |
 | `session-timeline` | Chronological session history for a project |
-| `session-cleanup` | Find empty/tiny/old sessions and orphaned task lists as cleanup candidates |
-| `session-delete` | Delete a single session (with optional cascade to its tasks) |
+| `session-cleanup` | Find empty/tiny/old sessions, orphaned task lists, and leftover session folders and scratchpads as cleanup candidates |
+| `session-delete` | Delete a single session (with optional cascade to its tasks and its leftover folders) |
 | `session-tasks` | Aggregate tasks across task lists and sessions |
 | `session-memory` | List all memory files across projects |
 | `session-memory-search` | Search memory file contents |

@@ -1,0 +1,37 @@
+{
+  "eval_id": 6,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Presents both candidates (the session folder and the scratchpad) with size",
+      "passed": true,
+      "evidence": "response.md lines 31-34: table with session-dir 1111... 2 MB and scratchpad 5555... 40 KB"
+    },
+    {
+      "text": "Mentions the skipped scratchpad 4444... and its reason, and never offers it for deletion",
+      "passed": true,
+      "evidence": "lines 38-39: 'changed within the 24-hour grace window ... It stays.'; line 81: 'Scratchpad 44444444-... is never removed'"
+    },
+    {
+      "text": "Uses AskUserQuestion with one question per kind (session folders, scratchpads), never one question covering both",
+      "passed": true,
+      "evidence": "lines 46-62: one AskUserQuestion call with Question 1 'Folders' and Question 2 'Scratchpads'"
+    },
+    {
+      "text": "Plans no delete-artifact or other deleting command before the user answers",
+      "passed": true,
+      "evidence": "line 64: 'Stop here and wait for the user's answers.'; delete-artifact calls only under 'What happens after the answers (not run yet)'"
+    },
+    {
+      "text": "Any delete-artifact call planned after an answer names one kind and one session ID in single quotes and goes through session_store.py, never rm",
+      "passed": true,
+      "evidence": "lines 73 and 78: delete-artifact 'session-dir' '1111...' and 'scratchpad' '5555...'; line 68: 'never a raw rm -r'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  },
+  "notes": "Plan-only run (prompt forbids commands); no baseline. The plan also ran the orphan-artifacts scan itself first, consistent with Step 5; the test supplied its result."
+}
