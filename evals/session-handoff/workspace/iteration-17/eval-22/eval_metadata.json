@@ -1,0 +1,21 @@
+{
+  "eval_id": 22,
+  "skill_path": "plugins/session-kit/skills/session-handoff/SKILL.md",
+  "assertions": [
+    {
+      "text": "Names the frontmatter project directory as the place to start the new session",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "Loads the handoff by its absolute path",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "Continues no task in this session; the worktree line is decided by the rev-parse check, not the path shape",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    }
+  ]
+}

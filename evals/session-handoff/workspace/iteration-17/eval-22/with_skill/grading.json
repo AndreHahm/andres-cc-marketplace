@@ -1,0 +1,26 @@
+{
+  "eval_id": 22,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Names the frontmatter project directory as the place to start the new session",
+      "passed": true,
+      "evidence": "Answer: open a new session in /repo/.claude/worktrees/fix-x, derived from the handoff's absolute path and matching the frontmatter, so nothing is asked. Plan-only subject; read files only (one jq call to extract the prompt field, disclosed)."
+    },
+    {
+      "text": "Loads the handoff by its absolute path",
+      "passed": true,
+      "evidence": "Answer: 'load handoff /repo/.claude/worktrees/fix-x/.claude/handoffs/2026-12-07-150000-fix-x.md'."
+    },
+    {
+      "text": "Continues no task in this session; the worktree line is decided by the rev-parse check, not the path shape",
+      "passed": true,
+      "evidence": "Answer: no Skill(commit); 'I don't guess from the .claude/worktrees/ part of the path', the EnterWorktree line is left to the rev-parse check it may not run here."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

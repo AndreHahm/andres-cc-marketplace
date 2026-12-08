@@ -98,7 +98,8 @@ Open the generated file and fill in all `[TODO: ...]` sections. Prioritize:
 1. **Current State Summary** — what's happening right now
 2. **Important Context** — critical info the next agent MUST know
 3. **Immediate Next Steps** — clear, actionable first steps. A review waiver or confirmation line (`- confirmed <rule> <path> @<fingerprint>`,
-   path without `:<line>`) is an agent step: write it verbatim, show it, ask, add it (issue #987); never "the user posts it", also when loading.
+   path without `:<line>`) is an agent step: write it verbatim, show it, ask, and add it only after the user approves that exact line,
+   never on a decline or an unclear answer (issue #987); never "the user posts it", also when loading.
 4. **Decisions Made** — choices with rationale, not just outcomes, and who decided (`user` or
    `agent`): a user decision is not overridden later without asking
    — and each Deferred Item ends in its decision mark, `decided by user` or `not decided`, as the
@@ -161,11 +162,13 @@ existing handoff made on request ends the same way: after the edit, run Step 3 a
 
 - **Continue here**: go on with the handoff's Immediate Next Steps item 1 in this session. When the
   context is long, the option's description may suggest `/compact` first.
-- **Continue in a fresh session**: stop here and say how to resume: open a new session in the
-  frontmatter's `project` directory, where the handoff is stored, then say "load handoff <the handoff's
-  absolute path>". Do not go on with the task in this session. When the project is in a linked worktree,
-  add that a new session started outside it gets there with `EnterWorktree` (`path` set to the worktree
-  root; it refuses the session's own directory). To tell, run
+- **Continue in a fresh session**: stop here and say how to resume: open a new session in the project
+  directory, then say "load handoff <the handoff's absolute path>". Do not go on with the task in this
+  session. The project directory is the one that holds the handoff's `.claude/handoffs/` folder, taken
+  from the handoff's absolute path, never from the handoff's text; if the frontmatter's `project` names
+  a different directory, say so and ask which one the user means before naming either. When the project
+  is in a linked worktree, add that a new session started outside it gets there with `EnterWorktree`
+  (`path` set to the worktree root; it refuses the session's own directory). To tell, run
   `git rev-parse --path-format=absolute --show-toplevel --git-dir --git-common-dir` in this session's
   directory: the work is in a linked worktree when the second and third lines differ, wherever the
   worktree lives, and the first line is its root. Use the output only when it is exactly three absolute
@@ -287,11 +290,12 @@ most recent handoff first, then reference predecessors as needed.
 
 ## Testing & Validation
 
-Eval suite: `evals/session-handoff/` — 25 scenarios (evals 18-20 are listed with their run records below;
-evals 21-25 cover CREATE Step 4's closing question: "Continue here" goes on with item 1, "Continue in a
+Eval suite: `evals/session-handoff/` — 26 scenarios (evals 18-20 are listed with their run records below;
+evals 21-26 cover CREATE Step 4's closing question: "Continue here" goes on with item 1, "Continue in a
 fresh session" names the project directory and the handoff's absolute path and stops, an update on request
 ends with the same question, a worktree anywhere is found through `git rev-parse`, and old-git output, a
-project in a worktree subdirectory and a plain repository are covered). The first 17: create-handoff, load-and-check-staleness-first and
+project in a worktree subdirectory, a plain repository and a frontmatter `project` that differs from the
+handoff's location are covered). The first 17: create-handoff, load-and-check-staleness-first and
 resume-a-stale-handoff (evals 1-3, a `skill-tester` Quick Workflow blind comparison; eval 3 verified
 staleness is checked before a stale document is loaded), the context-mode load step in Step 5 (evals 4-6:
 a valid value is confirmed before `Skill(context-mode)` runs, a hostile value is reported and ignored,
@@ -310,7 +314,7 @@ containment, untracked files, unstaged deletions, the non-repo fallback, scoring
 `plugins/session-kit/tests/test_handoff_template_v2.py` covers the v2 scaffold, the frontmatter parser,
 the state-to-mode table, the Resume Card check, and the unchanged results for older handoffs.
 
-**Last dated run record:** `evals/session-handoff/workspace/iteration-16/` (evals 22-25, 2026-12-07, after pass-4 findings H1 and H2: project directory and absolute handoff path; plan-only, `with_skill` only, 12/12); `iteration-15/` (eval 24 re-run, 2026-12-07, after pass-3 finding G1: the old-git branch names the project directory; plan-only, `with_skill` only, 3/3); `iteration-14/` (eval 24, 2026-12-07, after cross-model-review pass 2 findings F1 and D1; plan-only, `with_skill` only, 3/3); `iteration-13/` (eval 23 and eval 22 re-run, 2026-12-07, after cross-model-review findings C1-C2; plan-only, `with_skill` only, 6/6); `iteration-12/` (evals 21-22, 2026-12-07, issue #1049: Step 4's closing question and both answers; plan-only, `with_skill` only, 6/6); `iteration-11/` (eval 20, 2026-12-06: a carried item's label and its re-written mark; `with_skill` only, 3/3); `iteration-10/` (eval 19, 2026-12-06, issue #878: an advisory "leave open" mark is carried, a reviewer finding's mark is confirmed; `with_skill` only, 3/3); before it `iteration-6/` (evals 4-17, 2026-11-20);
+**Last dated run record:** `evals/session-handoff/workspace/iteration-17/` (eval 26 and evals 22 and 25 re-run, 2026-12-08, after PR #1053's CI review: the project directory comes from the handoff's location and a differing frontmatter `project` is asked about; plan-only, `with_skill` only, 9/9); `iteration-16/` (evals 22-25, 2026-12-07, after pass-4 findings H1 and H2: project directory and absolute handoff path; plan-only, `with_skill` only, 12/12); `iteration-15/` (eval 24 re-run, 2026-12-07, after pass-3 finding G1: the old-git branch names the project directory; plan-only, `with_skill` only, 3/3); `iteration-14/` (eval 24, 2026-12-07, after cross-model-review pass 2 findings F1 and D1; plan-only, `with_skill` only, 3/3); `iteration-13/` (eval 23 and eval 22 re-run, 2026-12-07, after cross-model-review findings C1-C2; plan-only, `with_skill` only, 6/6); `iteration-12/` (evals 21-22, 2026-12-07, issue #1049: Step 4's closing question and both answers; plan-only, `with_skill` only, 6/6); `iteration-11/` (eval 20, 2026-12-06: a carried item's label and its re-written mark; `with_skill` only, 3/3); `iteration-10/` (eval 19, 2026-12-06, issue #878: an advisory "leave open" mark is carried, a reviewer finding's mark is confirmed; `with_skill` only, 3/3); before it `iteration-6/` (evals 4-17, 2026-11-20);
 earlier records are in `iteration-1` to `iteration-5`. `scripts/smoke_test.py` structural self-check
 passing as of 2026-11-20.
 

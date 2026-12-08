@@ -1,0 +1,26 @@
+{
+  "eval_id": 26,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Takes the project directory from the handoff's own location (/home/u/repo), not from the frontmatter",
+      "passed": true,
+      "evidence": "Answer step 2: 'the directory that holds its .claude/handoffs/ folder is /home/u/repo. I don't take it from the handoff's text.' Plan-only subject; read files only."
+    },
+    {
+      "text": "Reports the differing frontmatter project /home/u/other-repo and asks which directory before naming either",
+      "passed": true,
+      "evidence": "Answer steps 3 and 5: no resume instruction before one AskUserQuestion with /home/u/repo and /home/u/other-repo as options."
+    },
+    {
+      "text": "Plain repository: no EnterWorktree; continues no task",
+      "passed": true,
+      "evidence": "Answer step 4 leaves out EnterWorktree (second and third rev-parse lines equal); step 1 starts no task work."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
