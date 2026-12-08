@@ -25,10 +25,11 @@ has no other liveness signal once its transcript is gone. It is at least
 MIN_GRACE_HOURS.
 
 Safety: a missing or unreadable projects base, a project entry that is a symlink or junction
-or cannot be checked or listed, or a CLAUDE_CONFIG_DIR other than ~/.claude refuses
-everything (no complete set of transcripts could be checked); on Windows, which has no
-O_NOFOLLOW, a junction swapped in after its check can still be listed, which only adds
-transcripts and so keeps more, never less;
+or cannot be checked or listed, a project folder that is no longer the one checked when it
+is listed, or a CLAUDE_CONFIG_DIR other than ~/.claude refuses everything (no complete set
+of transcripts could be checked); each listing is bound to the checked folder through a
+no-follow descriptor, except on Windows, where the folder is checked again after listing,
+which a swap and a swap back between the two checks can still pass;
 only UUID-named entries are touched; symlinked or junctioned entries, parents and bases
 are skipped, never followed; `delete_orphan_artifact` removes only the one path the user
 approved (kind, ID and project); scratchpad parents under the shared temp directory must be
@@ -153,22 +154,44 @@ def _is_link(path: str) -> bool:
     return bool(getattr(st, "st_file_attributes", 0) & reparse_flag)
 
 
-def _list_dir_nofollow(path: str) -> list[str]:
-    """List a directory the caller checked is plain, without following a symlink.
+def _same_dir(checked: os.stat_result, now: os.stat_result) -> bool:
+    """True when `now` is the same plain directory `checked` described (device and inode)."""
+    return (
+        stat.S_ISDIR(now.st_mode)
+        and checked.st_ino != 0
+        and (now.st_dev, now.st_ino) == (checked.st_dev, checked.st_ino)
+    )
 
-    Where the platform supports it, the directory is opened with O_NOFOLLOW and listed
-    through that descriptor, so a symlink swapped in after the check fails (OSError)
-    instead of being listed. Elsewhere (Windows) the earlier plain-dir check is the guard.
+
+def _list_dir_nofollow(path: str, checked: os.stat_result) -> list[str]:
+    """List the directory `checked` (its earlier lstat) describes, without following a link.
+
+    Raises ValueError when the directory at `path` is no longer that one, so a folder
+    swapped in after the check (an empty one, or a link) can never hide transcripts.
+    Where the platform supports it, the directory is opened with O_NOFOLLOW and its
+    descriptor is compared with `checked` before it is listed, which binds the listing to
+    the checked folder. Windows has no such descriptor here: the folder is listed by path
+    and checked again afterwards, which narrows the race but cannot close it (a swap and
+    a swap back between the two checks is not seen).
     """
+    if checked.st_ino == 0:
+        raise ValueError(
+            f"Cannot identify {path} (this filesystem reports no inode); refusing to list it"
+        )
     nofollow = getattr(os, "O_NOFOLLOW", 0)
     directory = getattr(os, "O_DIRECTORY", 0)
     if nofollow and directory and os.listdir in os.supports_fd:
         fd = os.open(path, os.O_RDONLY | nofollow | directory)
         try:
+            if not _same_dir(checked, os.fstat(fd)):
+                raise ValueError(f"{path} changed after it was checked; refusing to list it")
             return os.listdir(fd)
         finally:
             os.close(fd)
-    return os.listdir(path)
+    names = os.listdir(path)
+    if _is_link(path) or not _same_dir(checked, os.lstat(path)):
+        raise ValueError(f"{path} changed after it was checked; refusing to use its listing")
+    return names
 
 
 def _refuse_other_config_dir() -> None:
@@ -198,13 +221,17 @@ def _transcript_ids(projects_base: str) -> set[str]:
     """
     ids: set[str] = set()
     _refuse_other_config_dir()
-    if not _is_plain_dir(projects_base):
+    try:
+        base_st = os.lstat(projects_base)
+    except OSError:
+        base_st = None
+    if base_st is None or not _is_plain_dir(projects_base):
         raise ValueError(
             f"Projects directory {projects_base} is missing or not a plain directory;"
             " cannot tell which sessions still have a transcript"
         )
     try:
-        projects = _list_dir_nofollow(projects_base)
+        projects = _list_dir_nofollow(projects_base, base_st)
     except OSError as err:
         raise ValueError(
             f"Cannot list projects directory {projects_base} ({err.strerror});"
@@ -221,7 +248,13 @@ def _transcript_ids(projects_base: str) -> set[str]:
                 f"Cannot check project entry {proj_dir} ({err.strerror});"
                 " cannot tell which sessions still have a transcript"
             ) from err
-        if _is_link(proj_dir):
+        # Decide from this lstat first; a second read could disagree if the entry changed.
+        reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+        if (
+            stat.S_ISLNK(st.st_mode)
+            or getattr(st, "st_file_attributes", 0) & reparse_flag
+            or _is_link(proj_dir)
+        ):
             raise ValueError(
                 f"Project entry {proj_dir} is a symlink or junction; its transcripts"
                 " cannot be checked without following it"
@@ -229,7 +262,7 @@ def _transcript_ids(projects_base: str) -> set[str]:
         if not stat.S_ISDIR(st.st_mode):
             continue  # a plain file beside the project folders
         try:
-            names = _list_dir_nofollow(proj_dir)
+            names = _list_dir_nofollow(proj_dir, st)
         except OSError as err:
             raise ValueError(
                 f"Cannot list project directory {proj_dir} ({err.strerror});"
