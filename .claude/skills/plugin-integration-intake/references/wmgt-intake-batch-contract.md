@@ -120,6 +120,7 @@ the write uses the exact text in the hashed file, which the person may open firs
 - the full description of the first three records and the path of the hashed file, which holds every record's full text, with a statement that the approval covers that file and the person may open it first;
 - any credential, token or personal data noticed (a best-effort scan; the person's own review of the file is the real control for a large batch);
 - when any record sets `pr_link`, in bold: the links cannot be removed through the connector, and they may trigger Linear's GitHub automation, including a status change;
+- when any record sets `due_date` where its `before` is null, in bold: this path cannot clear a due date again, so those Issues cannot be returned to having none through intake;
 - the full hash and the batch id.
 
 Options are approve all N records, or reject. There is no "approve most". Any other answer (free text, a dismissed or

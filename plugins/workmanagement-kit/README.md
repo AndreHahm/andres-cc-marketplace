@@ -56,7 +56,10 @@ report) routes it through this plugin's `plugin-integration-intake` skill instea
   gate for every write. A single record gets the same preview and approval as a direct user
   request. Batch, query, update and classify are Linear-only: a batch of create or update records gets
   one hash-bound approval for the whole set, shown as a table rather than per record (a reject
-  cancels it), and an update cannot edit descriptions or close Issues. The one carve-out is an
+  cancels it), and an update cannot edit descriptions or close Issues. An update can set a due date
+  (which can hold a pull request's merge or close date, since Linear has no writable completed date;
+  it cannot be cleared) and attach a pull request link from the resolved repository; the link cannot
+  be removed through the connector. The one carve-out is an
   exact dedup-key query: it writes nothing, needs no approval and returns only match counts and
   Issue IDs, never titles or other fields.
 - **`work-transition-reviewer`** and **`work-intake-classifier`** — read-only Codex reviewer
@@ -201,10 +204,11 @@ Items still open from Wave 1:
   handoff-only entity types) have no direct read or write path today.
 - `plugin-integration-intake`'s trust-boundary gate had its first `security-reviewer` pass during
   this plugin's `plugin-lifecycle-downstream` QA run (2026-08-30); the Critical and Major findings
-  from that pass are fixed in that skill's own file. The batch, query and update operations had
-  separate `security-reviewer` passes during development (2026-10-09 onward); their final sign-off
-  is tracked in that skill's Testing & Validation quality gates and is not yet closed. Re-run the
-  pass again before this gate is wired to a live connector.
+  from that pass are fixed in that skill's own file. The batch, query, update and classify operations had
+  separate `security-reviewer` passes during development (2026-10-09 onward), and the whole gate a
+  release pass on 2026-11-30 with no open Critical or Major finding; that skill's Testing &
+  Validation quality gates record them. Re-run the pass again before this gate is wired to a live
+  connector.
 
 ## Contributing
 

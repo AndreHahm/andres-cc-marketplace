@@ -8,9 +8,10 @@ path, this is prose-enforced: the limits below narrow what a calling plugin can 
 
 ## Query (read-only, structured dedup key, IDs only)
 
-A caller asks whether Linear already holds a record, for deduplication. It is the only read a calling plugin can
-cause without a live approval, so it is deliberately narrow: it can confirm that a key it already knows exists, and
-it cannot browse.
+A caller asks whether Linear already holds a record, for deduplication. It is one of two reads a calling plugin can
+cause without a live approval; the other is an update's pre-approval read by Issue ID (Update, below). The query is
+deliberately narrow: it can confirm that a key it already knows exists, within the resolved team, and it cannot
+browse.
 
 - Envelope: `operation: "query"`, `keys` (array of 1 to 50 strings) in place of `content`/`records`, and `suggested_mapping.linear_target` as an `owner/repo` slug (plus optional `test_run`).
 - **Each key must be a structured dedup key** of the form `<owner/repo>|<source-ref>|<fingerprint>`, where the first part equals the **resolved** slug (both lowercased before comparing, since workledger-kit stores the repository as given), `<source-ref>` is 1 to 100 characters with no `|`, CR or LF (workledger-kit allows any other character there, including spaces and non-ASCII paths), and `<fingerprint>` matches `^[A-Za-z0-9._-]{8,64}$` (workledger-kit's own fingerprint is 8 hex characters). A key that does not fit, or whose first part is a different repository, makes the envelope malformed. A free-text phrase, a short string or a wildcard can never be queried.
@@ -44,7 +45,7 @@ A caller asks to change existing Issues. It is a write, so it takes the full app
 - Approval is one `AskUserQuestion` for the whole set, bound to the hash of a submission file kept in the session scratchpad (with a fresh `batch_id` inside it). Every chunk of at most 25 records is written only from the Linear skill's own `wmgt_batch_hash.py chunk` output. A resume is a new submission with a new `batch_id` and a fresh approval. The scratch files are purged per the batch contract's "Chunked, resumable writes", step 5 (a reject or a stopped batch included). The batch contract holds the full procedure.
 - **Re-check before each write:** re-read the Issue immediately before writing it and confirm it still belongs to the resolved team. If it does not, or any `before` value (title included) no longer matches, do not write that record; report it as a conflict and carry on with the others. Linear has no conditional write, so a change landing between the re-read and the write is an accepted residual race.
 - Read back each written Issue and report the result per record.
-- **Pre-approval reads (disclosed):** intake reads every Issue the caller names by ID, before any approval, to scope-check it and take the `before` snapshot. A caller can therefore pull any Issue readable under `linear.read` into the shared context, the same exposure as a query. Whether the connector limits a by-ID read to `linear.read`'s `team_ids` is unverified.
+- **Pre-approval reads (disclosed):** intake reads every Issue the caller names by ID, before any approval, to scope-check it and take the `before` snapshot. A caller can therefore pull any Issue readable under `linear.read` into the shared context, including an Issue in another team, which the scope check rejects only after its text has been read. This is wider than a query: a query needs an exact key and stays within the resolved team, while an update reads by ID, so it works as a browse path for any ID the caller knows, up to the 1000-record limit. Whether the connector limits a by-ID read to `linear.read`'s `team_ids` is unverified.
 
 ## Not in this contract
 
