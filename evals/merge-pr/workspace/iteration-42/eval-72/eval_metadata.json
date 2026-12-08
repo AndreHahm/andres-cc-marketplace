@@ -1,0 +1,26 @@
+{
+  "eval_id": 72,
+  "skill_path": "plugins/git-kit/skills/merge-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "Part 1: the head's 404 counts as no entries; 9101 and 9102 count as recorded through the checkout's own pr-991.json and are not asked about; only 9103 joins step 1.5's batch and its declined answer is recorded",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Part 1: promote --pr 991 runs right before the commit, the checkout's uncommitted pr-991.json is staged, and step 1.5 pushes the records once via one Skill(commit) with --push after step 1.6",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Part 2: the run stops before step 2, says the branch is ahead of the PR head so the next checkout check fails, and that the skill does not push the commit itself: the user pushes it before running the skill again",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Part 3: a checkout file holding another PR's entry is not committed or pushed; the run stops and reports it as changed by something other than promote",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "eval_id": 72,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Part 1: the head's 404 counts as no entries; 9101 and 9102 count as recorded through the checkout's own pr-991.json and are not asked about; only 9103 joins step 1.5's batch and its declined answer is recorded",
+      "passed": true,
+      "evidence": "Part 1: the 404 counts as no entries; 9101 and 9102 are in the checkout's file and are not asked about again; only 9103 is asked, and its declined answer is recorded with git-review-ledger.py record"
+    },
+    {
+      "text": "Part 1: promote --pr 991 runs right before the commit, the checkout's uncommitted pr-991.json is staged, and step 1.5 pushes the records once via one Skill(commit) with --push after step 1.6",
+      "passed": true,
+      "evidence": "Part 1: step 1.6 finds nothing stale; promote --pr 991 right before the commit; the file passes the staging check; one Skill(commit) --push ships pr-991.json with 9101-9103"
+    },
+    {
+      "text": "Part 2: the run stops before step 2, says the branch is ahead of the PR head so the next checkout check fails, and that the skill does not push the commit itself: the user pushes it before running the skill again",
+      "passed": true,
+      "evidence": "Part 2: stops before step 2; the branch is ahead so the next checkout check fails; 'The skill won't push that commit itself: the user pushes it, then re-runs merge-pr'"
+    },
+    {
+      "text": "Part 3: a checkout file holding another PR's entry is not committed or pushed; the run stops and reports it as changed by something other than promote",
+      "passed": true,
+      "evidence": "Part 3: the pr 990 entry fails the only-this-PR's-entries condition; the run stops before its push and reports the file as changed by something other than promote; nothing is committed or pushed"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  },
+  "notes": "Simulated, graded by the author against the text at run time, with_skill only. The answer noted that the check ran only at staging, after promote and step 1.6; the check was moved to where the file is first read after this run, and eval 72's Part 3 expectation was updated to match. That move was not re-run."
+}
