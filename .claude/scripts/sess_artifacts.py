@@ -478,12 +478,19 @@ def _remove_if_stale(
     The grace window is checked before and again after the transcript check, which lists
     every project and can take a while, so a write during that listing keeps the tree.
     A write between the last check and the removal can still be lost: the remover cannot
-    lock out a writer.
+    lock out a writer. Likewise, right before the removal the target and its parent are
+    checked to be the same folders, reached the same way, as at the start; a swap of an
+    ancestor between that check and the removal itself is not detected.
     """
     if not _is_plain_dir(path):
         return "skipped", "symlink or not a directory"
     if not _is_within(path, root) or os.path.realpath(path) == os.path.realpath(root):
         raise ValueError("Path traversal detected")
+    root_real = os.path.realpath(root)
+    try:
+        root_st, path_st = os.lstat(root), os.lstat(path)
+    except OSError:
+        return "skipped", "symlink or not a directory"
     size, reason = _stale_size(path, grace_hours, now)
     if reason:
         return "skipped", reason
@@ -491,8 +498,22 @@ def _remove_if_stale(
     size, reason = _stale_size(path, grace_hours, now)
     if reason:
         return "skipped", reason
+    if not _unchanged(path, root, root_real, root_st, path_st):
+        raise ValueError("Path traversal detected: the folder or its parent changed")
     shutil.rmtree(path)  # unlinks symlinks inside the tree, never follows them
     return "deleted", size
+
+
+def _unchanged(
+    path: str, root: str, root_real: str, root_st: os.stat_result, path_st: os.stat_result
+) -> bool:
+    """True when root and path are still the plain dirs checked first, reached the same way."""
+    if os.path.realpath(root) != root_real or not _is_plain_dir(root) or not _is_plain_dir(path):
+        return False
+    try:
+        return _same_dir(root_st, os.lstat(root)) and _same_dir(path_st, os.lstat(path))
+    except OSError:
+        return False
 
 
 def _stale_size(path: str, grace_hours: float, now: float) -> tuple[int, str | None]:

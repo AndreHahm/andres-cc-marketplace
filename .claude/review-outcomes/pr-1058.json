@@ -131,6 +131,16 @@
       "rule": "plugin-rulebook:R13"
     },
     {
+      "disposition": "accepted",
+      "finding": "codex-delta:artifact-lifecycle-safety:3848d3a0cf",
+      "line": 43,
+      "note": "Same risk as CodeRabbit's cross-config-dir finding; waived as deferred to #1061 with a maintainer confirmation.",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T15:19:43+00:00",
+      "rule": "artifact-lifecycle-safety"
+    },
+    {
       "disposition": "fixed",
       "finding": "codex-delta:filesystem-safety:0c27a2f90b",
       "line": 232,
@@ -158,6 +168,16 @@
       "path": "plugins/session-kit/scripts/sess_artifacts.py",
       "pr": 1058,
       "recorded_at": "2026-12-08T11:51:02+00:00",
+      "rule": "filesystem-safety"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "codex-delta:filesystem-safety:d904ac306e",
+      "line": 498,
+      "note": "Target and parent identity re-checked right before rmtree; the remaining moment before the delete waived as residual.",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T15:19:43+00:00",
       "rule": "filesystem-safety"
     },
     {

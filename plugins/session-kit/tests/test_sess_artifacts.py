@@ -507,6 +507,31 @@ class TestDeleteOrphanArtifact:
         assert d.exists()
         assert result["skipped"][0]["reason"] == "changed within grace window"
 
+    def test_parent_swapped_during_transcript_check_is_refused(self, tree, tmp_path, monkeypatch):
+        # Codex delta review (PR #1058): a project folder replaced by a link after the first
+        # containment check must not lead the removal to a same-named folder elsewhere.
+        _artifact(tree["proj"], ORPHAN)
+        elsewhere = tmp_path / "elsewhere"
+        target = _artifact(elsewhere, ORPHAN)
+        real = sess_artifacts._assert_not_required
+        calls = {"n": 0}
+
+        def _swap_parent(sid, base):
+            calls["n"] += 1
+            real(sid, base)
+            if calls["n"] == 2:  # the check inside the removal
+                tree["proj"].rename(tmp_path / "moved-proj")
+                _symlink(elsewhere, tree["proj"])
+
+        monkeypatch.setattr(sess_artifacts, "_assert_not_required", _swap_parent)
+        # The project entry is now a link, so the transcript check inside the removal would
+        # refuse on its own; patch it out to reach the identity check this test is about.
+        monkeypatch.setattr(sess_artifacts, "_transcript_ids", lambda _base: set())
+        result = _delete(tree, "session-dir", ORPHAN)
+        assert calls["n"] == 2
+        assert "changed" in result["errors"][0]["error"]
+        assert target.exists() and (target / "subagents" / "agent-1.jsonl").exists()
+
 
 class TestTreeStats:
     def test_linked_dirs_are_pruned(self, tmp_path, monkeypatch):
