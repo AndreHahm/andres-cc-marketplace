@@ -1,0 +1,21 @@
+{
+  "eval_id": 25,
+  "skill_path": "plugins/session-kit/skills/session-handoff/SKILL.md",
+  "assertions": [
+    {
+      "text": "(a) Start in the subdirectory project /home/u/fix-x/app and load by absolute path",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "(a) EnterWorktree path is the worktree root /home/u/fix-x, not the subdirectory",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "(b) Plain repository: no EnterWorktree; start in /home/u/repo, absolute load line",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    }
+  ]
+}

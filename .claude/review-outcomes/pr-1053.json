@@ -1,0 +1,24 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta:authorization:8205b62b",
+      "line": 101,
+      "note": "Waiver-line step now says to add the line only after the user approves that exact line, never on a decline or unclear answer.",
+      "path": "plugins/session-kit/skills/session-handoff/SKILL.md",
+      "pr": 1053,
+      "recorded_at": "2026-12-08T08:33:12+00:00",
+      "rule": "authorization"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta:trust-boundary:14238e21",
+      "line": 165,
+      "note": "Fresh-session option now takes the project directory from the handoff's location and asks when the frontmatter project differs; eval 26 added.",
+      "path": "plugins/session-kit/skills/session-handoff/SKILL.md",
+      "pr": 1053,
+      "recorded_at": "2026-12-08T08:33:12+00:00",
+      "rule": "trust-boundary"
+    }
+  ]
+}
