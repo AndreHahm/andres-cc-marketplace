@@ -110,8 +110,10 @@ the authoritative ceiling** if `min_rounds` is ever misconfigured higher than it
 
 **Every path that ends this step without posting a trigger is terminal** (skipped at `max_rounds`, the user
 answers "No further round for now", no reviewer survives 8c, or a CI-only run at or above `min_rounds`):
-before stopping, run the ledger promotion (`references/fix-self-review.md` 4e) when a fix commit still
-follows. A CI-only run, and a run that answered 8b before its fix push ("Decide the next round before the
+before stopping, when a fix commit still follows, run `git-review-ledger.py promote --pr <N>` right before
+that commit: it moves the PR's working-ledger entries into the tracked `.claude/review-outcomes/pr-<N>.json`,
+which is staged with the commit and ships in its push, and a failed promote is reported, never silently
+skipped (the full ledger rules are in `references/fix-self-review.md` 4e). A CI-only run, and a run that answered 8b before its fix push ("Decide the next round before the
 fix push" above), has normally promoted already, before its fix commit. Entries recorded after the last fix
 commit, or in a run with no fix commit, are not promoted and not pushed on their own: they stay in the
 working ledger for the next fix push or `merge-pr` step 1.5's pre-merge push (4e, "No records-only push"). Step 7 cannot do it, because whether another round follows is only
