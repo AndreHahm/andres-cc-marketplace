@@ -108,7 +108,7 @@ Result: If .gitignore missing, tool blocked with message "Missing .gitignore fil
 
 **Severity:** Without valid JSON on stdout, a hook failure: a non-blocking error (unset can block on Windows without Git Bash, see the matrix below), unless the hook sets `"onFailure": "block"` (`command`/`http`/`mcp_tool` hooks on events where it applies), which then blocks like exit 2. See [Combining Exit Codes with onFailure](#combining-exit-codes-with-onfailure).
 
-**stdout handling:** Ignored, unless it is JSON that passes schema validation: then the JSON fields decide and the exit is not a failure, except under `"onFailure": "block"` (see [Signaling Mode](#signaling-mode-exit-code-vs-structured-json))
+**stdout handling:** Ignored, unless it is JSON that passes schema validation: then, on most events, the JSON fields decide and the exit is not a failure, except under `"onFailure": "block"` (see [Signaling Mode](#signaling-mode-exit-code-vs-structured-json) for the events where this does not hold)
 
 **stderr handling:** A failure notice is shown; the stderr detail only in verbose mode (not to Claude)
 
@@ -145,6 +145,13 @@ A hook must choose exactly one signaling mode:
 - **Exit `1` or any code other than `0` and `2`, with valid JSON:** the JSON fields decide and the exit code is ignored, unless the hook sets `"onFailure": "block"` (where it applies): then the run counts as a failure and blocks.
 - **Exit `2` with JSON:** the action stays blocked; a `PreToolUse` call stays blocked even when the JSON returns `"allow"`. If the JSON makes a blocking decision, its reason replaces stderr as the message.
 
+**Event exceptions** (hooks reference, "Exit code output"): the rule above holds on most events, but not on these:
+
+- **`Elicitation` and `ElicitationResult`:** `hookSpecificOutput` is applied only on exit `0` and ignored on any other exit code.
+- **Events that discard hook output, such as `StopFailure`:** the JSON is ignored on any exit code, apart from side-effect fields like `terminalSequence`.
+- **`WorktreeCreate`:** any nonzero exit makes worktree creation fail, whatever the JSON says (its stdout is read as the worktree path).
+- **`WorktreeRemove`:** any nonzero exit makes the removal fail if the worktree's directory still exists afterward.
+
 Keep to one mode anyway: exit `0` with JSON, or exit `2` with the reason on stderr.
 
 ---
@@ -180,7 +187,7 @@ The hook's `onFailure` setting decides what happens when the hook **fails**; it 
 |---------|-----------|----------|
 | Exit 0 | any | Success: stdout JSON (if any) is applied |
 | Exit 2 | any | Blocking verdict for that event (e.g. a PreToolUse tool call is blocked); not a failure |
-| Exit 1 or any other code, with JSON that passes schema validation | `continue` or unset | Not a failure: the JSON fields decide (a JSON block decision blocks) and the exit code is ignored |
+| Exit 1 or any other code, with JSON that passes schema validation | `continue` or unset | Not a failure: the JSON fields decide (a JSON block decision blocks) and the exit code is ignored, except on the events listed under [Signaling Mode](#signaling-mode-exit-code-vs-structured-json) |
 | Exit 1 or any other code, without valid JSON | `continue` or unset | Non-blocking error: notice shown, action proceeds (unset can block on Windows without Git Bash, for a shell-form `PreToolUse`, `PermissionRequest` or `PreSkillShellCommand` hook) |
 | Exit 1 or any other code | `block` | Blocked like exit 2, even if the hook printed JSON that allows the action |
 | Timeout, can't start, invalid JSON | `continue` or unset | Non-blocking error: action proceeds (unset can block on Windows without Git Bash, for a shell-form `PreToolUse`, `PermissionRequest` or `PreSkillShellCommand` hook) |

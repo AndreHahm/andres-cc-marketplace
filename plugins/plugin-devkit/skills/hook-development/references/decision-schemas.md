@@ -2,7 +2,7 @@
 
 JSON output structure for each event type. Command hooks return JSON via stdout; prompt hooks use structured responses.
 
-**Print JSON with exit code `0`.** Claude Code also reads valid JSON on other exit codes, but exit `2` blocks whatever the JSON says, and under `"onFailure": "block"` any other nonzero exit counts as a failure (see `references/exit-code-behavior.md`, "Signaling Mode"). Pick one signaling mode per hook: exit-code mode, or structured JSON mode with exit `0`.
+**Print JSON with exit code `0`.** Claude Code also reads valid JSON on other exit codes on most events, but exit `2` blocks whatever the JSON says, and under `"onFailure": "block"` any other nonzero exit counts as a failure (see `references/exit-code-behavior.md`, "Signaling Mode", which also lists the events where JSON on a nonzero exit is not applied). Pick one signaling mode per hook: exit-code mode, or structured JSON mode with exit `0`.
 
 ## Table of Contents
 
@@ -270,7 +270,7 @@ If multiple SessionStart hooks run, all `additionalContext` values concatenated 
 - Action: Blocked, shown as reason to Claude
 
 **Exit 1, 3, etc. (Failure, non-blocking by default):**
-- stdout: Ignored, unless it is JSON that passes schema validation: then the JSON fields decide and the exit code is ignored, except under `"onFailure": "block"`
+- stdout: Ignored, unless it is JSON that passes schema validation: then, on most events, the JSON fields decide and the exit code is ignored, except under `"onFailure": "block"` (event exceptions: see `references/exit-code-behavior.md`, "Signaling Mode")
 - stderr: Shown in verbose mode only (not to Claude)
 - Action: Proceeds, error logged; under `"onFailure": "block"` (where it applies) the exit is a failure and blocks like exit 2
 

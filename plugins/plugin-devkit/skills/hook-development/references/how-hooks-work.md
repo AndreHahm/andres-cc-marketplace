@@ -447,7 +447,7 @@ Hook result processed (logged, etc.)
 
 ## Hook Failure & onFailure
 
-A hook **fails** when it can't start (missing script or interpreter), exits with a code other than 0 or 2 (when it also prints JSON that passes schema validation, that exit counts as a failure only under `"onFailure": "block"`; otherwise the JSON decides), reaches its `timeout`, or prints JSON that can't be parsed or fails schema validation. An HTTP hook fails on a connection error or a non-2xx status; an `mcp_tool` hook fails when its server isn't connected or its tool returns an error. Exit code 2 is not a failure: it is the hook's own blocking verdict (see `exit-code-behavior.md`).
+A hook **fails** when it can't start (missing script or interpreter), exits with a code other than 0 or 2 (when it also prints JSON that passes schema validation, that exit counts as a failure only under `"onFailure": "block"`; otherwise the JSON decides, on most events: `exit-code-behavior.md`, "Signaling Mode", lists the exceptions), reaches its `timeout`, or prints JSON that can't be parsed or fails schema validation. An HTTP hook fails on a connection error or a non-2xx status; an `mcp_tool` hook fails when its server isn't connected or its tool returns an error. Exit code 2 is not a failure: it is the hook's own blocking verdict (see `exit-code-behavior.md`).
 
 On most events, a failed hook is a **non-blocking error**: Claude Code shows a `hook failed` (or `timed out`) notice and the action goes ahead. A policy hook with a wrong path or a crashing script then lets everything through. The `onFailure` field changes that.
 
@@ -505,7 +505,7 @@ output      exit-2         ┌───┴──────────┐
                      as exit 2)      notice, action proceeds
 ```
 
-An exit code other than 0 or 2 with JSON that passes schema validation takes the Failure branch only under `onFailure: "block"`; otherwise the JSON fields decide, as on exit 0.
+An exit code other than 0 or 2 with JSON that passes schema validation takes the Failure branch only under `onFailure: "block"`; otherwise, on most events, the JSON fields decide, as on exit 0 (`exit-code-behavior.md`, "Signaling Mode", lists the events where they do not).
 
 ## Top-Level File Structure
 
