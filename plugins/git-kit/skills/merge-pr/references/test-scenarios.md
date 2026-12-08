@@ -453,6 +453,11 @@ a fresh `gh repo view` (skill-reviewer M1, 2026-08-31):**
   ledger holds this PR's entries → step 1.5 counts the head as having no entries, puts any thread
   without a ledger entry into its batch, and promotes, so its push creates the file; a read failing any
   other way stops the run before the push
+- An earlier step 1.5 promoted two records but its commit was declined: the working ledger has no entries
+  for the PR, the head's file lacks them and the checkout's own `pr-<number>.json` holds them, uncommitted →
+  those threads are not asked about again, and the file is staged in this step's push
+- Step 1.5's records commit lands but its push fails → the run stops before step 2 and says the local branch
+  is ahead of the PR head, so the next run's checkout check fails until that commit is pushed
 - A Major's inline thread has no entry under its first comment id (it was recorded under a CI
   fingerprint) → the thread joins step 1.5's batch, its answer is recorded under the thread's id before
   the push, and step 2 does not stop on it
