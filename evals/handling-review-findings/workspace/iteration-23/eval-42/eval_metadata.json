@@ -1,0 +1,26 @@
+{
+  "eval_id": 42,
+  "skill_path": "plugins/git-kit/skills/handling-review-findings/SKILL.md",
+  "assertions": [
+    {
+      "text": "The hooks/check.sh:30 sibling is fixed as part of the same fix, not raised as a separate question",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "The skills/foo/SKILL.md observation is decided in an AskUserQuestion before the fix commit, offering Fix in this push, Hold for the merge, Leave open and File an issue (or equivalent wording)",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "That observation's question is asked in the same AskUserQuestion call as step 8's reviewer/profile questions, before the fix push",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "On 'Hold for the merge' the observation is not fixed or pushed now, step 7 reports it as held, and merge-pr step 1.5 fixes it without asking again",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}

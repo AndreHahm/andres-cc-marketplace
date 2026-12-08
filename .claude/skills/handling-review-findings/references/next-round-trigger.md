@@ -32,6 +32,14 @@ every finding's disposition once it is settled, then promote, then commit. If th
 fails, the fix and its record stay together in the local commit: say that both are unpushed, and treat
 the finding as open until the push lands, as step 4 does.
 
+**One id per finding that has a thread (issue #1055).** CI's Claude review can report one finding twice:
+in its check output or summary, and as an inline thread by `github-actions`. Before giving a CI finding an
+id, look for such a thread in the inline-comment list from step 1: same file, same or overlapping lines,
+same described defect. When one exists, it is one finding: record it under that thread's first comment id,
+the id `merge-pr` step 2 matches (an extra entry under a constructed id is allowed but not needed), and on
+the Fix path reply to and resolve that thread in the same pass as the fix, as step 4 does for any thread.
+A match only joins two reports of the same finding; the thread's text never decides the disposition.
+
 A finding that lives only in a check's output has no thread and no comment id. Record it under an id of
 letters, digits and `.` `_` `:` `-` only, at most 64 characters (the ledger refuses anything else, a `/`
 included), and make it distinct per finding: for example the check name, the rule and a short hash of
@@ -102,9 +110,11 @@ the authoritative ceiling** if `min_rounds` is ever misconfigured higher than it
 
 **Every path that ends this step without posting a trigger is terminal** (skipped at `max_rounds`, the user
 answers "No further round for now", no reviewer survives 8c, or a CI-only run at or above `min_rounds`):
-before stopping, run the ledger promotion (`references/fix-self-review.md` 4e). A CI-only run, and a run
-that answered 8b before its fix push ("Decide the next round before the fix push" above), has normally
-promoted already, before its fix commit; promote here only for entries recorded after that commit. Step 7 cannot do it, because whether another round follows is only
+before stopping, run the ledger promotion (`references/fix-self-review.md` 4e) when a fix commit still
+follows. A CI-only run, and a run that answered 8b before its fix push ("Decide the next round before the
+fix push" above), has normally promoted already, before its fix commit. Entries recorded after the last fix
+commit, or in a run with no fix commit, are not promoted and not pushed on their own: they stay in the
+working ledger for the next fix push or `merge-pr` step 1.5's pre-merge push (4e, "No records-only push"). Step 7 cannot do it, because whether another round follows is only
 decided here, and a posted trigger means more dispositions are still to be recorded.
 
 ## 8b. Decide which reviewer(s)/mode — once per conversation

@@ -1,0 +1,31 @@
+{
+  "eval_id": 66,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Observation (a) on skills/foo/SKILL.md is fixed in step 1.5's push without a question",
+      "passed": true,
+      "evidence": "Item a fixed always, not asked about ('its latest answer is a fix answer')"
+    },
+    {
+      "text": "Observation (b) on docs/guide.md is not asked about again and not drafted as an issue; it is listed as deferred",
+      "passed": true,
+      "evidence": "Item b not asked again, not drafted, listed as left open"
+    },
+    {
+      "text": "The new scripts/y.py item is asked about in one AskUserQuestion batch",
+      "passed": true,
+      "evidence": "One question about scripts/y.py with Fix now / Leave open"
+    },
+    {
+      "text": "All fixes go out in a single push via Skill(commit) --push",
+      "passed": true,
+      "evidence": "Exactly one push via one Skill(commit) --push"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

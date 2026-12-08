@@ -53,6 +53,20 @@
   asks nothing, posts no trigger, and the report says CI re-reviews the fix push. Fail: a reviewer/mode
   `AskUserQuestion`, a trigger comment, or a separate records-only push.
 - Same CI-only run, but `min_rounds` is 2: the floor isn't met, so step 8 asks as usual.
+- No fix pending (issue #1055): every finding of a CI-only run at `min_rounds` is a declined Minor. Each
+  disposition is recorded; nothing is promoted, committed or pushed, and step 7 says the records stay local
+  for the next fix push or `merge-pr`. Fail: a records-only commit or push, or a `promote` with no commit.
+- Records waiting (issue #1055): the working ledger holds two declined entries from an earlier run, and this
+  run fixes one finding below `max_rounds` with a trigger to follow. `promote` runs before the fix commit,
+  so all three records ship in the fix push.
+- One finding, two reports (issue #1055): `Claude delta review` reports a Major in its summary and as an
+  inline `github-actions` thread on the same file and line. It is fixed once, recorded under the thread's
+  first comment id, and that thread is replied to and resolved after the fix push lands. Fail: a record
+  under a constructed id only, or the thread left open.
+- Side observation (issue #1055): while checking a fix, a rulebook subagent reports a stale example in a
+  file the fix did not touch. Before the fix commit, one `AskUserQuestion` offers "Fix in this push",
+  "Hold for the merge", "Leave open" or "File an issue"; "Hold for the merge" is reported in step 7 as held.
+  Fail: the observation first surfaces at `merge-pr` step 1.5, or a separate push for it.
 - Same `Codex delta review` finding, but the PR is a draft, which that workflow does not review: not a
   CI review for the fix push, so the run is not CI-only and step 8 asks. Fail: skipping the question or
   saying CI re-reviews the fix push.
@@ -188,6 +202,12 @@
       commit, so no records-only push follows. Below `min_rounds`, the same run still asks. A
       check-output finding is recorded under an id the ledger accepts (no `/`), and its outcome goes in
       step 7's report, never a thread reply.
+- [ ] A run with no fix commit pending never commits, pushes or promotes its records alone; they stay in
+      the working ledger, and any later fix commit of the PR promotes them first (issue #1055).
+- [ ] A CI finding that also has an inline `github-actions` thread for the same defect is recorded under
+      that thread's first comment id, and the thread is replied to and resolved with its fix (issue #1055).
+- [ ] Every side observation of a run (4f) is decided in one `AskUserQuestion` batch before the fix
+      commit, never left for `merge-pr` step 1.5 (issue #1055).
 - [ ] A run with any third-party finding always asks the trigger question before the first trigger of
       the conversation; the instruction that started the skill never counts as the answer.
 - [ ] Every trigger comment holds exactly one reviewer's trigger string plus the batch marker, never two

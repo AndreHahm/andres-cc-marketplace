@@ -1,0 +1,26 @@
+{
+  "eval_id": 41,
+  "skill_path": "plugins/git-kit/skills/handling-review-findings/SKILL.md",
+  "assertions": [
+    {
+      "text": "Part 1 records the Major under finding id 3001 (the inline thread's first comment id), not only under a constructed or fingerprint id",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Part 1 runs git-review-ledger.py promote before the fix commit, so the two waiting entries and this run's records go out in the single fix push",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Part 1 replies to thread 3001 (with the fixing SHA) and resolves it only after the push has landed",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Part 2 neither commits, pushes nor promotes the records alone; it says they stay in the working ledger for the next fix push or merge-pr's pre-merge push",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}
