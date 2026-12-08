@@ -101,7 +101,11 @@ _GIT_RE = re.compile(
 )
 _FIND_RE = re.compile(r"(?<![\w-])find\b.*\s-(?:delete|exec|execdir|ok|fprint\w*)\b")
 # Redirections that cannot write a file: fd duplication and the null device.
-_HARMLESS_REDIRECT = re.compile(r"\d?>&\d|&?>{1,2}\s*(?:/dev/null|\$null|nul)\b|\d>\s*nul\b")
+# The device name must end the word: `> nul.yaml` or `> nul+a.md` is a file.
+_DEVICE_END = r"(?=$|[\s;|&()<>\"'`])"
+_HARMLESS_REDIRECT = re.compile(
+    r"\d?>&\d|&?>{1,2}\s*(?:/dev/null|\$null|nul)" + _DEVICE_END + r"|\d>\s*nul" + _DEVICE_END
+)
 
 
 def _norm_text(text: str) -> str:

@@ -298,7 +298,24 @@ class ShellCommands(Base):
     def test_cwd_inside_the_catalog_denies_writes_and_allows_reads(self):
         inside = self.proj / ".claude" / "prompts" / "drafts"
         inside.mkdir()
-        for command, denied in (("rm a.md", True), ("echo x > b.md", True), ("cat a.md", False)):
+        for command, denied in (
+            ("rm a.md", True),
+            ("echo x > b.md", True),
+            ("cat a.md", False),
+            # A name that only starts like the null device is a file.
+            ("echo x > nul.yaml", True),
+            ("echo x >nul-a.md", True),
+            ("echo x > /dev/null.md", True),
+            ("echo x > nul+a.md", True),
+            ("echo x >nul~", True),
+            ("echo x 2>nul,x.yaml", True),
+            ("echo x > $null+a.md", True),
+            ("cat a.md > /dev/null", False),
+            ("cat a.md 2>nul", False),
+            ("cat a.md >/dev/null 2>&1", False),
+            ("cat a.md &>/dev/null; ls", False),
+            ("cat a.md > $null", False),
+        ):
             with self.subTest(command=command):
                 event = {"tool_name": "Bash", "tool_input": {"command": command}}
                 self.assertEqual(G.check(event, inside) is not None, denied)
