@@ -41,6 +41,15 @@
       "rule": "claude-general"
     },
     {
+      "disposition": "declined",
+      "finding": "claude-general:48009431201-0",
+      "line": 436,
+      "note": "Keyword prompt filter limit (synonyms, broad match, model hooks still run); non-blocking, user declined.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/advanced-hooks.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T07:34:03+00:00"
+    },
+    {
       "disposition": "fixed",
       "finding": "dependency-reviewer:121575a4a1de0ea21a2afe47419e8170",
       "line": 191,
@@ -49,6 +58,16 @@
       "pr": 1046,
       "recorded_at": "2026-12-07T13:37:48+00:00",
       "rule": "documentation-accuracy"
+    },
+    {
+      "disposition": "declined",
+      "finding": "dependency-reviewer:3ee98837ba2f3e0c0f2b60fb05aa7925",
+      "line": 907,
+      "note": "Pre-existing file-matcher row; listed under PR Open Items, user declined here.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/patterns-and-templates.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T07:34:03+00:00",
+      "rule": "example-hook behavior"
     },
     {
       "disposition": "fixed",
@@ -71,6 +90,16 @@
       "rule": "authorization-gate"
     },
     {
+      "disposition": "declined",
+      "finding": "dependency-reviewer:fe5f0872fef12ae21f89a016c8ab3b61",
+      "line": 422,
+      "note": "Keyword prompt filter limit (synonyms, broad match, model hooks still run); non-blocking, user declined.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/advanced-hooks.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T07:34:03+00:00",
+      "rule": "example-hook behavior"
+    },
+    {
       "disposition": "fixed",
       "finding": "hook-reviewer:95fe73a2c8b1a973775df4b2070e4291",
       "line": 72,
@@ -89,6 +118,26 @@
       "pr": 1046,
       "recorded_at": "2026-12-07T15:03:48+00:00",
       "rule": "plugin-rulebook:R20"
+    },
+    {
+      "disposition": "declined",
+      "finding": "plugin-rulebook-checker:b02b198abdfe708c51139eb9931c058e",
+      "line": 489,
+      "note": "Pre-existing long JSON block (R18 size advisory); non-blocking, user declined.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/advanced-hooks.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T07:34:03+00:00",
+      "rule": "plugin-rulebook:R18"
+    },
+    {
+      "disposition": "declined",
+      "finding": "plugin-rulebook-checker:b8ffb795fd867e39e8cbc87c6469b993",
+      "line": 555,
+      "note": "Pre-existing long JSON block (R18 size advisory); non-blocking, user declined.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/advanced-hooks.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T07:34:03+00:00",
+      "rule": "plugin-rulebook:R18"
     },
     {
       "disposition": "fixed",
@@ -151,6 +200,16 @@
       "rule": "plugin-rulebook:R5"
     },
     {
+      "disposition": "declined",
+      "finding": "plugin-rulebook-checker:fe5f0872fef12ae21f89a016c8ab3b61",
+      "line": 422,
+      "note": "Pre-existing long JSON block (R18 size advisory); non-blocking, user declined.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/advanced-hooks.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T07:34:03+00:00",
+      "rule": "plugin-rulebook:R18"
+    },
+    {
       "disposition": "fixed",
       "finding": "security-reviewer:7ed0ceda7c68112ff5cae904dc42dfd5",
       "line": 249,
@@ -161,6 +220,16 @@
       "rule": "guidance-accuracy"
     },
     {
+      "disposition": "declined",
+      "finding": "security-reviewer:9408403aeb4f79659d5cd61bf329df06",
+      "line": 374,
+      "note": "Keyword prompt filter limit (synonyms, broad match, model hooks still run); non-blocking, user declined.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/patterns-and-templates.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T07:34:03+00:00",
+      "rule": "example-hook-gate"
+    },
+    {
       "disposition": "fixed",
       "finding": "security-reviewer:d2b81c5ae38d2e43778b162b5517bfea",
       "line": 729,
@@ -169,6 +238,16 @@
       "pr": 1046,
       "recorded_at": "2026-12-07T14:09:27+00:00",
       "rule": "guidance-accuracy"
+    },
+    {
+      "disposition": "declined",
+      "finding": "security-reviewer:ff11849ebdba8ece7ef18d9b989052de",
+      "line": 436,
+      "note": "Keyword prompt filter limit (synonyms, broad match, model hooks still run); non-blocking, user declined.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/advanced-hooks.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T07:34:03+00:00",
+      "rule": "example-hook-gate"
     },
     {
       "disposition": "declined",
@@ -219,6 +298,16 @@
       "pr": 1046,
       "recorded_at": "2026-12-08T06:20:43+00:00",
       "rule": "accuracy"
+    },
+    {
+      "disposition": "declined",
+      "finding": "skill-reviewer:3ee98837ba2f3e0c0f2b60fb05aa7925",
+      "line": 907,
+      "note": "Pre-existing nit in nearby text; non-blocking, user declined.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/patterns-and-templates.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T07:34:04+00:00",
+      "rule": "correctness"
     },
     {
       "disposition": "fixed",
@@ -282,6 +371,16 @@
     },
     {
       "disposition": "declined",
+      "finding": "skill-reviewer:7111fbd126205ff26f6d02940843a144",
+      "line": 412,
+      "note": "Pre-existing nit in nearby text; non-blocking, user declined.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/patterns-and-templates.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T07:34:04+00:00",
+      "rule": "correctness"
+    },
+    {
+      "disposition": "declined",
       "finding": "skill-reviewer:7806941e6fe7eea149b0aee718f71efa",
       "line": 5,
       "note": "R14 reference-chain links are advisory; user chose to leave them as they are.",
@@ -309,6 +408,16 @@
       "pr": 1046,
       "recorded_at": "2026-12-07T15:03:47+00:00",
       "rule": "guidance-accuracy"
+    },
+    {
+      "disposition": "declined",
+      "finding": "skill-reviewer:9408403aeb4f79659d5cd61bf329df06",
+      "line": 374,
+      "note": "Keyword prompt filter limit (synonyms, broad match, model hooks still run); non-blocking, user declined.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/patterns-and-templates.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T07:34:03+00:00",
+      "rule": "hook-behavior"
     },
     {
       "disposition": "fixed",
@@ -339,6 +448,16 @@
       "pr": 1046,
       "recorded_at": "2026-12-07T13:37:48+00:00",
       "rule": "documentation-correctness"
+    },
+    {
+      "disposition": "declined",
+      "finding": "skill-reviewer:fe5f0872fef12ae21f89a016c8ab3b61",
+      "line": 422,
+      "note": "Keyword prompt filter limit (synonyms, broad match, model hooks still run); non-blocking, user declined.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/advanced-hooks.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T07:34:04+00:00",
+      "rule": "performance"
     },
     {
       "disposition": "fixed",
