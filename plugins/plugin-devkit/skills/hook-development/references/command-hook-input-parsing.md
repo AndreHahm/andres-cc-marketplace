@@ -202,7 +202,7 @@ fi
 
 Exit codes matter:
 - `exit 0` - Success (no error output)
-- `exit 1` - Without JSON on stdout: a non-blocking error (only shown in verbose mode), unless the hook sets `"onFailure": "block"`: then it blocks like exit 2. With valid JSON on stdout, the JSON fields decide instead, except under `"block"` (see `references/exit-code-behavior.md`)
+- `exit 1` - Without JSON on stdout: a non-blocking error (only shown in verbose mode), unless the hook sets `"onFailure": "block"`: then it blocks like exit 2 (with `onFailure` unset, a shell-form `PreToolUse`, `PermissionRequest` or `PreSkillShellCommand` hook can also block on Windows without Git Bash). With valid JSON on stdout, the JSON fields decide instead on most events, except under `"block"` (see `references/exit-code-behavior.md`, "Signaling Mode", for the event exceptions)
 - `exit 2` - Blocking error (stderr shown directly to Claude)
 
 ### 4. Keep Scripts Fast

@@ -449,7 +449,7 @@ exit 0
 **Notes:**
 - `async: true` means hook runs in background; Claude continues immediately
 - No `onFailure`: it has no effect on background hooks, and a logging failure never blocks execution
-- Use `|| true` so a failed command doesn't end the script early (the hook can't block either way)
+- `|| true` keeps a failed `curl` from ending the script early if you add `set -e`; without `set -e`, as written, the script carries on regardless (the hook can't block either way)
 
 ---
 

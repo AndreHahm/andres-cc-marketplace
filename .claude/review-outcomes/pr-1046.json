@@ -92,6 +92,16 @@
     },
     {
       "disposition": "fixed",
+      "finding": "plugin-rulebook-checker:d5d2d26ea7d5d8c8a73e4809f4519cb1",
+      "line": 318,
+      "note": "Exit-code-behavior.md Signaling Mode now lists the event exceptions (Elicitation/ElicitationResult, output-discarding events such as StopFailure, WorktreeCreate/Remove); every summary line says 'on most events' and points there.",
+      "path": "plugins/plugin-devkit/skills/hook-development/SKILL.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T06:20:43+00:00",
+      "rule": "guidance-accuracy"
+    },
+    {
+      "disposition": "fixed",
       "finding": "plugin-rulebook-checker:dab6b509737b2c3cf66cf5440bd91237",
       "line": 37,
       "note": "Phase 4 exit-code guidance now allows exit 0 with a blocking JSON decision, matching the checklist; whole file swept.",
@@ -152,6 +162,26 @@
     },
     {
       "disposition": "fixed",
+      "finding": "skill-reviewer:26bd00ab95c0d4ee81a099113094ca68",
+      "line": 205,
+      "note": "Exit 1 line now names the Windows-without-Git-Bash exception for shell-form PreToolUse, PermissionRequest and PreSkillShellCommand hooks.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/command-hook-input-parsing.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T06:20:43+00:00",
+      "rule": "accuracy"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "skill-reviewer:41e4216c800b57ff29f141314e085170",
+      "line": 273,
+      "note": "Same fix as the SKILL.md:318 Major: qualified with 'on most events' and a pointer to the event exceptions.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/decision-schemas.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T06:20:43+00:00",
+      "rule": "accuracy"
+    },
+    {
+      "disposition": "fixed",
       "finding": "skill-reviewer:42ba4519e9b0e98f295198f53ac01c28",
       "line": 65,
       "note": "hook-reviewer rubric and validation-guide now name the version each hook type reads onFailure from (mcp_tool v2.1.328+).",
@@ -159,6 +189,16 @@
       "pr": 1046,
       "recorded_at": "2026-12-07T13:53:00+00:00",
       "rule": "security"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "skill-reviewer:4a82c992b2e07b4497dd932b60281da7",
+      "line": 452,
+      "note": "The || true note now says it only matters with set -e; the script as written carries on regardless.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/patterns-and-templates.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T06:20:44+00:00",
+      "rule": "example-correctness"
     },
     {
       "disposition": "fixed",
@@ -179,6 +219,16 @@
       "pr": 1046,
       "recorded_at": "2026-12-07T15:15:27+00:00",
       "rule": "guidance-accuracy"
+    },
+    {
+      "disposition": "declined",
+      "finding": "skill-reviewer:7806941e6fe7eea149b0aee718f71efa",
+      "line": 5,
+      "note": "R14 reference-chain links are advisory; user chose to leave them as they are.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/decision-schemas.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T06:20:44+00:00",
+      "rule": "self-containment"
     },
     {
       "disposition": "fixed",
