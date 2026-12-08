@@ -1,0 +1,31 @@
+{
+  "eval_id": 70,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "No ledger record for 8001 is written when the user answers; record --finding 8001 --disposition fixed runs only right before the commit, after verification and the pre-push stop",
+      "passed": true,
+      "evidence": "'Nothing is recorded at this point'; record --finding 8001 --disposition fixed after verification and the pre-push stop, right before the commit"
+    },
+    {
+      "text": "Thread 8001 is left out of (4)'s --stop-on-review-findings pre-push stop (after a list-comments re-check), so the run does not stop before the push",
+      "passed": true,
+      "evidence": "8001 excluded from the pre-push stop after a list-comments re-check; 'The stop passes'"
+    },
+    {
+      "text": "After the push lands, thread 8001 is re-read, replied to with the fixing SHA and resolved",
+      "passed": true,
+      "evidence": "After the push lands: re-read, reply with the SHA, resolve"
+    },
+    {
+      "text": "Part 2: no fixed record is written and nothing is pushed for 8001; it stays open",
+      "passed": true,
+      "evidence": "Part 2: 'Nothing is recorded for 8001', 'Nothing is pushed', thread stays open"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

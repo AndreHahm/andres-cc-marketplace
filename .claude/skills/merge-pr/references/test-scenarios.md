@@ -456,3 +456,8 @@ a fresh `gh repo view` (skill-reviewer M1, 2026-08-31):**
   a question; one answered "Leave open" → not asked about again
 - `--expected-head-sha` given with unpromoted entries → nothing is recorded, promoted or pushed, and
   step 2 stops on the unpromoted entries as before
+- A thread with no outcome is answered "fixed in this push", and its verification then fails → no
+  `fixed` record is written, nothing is pushed for it, and the thread stays open
+- Same answer with `--stop-on-review-findings` → that thread is left out of the pre-push stop (after a
+  `list-comments` re-check), recorded as `fixed` right before the commit, and replied to and resolved
+  once the push lands
