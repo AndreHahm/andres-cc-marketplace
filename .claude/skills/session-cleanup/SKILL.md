@@ -147,13 +147,15 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_store.py" orphan-artifacts
 It lists only `session-dir` and `scratchpad` entries whose session has no transcript in any project, is not the
 current session, and has not changed within the grace window (default 24 hours, minimum 1; pass `--grace-hours N` if
 the user names another window; a smaller value is refused). Leftover `file-history` and `session-env` folders are not listed: Claude Code's own cleanup
-removes them by age. Entries the script looked at but would not offer (live, recently changed, unreadable, a symlink, or a non-session
-name beside the transcripts) are listed under `skipped` with a reason. `notes` says when the scratchpad scan or a
+removes them by age. Entries whose session still has a transcript are left out of the output entirely. Other entries the script
+looked at but would not offer (the current session, recently changed, unreadable, a symlink, or a non-session name beside the
+transcripts) are listed under `skipped` with a reason; report those rows as they are. `notes` says when the scratchpad scan or a
 folder was not checked (for example on Windows). Mention both, but never offer them for deletion. Claude Code's own
 tool folders in the temp area are ignored silently. If the projects folder is missing or unreadable (Claude Code's
 config folder was moved, say), a project folder in it is a symlink or junction (never followed), cannot be read or changed while it was read, or
 `CLAUDE_CONFIG_DIR` points somewhere other than `~/.claude`, the scan refuses with exit 2 rather than treating
-scratchpads as orphaned: report that, and offer nothing.
+scratchpads as orphaned: report that, and offer nothing. Only `~/.claude`'s transcripts are checked, so when scratchpads are
+listed, mention that one may belong to a session of another config dir if the user runs Claude Code with one (issue #1061).
 
 If there are candidates, present them:
 

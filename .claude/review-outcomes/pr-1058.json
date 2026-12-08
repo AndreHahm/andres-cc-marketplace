@@ -1,6 +1,96 @@
 {
   "entries": [
     {
+      "disposition": "accepted",
+      "finding": "4842478308",
+      "line": 207,
+      "note": "Deferred to #1061: other config dirs share the scratch root and cannot be discovered; disclosed in the module docstring and session-cleanup Step 5.",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T14:51:10+00:00",
+      "rule": "coderabbit-data-integrity"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4842478334",
+      "line": 295,
+      "note": "_tree_stats prunes linked dirs (junctions) before os.walk descends.",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T14:51:10+00:00",
+      "rule": "coderabbit-functional-correctness"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4842478350",
+      "line": 480,
+      "note": "Grace window checked again after the transcript check; remaining race documented.",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T14:51:11+00:00",
+      "rule": "coderabbit-stability"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4842478369",
+      "line": 1246,
+      "note": "A bare --grace-hours exits 2 instead of using the default.",
+      "path": "plugins/session-kit/scripts/session_store.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T14:51:11+00:00",
+      "rule": "coderabbit-functional-correctness"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4842478384",
+      "line": 1536,
+      "note": "delete-session looks up the scratch root only with --delete-artifacts.",
+      "path": "plugins/session-kit/scripts/session_store.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T14:51:11+00:00",
+      "rule": "coderabbit-stability"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4842478418",
+      "line": 1562,
+      "note": "orphan-artifacts refuses --projects-base, since its rows feed delete-artifact.",
+      "path": "plugins/session-kit/scripts/session_store.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T14:51:11+00:00",
+      "rule": "coderabbit-data-integrity"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4842478431",
+      "line": 1584,
+      "note": "delete-artifact reads its options in order, so a project named like an option is its value.",
+      "path": "plugins/session-kit/scripts/session_store.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T14:51:11+00:00",
+      "rule": "coderabbit-functional-correctness"
+    },
+    {
+      "disposition": "declined",
+      "finding": "4842478451",
+      "line": 137,
+      "note": "Entry/exit criteria come from workflow-skill-development for workflow skills; session-cleanup's steps share one style.",
+      "path": "plugins/session-kit/skills/session-cleanup/SKILL.md",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T14:51:11+00:00",
+      "rule": "coderabbit-maintainability"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "4842478464",
+      "line": 151,
+      "note": "Step 5 says transcript-backed entries are left out, not listed under skipped.",
+      "path": "plugins/session-kit/skills/session-cleanup/SKILL.md",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T14:51:11+00:00",
+      "rule": "coderabbit-functional-correctness"
+    },
+    {
       "disposition": "fixed",
       "finding": "claude-delta:general:49f53c340c",
       "line": 142,
