@@ -369,6 +369,10 @@ exit 0
 ```bash
 #!/bin/bash
 
+# UserPromptSubmit runs on every prompt: check only prompts about committing
+prompt=$(jq -r '.prompt // empty')
+printf '%s' "$prompt" | grep -qiwE 'commit|push' || exit 0
+
 # Run linting
 if ! npm run lint --silent 2>/dev/null; then
   echo "Linting failed. Fix errors before committing." >&2
