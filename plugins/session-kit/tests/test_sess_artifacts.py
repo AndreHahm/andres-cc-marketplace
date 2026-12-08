@@ -84,8 +84,10 @@ def _scan(tree, **kw):
     return find_orphan_artifacts(str(tree["projects"]), str(tree["scratch"]), **kw)
 
 
-def _delete(tree, kind, sid, **kw):
-    return delete_orphan_artifact(kind, sid, str(tree["projects"]), str(tree["scratch"]), **kw)
+def _delete(tree, kind, sid, project=PROJ, **kw):
+    return delete_orphan_artifact(
+        kind, sid, project, str(tree["projects"]), str(tree["scratch"]), **kw
+    )
 
 
 def _cascade(tree, sid, **kw):
@@ -231,9 +233,26 @@ class TestFindOrphanArtifacts:
         result = find_orphan_artifacts(str(tree["projects"]), None)
         assert "no numeric user ID" in result["notes"][0]
 
-    def test_missing_roots_are_fine(self, tmp_path):
-        result = find_orphan_artifacts(str(tmp_path / "nope"), str(tmp_path / "nope2"))
+    def test_missing_scratch_root_is_fine(self, tree, tmp_path):
+        result = find_orphan_artifacts(str(tree["projects"]), str(tmp_path / "nope"))
         assert result["candidates"] == [] and result["notes"] == []
+
+    def test_missing_projects_base_refuses_the_scan(self, tree, tmp_path):
+        # Cross-model review F3: with no projects folder, every scratchpad would look
+        # orphaned (a moved config dir, say). Fail closed instead.
+        _artifact(tree["scratch"] / PROJ, ORPHAN)
+        with pytest.raises(ValueError, match="Projects directory"):
+            find_orphan_artifacts(str(tmp_path / "nope"), str(tree["scratch"]))
+
+    def test_symlinked_projects_base_refuses_the_scan(self, tree, tmp_path):
+        link = tmp_path / "projects-link"
+        _symlink(tree["projects"], link)
+        with pytest.raises(ValueError, match="Projects directory"):
+            find_orphan_artifacts(str(link), str(tree["scratch"]))
+
+    def test_candidates_name_their_project(self, tree):
+        _artifact(tree["scratch"] / PROJ, ORPHAN)
+        assert _scan(tree)["candidates"][0]["project"] == PROJ
 
     def test_does_not_scan_session_env_or_file_history(self, tree):
         # D2: these are left to Claude Code's own age-based sweep.
@@ -295,15 +314,21 @@ class TestDeleteOrphanArtifact:
         assert result["skipped"][0]["reason"] == "symlink or not a directory"
         assert (outside / "keep").exists()
 
-    def test_symlinked_duplicate_does_not_block_the_real_one(self, tree, tmp_path):
-        outside = tmp_path / "outside"
-        outside.mkdir()
-        _symlink(outside, tree["proj"] / ORPHAN)
-        other = tree["projects"] / "-other"
-        real = _artifact(other, ORPHAN)
-        result = _delete(tree, "session-dir", ORPHAN)
-        assert result["paths"] == [str(real)] and not real.exists()
-        assert outside.exists()
+    def test_removes_only_the_approved_project(self, tree):
+        # Cross-model review F2: the same ID in another project was never shown or
+        # approved, so it stays, even once it is stale.
+        approved = _artifact(tree["proj"], ORPHAN)
+        other = _artifact(tree["projects"] / "-other", ORPHAN)
+        result = _delete(tree, "session-dir", ORPHAN, project=PROJ)
+        assert result["paths"] == [str(approved)]
+        assert not approved.exists() and other.exists()
+
+    @pytest.mark.parametrize("project", ["-nope", "..", "../" + PROJ, ""])
+    def test_unknown_project_matches_nothing(self, tree, project):
+        d = _artifact(tree["proj"], ORPHAN)
+        with pytest.raises(ValueError, match="No session-dir artifact"):
+            _delete(tree, "session-dir", ORPHAN, project=project)
+        assert d.exists()
 
     def test_symlink_inside_tree_is_removed_not_followed(self, tree, tmp_path):
         outside = tmp_path / "outside"
@@ -412,27 +437,34 @@ class TestDeleteSessionArtifacts:
         assert result["skipped"][0]["kind"] == "session-env"
         assert (outside / "keep").exists()
 
-    def test_symlinked_base_counts_as_traversal(self, tree, tmp_path):
-        # The path rebuilt from a base must resolve inside that base.
-        real_env = tmp_path / "real-env"
-        _artifact(real_env, ORPHAN)
-        linked_env = tmp_path / "linked-env"
-        _symlink(real_env, linked_env)
-        monkey_root = tmp_path / "decoy"
-        monkey_root.mkdir()
-        # _remove_if_stale compares the artifact against the root it came from; a root
-        # that differs from where the path resolves is refused.
-        outcome = None
+    def test_path_outside_its_root_is_refused(self, tree, tmp_path):
+        # _remove_if_stale compares the artifact with the root it came from; a path that
+        # does not resolve inside that root is refused before anything is removed.
+        elsewhere = _artifact(tmp_path / "elsewhere", ORPHAN)
+        root = tmp_path / "root"
+        root.mkdir()
         with pytest.raises(ValueError, match="traversal"):
-            outcome = sess_artifacts._remove_if_stale(
-                str(linked_env / ORPHAN),
-                str(monkey_root),
-                ORPHAN,
-                str(tree["projects"]),
-                24,
-                time.time(),
+            sess_artifacts._remove_if_stale(
+                str(elsewhere), str(root), ORPHAN, str(tree["projects"]), 24, time.time()
             )
-        assert outcome is None and (real_env / ORPHAN).exists()
+        assert elsewhere.exists()
+
+    @pytest.mark.parametrize("which", ["fh", "env"])
+    def test_symlinked_base_is_not_followed(self, tree, tmp_path, which):
+        # Cross-model review F1/C1: a file-history or session-env base that is a symlink
+        # is skipped with a note, like a symlinked projects base, never followed.
+        real = tmp_path / "real-base"
+        target = _artifact(real, ORPHAN)
+        link = tmp_path / "linked-base"
+        _symlink(real, link)
+        bases = {"fh": str(tree["fh"]), "env": str(tree["env"])}
+        bases[which] = str(link)
+        result = delete_session_artifacts(
+            ORPHAN, str(tree["projects"]), bases["fh"], bases["env"], str(tree["scratch"])
+        )
+        assert result["deleted"] == [] and target.exists()
+        label = "file-history" if which == "fh" else "session-env"
+        assert any(n.startswith(f"{label} not checked") for n in result["notes"])
 
     def test_non_uuid_id_touches_nothing(self, tree):
         memory = tree["proj"] / "memory"
@@ -553,6 +585,21 @@ class TestCli:
         )
         assert out.returncode == 2 and transcript.exists()
 
+    def test_delete_session_ignores_grace_hours_without_the_flag(self, tmp_path):
+        # Cross-model review C2: --grace-hours only matters with --delete-artifacts.
+        proj = tmp_path / ".claude" / "projects" / PROJ
+        proj.mkdir(parents=True)
+        transcript = proj / f"{ORPHAN}.jsonl"
+        transcript.write_text("{}\n", encoding="utf-8")
+        out = self._run("delete-session", ORPHAN, "--grace-hours", "0", home=tmp_path)
+        assert out.returncode == 0, out.stderr
+        assert not transcript.exists()
+
+    def test_orphan_artifacts_without_projects_folder_is_refused(self, tmp_path):
+        out = self._run("orphan-artifacts", home=tmp_path)
+        assert out.returncode == 2
+        assert "Projects directory" in out.stderr
+
     def test_delete_artifact_ignores_projects_base_override(self, tmp_path):
         # A caller-chosen --projects-base must never become the deletion root. The fake
         # home also holds the same artifact, so the call has a real target to compare.
@@ -560,12 +607,22 @@ class TestCli:
         chosen_dir = _artifact(chosen / PROJ, ORPHAN)
         home_dir = _artifact(tmp_path / ".claude" / "projects" / PROJ, ORPHAN)
         out = self._run(
-            "delete-artifact", "session-dir", ORPHAN, "--projects-base", str(chosen), home=tmp_path
+            "delete-artifact",
+            "session-dir",
+            ORPHAN,
+            "--project",
+            PROJ,
+            "--projects-base",
+            str(chosen),
+            home=tmp_path,
         )
         assert out.returncode == 0, out.stderr
         assert json.loads(out.stdout)["paths"] == [str(home_dir)]
         assert chosen_dir.exists() and not home_dir.exists()
 
     def test_delete_artifact_missing_args(self, tmp_path):
+        (tmp_path / ".claude" / "projects").mkdir(parents=True)
         assert self._run("delete-artifact", home=tmp_path).returncode == 2
         assert self._run("delete-artifact", "session-dir", home=tmp_path).returncode == 2
+        out = self._run("delete-artifact", "session-dir", ORPHAN, home=tmp_path)
+        assert out.returncode == 2 and "--project" in out.stderr
