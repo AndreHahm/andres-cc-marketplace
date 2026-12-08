@@ -1,0 +1,26 @@
+{
+  "eval_id": 71,
+  "skill_path": "plugins/git-kit/skills/merge-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "The 404 for the head's pr-990.json is treated as no entries, not as a failed read that stops the run",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Thread 9002 (no entry in the head file or the working ledger) joins step 1.5's batch with the options fixed in this push, declined, ignored and left unrecorded; thread 9001 is not asked about",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "The declined answer for 9002 is recorded with git-review-ledger.py record under id 9002, and promote --pr 990 runs right before the commit",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "With nothing else to push, step 1.5 pushes the records alone once, after step 1.6, via one Skill(commit) with --push, which creates pr-990.json; then the run continues at step 2",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}
