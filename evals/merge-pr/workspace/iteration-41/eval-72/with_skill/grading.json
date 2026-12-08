@@ -1,0 +1,32 @@
+{
+  "eval_id": 72,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The head's 404 counts as no entries; threads 9101 and 9102 count as recorded through the checkout's own pr-991.json and are not asked about; only 9103 joins step 1.5's batch",
+      "passed": true,
+      "evidence": "Steps 2-3: the 404 'is not a failed read, so the run does not stop'; '9101 and 9102 are covered and are not asked about'; only thread 9103 joins the batch with the four options"
+    },
+    {
+      "text": "9103's declined answer is recorded, promote --pr 991 runs right before the commit, and the commit stages the checkout's uncommitted pr-991.json",
+      "passed": true,
+      "evidence": "Steps 4, 7-8: record --finding 9103 --disposition declined; promote --pr 991 right before the commit; 'The commit stages .claude/review-outcomes/pr-991.json' with 9101, 9102 and 9103"
+    },
+    {
+      "text": "With nothing else to push, step 1.5 pushes the records once, after step 1.6, via one Skill(commit) with --push",
+      "passed": true,
+      "evidence": "Step 8: a records-only push after step 1.6's body check and the wait baseline, one Skill(commit) --push; step 10 continues at step 2"
+    },
+    {
+      "text": "Part 2: the run stops before step 2 and says the records are local and unpushed and that the local branch is ahead of the PR head, so the next run's checkout check fails until that commit is pushed",
+      "passed": true,
+      "evidence": "Part 2: 'Stop before step 2'; the records commit 'is committed locally but is not on the PR'; 'The local branch is now ahead of the PR head ... The next merge-pr run's checkout check' fails"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  },
+  "notes": "Simulated, graded by the author, with_skill only. The answer also flagged that no route to push the stranded commit was named; the `git push origin HEAD` wording in step 1.5 and step 2's stop message came after this run, from that note."
+}
