@@ -8,8 +8,8 @@ because it runs this script from the hook's own folder.
 
 A guardrail, not a security boundary: shell text is judged by patterns (owner decision 2026-12-07,
 "write-shaped only"), so a write built from variables or another tool slips through. Any error exits
-non-zero, which the hook's "onError": "warn" registration turns into a warning that lets the call
-through (owner decision 2026-12-07); the README states this.
+non-zero, which the hook's "onFailure": "continue" registration turns into a warning that lets the
+call through (owner decision 2026-12-07); the README states this.
 """
 
 from __future__ import annotations
@@ -106,18 +106,17 @@ _GIT_RE = re.compile(
 )
 _FIND_RE = re.compile(r"(?<![\w-])find\b.*\s-(?:delete|exec|execdir|ok|fprint\w*)\b")
 # Redirections that cannot write a file: fd duplication and the null device.
+# `nul` and `$null` are null devices only for PowerShell: bash writes a file named `nul`, and its
+# `$null` is an ordinary variable that may hold a path.
 # The device name must end the word: `> nul.yaml` or `> nul+a.md` is a file.
 # So must the descriptor: bash reads `>&1/../a.md` as a write to the file `1/../a.md`.
 # A quote or backtick joins the word (`>&1"/a.md"`, `> $null'a.md'`), so it does not end it.
 _DEVICE_END = r"(?=$|[\s;|&()<>])"
-_HARMLESS_REDIRECT = re.compile(
-    r"\d?>&\d+"
-    + _DEVICE_END
-    + r"|&?>{1,2}\s*(?:/dev/null|\$null|nul)"
-    + _DEVICE_END
-    + r"|\d>\s*nul"
-    + _DEVICE_END
-)
+_BASH_HARMLESS = r"\d?>&\d+" + _DEVICE_END + r"|&?>{1,2}\s*/dev/null" + _DEVICE_END
+_HARMLESS_REDIRECT = {
+    "Bash": re.compile(_BASH_HARMLESS),
+    "PowerShell": re.compile(_BASH_HARMLESS + r"|(?:&|\d)?>{1,2}\s*(?:\$null|nul)" + _DEVICE_END),
+}
 
 
 def _norm_text(text: str) -> str:
@@ -243,9 +242,9 @@ def is_own_validator_call(command: str, cwd: Path, tool: str = "Bash") -> bool:
     return target.is_absolute() and v._norm(target, fold) == v._norm(VALIDATOR, fold)
 
 
-def write_shaped(text: str) -> bool:
+def write_shaped(text: str, tool: str = "Bash") -> bool:
     """`text` is already normalized, with the protected paths cut out."""
-    if ">" in _HARMLESS_REDIRECT.sub(" ", text):
+    if ">" in _HARMLESS_REDIRECT[tool].sub(" ", text):
         return True
     return any(pattern.search(text) for pattern in (_WRITE_RE, _METHOD_RE, _GIT_RE, _FIND_RE))
 
@@ -269,12 +268,16 @@ def _shell_check(tool: str, command: str, cwd: Path) -> str | None:
                 # Only where a path can start, so a short form cannot cut a word such as `chmod`.
                 cut = r"(?<![\w-])" + re.escape(form) + r"[^\s\"'()\[\]{};,|&<>`]*"
                 text = re.sub(cut, " ", text)
-    if named and write_shaped(text):
+    if named and write_shaped(text, tool):
         return f"a {tool} command that may change the promptlibrary-kit {' and '.join(named)}"
     return None
 
 
 _POSIX_DRIVE = re.compile(r"^[/\\](?:mnt[/\\])?([A-Za-z])(?:[/\\](.*))?$", re.DOTALL)
+
+
+# A local device prefix (`\\?\`, `\\.\`, `\??\`, any slash mix) in front of a drive letter.
+_LOCAL_DEVICE = re.compile(r"^(?:[\\/]{2}[?.]|[\\/]\?\?)[\\/](?=[A-Za-z]:(?:[\\/]|$))")
 
 
 def file_targets(raw: str, cwd: Path, windows: bool = os.name == "nt") -> list[Path]:
@@ -299,8 +302,20 @@ def check(event: dict, cwd: Path) -> str | None:
         raw = tool_input.get(FILE_TOOLS[tool])
         if not isinstance(raw, str) or not raw:
             return None
+        raw = _LOCAL_DEVICE.sub("", raw, count=1)  # `\\?\C:\x` is the local `C:\x`
+        places = protected_places(cwd)[0]
+        if v._is_unc(raw):
+            # Resolving a network path can contact its host, so it is judged by its text only:
+            # denied when it holds a protected place's last two folders, such as `\\localhost\c$\
+            # ...\.claude\prompts\x` (owner decision 2026-12-08, security review M1).
+            text = _norm_text(raw) + "/"
+            for name, place in places:
+                tail = "/".join(_norm_text(str(place)).split("/")[-2:])
+                if f"/{tail}/" in text:
+                    return f"{tool} on a file in the promptlibrary-kit {name}"
+            return None
         targets = file_targets(raw, cwd)
-        for name, place in protected_places(cwd)[0]:
+        for name, place in places:
             if any(_same_or_inside(target, place) for target in targets):
                 return f"{tool} on a file in the promptlibrary-kit {name}"
         return None
@@ -326,7 +341,7 @@ def main() -> int:
         if not isinstance(event, dict):
             raise ValueError("hook input is not a JSON object")
         reason = check(event, session_cwd(event, sys.argv))
-    except Exception as exc:  # any failure: warn and let the call through (onError: warn)
+    except Exception as exc:  # any failure: warn and let the call through (onFailure: continue)
         sys.stderr.write(f"promptlibrary-kit guard hook failed: {type(exc).__name__}: {exc}\n")
         return CHECK_FAILED
     if reason is None:

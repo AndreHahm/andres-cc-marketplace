@@ -80,6 +80,13 @@ class FileTools(Base):
             with self.subTest(tool=tool):
                 self.assertRegex(tool, matcher)
 
+    def test_hook_fails_open_through_the_supported_field(self):
+        # Claude Code reads only onFailure; an unknown field such as onError is ignored.
+        hooks = json.loads((G.HERE / "hooks.json").read_text(encoding="utf-8"))
+        entry = hooks["hooks"]["PreToolUse"][0]["hooks"][0]
+        self.assertEqual(entry.get("onFailure"), "continue")
+        self.assertNotIn("onError", entry)
+
     def test_write_to_catalog_root_itself_is_denied(self):
         self.assertIsNotNone(self.file("Write", ".claude/prompts"))
 
@@ -124,6 +131,37 @@ class FileTools(Base):
         for raw in (f"/{drive}/{rest}", f"/mnt/{drive}/{rest}"):
             with self.subTest(raw=raw):
                 self.assertIsNotNone(self.file("Write", raw))
+
+    def test_network_paths_are_judged_by_text_without_resolving(self):
+        real = os.path.realpath
+
+        def realpath(path, *args, **kwargs):
+            if G.v._is_unc(os.fspath(path)):
+                raise AssertionError(f"resolved a UNC path: {path}")
+            return real(path, *args, **kwargs)
+
+        with mock.patch.object(G.os.path, "realpath", side_effect=realpath):
+            for raw in (r"\\host\share\x.md", "//host/share/docs/prompts/x.md"):
+                with self.subTest(raw=raw):
+                    self.assertIsNone(self.file("Write", raw))
+            # A loopback or admin share can name a protected folder (security review M1).
+            for raw in (
+                r"\\localhost\c$\work\proj\.claude\prompts\a.md",
+                r"\\?\UNC\127.0.0.1\c$\work\proj\.claude\prompts",
+                "//host/c$/Users/x/.claude/promptlibrary-kit/approvals/abc.json",
+            ):
+                with self.subTest(raw=raw):
+                    self.assertIsNotNone(self.file("Write", raw))
+
+    @unittest.skipUnless(os.name == "nt", "device paths exist only on Windows")
+    def test_local_device_paths_into_protected_places_are_denied(self):
+        catalog = str(self.proj / ".claude" / "prompts" / "a.md")
+        approval = str(self.approvals / "abc.json")
+        for prefix in ("\\\\?\\", "\\\\.\\", "\\??\\", "//?/"):
+            for target in (catalog, approval):
+                with self.subTest(prefix=prefix, target=target):
+                    self.assertIsNotNone(self.file("Write", prefix + target))
+        self.assertIsNone(self.file("Write", "\\\\?\\" + str(self.proj / "README.md")))
 
     def test_other_tools_and_missing_paths_are_allowed(self):
         event = {"tool_name": "Read", "tool_input": {"file_path": ".claude/prompts/a.md"}}
@@ -256,6 +294,14 @@ class ShellCommands(Base):
                 self.assertIsNotNone(self.shell(command))
 
     def test_unquoted_backslash_validator_path_counts_only_for_powershell(self):
+        # A fixed path without spaces, so a checkout path with one cannot split the word.
+        scripts = Path("C:/plib/scripts") if os.name == "nt" else Path("/plib/scripts")
+        for patch in (
+            mock.patch.object(G, "SCRIPTS", scripts),
+            mock.patch.object(G, "VALIDATOR", scripts / "plib_catalog_validate.py"),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
         native = str(G.VALIDATOR).replace("/", "\\")
         command = f"{UV_PREFIX} {native} hash .claude/prompts/drafts/a.md"
         if os.name == "nt":  # elsewhere a backslash path is not an absolute path at all
@@ -324,7 +370,9 @@ class ShellCommands(Base):
             ("echo x 2>nul,x.yaml", True),
             ("echo x > $null+a.md", True),
             ("cat a.md > /dev/null", False),
-            ("cat a.md 2>nul", False),
+            # bash writes a file named nul; only PowerShell has the device (below).
+            ("cat a.md 2>nul", True),
+            ("echo x > nul", True),
             ("cat a.md >/dev/null 2>&1", False),
             # A descriptor followed by more of the word is a file name, not a duplication.
             ("echo x >&1/../a.md", True),
@@ -338,11 +386,29 @@ class ShellCommands(Base):
             ("cat a.md >&2", False),
             ("cat a.md 2>&1|head", False),
             ("cat a.md &>/dev/null; ls", False),
-            ("cat a.md > $null", False),
+            # In bash `$null` is a variable that may hold a path (security review m1).
+            ("cat a.md > $null", True),
         ):
             with self.subTest(command=command):
                 event = {"tool_name": "Bash", "tool_input": {"command": command}}
                 self.assertEqual(G.check(event, inside) is not None, denied)
+
+    def test_nul_is_the_null_device_only_for_powershell(self):
+        inside = self.proj / ".claude" / "prompts" / "drafts"
+        inside.mkdir()
+        for command in (
+            "cat a.md 2>nul",
+            "cat a.md > nul",
+            "cat a.md >> nul",
+            "cat a.md *>nul",
+            "cat a.md > $null",
+            "cat a.md 2>$null",
+        ):
+            with self.subTest(command=command):
+                event = {"tool_name": "PowerShell", "tool_input": {"command": command}}
+                self.assertIsNone(G.check(event, inside))
+                event["tool_name"] = "Bash"
+                self.assertIsNotNone(G.check(event, inside))
 
     def test_malformed_tool_input_is_allowed(self):
         self.assertIsNone(G.check({"tool_name": "Bash", "tool_input": ["rm"]}, self.proj))
@@ -395,8 +461,19 @@ class Wrapper(Base):
         return str(folder)
 
     def test_unrelated_call_skips_python(self):
-        result = self.run_hook({"tool_name": "Bash", "tool_input": {"command": "rm build/x"}})
+        record = self.proj.parent / "started.txt"
+        real = Path(sys.executable).as_posix()
+        log = f'echo "$0" >> "{record.as_posix()}"; '
+        path = self.fake_bin({"python3": log + f'exec "{real}" "$@"'})
+        result = self.run_hook(
+            {"tool_name": "Bash", "tool_input": {"command": "rm build/x"}}, path=path
+        )
         self.assertEqual((result.returncode, result.stdout), (0, b""))
+        self.assertFalse(record.exists(), "the pre-check started an interpreter")
+        # Positive control: a protected request does start it.
+        event = {"tool_name": "Bash", "tool_input": {"command": "rm .claude/prompts/a.md"}}
+        self.assert_denied(self.run_hook(event, path=path))
+        self.assertTrue(record.exists())
 
     def test_catalog_write_is_denied_as_json(self):
         event = {"tool_name": "Bash", "tool_input": {"command": "rm .claude/prompts/a.md"}}
@@ -422,6 +499,21 @@ class Wrapper(Base):
         inside.mkdir()
         event = {"tool_name": "Bash", "tool_input": {"command": "rm a.md"}}
         self.assert_denied(self.run_hook(event, cwd=inside))
+
+    def test_cwd_inside_the_approvals_folder_reaches_the_full_check(self):
+        event = {"tool_name": "Bash", "tool_input": {"command": "rm abc.json"}}
+        self.assert_denied(self.run_hook(event, cwd=self.approvals))
+
+    def test_upper_case_path_reaches_the_full_check(self):
+        event = {"tool_name": "Bash", "tool_input": {"command": "rm .CLAUDE/PROMPTS/A.MD"}}
+        self.assert_denied(self.run_hook(event))
+
+    def test_wrapper_avoids_bash_4_case_expansions(self):
+        # Stock macOS /bin/bash is 3.2, which rejects ${x,,} and ${x^^} (CodeRabbit, PR #1051).
+        text = (HOOKS / "plib-guard-catalog.sh").read_text(encoding="utf-8")
+        for expansion in (",,}", "^^}", ",}", "^}"):
+            with self.subTest(expansion=expansion):
+                self.assertFalse(expansion in text, expansion)
 
     def test_path_with_an_escaped_quote_reaches_the_full_check(self):
         target = 'x"/../.claude/prompts/a.md'  # a folder named x" in front of the catalog
@@ -483,17 +575,18 @@ class Wrapper(Base):
         path = self.fake_bin(
             {
                 "uv": 'if [ "$1" = --version ]; then echo uv 0; exit 0; fi; '
-                'printf "%s\\n" "VENV=${VIRTUAL_ENV-unset}" "$@" '
+                'printf "%s\\n" "VENV=${VIRTUAL_ENV-unset}" "UVPY=${UV_PYTHON-unset}" "$@" '
                 f'> "{record.as_posix()}"; exit 2',
                 "python3": f'exec "{real}" "$@"',
             }
         )
         event = {"tool_name": "Bash", "tool_input": {"command": "rm .claude/prompts/a.md"}}
-        with mock.patch.dict(os.environ, {"VIRTUAL_ENV": str(self.proj / ".venv")}):
+        inherited = {"VIRTUAL_ENV": str(self.proj / ".venv"), "UV_PYTHON": "/usr/bin/python3"}
+        with mock.patch.dict(os.environ, inherited):
             result = self.run_hook(event, path=path)
         self.assert_denied(result)
         args = record.read_text(encoding="utf-8").splitlines()
-        self.assertEqual(args[0], "VENV=unset")
+        self.assertEqual(args[:2], ["VENV=unset", "UVPY=unset"])
         self.assertIn("--no-python-downloads", args)
         self.assertEqual(args[args.index("--python-preference") + 1], "only-managed")
 
