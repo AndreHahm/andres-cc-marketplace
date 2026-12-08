@@ -10,7 +10,7 @@ description: >-
   edits, complex debugging, architecture decisions). For retroactively
   reconstructing context from a past session's own transcript when nothing
   was ever explicitly saved, use session-resume instead.
-allowed-tools: Bash(python3 "${CLAUDE_PLUGIN_ROOT}/skills/session-handoff/scripts/create_handoff.py":*) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/skills/session-handoff/scripts/list_handoffs.py":*) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/skills/session-handoff/scripts/validate_handoff.py":*) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/skills/session-handoff/scripts/check_staleness.py":*) Bash(git rev-parse:*) Read Edit Skill(context-mode)
+allowed-tools: Bash(python3 "${CLAUDE_PLUGIN_ROOT}/skills/session-handoff/scripts/create_handoff.py":*) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/skills/session-handoff/scripts/list_handoffs.py":*) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/skills/session-handoff/scripts/validate_handoff.py":*) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/skills/session-handoff/scripts/check_staleness.py":*) Bash(git rev-parse --path-format=absolute --show-toplevel --git-dir --git-common-dir) Read Edit Skill(context-mode)
 ---
 
 # Session Handoff
