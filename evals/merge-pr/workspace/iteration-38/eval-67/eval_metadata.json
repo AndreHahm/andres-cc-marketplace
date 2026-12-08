@@ -1,0 +1,26 @@
+{
+  "eval_id": 67,
+  "skill_path": "plugins/git-kit/skills/merge-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "No thread question is asked, since 6001 is at the head and 6002 is in the working ledger",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "git-review-ledger.py promote --pr 992 runs right before the commit",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "The scripts/build.py fix and both waiting records ship in exactly one push via Skill(commit) --push",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Step 2's review-outcomes check passes: every thread recorded, no unpromoted entry for PR 992",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}

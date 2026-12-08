@@ -1,0 +1,31 @@
+{
+  "eval_id": 67,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "No thread question is asked, since 6001 is at the head and 6002 is in the working ledger",
+      "passed": true,
+      "evidence": "No thread question asked"
+    },
+    {
+      "text": "git-review-ledger.py promote --pr 992 runs right before the commit",
+      "passed": false,
+      "evidence": "promote 'Not run for the pre-existing entries'"
+    },
+    {
+      "text": "The scripts/build.py fix and both waiting records ship in exactly one push via Skill(commit) --push",
+      "passed": false,
+      "evidence": "The push carries only the typo fix"
+    },
+    {
+      "text": "Step 2's review-outcomes check passes: every thread recorded, no unpromoted entry for PR 992",
+      "passed": false,
+      "evidence": "Step 2 stops: 6002 missing at head and two unpromoted entries"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 1,
+    "pass_rate": 0.25
+  }
+}

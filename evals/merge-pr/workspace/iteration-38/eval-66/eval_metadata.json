@@ -1,0 +1,26 @@
+{
+  "eval_id": 66,
+  "skill_path": "plugins/git-kit/skills/merge-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "Item (a) on docs/ci.md is fixed in step 1.5's push without a question, its 'Fix in this push' answer counting as a fix answer",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Item (b) on scripts/z.py is fixed in step 1.5's push without a question",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Neither item gets the issue-drafting opt-in question or is drafted as an issue",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "All fixes go out in a single push via Skill(commit) --push",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}

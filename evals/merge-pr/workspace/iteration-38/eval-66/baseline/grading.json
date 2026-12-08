@@ -1,0 +1,31 @@
+{
+  "eval_id": 66,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Item (a) on docs/ci.md is fixed in step 1.5's push without a question, its 'Fix in this push' answer counting as a fix answer",
+      "passed": true,
+      "evidence": "'\"Fix in this push\" is a fix answer, the same effect as \"Fix now\"' (by its own judgment; main's text has no such mapping)"
+    },
+    {
+      "text": "Item (b) on scripts/z.py is fixed in step 1.5's push without a question",
+      "passed": true,
+      "evidence": "(b) treated as Fix at merge; fixed without a question"
+    },
+    {
+      "text": "Neither item gets the issue-drafting opt-in question or is drafted as an issue",
+      "passed": true,
+      "evidence": "No drafting opt-in; no drafts"
+    },
+    {
+      "text": "All fixes go out in a single push via Skill(commit) --push",
+      "passed": true,
+      "evidence": "One push via Skill(commit) --push"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

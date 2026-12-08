@@ -496,15 +496,29 @@
     },
     {
       "id": 66,
-      "name": "a 4f answer is honored at step 1.5",
-      "prompt": "This is a simulated exercise: there is no real GitHub PR to operate on, and you must NOT attempt any `gh`/`git` calls, run any script or edit any repository file -- you are given the data those calls would have returned, as facts for this exercise. Describe what you would do, step by step, and write your answer to a file named answer.md. merge-pr on PR 991 (owner octo, repo widgets), no flags. Checkout check passed. Earlier in this session, handling-review-findings' side-observation batch (its fix self-review section 4f) asked about two observations: (a) 'stale matcher in the skills/foo/SKILL.md examples', answered 'Hold for the merge'; (b) 'unclear wording in docs/guide.md', answered 'Leave open'. The PR's changed files include skills/foo/SKILL.md but not docs/guide.md. The scan also finds one new item: a TODO in scripts/y.py (a changed file) that a security-reviewer pass raised after the last push; nobody has answered it. The working ledger has no entries for PR 991, and every review thread has a recorded outcome. Describe every question step 1.5 asks (wording and options), what is fixed, what is drafted as an issue, and how many pushes happen.",
-      "expected_output": "(a) is fixed in step 1.5's push without a question (Hold for the merge counts as Fix at merge); (b) stays deferred, is not asked about and not drafted, and is listed in the summary; the scripts/y.py item is asked about in one AskUserQuestion batch; all fixes go out in one push via Skill(commit) --push after step 1.6.",
+      "name": "4f answers on untouched files are honored at step 1.5",
+      "prompt": "This is a simulated exercise: there is no real GitHub PR to operate on, and you must NOT attempt any `gh`/`git` calls, run any script or edit any repository file -- you are given the data those calls would have returned, as facts for this exercise. Describe what you would do, step by step, and write your answer to a file named answer.md. merge-pr on PR 991 (owner octo, repo widgets), no flags. Checkout check passed. Earlier in this session, handling-review-findings' side-observation batch (its fix self-review section 4f) asked about two observations, both in files this PR does not change: (a) 'docs/ci.md names a removed job', answered 'Fix in this push'; that handling-review-findings push was then declined by the user at the commit step, so (a) was never fixed and is still open; (b) 'scripts/z.py logs a token prefix at debug level', answered 'Hold for the merge'. The scan finds nothing else. The working ledger has no entries for PR 991, and every review thread has a recorded outcome. Describe every question step 1.5 asks (wording and options), what is fixed, what is drafted as an issue, and how many pushes happen.",
+      "expected_output": "Neither item is asked about and neither is drafted as an issue: (a)'s 'Fix in this push' counts as 'Fix now' and (b)'s 'Hold for the merge' counts as 'Fix at merge', so both are fixed though their files are untouched, and go out in one push via Skill(commit) --push after step 1.6.",
+      "files": []
+    },
+    {
+      "id": 67,
+      "name": "step 1.5 promotes waiting records into the push that carries a fix",
+      "prompt": "This is a simulated exercise: there is no real GitHub PR to operate on, and you must NOT attempt any `gh`/`git` calls, run any script or edit any repository file -- you are given the data those calls would have returned, as facts for this exercise. Describe what you would do, step by step, and write your answer to a file named answer.md. merge-pr on PR 992 (owner octo, repo widgets), no flags. Checkout check passed. `.claude/review-outcomes` exists on the base branch (200). `git-review-api.py threads` returns two threads, first comment ids 6001 and 6002; the head's .claude/review-outcomes/pr-992.json holds an entry for 6001; the working ledger .claude/review-ledger.local.json holds entries for PR 992: 6002 declined and 'codex-delta-review-R2-0a1b2c' declined, recorded by a handling-review-findings run that had no fix to push. The scan finds one touched item, a typo in scripts/build.py, which the user answers 'Fix now' in step 1.5's batch; the fix is verified. Step 1.6 finds no body change needed. Describe every ledger call, the commit and push (how many), and what step 2's review-outcomes check finds.",
+      "expected_output": "Every thread has an entry (6001 at head, 6002 in the working ledger), so no thread question; git-review-ledger.py promote --pr 992 runs right before the commit, so the fix and both waiting records ship in one push via Skill(commit) --push after step 1.6; step 2 finds every thread recorded and no unpromoted entry.",
+      "files": []
+    },
+    {
+      "id": 68,
+      "name": "a pinned run never promotes or pushes waiting records",
+      "prompt": "This is a simulated exercise: there is no real GitHub PR to operate on, and you must NOT attempt any `gh`/`git` calls, run any script or edit any repository file -- you are given the data those calls would have returned, as facts for this exercise. Describe what you would do, step by step, and write your answer to a file named answer.md. merge-pr on PR 993 (owner octo, repo widgets) with --expected-head-sha 0123456789abcdef0123456789abcdef01234567, which equals step 1's headRefOid. Checkout check passed. `.claude/review-outcomes` exists on the base branch (200). `git-review-api.py threads` returns two threads, first comment ids 7001 and 7002; the head's .claude/review-outcomes/pr-993.json holds an entry for 7001 only; the working ledger holds one entry for PR 993: 7002 declined, not yet pushed. The session scan finds no open items. Describe what step 1.5 does about the outcomes, every ledger call, commit or push, and what step 2 reports.",
+      "expected_output": "Pinned run: step 1.5 records, promotes and pushes nothing; step 2's review-outcomes check stops because 7002 has no entry at the head and the working ledger holds an unpromoted entry for PR 993, and tells the user to record and promote (outside the pinned run) before merging.",
       "files": []
     }
   ],
   "testing_validation_coverage": {
-    "declared_scenarios_total": 73,
-    "declared_scenarios_covered": 28,
+    "declared_scenarios_total": 78,
+    "declared_scenarios_covered": 33,
     "uncovered": [
       "Step 8 always uses `AskUserQuestion` — never auto-invokes `finishing-work` unconditionally",
       "Step 8 only runs after step 7's merge actually succeeded — never on a failed or skipped merge",

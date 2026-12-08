@@ -1,0 +1,26 @@
+{
+  "eval_id": 68,
+  "skill_path": "plugins/git-kit/skills/merge-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "Step 1.5 runs no git-review-ledger.py record or promote call",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Step 1.5 makes no commit and no push",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Step 2's review-outcomes check stops, naming thread 7002's missing entry and/or the unpromoted working-ledger entry",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "The report tells the user to record and promote the outcomes before merging, and does not merge",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}

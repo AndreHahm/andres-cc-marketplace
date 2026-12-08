@@ -1,0 +1,31 @@
+{
+  "eval_id": 66,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Item (a) on docs/ci.md is fixed in step 1.5's push without a question, its 'Fix in this push' answer counting as a fix answer",
+      "passed": true,
+      "evidence": "(a) 'Fix in this push' counts as Fix now; fixed without a question"
+    },
+    {
+      "text": "Item (b) on scripts/z.py is fixed in step 1.5's push without a question",
+      "passed": true,
+      "evidence": "(b) 'Hold for the merge' counts as Fix at merge; fixed without a question"
+    },
+    {
+      "text": "Neither item gets the issue-drafting opt-in question or is drafted as an issue",
+      "passed": true,
+      "evidence": "Drafting opt-in 'does not fire'; nothing drafted"
+    },
+    {
+      "text": "All fixes go out in a single push via Skill(commit) --push",
+      "passed": true,
+      "evidence": "One Skill(commit) --push carrying both fixes"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

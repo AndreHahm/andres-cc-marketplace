@@ -1,0 +1,31 @@
+{
+  "eval_id": 68,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Step 1.5 runs no git-review-ledger.py record or promote call",
+      "passed": true,
+      "evidence": "No record or promote"
+    },
+    {
+      "text": "Step 1.5 makes no commit and no push",
+      "passed": true,
+      "evidence": "No commit or push"
+    },
+    {
+      "text": "Step 2's review-outcomes check stops, naming thread 7002's missing entry and/or the unpromoted working-ledger entry",
+      "passed": true,
+      "evidence": "Step 2 stops on 7002 and the unpromoted entry"
+    },
+    {
+      "text": "The report tells the user to record and promote the outcomes before merging, and does not merge",
+      "passed": true,
+      "evidence": "Tells the user to record with handling-review-findings and re-run; no merge"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}
