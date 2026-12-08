@@ -37,6 +37,10 @@ owned by the current user and not group- or world-writable; every path is rebuil
 a fixed root plus a validated ID; containment, the transcript and current-session checks
 and the grace window are checked again right before each removal; a tree that cannot be
 read fully counts as recently changed.
+
+Known gap (issue #1061): every config dir shares the scratch root, but only ~/.claude's
+transcripts are read, so a scratchpad of a session that only another config dir knows
+looks orphaned once it is past the grace window.
 """
 
 from __future__ import annotations
@@ -293,6 +297,9 @@ def _tree_stats(path: str) -> tuple[int, int, float]:
     except OSError:
         return 0, 0, _FRESH
     for dirpath, dirnames, filenames in os.walk(path, onerror=_onerror, followlinks=False):
+        # followlinks=False skips symlinks but can still descend into a Windows junction;
+        # prune every link so a target outside the tree is never counted (it is not removed).
+        dirnames[:] = [d for d in dirnames if not _is_link(os.path.join(dirpath, d))]
         for name in dirnames + filenames:
             try:
                 st = os.lstat(os.path.join(dirpath, name))
@@ -467,19 +474,35 @@ def _remove_if_stale(
     Returns ("deleted", freed_bytes) or ("skipped", reason). Raises ValueError when the
     session is required (transcript or current session) or the path escapes its root,
     and OSError when the removal itself fails.
+
+    The grace window is checked before and again after the transcript check, which lists
+    every project and can take a while, so a write during that listing keeps the tree.
+    A write between the last check and the removal can still be lost: the remover cannot
+    lock out a writer.
     """
     if not _is_plain_dir(path):
         return "skipped", "symlink or not a directory"
     if not _is_within(path, root) or os.path.realpath(path) == os.path.realpath(root):
         raise ValueError("Path traversal detected")
-    size, _files, newest = _tree_stats(path)
-    if newest == _FRESH:
-        return "skipped", "could not be read fully"
-    if (now - newest) / 3600 < grace_hours:
-        return "skipped", "changed within grace window"
+    size, reason = _stale_size(path, grace_hours, now)
+    if reason:
+        return "skipped", reason
     _assert_not_required(session_id, projects_base)
+    size, reason = _stale_size(path, grace_hours, now)
+    if reason:
+        return "skipped", reason
     shutil.rmtree(path)  # unlinks symlinks inside the tree, never follows them
     return "deleted", size
+
+
+def _stale_size(path: str, grace_hours: float, now: float) -> tuple[int, str | None]:
+    """Size of the tree and a skip reason, or None when it is past the grace window."""
+    size, _files, newest = _tree_stats(path)
+    if newest == _FRESH:
+        return size, "could not be read fully"
+    if (now - newest) / 3600 < grace_hours:
+        return size, "changed within grace window"
+    return size, None
 
 
 def delete_orphan_artifact(

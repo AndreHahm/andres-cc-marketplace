@@ -26,7 +26,8 @@ Usage as CLI:
   python3 session_store.py current
 
 Global overrides: --projects-base PATH --tasks-base PATH (read commands only; delete-session,
-delete-task, delete-task-list and delete-artifact always use the real bases)
+delete-task, delete-task-list and delete-artifact always use the real bases, and
+orphan-artifacts refuses --projects-base, since its rows feed delete-artifact)
 --format json is the same as --json; both default to table for
 list/search/timeline/tasks -- every other command always prints JSON.
 """
@@ -1279,6 +1280,13 @@ def main() -> None:  # noqa: C901 — mirrors the original CLI's flat dispatch s
                 return argv[idx + 1]
         return None
 
+    def get_grace_hours() -> float:
+        # A bare --grace-hours is an error, never the default: get_flag returns None for
+        # both an absent flag and a flag with no value.
+        if "--grace-hours" in argv and get_flag("--grace-hours") is None:
+            _exit_with_error("--grace-hours needs a value", 2)
+        return _parse_grace_hours(get_flag("--grace-hours"))
+
     def get_flag_int(flag: str, default: int) -> int:
         v = get_flag(flag)
         if v is None:
@@ -1512,11 +1520,7 @@ def main() -> None:  # noqa: C901 — mirrors the original CLI's flat dispatch s
             delete_artifacts = "--delete-artifacts" in argv
             # --grace-hours only applies to the leftover removal, so it is read (and
             # validated) only together with --delete-artifacts.
-            grace = (
-                _parse_grace_hours(get_flag("--grace-hours"))
-                if delete_artifacts
-                else DEFAULT_GRACE_HOURS
-            )
+            grace = get_grace_hours() if delete_artifacts else DEFAULT_GRACE_HOURS
             try:
                 # Deliberately ignores any --projects-base/--tasks-base the caller passed --
                 # this script's allowed-tools grant is Bash(...:*), which permits arbitrary
@@ -1533,7 +1537,9 @@ def main() -> None:  # noqa: C901 — mirrors the original CLI's flat dispatch s
                     delete_artifacts=delete_artifacts,
                     file_history_base=DEFAULT_FILE_HISTORY_BASE,
                     session_env_base=DEFAULT_SESSION_ENV_BASE,
-                    scratch_root=default_scratch_root(),
+                    # Looked up only when needed: gettempdir() raises when no temp dir
+                    # is usable, which must not block a plain transcript deletion.
+                    scratch_root=default_scratch_root() if delete_artifacts else None,
                     grace_hours=grace,
                 )
             except ValueError as err:
@@ -1554,12 +1560,19 @@ def main() -> None:  # noqa: C901 — mirrors the original CLI's flat dispatch s
             print(to_json(out))
 
         elif command == "orphan-artifacts":
-            grace = _parse_grace_hours(get_flag("--grace-hours"))
-            # Read-only, so --projects-base is honored like the other read commands;
-            # the scratchpad root is always the real one.
+            # --projects-base is refused: delete-artifact always deletes from the real
+            # base, so a row scanned from another base could lead it to a same-named
+            # folder the user never saw.
+            if "--projects-base" in argv:
+                _exit_with_error(
+                    "orphan-artifacts does not take --projects-base: delete-artifact"
+                    " always uses the real projects folder",
+                    2,
+                )
+            grace = get_grace_hours()
             try:
                 scan = find_orphan_artifacts(
-                    projects_base=projects_base or DEFAULT_PROJECTS_BASE,
+                    projects_base=DEFAULT_PROJECTS_BASE,
                     scratch_root=default_scratch_root(),
                     grace_hours=grace,
                 )
@@ -1575,13 +1588,24 @@ def main() -> None:  # noqa: C901 — mirrors the original CLI's flat dispatch s
                 _exit_with_error("Missing artifact kind", 2)
             if not session_id or session_id.startswith("-"):
                 _exit_with_error("Missing session ID", 2)
-            # The candidate's project folder name, as the scan reported it. Read with
-            # get_flag because project names start with "-"; it is only compared with
-            # real folder names, never used as a path.
-            project = get_flag("--project")
+            # The options are read in order, each consuming its value, because project
+            # names start with "-" and one can even be "--grace-hours". The project is
+            # only compared with real folder names, never used as a path.
+            opts: dict[str, str] = {}
+            rest = argv[cmd_idx + 3 :]
+            i = 0
+            while i < len(rest):
+                if rest[i] in ("--project", "--grace-hours", "--projects-base", "--tasks-base"):
+                    if i + 1 >= len(rest):
+                        _exit_with_error(f"{rest[i]} needs a value", 2)
+                    opts[rest[i]] = rest[i + 1]
+                    i += 2
+                else:
+                    i += 1
+            project = opts.get("--project")
             if not project:
                 _exit_with_error("Missing --project (the candidate's project from the scan)", 2)
-            grace = _parse_grace_hours(get_flag("--grace-hours"))
+            grace = _parse_grace_hours(opts.get("--grace-hours"))
             try:
                 # Fixed bases, not the caller-supplied override -- see delete-session's
                 # matching comment above for why.

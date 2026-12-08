@@ -489,6 +489,39 @@ class TestDeleteOrphanArtifact:
         with pytest.raises(ValueError, match="No session-dir artifact"):
             _delete(tree, "session-dir", ORPHAN)
 
+    def test_write_during_transcript_check_keeps_the_tree(self, tree, monkeypatch):
+        # CodeRabbit (PR #1058): the grace window is checked again after the transcript check.
+        d = _artifact(tree["proj"], ORPHAN)
+        real = sess_artifacts._assert_not_required
+        calls = {"n": 0}
+
+        def _write_during_check(sid, base):
+            calls["n"] += 1
+            real(sid, base)
+            if calls["n"] > 1:  # the check inside the removal, not the one up front
+                (d / "subagents" / "new.jsonl").write_text("y", encoding="utf-8")
+
+        monkeypatch.setattr(sess_artifacts, "_assert_not_required", _write_during_check)
+        result = _delete(tree, "session-dir", ORPHAN)
+        assert calls["n"] == 2
+        assert d.exists()
+        assert result["skipped"][0]["reason"] == "changed within grace window"
+
+
+class TestTreeStats:
+    def test_linked_dirs_are_pruned(self, tmp_path, monkeypatch):
+        # CodeRabbit (PR #1058): os.walk(followlinks=False) can descend into a Windows
+        # junction; a linked dir's contents must not count toward size or freshness.
+        root = tmp_path / "artifact"
+        (root / "junction").mkdir(parents=True)
+        (root / "junction" / "outside.txt").write_text("x" * 100, encoding="utf-8")
+        (root / "own.txt").write_text("y" * 10, encoding="utf-8")
+        junction = str(root / "junction")
+        real = sess_artifacts._is_link
+        monkeypatch.setattr(sess_artifacts, "_is_link", lambda p: p == junction or real(p))
+        size, files, _newest = sess_artifacts._tree_stats(str(root))
+        assert (size, files) == (10, 1)
+
 
 class TestDeleteSessionArtifacts:
     def test_removes_all_four_kinds(self, tree):
@@ -739,6 +772,74 @@ class TestCli:
         assert out.returncode == 0, out.stderr
         assert json.loads(out.stdout)["paths"] == [str(home_dir)]
         assert chosen_dir.exists() and not home_dir.exists()
+
+    @pytest.mark.parametrize(
+        "args",
+        [
+            ("orphan-artifacts", "--grace-hours"),
+            ("delete-session", ORPHAN, "--delete-artifacts", "--grace-hours"),
+            ("delete-artifact", "session-dir", ORPHAN, "--project", PROJ, "--grace-hours"),
+        ],
+    )
+    def test_bare_grace_hours_is_an_error(self, tmp_path, args):
+        # CodeRabbit (PR #1058): a missing value must not fall back to the default window.
+        proj = tmp_path / ".claude" / "projects" / PROJ
+        d = _artifact(proj, ORPHAN)
+        transcript = proj / f"{ORPHAN}.jsonl"
+        if args[0] == "delete-session":
+            transcript.write_text("{}\n", encoding="utf-8")
+        out = self._run(*args, home=tmp_path)
+        assert out.returncode == 2
+        assert "--grace-hours" in out.stderr
+        assert d.exists()
+        assert transcript.exists() == (args[0] == "delete-session")
+
+    def test_orphan_artifacts_refuses_projects_base(self, tmp_path):
+        # CodeRabbit (PR #1058): rows from another base would feed delete-artifact,
+        # which always deletes from the real one.
+        chosen = tmp_path / "chosen"
+        _artifact(chosen / PROJ, ORPHAN)
+        out = self._run("orphan-artifacts", "--projects-base", str(chosen), home=tmp_path)
+        assert out.returncode == 2
+        assert "--projects-base" in out.stderr and out.stdout == ""
+
+    def test_delete_artifact_project_named_like_an_option(self, tmp_path):
+        # CodeRabbit (PR #1058): "--grace-hours" is a valid project name (it encodes
+        # "/-grace/hours"); it must be read as the --project value, not as the option.
+        project = "--grace-hours"
+        d = _artifact(tmp_path / ".claude" / "projects" / project, ORPHAN)
+        out = self._run(
+            "delete-artifact",
+            "session-dir",
+            ORPHAN,
+            "--project",
+            project,
+            "--grace-hours",
+            "2",
+            home=tmp_path,
+        )
+        assert out.returncode == 0, out.stderr
+        assert not d.exists()
+
+    def test_delete_session_without_artifacts_needs_no_temp_dir(self, tmp_path, monkeypatch):
+        # CodeRabbit (PR #1058): the scratch root (and gettempdir) is looked up only
+        # with --delete-artifacts, so a plain transcript deletion works without a temp dir.
+        import session_store
+
+        projects = tmp_path / "projects"
+        (projects / PROJ).mkdir(parents=True)
+        transcript = projects / PROJ / f"{ORPHAN}.jsonl"
+        transcript.write_text("{}\n", encoding="utf-8")
+
+        def _no_temp_dir():
+            raise FileNotFoundError("No usable temporary directory found")
+
+        monkeypatch.setattr(session_store, "default_scratch_root", _no_temp_dir)
+        monkeypatch.setattr(session_store, "DEFAULT_PROJECTS_BASE", str(projects))
+        monkeypatch.setattr(session_store, "DEFAULT_TASKS_BASE", str(tmp_path / "tasks"))
+        monkeypatch.setattr(sys, "argv", ["session_store.py", "delete-session", ORPHAN])
+        session_store.main()
+        assert not transcript.exists()
 
     def test_delete_artifact_missing_args(self, tmp_path):
         (tmp_path / ".claude" / "projects").mkdir(parents=True)
