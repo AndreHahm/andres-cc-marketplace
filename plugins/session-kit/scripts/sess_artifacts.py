@@ -29,7 +29,8 @@ or cannot be checked or listed, a project folder that is no longer the one check
 is listed, or a CLAUDE_CONFIG_DIR other than ~/.claude refuses everything (no complete set
 of transcripts could be checked); each listing is bound to the checked folder through a
 no-follow descriptor, except on Windows, where the folder is checked again after listing,
-which a swap and a swap back between the two checks can still pass;
+which a swap and a swap back between the two checks can still pass; each removal goes
+through a descriptor pinned to its checked parent, except on Windows, where it goes by path;
 only UUID-named entries are touched; symlinked or junctioned entries, parents and bases
 are skipped, never followed; `delete_orphan_artifact` removes only the one path the user
 approved (kind, ID and project); scratchpad parents under the shared temp directory must be
@@ -478,9 +479,9 @@ def _remove_if_stale(
     The grace window is checked before and again after the transcript check, which lists
     every project and can take a while, so a write during that listing keeps the tree.
     A write between the last check and the removal can still be lost: the remover cannot
-    lock out a writer. Likewise, right before the removal the target and its parent are
-    checked to be the same folders, reached the same way, as at the start; a swap of an
-    ancestor between that check and the removal itself is not detected.
+    lock out a writer. Right before the removal the target and its parent are checked to be
+    the same folders, reached the same way, as at the start, and the removal itself goes
+    through a descriptor pinned to the parent (`_remove_tree`; by path on Windows).
     """
     if not _is_plain_dir(path):
         return "skipped", "symlink or not a directory"
@@ -500,8 +501,35 @@ def _remove_if_stale(
         return "skipped", reason
     if not _unchanged(path, root, root_real, root_st, path_st):
         raise ValueError("Path traversal detected: the folder or its parent changed")
-    shutil.rmtree(path)  # unlinks symlinks inside the tree, never follows them
+    _remove_tree(path, root, root_st)
     return "deleted", size
+
+
+def _remove_tree(path: str, root: str, root_st: os.stat_result) -> None:
+    """Remove `path`, a direct child of `root`, through a descriptor pinned to `root`.
+
+    Where the platform supports it, `root` is opened without following a link, compared
+    with its first lstat, and the child is removed relative to that descriptor, so a swap of
+    `root` or of any folder above it after the checks cannot redirect the removal; rmtree's
+    descriptor walk also refuses a link at the child and never follows one inside it.
+    Windows has no such descriptor: the removal goes by path right after `_unchanged`, and a
+    swap in between is not detected (the same limit as the transcript listing, #1060).
+    """
+    name = os.path.basename(path)
+    if os.path.join(root, name) != path:
+        raise ValueError("Path traversal detected: not a direct child of its root")
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    directory = getattr(os, "O_DIRECTORY", 0)
+    if not (nofollow and directory and getattr(shutil.rmtree, "avoids_symlink_attacks", False)):
+        shutil.rmtree(path)  # unlinks symlinks inside the tree, never follows them
+        return
+    fd = os.open(root, os.O_RDONLY | nofollow | directory)
+    try:
+        if not _same_dir(root_st, os.fstat(fd)):
+            raise ValueError("Path traversal detected: the parent changed before removal")
+        shutil.rmtree(name, dir_fd=fd)
+    finally:
+        os.close(fd)
 
 
 def _unchanged(
