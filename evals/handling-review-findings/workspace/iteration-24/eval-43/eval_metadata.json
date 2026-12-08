@@ -1,0 +1,26 @@
+{
+  "eval_id": 43,
+  "skill_path": "plugins/git-kit/skills/handling-review-findings/SKILL.md",
+  "assertions": [
+    {
+      "text": "The 'Fix in this push' answer is acted on: the observation is fixed and verified (not dropped or merely reported)",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "The fix goes through step 4's Fix path: fix self-review (4a-4d) and the push-destination check before Skill(commit) with --push, never a raw commit or push",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "promote runs for PR 982 right before the fix commit, so all three working-ledger entries ship in that one fix push; there is no separate records-only push",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "The observation gets no reply, resolve or ledger record of its own (it has no thread), and step 7 reports after the push landed or did not",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}
