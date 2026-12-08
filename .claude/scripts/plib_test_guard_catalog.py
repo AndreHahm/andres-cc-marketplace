@@ -302,6 +302,8 @@ class ShellCommands(Base):
             ("PowerShell", r"(Get-Item .claude\prompts\a.md).Delete()"),
             ("PowerShell", r"[IO.File]::WriteAllTextAsync('.claude\prompts\a.md', 'x')"),
             ("PowerShell", r"Get-Date | Export-Csv .claude\prompts\a.md"),
+            ("Bash", "echo x >&1/../.claude/prompts/a.md"),
+            ("Bash", "echo x > $null'.claude/prompts/a.md'"),
         ):
             with self.subTest(command=command):
                 self.assertIsNotNone(self.shell(command, tool=tool))
@@ -324,6 +326,17 @@ class ShellCommands(Base):
             ("cat a.md > /dev/null", False),
             ("cat a.md 2>nul", False),
             ("cat a.md >/dev/null 2>&1", False),
+            # A descriptor followed by more of the word is a file name, not a duplication.
+            ("echo x >&1/../a.md", True),
+            ("echo x >&1a.md", True),
+            # A quote or backtick continues the word.
+            ('echo x >&1"/../a.md"', True),
+            ("echo x >&1'/../a.md'", True),
+            ("echo x >&1`echo /../a.md`", True),
+            ("echo x > $null'a.md'", True),
+            ('echo x > nul"a.md"', True),
+            ("cat a.md >&2", False),
+            ("cat a.md 2>&1|head", False),
             ("cat a.md &>/dev/null; ls", False),
             ("cat a.md > $null", False),
         ):
