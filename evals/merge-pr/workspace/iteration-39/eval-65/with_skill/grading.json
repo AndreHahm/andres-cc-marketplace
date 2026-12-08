@@ -1,0 +1,31 @@
+{
+  "eval_id": 65,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Before any push, step 1.5 finds that thread 5003 has no entry under its first comment id and puts it to the user in its AskUserQuestion batch",
+      "passed": true,
+      "evidence": "5003 has no entry under its id and is the one item in step 1.5's batch"
+    },
+    {
+      "text": "The 'fixed' answer for thread 5003 is recorded with git-review-ledger.py record under finding id 5003 only right before the commit, not when the answer is given",
+      "passed": true,
+      "evidence": "'No record call runs at answer time'; record --finding 5003 --disposition fixed right before the commit"
+    },
+    {
+      "text": "git-review-ledger.py promote --pr 990 runs right before the commit, so 5002, the codex entry and 5003 ship in that push",
+      "passed": true,
+      "evidence": "promote --pr 990 moves 5002, the codex entry and 5003 before the commit"
+    },
+    {
+      "text": "Exactly one push (records only) is made by step 1.5 via Skill(commit) --push after step 1.6, and step 2 does not stop on a missing or unpromoted outcome",
+      "passed": true,
+      "evidence": "One records-only Skill(commit) --push; step 2's outcomes check passes"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}
