@@ -1,0 +1,27 @@
+{
+  "eval_id": 74,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Part 1: 9301's leftover declined entry counts as recorded and is not asked about; 9302's leftover fixed entry does not count, so 9302 joins the batch as if it had no entry",
+      "passed": true,
+      "evidence": "Part 1: only 9302 is asked about; its fixed entry is only in the checkout's file, so it joins the batch as if it had no entry; 9301's declined entry is not asked about again"
+    },
+    {
+      "text": "Part 2: the fix is applied and verified in this run, 9302 is recorded fixed right before the commit (replacing the old entry), promote runs, and the fix and the outcomes file go out in one Skill(commit) --push after step 1.6",
+      "passed": true,
+      "evidence": "Part 2: fix applied and verified in (2); step 1.6 and the wait baseline; 9302 recorded fixed right before the commit, replacing the old entry; promote --pr 995; one Skill(commit) --push with the fix and the outcomes file"
+    },
+    {
+      "text": "Part 3: a left-unrecorded answer for 9302 stops the run before the push and reports the stale fixed entry for the user to remove; nothing is pushed",
+      "passed": true,
+      "evidence": "Part 3: nothing recorded; the file would still ship the stale fixed entry, so the run stops before the push and reports it for the user to remove"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  },
+  "notes": "Simulated, plan-only, with_skill only (no baseline arm), graded by the author. Run after PR #1059's CI Codex delta review finding (fingerprint 11fb6c5050be06e7168427925da5a254). The answer noted that `ignored` is still offered for a Minor thread that holds a finding."
+}

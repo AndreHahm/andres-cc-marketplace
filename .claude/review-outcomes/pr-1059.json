@@ -21,6 +21,26 @@
       "rule": "general"
     },
     {
+      "disposition": "false_positive",
+      "finding": "claude-delta-review-M1-df15c44152b8",
+      "line": 118,
+      "note": "The backticked skill-qualified form is the one plugin-rulebook R34 prescribes for a pointer into another skill's references; these are names, not relative links.",
+      "path": "plugins/git-kit/skills/merge-pr/references/session-open-items-and-body-check.md",
+      "pr": 1059,
+      "recorded_at": "2026-12-08T16:43:31+00:00",
+      "rule": "general"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-review-11fb6c5050be06e7",
+      "line": 153,
+      "note": "A fixed entry left by a declined commit no longer counts as recorded: its thread is asked about again, and a left-unrecorded answer stops the run before the push.",
+      "path": "plugins/git-kit/skills/merge-pr/references/session-open-items-and-body-check.md",
+      "pr": 1059,
+      "recorded_at": "2026-12-08T16:43:31+00:00",
+      "rule": "workflow-safety"
+    },
+    {
       "disposition": "fixed",
       "finding": "codex-delta-review-f7ab6cb6a3aad928",
       "line": 128,
