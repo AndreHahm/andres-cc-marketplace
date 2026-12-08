@@ -88,7 +88,9 @@ example changed within the grace window), any `artifact_errors` and any `artifac
 checked, such as the scratchpad on Windows); an artifact error never means the session itself was not deleted.
 Leftovers changed within the last 24 hours are kept, since the session may still be open in another window; say so in
 the opt-in question, and pass `--grace-hours N` (minimum 1) if the user names another window. An `artifact_errors` entry without a `kind` means the removal was refused as a whole: the session is the
-current one, or the same ID still has a transcript in another project.
+current one, the same ID still has a transcript in another project, or the transcripts could not all be checked (the
+projects folder or a project folder is missing, unreadable, a symlink or a junction, or `CLAUDE_CONFIG_DIR` points
+somewhere other than `~/.claude`).
 
 ## Safety
 

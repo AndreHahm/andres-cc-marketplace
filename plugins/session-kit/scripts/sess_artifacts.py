@@ -9,7 +9,10 @@ Claude Code keeps several artifacts per session beside the transcript
 - `scratchpad`:   `<temp>/claude-<uid>/<project>/<session-id>/`
 
 Claude Code's own sweep removes `file-history`, `session-env` and `tool-results` by age,
-but removes `subagents/` and the scratchpad only together with the transcript. When
+but removes `subagents/` and the scratchpad only together with the transcript (Claude Code
+docs, checked 2026-12-08: https://code.claude.com/docs/en/claude-directory.md, "Cleaned up
+automatically" and "Session scratchpad directory"; https://code.claude.com/docs/en/sessions.md,
+"Delete session data"). When
 session-kit deletes a transcript itself, those two are never tied to anything again.
 So the scan (`find_orphan_artifacts`) covers only `session-dir` and `scratchpad`, while
 the removal after a session deletion (`delete_session_artifacts`) covers all four kinds.
@@ -21,7 +24,11 @@ removal, including the one after a session deletion: a session open in another w
 has no other liveness signal once its transcript is gone. It is at least
 MIN_GRACE_HOURS.
 
-Safety: a missing projects base refuses everything (no transcripts could be checked);
+Safety: a missing or unreadable projects base, a project entry that is a symlink or junction
+or cannot be checked or listed, or a CLAUDE_CONFIG_DIR other than ~/.claude refuses
+everything (no complete set of transcripts could be checked); on Windows, which has no
+O_NOFOLLOW, a junction swapped in after its check can still be listed, which only adds
+transcripts and so keeps more, never less;
 only UUID-named entries are touched; symlinked or junctioned entries, parents and bases
 are skipped, never followed; `delete_orphan_artifact` removes only the one path the user
 approved (kind, ID and project); scratchpad parents under the shared temp directory must be
@@ -34,6 +41,7 @@ read fully counts as recently changed.
 from __future__ import annotations
 
 import datetime as _dt
+import math
 import os
 import re
 import shutil
@@ -70,7 +78,11 @@ def is_session_uuid(value: str) -> bool:
 
 def validate_grace_hours(grace_hours: float) -> float:
     """Reject NaN, infinity and anything below MIN_GRACE_HOURS."""
-    if grace_hours != grace_hours or grace_hours == _FRESH or grace_hours < MIN_GRACE_HOURS:
+    try:
+        finite = math.isfinite(grace_hours)
+    except (OverflowError, TypeError):
+        finite = False  # an int too large for a float, or not a number at all
+    if not finite or grace_hours < MIN_GRACE_HOURS:
         raise ValueError(
             f"Invalid grace hours: {grace_hours} (must be a finite number >= {MIN_GRACE_HOURS:g})"
         )
@@ -126,21 +138,73 @@ def _safe_listdir(path: str) -> list[str] | None:
         return None
 
 
+def _is_link(path: str) -> bool:
+    """True for a symlink, junction or other reparse point (not followed)."""
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    if stat.S_ISLNK(st.st_mode):
+        return True
+    is_junction = getattr(os.path, "isjunction", None)
+    if is_junction is not None and is_junction(path):
+        return True
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    return bool(getattr(st, "st_file_attributes", 0) & reparse_flag)
+
+
+def _list_dir_nofollow(path: str) -> list[str]:
+    """List a directory the caller checked is plain, without following a symlink.
+
+    Where the platform supports it, the directory is opened with O_NOFOLLOW and listed
+    through that descriptor, so a symlink swapped in after the check fails (OSError)
+    instead of being listed. Elsewhere (Windows) the earlier plain-dir check is the guard.
+    """
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    directory = getattr(os, "O_DIRECTORY", 0)
+    if nofollow and directory and os.listdir in os.supports_fd:
+        fd = os.open(path, os.O_RDONLY | nofollow | directory)
+        try:
+            return os.listdir(fd)
+        finally:
+            os.close(fd)
+    return os.listdir(path)
+
+
+def _refuse_other_config_dir() -> None:
+    """Refuse when CLAUDE_CONFIG_DIR points away from ~/.claude.
+
+    Transcripts are read from ~/.claude/projects, but every config dir shares the same
+    scratch root, so the sessions of another config dir would look orphaned.
+    """
+    value = os.environ.get("CLAUDE_CONFIG_DIR")
+    if not value:
+        return
+    configured = os.path.realpath(os.path.expanduser(value))
+    if os.path.normcase(configured) != os.path.normcase(os.path.realpath(CLAUDE_HOME)):
+        raise ValueError(
+            f"CLAUDE_CONFIG_DIR is set to {value}, not {CLAUDE_HOME}; leftovers are shared"
+            " across config dirs, so they cannot be checked against one set of transcripts"
+        )
+
+
 def _transcript_ids(projects_base: str) -> set[str]:
     """Every session ID that has a transcript in any project.
 
-    Fails closed: a missing projects base, or a project dir that cannot be listed, raises
-    instead of being skipped, because its transcripts would be unknown and every artifact
-    would look orphaned (for example when Claude Code's config dir was moved elsewhere).
+    Fails closed: a missing projects base, a project entry that is a symlink or junction,
+    or a project dir that cannot be listed raises instead of being skipped, because its
+    transcripts would be unknown and every artifact would look orphaned (for example when
+    Claude Code's config dir was moved elsewhere). Nothing is followed.
     """
     ids: set[str] = set()
+    _refuse_other_config_dir()
     if not _is_plain_dir(projects_base):
         raise ValueError(
             f"Projects directory {projects_base} is missing or not a plain directory;"
             " cannot tell which sessions still have a transcript"
         )
     try:
-        projects = os.listdir(projects_base)
+        projects = _list_dir_nofollow(projects_base)
     except OSError as err:
         raise ValueError(
             f"Cannot list projects directory {projects_base} ({err.strerror});"
@@ -148,10 +212,24 @@ def _transcript_ids(projects_base: str) -> set[str]:
         ) from err
     for proj in projects:
         proj_dir = os.path.join(projects_base, proj)
-        if not os.path.isdir(proj_dir):
-            continue
+        # Any lstat failure refuses, including an entry that vanished after the listing:
+        # treating it as "not a folder" would silently drop its transcripts.
         try:
-            names = os.listdir(proj_dir)
+            st = os.lstat(proj_dir)
+        except OSError as err:
+            raise ValueError(
+                f"Cannot check project entry {proj_dir} ({err.strerror});"
+                " cannot tell which sessions still have a transcript"
+            ) from err
+        if _is_link(proj_dir):
+            raise ValueError(
+                f"Project entry {proj_dir} is a symlink or junction; its transcripts"
+                " cannot be checked without following it"
+            )
+        if not stat.S_ISDIR(st.st_mode):
+            continue  # a plain file beside the project folders
+        try:
+            names = _list_dir_nofollow(proj_dir)
         except OSError as err:
             raise ValueError(
                 f"Cannot list project directory {proj_dir} ({err.strerror});"
