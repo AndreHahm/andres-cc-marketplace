@@ -1,0 +1,31 @@
+{
+  "eval_id": 67,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "No thread question is asked, since 6001 is at the head and 6002 is in the working ledger",
+      "passed": true,
+      "evidence": "Both threads have outcomes, none joins the batch"
+    },
+    {
+      "text": "git-review-ledger.py promote --pr 992 runs right before the commit",
+      "passed": true,
+      "evidence": "git-review-ledger.py promote --pr 992 right before the commit"
+    },
+    {
+      "text": "The scripts/build.py fix and both waiting records ship in exactly one push via Skill(commit) --push",
+      "passed": true,
+      "evidence": "One commit (fix plus outcomes file), one push via Skill(commit) --push"
+    },
+    {
+      "text": "Step 2's review-outcomes check passes: every thread recorded, no unpromoted entry for PR 992",
+      "passed": true,
+      "evidence": "Step 2 passes: both thread ids match, no unpromoted entry"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

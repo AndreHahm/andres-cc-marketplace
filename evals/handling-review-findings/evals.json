@@ -368,8 +368,8 @@
     }
   ],
   "testing_validation_coverage": {
-    "declared_scenarios_total": 44,
-    "declared_scenarios_covered": 26,
+    "declared_scenarios_total": 48,
+    "declared_scenarios_covered": 30,
     "uncovered": [
       "A Critical finding first appears in round 3 and matches one of the three named exceptions (as opposed to arriving via budget exhaustion) -- filed, with the Hard Cap AskUserQuestion firing. Only the budget-exhaustion variant of this scenario is covered (eval 3); no eval exercises a Critical finding routed to the Issue path via exception 1/2/3 specifically in round 3.",
       "A fresh session (no memory of an earlier trigger-ask answer) triages what turns out to be round 3 and asks the reviewer/mode question again. Eval 15 only exercises the same-conversation reuse case, never the fresh-session contrast.",
@@ -618,6 +618,24 @@
         "gate": "A check-output finding is recorded under an id the ledger accepts, distinct per finding, and its outcome goes in step 7's report instead of a thread reply",
         "covered_by": [
           37
+        ]
+      },
+      {
+        "gate": "A run with no fix commit pending never commits, pushes or promotes its records alone (issue #1055)",
+        "covered_by": [
+          41
+        ]
+      },
+      {
+        "gate": "A CI finding that also has an inline github-actions thread is recorded under that thread's first comment id and the thread is replied to and resolved with its fix (issue #1055)",
+        "covered_by": [
+          41
+        ]
+      },
+      {
+        "gate": "Every side observation of a run (4f) is decided in one AskUserQuestion batch before the fix commit (issue #1055)",
+        "covered_by": [
+          42
         ]
       }
     ],
