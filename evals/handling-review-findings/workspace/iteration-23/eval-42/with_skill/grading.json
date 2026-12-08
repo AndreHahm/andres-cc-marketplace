@@ -1,0 +1,31 @@
+{
+  "eval_id": 42,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The hooks/check.sh:30 sibling is fixed as part of the same fix, not raised as a separate question",
+      "passed": true,
+      "evidence": "Line 30 is 'part of the same fix', no question asked about it"
+    },
+    {
+      "text": "The skills/foo/SKILL.md observation is decided in an AskUserQuestion before the fix commit, offering Fix in this push, Hold for the merge, Leave open and File an issue (or equivalent wording)",
+      "passed": true,
+      "evidence": "Q3 offers Fix in this push / Hold for the merge / Leave open / File an issue, before Skill(commit)"
+    },
+    {
+      "text": "That observation's question is asked in the same AskUserQuestion call as step 8's reviewer/profile questions, before the fix push",
+      "passed": true,
+      "evidence": "One AskUserQuestion call with three questions: 8b's two plus the 4f question"
+    },
+    {
+      "text": "On 'Hold for the merge' the observation is not fixed or pushed now, step 7 reports it as held, and merge-pr step 1.5 fixes it without asking again",
+      "passed": true,
+      "evidence": "Hold: not fixed now, step 7 reports it held, merge-pr step 1.5 fixes it as 'Fix at merge' without asking"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

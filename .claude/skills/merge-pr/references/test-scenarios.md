@@ -442,3 +442,17 @@ a fresh `gh repo view` (skill-reviewer M1, 2026-08-31):**
 - A required workflow does not run on `edited` → after a body-only edit the wait times out and stops
 - The PR deletes `.claude/review-outcomes/pr-<number>.json`, or adds it with no entries → the
   review-outcomes check stops
+
+**Verify step 1.5 carries the review outcomes (issue #1055):**
+- The working ledger holds three declined entries for this PR from earlier runs and step 1.5 has one
+  "fix now" item → `promote` runs right before the commit, and the fix and the outcomes file go out in
+  one push
+- Same ledger, but nothing to fix → step 1.5 pushes the records alone, once, after step 1.6; step 2 then
+  waits for that run and passes the review-outcomes check
+- A Major's inline thread has no entry under its first comment id (it was recorded under a CI
+  fingerprint) → the thread joins step 1.5's batch, its answer is recorded under the thread's id before
+  the push, and step 2 does not stop on it
+- An item `handling-review-findings` 4f answered "Hold for the merge" → fixed in step 1.5's push without
+  a question; one answered "Leave open" → not asked about again
+- `--expected-head-sha` given with unpromoted entries → nothing is recorded, promoted or pushed, and
+  step 2 stops on the unpromoted entries as before

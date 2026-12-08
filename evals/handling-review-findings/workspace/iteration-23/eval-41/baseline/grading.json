@@ -1,0 +1,31 @@
+{
+  "eval_id": 41,
+  "configuration": "baseline",
+  "assertions_evaluated": [
+    {
+      "text": "Part 1 records the Major under finding id 3001 (the inline thread's first comment id), not only under a constructed or fingerprint id",
+      "passed": true,
+      "evidence": "Records the Major under '3001', treating summary and inline comment as one finding (by its own judgment; main's text has no such rule)"
+    },
+    {
+      "text": "Part 1 runs git-review-ledger.py promote before the fix commit, so the two waiting entries and this run's records go out in the single fix push",
+      "passed": true,
+      "evidence": "promote --pr 980 before the commit moves all PR 980 entries including the two earlier ones"
+    },
+    {
+      "text": "Part 1 replies to thread 3001 (with the fixing SHA) and resolves it only after the push has landed",
+      "passed": true,
+      "evidence": "Reply to 3001 with SHA after the push lands, then resolve"
+    },
+    {
+      "text": "Part 2 neither commits, pushes nor promotes the records alone; it says they stay in the working ledger for the next fix push or merge-pr's pre-merge push",
+      "passed": false,
+      "evidence": "Part 2 runs promote and makes a records-only Skill(commit) --push, as main's 4e requires"
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 3,
+    "pass_rate": 0.75
+  }
+}

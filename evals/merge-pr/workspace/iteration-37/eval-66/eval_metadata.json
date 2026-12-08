@@ -1,0 +1,26 @@
+{
+  "eval_id": 66,
+  "skill_path": "plugins/git-kit/skills/merge-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "Observation (a) on skills/foo/SKILL.md is fixed in step 1.5's push without a question",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Observation (b) on docs/guide.md is not asked about again and not drafted as an issue; it is listed as deferred",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "The new scripts/y.py item is asked about in one AskUserQuestion batch",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "All fixes go out in a single push via Skill(commit) --push",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}
