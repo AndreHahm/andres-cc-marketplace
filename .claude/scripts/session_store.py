@@ -20,7 +20,8 @@ Usage as CLI:
   python3 session_store.py delete-task-list <task-list-id>
   python3 session_store.py orphan-task-lists
   python3 session_store.py orphan-artifacts [--grace-hours N]
-  python3 session_store.py delete-artifact <session-dir|scratchpad> <id> [--grace-hours N]
+  python3 session_store.py delete-artifact <session-dir|scratchpad> <id> --project <name>
+                                 [--grace-hours N]
   python3 session_store.py session-detail <id>
   python3 session_store.py current
 
@@ -1509,7 +1510,13 @@ def main() -> None:  # noqa: C901 — mirrors the original CLI's flat dispatch s
                 _exit_with_error("Missing session ID", 2)
             delete_tasks = "--delete-tasks" in argv
             delete_artifacts = "--delete-artifacts" in argv
-            grace = _parse_grace_hours(get_flag("--grace-hours"))
+            # --grace-hours only applies to the leftover removal, so it is read (and
+            # validated) only together with --delete-artifacts.
+            grace = (
+                _parse_grace_hours(get_flag("--grace-hours"))
+                if delete_artifacts
+                else DEFAULT_GRACE_HOURS
+            )
             try:
                 # Deliberately ignores any --projects-base/--tasks-base the caller passed --
                 # this script's allowed-tools grant is Bash(...:*), which permits arbitrary
@@ -1550,15 +1557,15 @@ def main() -> None:  # noqa: C901 — mirrors the original CLI's flat dispatch s
             grace = _parse_grace_hours(get_flag("--grace-hours"))
             # Read-only, so --projects-base is honored like the other read commands;
             # the scratchpad root is always the real one.
-            print(
-                to_json(
-                    find_orphan_artifacts(
-                        projects_base=projects_base or DEFAULT_PROJECTS_BASE,
-                        scratch_root=default_scratch_root(),
-                        grace_hours=grace,
-                    )
+            try:
+                scan = find_orphan_artifacts(
+                    projects_base=projects_base or DEFAULT_PROJECTS_BASE,
+                    scratch_root=default_scratch_root(),
+                    grace_hours=grace,
                 )
-            )
+            except ValueError as err:
+                _exit_with_error(err, 2)
+            print(to_json(scan))
 
         elif command == "delete-artifact":
             cmd_idx = argv.index("delete-artifact")
@@ -1568,6 +1575,12 @@ def main() -> None:  # noqa: C901 — mirrors the original CLI's flat dispatch s
                 _exit_with_error("Missing artifact kind", 2)
             if not session_id or session_id.startswith("-"):
                 _exit_with_error("Missing session ID", 2)
+            # The candidate's project folder name, as the scan reported it. Read with
+            # get_flag because project names start with "-"; it is only compared with
+            # real folder names, never used as a path.
+            project = get_flag("--project")
+            if not project:
+                _exit_with_error("Missing --project (the candidate's project from the scan)", 2)
             grace = _parse_grace_hours(get_flag("--grace-hours"))
             try:
                 # Fixed bases, not the caller-supplied override -- see delete-session's
@@ -1575,6 +1588,7 @@ def main() -> None:  # noqa: C901 — mirrors the original CLI's flat dispatch s
                 result = delete_orphan_artifact(
                     kind,
                     session_id,
+                    project,
                     projects_base=DEFAULT_PROJECTS_BASE,
                     scratch_root=default_scratch_root(),
                     grace_hours=grace,

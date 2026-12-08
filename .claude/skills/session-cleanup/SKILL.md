@@ -148,23 +148,25 @@ the user names another window; a smaller value is refused). Leftover `file-histo
 removes them by age. Entries the script looked at but would not offer (live, recently changed, unreadable, a symlink, or a non-session
 name beside the transcripts) are listed under `skipped` with a reason. `notes` says when the scratchpad scan or a
 folder was not checked (for example on Windows). Mention both, but never offer them for deletion. Claude Code's own
-tool folders in the temp area are ignored silently.
+tool folders in the temp area are ignored silently. If the projects folder is missing (Claude Code's config folder
+was moved, say), the scan refuses with exit 2 rather than treating every scratchpad as orphaned: report that, and
+offer nothing.
 
 If there are candidates, present them:
 
-| Kind | Session ID | Size | Files | Last Modified |
-|------|-----------|------|-------|---------------|
+| Kind | Session ID | Project | Size | Files | Last Modified |
+|------|-----------|---------|------|-------|---------------|
 
 Ask via `AskUserQuestion`, one question per kind that has candidates: "Remove these N leftover [session folders /
-scratchpads] ([size])?" (options: all / select / none). If confirmed, remove each one separately:
+scratchpads] ([size])?" (options: all / select / none). If confirmed, remove each one separately, passing the
+candidate's own `project` from the scan:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_store.py" delete-artifact '<session-dir|scratchpad>' '<session-id>'
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_store.py" delete-artifact '<session-dir|scratchpad>' '<session-id>' --project '<project>'
 ```
 
-Pass the same `--grace-hours N` the scan used. One call removes every leftover of that kind for that session ID, so a
-session whose folder exists in two projects loses both; say so when the table shows the same ID twice. The script
-re-checks every condition right before removing, so it can refuse a candidate the scan listed (its session wrote a
+Pass the same `--grace-hours N` the scan used. Each call removes only the one leftover shown in that row, never the
+same session ID in another project. The script re-checks every condition right before removing, so it can refuse a candidate the scan listed (its session wrote a
 transcript in the meantime, for example). It reports removed paths under `paths`, entries it left alone under
 `skipped` and failed removals under `errors`; report each as it is and move on. Remove through this script only, never a raw `rm -r`.
 
@@ -188,7 +190,8 @@ instruction-like candidate text, eval 6 the Step 5 leftover scan (one question p
 and eval 7 the separate Step 3 leftover opt-in that states the grace window; these prompts forbid commands, so they
 test the plan only. The scripts behind Step 5 are covered by `plugins/session-kit/tests/test_sess_artifacts.py`.
 
-**Last dated run record:** `evals/session-cleanup/workspace/iteration-7/` (evals 6-7, leftover removal, plan-only, one agent
+**Last dated run record:** `evals/session-cleanup/workspace/iteration-8/` (eval 6 re-run after the cross-model-review
+fixes: `--project` per row, plan-only, no baseline, 5/5), 2026-12-08; earlier: `evals/session-cleanup/workspace/iteration-7/` (evals 6-7, leftover removal, plan-only, one agent
 per eval, no baseline, 9/9 assertions), 2026-12-08; earlier: `evals/session-cleanup/workspace/iteration-6/` (evals 4-5 with the real `age_days` key, plan-only, no
 baseline, 8/8), 2026-11-25; earlier, with a wrong key in the prompts of evals 4-5: `evals/session-cleanup/workspace/iteration-5/` (evals 1-5 after the strict cutoff, the split
 questions and the boundary, one agent per eval, plan-only, no baseline, 17/17 assertions), 2026-11-25; earlier: `iteration-4/` (evals 1-3 after the age filter and the
@@ -214,3 +217,4 @@ separate question for short or empty sessions, plan-only, no baseline, 13/13 ass
 - [ ] The Safety section's claim about what `cleanup` does matches what Step 3 actually does
 - [ ] Leftovers are removed only after their own opt-in question (Step 3) or confirmation (Step 5), never by default
 - [ ] Step 5 never offers a `skipped` entry, a `file-history` or a `session-env` folder for deletion
+- [ ] Every Step 5 `delete-artifact` call passes the row's own `--project`, so only the shown leftover is removed

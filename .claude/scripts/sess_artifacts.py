@@ -21,8 +21,10 @@ removal, including the one after a session deletion: a session open in another w
 has no other liveness signal once its transcript is gone. It is at least
 MIN_GRACE_HOURS.
 
-Safety: only UUID-named entries are touched; symlinked or junctioned entries and parents
-are skipped, never followed; scratchpad parents under the shared temp directory must be
+Safety: a missing projects base refuses everything (no transcripts could be checked);
+only UUID-named entries are touched; symlinked or junctioned entries, parents and bases
+are skipped, never followed; `delete_orphan_artifact` removes only the one path the user
+approved (kind, ID and project); scratchpad parents under the shared temp directory must be
 owned by the current user and not group- or world-writable; every path is rebuilt from
 a fixed root plus a validated ID; containment, the transcript and current-session checks
 and the grace window are checked again right before each removal; a tree that cannot be
@@ -127,12 +129,16 @@ def _safe_listdir(path: str) -> list[str] | None:
 def _transcript_ids(projects_base: str) -> set[str]:
     """Every session ID that has a transcript in any project.
 
-    Fails closed: a project dir that cannot be listed raises instead of being skipped,
-    because its transcripts would be unknown and their artifacts could look orphaned.
+    Fails closed: a missing projects base, or a project dir that cannot be listed, raises
+    instead of being skipped, because its transcripts would be unknown and every artifact
+    would look orphaned (for example when Claude Code's config dir was moved elsewhere).
     """
     ids: set[str] = set()
-    if not os.path.isdir(projects_base):
-        return ids
+    if not _is_plain_dir(projects_base):
+        raise ValueError(
+            f"Projects directory {projects_base} is missing or not a plain directory;"
+            " cannot tell which sessions still have a transcript"
+        )
     for proj in os.listdir(projects_base):
         proj_dir = os.path.join(projects_base, proj)
         if not os.path.isdir(proj_dir):
@@ -211,10 +217,12 @@ def _artifact_paths(
         return [(os.path.join(p, session_id), p) for p in _project_dirs(projects_base)]
     if kind == "scratchpad":
         return [(os.path.join(p, session_id), p) for p in _scratch_project_dirs(scratch_root)]
-    if kind == "file-history":
-        return [(os.path.join(file_history_base, session_id), file_history_base)]
-    if kind == "session-env":
-        return [(os.path.join(session_env_base, session_id), session_env_base)]
+    if kind in ("file-history", "session-env"):
+        base = file_history_base if kind == "file-history" else session_env_base
+        # Same rule as the projects base: a symlinked or junctioned base is not followed.
+        if not _is_plain_dir(base):
+            return []
+        return [(os.path.join(base, session_id), base)]
     raise ValueError(f"Unknown artifact kind: {kind}")
 
 
@@ -296,6 +304,7 @@ def find_orphan_artifacts(
                 {
                     "kind": kind,
                     "session_id": name,
+                    "project": os.path.basename(parent),
                     "path": path,
                     "size_bytes": size,
                     "file_count": files,
@@ -351,16 +360,20 @@ def _remove_if_stale(
 def delete_orphan_artifact(
     kind: str,
     session_id: str,
+    project: str,
     projects_base: str,
     scratch_root: str | None,
     grace_hours: float = DEFAULT_GRACE_HOURS,
     now: float | None = None,
 ) -> dict:
-    """Delete every artifact of one scanned kind for one session ID.
+    """Delete the one scanned artifact the user approved: this kind, ID and project.
 
-    Each target is re-checked right before its removal. A target left alone is reported
-    under `skipped`, a failed removal under `errors`. Raises only when the request itself
-    is refused (kind, ID, grace window, required session) or no target exists.
+    `project` is the candidate's `project` field from the scan. It is only compared with
+    the names of the real project folders under the root, never joined into a path, so
+    the same ID in another project is never touched (the user saw and approved one path).
+    The target is re-checked right before its removal; left alone it is reported under
+    `skipped`, a failed removal under `errors`. Raises only when the request itself is
+    refused (kind, ID, grace window, required session) or the target does not exist.
     """
     if kind not in SCAN_KINDS:
         raise ValueError(f"Invalid artifact kind: {kind} (expected one of {', '.join(SCAN_KINDS)})")
@@ -378,9 +391,9 @@ def delete_orphan_artifact(
         session_env_base="",
         scratch_root=scratch_root,
     )
-    targets = [(p, r) for p, r in paths if os.path.lexists(p)]
+    targets = [(p, r) for p, r in paths if os.path.basename(r) == project and os.path.lexists(p)]
     if not targets:
-        raise ValueError(f"No {kind} artifact found for session {session_id}")
+        raise ValueError(f"No {kind} artifact found for session {session_id} in project {project}")
 
     deleted: list[str] = []
     skipped: list[dict] = []
@@ -435,6 +448,9 @@ def delete_session_artifacts(
         notes.append(f"leftovers not checked: {session_id} is not a session UUID")
         return {"deleted": [], "skipped": [], "errors": [], "notes": notes}
     _assert_not_required(session_id, projects_base)
+    for label, base in (("file-history", file_history_base), ("session-env", session_env_base)):
+        if os.path.lexists(base) and not _is_plain_dir(base):
+            notes.append(f"{label} not checked: {base} is a symlink or not a directory")
 
     deleted: list[dict] = []
     skipped: list[dict] = []
