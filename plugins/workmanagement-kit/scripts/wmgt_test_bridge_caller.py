@@ -313,7 +313,15 @@ def locator_cases(base, failures):
     root, script = checkout("classifier-limits")
     for flag in ("--repo-root", "--cwd"):
         check(f"classifier {flag}", script, root, detail="refuses", extra=(flag, str(root)))
+    # An empty value is still a value: only an omitted flag gets the default root.
+    check("classifier empty --repo-root=", script, root, detail="refuses", extra=("--repo-root=",))
+    check("classifier --repo", script, root, detail="unrecognized", extra=("--repo", str(root)))
     bridge = ".temp/workmanagement-kit-bridge"
+    for name, target in (
+        ("a double suffix", f"{bridge}/x.md.txt"),
+        ("a stream name", f"{bridge}/x.txt:s.md"),
+    ):
+        check(f"classifier evidence: {name}", script, root, detail="relative .md", target=target)
     for name, target in (
         ("a repository file", "notes.md"),
         ("a nested file", f"{bridge}/sub/x.md"),
@@ -330,6 +338,7 @@ def locator_cases(base, failures):
     check("classifier evidence accepted", script, root, verdict="sibling")
     if (root / EVIDENCE).exists():
         failures.append("[classifier evidence accepted] evidence left after the dispatch")
+    check("classifier evidence: ./ prefix", script, root, verdict="sibling", target=f"./{EVIDENCE}")
 
     root, script = checkout("ambiguous")
     kits = [write_bridge(base / "ambiguous" / n, stub(n)) for n in ("a", "b")]

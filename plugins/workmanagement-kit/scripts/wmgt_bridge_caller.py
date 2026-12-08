@@ -368,7 +368,8 @@ def dispatch(
             raise ValueError(f"{CLASSIFIER} refuses --repo-root and --cwd")
         for t in target_paths:
             p = Path(t)
-            if p.is_absolute() or p.parent != EVIDENCE_DIR or p.suffix != ".md":
+            # ":" would name a Windows alternate data stream of another file (x.txt:s.md).
+            if p.is_absolute() or p.parent != EVIDENCE_DIR or p.suffix != ".md" or ":" in t:
                 raise ValueError(
                     f"{CLASSIFIER} evidence {t!r} must be a relative .md path directly "
                     f"under {EVIDENCE_DIR.as_posix()}/"
