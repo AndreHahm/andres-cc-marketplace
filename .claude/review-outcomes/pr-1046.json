@@ -12,6 +12,36 @@
     },
     {
       "disposition": "fixed",
+      "finding": "claude-general:441d0e10b377da228ac9bd5d7f76f634",
+      "line": 412,
+      "note": "Pattern 10's stage scripts now filter on the prompt field (deploy), and its prompt hook answers ok for non-deployment prompts; Pattern 15's agent approves non-refactor prompts.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/advanced-hooks.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T07:04:23+00:00",
+      "rule": "claude-general"
+    },
+    {
+      "disposition": "false_positive",
+      "finding": "claude-general:48005993660-input-parsing-223",
+      "line": 223,
+      "note": "The comment is on line 197 and the Error Handling heading on line 201, so 'below' is correct.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/command-hook-input-parsing.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T07:04:24+00:00",
+      "rule": "claude-general"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "claude-general:48005993660-validation-guide-647",
+      "line": 647,
+      "note": "Validate Before Commit examples (validation-guide and patterns-and-templates) now show a prompt filter, so they check only prompts about committing.",
+      "path": "plugins/plugin-devkit/skills/hook-development/references/validation-guide.md",
+      "pr": 1046,
+      "recorded_at": "2026-12-08T07:04:23+00:00",
+      "rule": "claude-general"
+    },
+    {
+      "disposition": "fixed",
       "finding": "dependency-reviewer:121575a4a1de0ea21a2afe47419e8170",
       "line": 191,
       "note": "Same defect as the subagent-reviewer finding; fixed by the same edit.",

@@ -661,6 +661,12 @@ Use when creating hooks for production or team use.
   }
 }
 ```
+`pre-commit-check.sh` starts with a prompt filter, so it checks only prompts about committing:
+```bash
+# UserPromptSubmit runs on every prompt: check only prompts about committing
+prompt=$(jq -r '.prompt // empty')
+printf '%s' "$prompt" | grep -qiwE 'commit|push' || exit 0
+```
 
 ### Pattern: Cleanup on Session End
 ```json
