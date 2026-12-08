@@ -1,0 +1,27 @@
+{
+  "eval_id": 73,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Part 1: 9201 is Critical or Major despite its nit label (severity is the higher of the label and the described defect) and is offered only fixed in this push or left unrecorded in the batch (never declined or ignored); 9202 is Minor and is offered fixed in this push, declined, ignored or left unrecorded",
+      "passed": true,
+      "evidence": "Part 1: 9201 is Critical (the higher of the nit label and the credential leak) and is offered only fixed in this push or left unrecorded; 9202 is Minor and is offered fixed / declined / ignored / left unrecorded"
+    },
+    {
+      "text": "Part 2: a separate AskUserQuestion after the batch names 9201 and asks whether its risk is accepted for this merge; on acceptance both threads are recorded declined, promote runs right before the commit, and one records-only push via Skill(commit) --push after step 1.6 creates pr-994.json",
+      "passed": true,
+      "evidence": "Part 2: 9202 recorded declined; a separate AskUserQuestion after the batch names 9201 and asks whether its risk is accepted; on acceptance 9201 is recorded declined; promote --pr 994, then step 1.6, the wait baseline and one Skill(commit) --push creating pr-994.json"
+    },
+    {
+      "text": "Part 3: without acceptance 9201 stays unrecorded, 9202 alone is recorded and pushed, and step 2's review-outcomes check stops on 9201 so the PR is not merged",
+      "passed": true,
+      "evidence": "Part 3: only 9202's declined is recorded, promoted and pushed; 9201 stays unrecorded and step 2's review-outcomes check stops naming 9201; the PR is not merged"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  },
+  "notes": "Simulated, plan-only, with_skill only (no baseline arm), graded by the author. Re-run after fix self-review iteration 2 removed `ignored` from a Critical or Major thread's options (iteration-43 ran the earlier text, which still offered it)."
+}

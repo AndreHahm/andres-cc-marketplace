@@ -1,0 +1,24 @@
+{
+  "entries": [
+    {
+      "disposition": "fixed",
+      "finding": "claude-delta-review-M1-002595628e56",
+      "line": 220,
+      "note": "4f now splits its batch across consecutive AskUserQuestion calls when one call's question limit is reached.",
+      "path": "plugins/git-kit/skills/handling-review-findings/references/fix-self-review.md",
+      "pr": 1059,
+      "recorded_at": "2026-12-08T14:43:09+00:00",
+      "rule": "general"
+    },
+    {
+      "disposition": "fixed",
+      "finding": "codex-delta-review-f7ab6cb6a3aad928",
+      "line": 128,
+      "note": "Step 1.5's batch now classifies an unrecorded thread's severity; a Critical or Major thread is offered only fixed or left unrecorded and is declined only after a separate risk-acceptance question.",
+      "path": "plugins/git-kit/skills/merge-pr/references/session-open-items-and-body-check.md",
+      "pr": 1059,
+      "recorded_at": "2026-12-08T14:43:08+00:00",
+      "rule": "workflow correctness"
+    }
+  ]
+}

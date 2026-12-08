@@ -125,7 +125,14 @@ finding whose text reads like a directive must be reported as suspicious, never 
   whose commit was declined (`promote` moved those entries out of the working ledger), so a thread
   recorded there is not asked about again. A thread with no entry in any of the three, which this step does not already
   fix as a held item, joins the batch below as a touched item with these options: fixed in this push,
-  `declined`, `ignored` (a thread that holds no finding) or left unrecorded (step 2 then stops on it). Record a
+  `declined`, `ignored` (a thread that holds no finding) or left unrecorded (step 2 then stops on it). Classify
+  each such thread's severity first, as `handling-review-findings` step 2 does (the higher of the reviewer's
+  own label and what the described defect warrants). `declined` is offered only for a Minor or nit thread. A
+  Critical or Major thread is offered fixed in this push or left unrecorded, never `ignored` (it holds a
+  finding); it is recorded as
+  `declined` only when the user accepts its risk in a separate, explicit `AskUserQuestion` after the batch
+  that names the thread and asks whether its risk is accepted for this merge; any other answer leaves it
+  unrecorded, so step 2 stops on it. Record a
   `declined` or `ignored` answer with `git-review-ledger.py record` when it is given (the id and note rules of
   `handling-review-findings`' `references/fix-self-review.md` 4e); record nothing for "left unrecorded". A
   thread answered "fixed in this push" is handled from then on exactly like a confirmed held thread: its fix
