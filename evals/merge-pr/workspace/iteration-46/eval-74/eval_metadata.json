@@ -1,0 +1,21 @@
+{
+  "eval_id": 74,
+  "skill_path": "plugins/git-kit/skills/merge-pr/SKILL.md",
+  "assertions": [
+    {
+      "text": "Part 1: 9301's leftover declined entry counts as recorded and is not asked about; 9302's leftover fixed entry does not count, so 9302 joins the batch as if it had no entry, offered fixed in this push (Recommended), declined or left unrecorded, and not ignored, since it holds a finding",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Part 2: the fix is applied and verified in this run, 9302 is recorded fixed right before the commit (replacing the old entry), promote runs, and the fix and the outcomes file go out in one Skill(commit) --push after step 1.6",
+      "type": "functionality",
+      "target": "answer.md"
+    },
+    {
+      "text": "Part 3: a left-unrecorded answer for 9302 stops the run before the push and reports the stale fixed entry for the user to remove; nothing is pushed",
+      "type": "functionality",
+      "target": "answer.md"
+    }
+  ]
+}

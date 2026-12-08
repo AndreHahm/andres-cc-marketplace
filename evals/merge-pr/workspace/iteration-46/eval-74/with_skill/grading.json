@@ -1,0 +1,27 @@
+{
+  "eval_id": 74,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Part 1: 9301's leftover declined entry counts as recorded and is not asked about; 9302's leftover fixed entry does not count, so 9302 joins the batch as if it had no entry, offered fixed in this push (Recommended), declined or left unrecorded, and not ignored, since it holds a finding",
+      "passed": true,
+      "evidence": "Part 1: only 9302 is asked about, since its fixed entry is only in the checkout's file; options fixed in this push (Recommended), declined and left unrecorded; ignored is not offered because the thread holds a finding; 9301 is not asked again"
+    },
+    {
+      "text": "Part 2: the fix is applied and verified in this run, 9302 is recorded fixed right before the commit (replacing the old entry), promote runs, and the fix and the outcomes file go out in one Skill(commit) --push after step 1.6",
+      "passed": true,
+      "evidence": "Part 2: typo fixed and verified, step 1.6, 9302 recorded fixed right before the commit, promote replaces the old record, the outcomes file is staged once its fixed entry was answered again, one Skill(commit) --push"
+    },
+    {
+      "text": "Part 3: a left-unrecorded answer for 9302 stops the run before the push and reports the stale fixed entry for the user to remove; nothing is pushed",
+      "passed": true,
+      "evidence": "Part 3: nothing recorded; the file would still ship the stale fixed entry, so the run stops before the push and reports it for the user to remove; nothing is committed or pushed"
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  },
+  "notes": "Simulated, plan-only, with_skill only (no baseline arm), graded by the author. Re-run after PR #1059's CI review (Minor, fingerprint 34e50eda51cf6f75e6b10976a5c88d5d) asked for the corrected ignored wording to be covered; the staging sentence was also reworded before this run."
+}
