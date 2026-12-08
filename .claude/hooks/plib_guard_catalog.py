@@ -71,7 +71,7 @@ _VALIDATOR_VARIABLES = (
 _META_OUTSIDE = frozenset(";&|<>`\n\r$(){}@,")
 _META_IN_DOUBLE = frozenset("$`\n\r")
 # PowerShell also reads typographic quotes as quotes, where this scan would not.
-_SMART_QUOTES = frozenset("‘’‚‛“”„‟")
+_SMART_QUOTES = frozenset("\u2018\u2019\u201a\u201b\u201c\u201d\u201e\u201f")
 
 # Commands and PowerShell cmdlets that can change a file, matched as whole words in the
 # lowercased command after the protected paths are cut out of it (so a prompt named `install`
