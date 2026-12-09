@@ -71,11 +71,19 @@ _FRESH = float("inf")  # "newest mtime" of a tree that could not be read fully
 
 
 def default_scratch_root() -> str | None:
-    """Return `<temp>/claude-<uid>`, or None where there is no numeric user ID (Windows)."""
+    """Return `<temp>/claude-<uid>`, or None where there is no numeric user ID (Windows).
+
+    CLAUDE_CODE_TMPDIR replaces the temp directory when it is set, as in Claude Code itself
+    (https://code.claude.com/docs/en/env-vars.md, checked 2026-12-09). A relative value is
+    refused: the root, and so what a deletion reaches, would depend on the current directory.
+    """
     getuid = getattr(os, "getuid", None)
     if getuid is None:
         return None
-    return os.path.join(tempfile.gettempdir(), f"claude-{getuid()}")
+    temp = os.environ.get("CLAUDE_CODE_TMPDIR") or tempfile.gettempdir()
+    if not os.path.isabs(temp):
+        raise ValueError(f"The temp directory {temp} is not an absolute path")
+    return os.path.join(temp, f"claude-{getuid()}")
 
 
 def is_session_uuid(value: str) -> bool:
@@ -369,14 +377,34 @@ def _iso(ts: float) -> str:
 
 
 def _scratch_notes(scratch_root: str | None) -> list[str]:
+    """One note for a scratch root, or for each project folder in it, that is not checked."""
     if scratch_root is None:
         return ["scratchpad not checked: no numeric user ID on this platform"]
-    if os.path.lexists(scratch_root) and not _is_private_dir(scratch_root):
-        return [
-            f"scratchpad not checked: {scratch_root} is a symlink, not owned by this user,"
-            " or writable by others"
-        ]
-    return []
+    if not os.path.lexists(scratch_root):
+        return [f"scratchpad not checked: {scratch_root} does not exist"]
+    unsafe = "is a symlink, not owned by this user, or writable by others"
+    if not _is_private_dir(scratch_root):
+        return [f"scratchpad not checked: {scratch_root} {unsafe}"]
+    names = _safe_listdir(scratch_root)
+    if names is None:
+        return [f"scratchpad not checked: {scratch_root} could not be read"]
+    paths = [os.path.join(scratch_root, name) for name in names]
+    return [
+        f"scratchpad folder not checked: {path} {unsafe}"
+        for path in paths
+        if (_is_link(path) or os.path.isdir(path)) and not _is_private_dir(path)
+    ]
+
+
+def _removal_error(err: OSError | ValueError) -> str:
+    """Error text for a failed removal.
+
+    A ValueError refuses before anything is removed. An OSError can stop the removal
+    midway, so its text must not read as if the folder were still complete.
+    """
+    if isinstance(err, OSError):
+        return f"{err} (part of the folder may already be removed)"
+    return str(err)
 
 
 def find_orphan_artifacts(
@@ -602,7 +630,7 @@ def delete_orphan_artifact(
                 path, root, session_id, projects_base, grace_hours, now
             )
         except (OSError, ValueError) as err:
-            errors.append({"path": path, "error": str(err)})
+            errors.append({"path": path, "error": _removal_error(err)})
             continue
         if outcome == "deleted":
             freed += int(detail)
@@ -668,7 +696,7 @@ def delete_session_artifacts(
                     path, root, session_id, projects_base, grace_hours, now
                 )
             except (OSError, ValueError) as err:
-                errors.append({"kind": kind, "path": path, "error": str(err)})
+                errors.append({"kind": kind, "path": path, "error": _removal_error(err)})
                 continue
             if outcome == "deleted":
                 deleted.append({"kind": kind, "path": path, "freed_bytes": detail})

@@ -196,7 +196,9 @@ class TestFindOrphanArtifacts:
         target = tmp_path / "elsewhere"
         _artifact(target, ORPHAN)
         _symlink(target, tree["scratch"] / "-linked-proj")
-        assert _scan(tree)["candidates"] == []
+        result = _scan(tree)
+        assert result["candidates"] == []
+        assert "-linked-proj is a symlink" in result["notes"][0]
 
     def test_symlinked_scratch_root_is_refused(self, tree, tmp_path):
         real = tmp_path / "real-scratch"
@@ -211,7 +213,12 @@ class TestFindOrphanArtifacts:
     def test_scratch_dirs_writable_by_others_are_refused(self, tree):
         _artifact(tree["scratch"] / PROJ, ORPHAN)
         os.chmod(tree["scratch"] / PROJ, 0o777)
-        assert _scan(tree)["candidates"] == []
+        (tree["scratch"] / "a-file").write_text("x", encoding="utf-8")  # never noted
+        result = _scan(tree)
+        assert result["candidates"] == []
+        assert len(result["notes"]) == 1
+        assert f"folder not checked: {tree['scratch'] / PROJ} " in result["notes"][0]
+        assert _cascade(tree, ORPHAN)["notes"] == result["notes"]
         os.chmod(tree["scratch"] / PROJ, 0o700)
         os.chmod(tree["scratch"], 0o775)
         result = _scan(tree)
@@ -238,7 +245,29 @@ class TestFindOrphanArtifacts:
 
     def test_missing_scratch_root_is_fine(self, tree, tmp_path):
         result = find_orphan_artifacts(str(tree["projects"]), str(tmp_path / "nope"))
-        assert result["candidates"] == [] and result["notes"] == []
+        assert result["candidates"] == []
+        assert "does not exist" in result["notes"][0]
+
+    @pytest.mark.skipif(not POSIX, reason="no numeric user ID")
+    @pytest.mark.parametrize("value", ["set", "", None])
+    def test_scratch_root_follows_claude_code_tmpdir(self, tmp_path, monkeypatch, value):
+        monkeypatch.setattr(sess_artifacts.tempfile, "gettempdir", lambda: "/system-temp")
+        expected = "/system-temp"
+        if value is None:
+            monkeypatch.delenv("CLAUDE_CODE_TMPDIR", raising=False)
+        elif value == "":
+            monkeypatch.setenv("CLAUDE_CODE_TMPDIR", "")
+        else:
+            monkeypatch.setenv("CLAUDE_CODE_TMPDIR", str(tmp_path))
+            expected = str(tmp_path)
+        root = sess_artifacts.default_scratch_root()
+        assert root == os.path.join(expected, f"claude-{os.getuid()}")
+
+    @pytest.mark.skipif(not POSIX, reason="no numeric user ID")
+    def test_relative_claude_code_tmpdir_is_refused(self, monkeypatch):
+        monkeypatch.setenv("CLAUDE_CODE_TMPDIR", "tmp")
+        with pytest.raises(ValueError, match="not an absolute path"):
+            sess_artifacts.default_scratch_root()
 
     def test_missing_projects_base_refuses_the_scan(self, tree, tmp_path):
         # Cross-model review F3: with no projects folder, every scratchpad would look
@@ -644,7 +673,8 @@ class TestDeleteSessionArtifacts:
         elsewhere = _artifact(tmp_path / "elsewhere", ORPHAN)
         root = tmp_path / "root"
         root.mkdir()
-        with pytest.raises(ValueError, match="traversal"):
+        # The exact message: the later "not a direct child" refusal must not satisfy this.
+        with pytest.raises(ValueError, match=r"traversal detected$"):
             sess_artifacts._remove_if_stale(
                 str(elsewhere), str(root), ORPHAN, str(tree["projects"]), 24, time.time()
             )
@@ -664,6 +694,7 @@ class TestDeleteSessionArtifacts:
             ORPHAN, str(tree["projects"]), bases["fh"], bases["env"], str(tree["scratch"])
         )
         assert result["deleted"] == [] and target.exists()
+        assert result["errors"] == []  # never entered, not refused by a later check
         label = "file-history" if which == "fh" else "session-env"
         assert any(n.startswith(f"{label} not checked") for n in result["notes"])
 
@@ -683,6 +714,26 @@ class TestDeleteSessionArtifacts:
     def test_rejects_traversal_id(self, tree):
         result = _cascade(tree, "..")
         assert result["deleted"] == [] and "not a session UUID" in result["notes"][-1]
+
+    @pytest.mark.skipif(not POSIX or os.geteuid() == 0, reason="needs a non-root POSIX user")
+    @pytest.mark.parametrize("command", ["cascade", "single"])
+    def test_interrupted_removal_says_it_may_be_partial(self, tree, command):
+        # Correctness review (PR #1058): a read-only subfolder stops the removal midway.
+        d = _artifact(tree["proj"], ORPHAN)
+        locked = d / "locked"
+        locked.mkdir()
+        (locked / "f").write_text("x", encoding="utf-8")
+        _age(d, 3 * DAY)
+        os.chmod(locked, 0o500)
+        try:
+            if command == "cascade":
+                result = _cascade(tree, ORPHAN)
+            else:
+                result = _delete(tree, "session-dir", ORPHAN)
+        finally:
+            os.chmod(locked, 0o700)
+        assert not result["deleted"] and (locked / "f").exists()
+        assert "may already be removed" in result["errors"][0]["error"]
 
 
 class TestDeleteSessionCascade:
@@ -753,6 +804,7 @@ class TestCli:
         env = {**os.environ, "HOME": str(home), "USERPROFILE": str(home)}
         env.update({"TMPDIR": str(temp), "TEMP": str(temp), "TMP": str(temp)})
         env.pop("CLAUDE_CODE_SESSION_ID", None)
+        env.pop("CLAUDE_CODE_TMPDIR", None)
         return subprocess.run(
             [sys.executable, str(SCRIPT), *args],
             capture_output=True,
@@ -841,6 +893,81 @@ class TestCli:
         assert "--grace-hours" in out.stderr
         assert d.exists()
         assert transcript.exists() == (args[0] == "delete-session")
+
+    @pytest.mark.parametrize("window", [("--grace-hours=48",), ("--grace-hour", "48")])
+    @pytest.mark.parametrize(
+        "args",
+        [
+            ("orphan-artifacts",),
+            ("delete-session", ORPHAN, "--delete-tasks", "--delete-artifacts"),
+            ("delete-artifact", "session-dir", ORPHAN, "--project", PROJ),
+        ],
+    )
+    def test_unknown_option_is_an_error(self, tmp_path, args, window):
+        # Correctness review (PR #1058): a dropped window deleted after the default 24 h.
+        proj = tmp_path / ".claude" / "projects" / PROJ
+        d = _artifact(proj, ORPHAN)
+        transcript = proj / f"{ORPHAN}.jsonl"
+        if args[0] == "delete-session":
+            transcript.write_text("{}", encoding="utf-8")
+        out = self._run(*args, *window, home=tmp_path)
+        assert out.returncode == 2 and out.stdout == ""
+        assert f"Unknown argument: {window[0]}" in out.stderr
+        assert d.exists()
+        assert transcript.exists() == (args[0] == "delete-session")
+
+    @pytest.mark.parametrize(
+        ("extra", "message"),
+        [
+            (("--grace-hours", "2", "--grace-hours", "48"), "--grace-hours is given twice"),
+            (("--format", "--grace-hours=48"), "--format needs a value"),
+            (("--tasks-base", "--grace-hours=48"), "--tasks-base needs a value"),
+        ],
+    )
+    @pytest.mark.parametrize(
+        "args",
+        [
+            ("orphan-artifacts",),
+            ("delete-session", ORPHAN, "--delete-artifacts"),
+            ("delete-artifact", "session-dir", ORPHAN, "--project", PROJ),
+        ],
+    )
+    def test_repeated_or_swallowed_option_is_an_error(self, tmp_path, args, extra, message):
+        # Security review (PR #1058): either one could apply a shorter window than asked.
+        proj = tmp_path / ".claude" / "projects" / PROJ
+        d = _artifact(proj, ORPHAN)
+        transcript = proj / f"{ORPHAN}.jsonl"
+        if args[0] == "delete-session":
+            transcript.write_text("{}", encoding="utf-8")
+        out = self._run(*args, *extra, home=tmp_path)
+        assert out.returncode == 2 and out.stdout == ""
+        assert message in out.stderr
+        assert d.exists()
+        assert transcript.exists() == (args[0] == "delete-session")
+
+    def test_repeated_project_is_an_error(self, tmp_path):
+        d = _artifact(tmp_path / ".claude" / "projects" / PROJ, ORPHAN)
+        args = ("--project", "-other", "--project", PROJ)
+        out = self._run("delete-artifact", "session-dir", ORPHAN, *args, home=tmp_path)
+        assert out.returncode == 2 and "--project is given twice" in out.stderr
+        assert d.exists()
+
+    @pytest.mark.parametrize(
+        ("args", "kept"),
+        [
+            (("delete-session", ORPHAN, "--delete-artifacts"), "artifacts_skipped"),
+            (("delete-artifact", "session-dir", ORPHAN, "--project", PROJ), "skipped"),
+        ],
+    )
+    def test_custom_window_reaches_the_removal(self, tmp_path, args, kept):
+        proj = tmp_path / ".claude" / "projects" / PROJ
+        d = _artifact(proj, ORPHAN, seconds_ago=30 * 3600)
+        if args[0] == "delete-session":
+            (proj / f"{ORPHAN}.jsonl").write_text("{}", encoding="utf-8")
+        out = self._run(*args, "--grace-hours", "48", "--json", home=tmp_path)
+        assert out.returncode == 0, out.stderr
+        assert json.loads(out.stdout)[kept][0]["reason"] == "changed within grace window"
+        assert d.exists()
 
     def test_orphan_artifacts_refuses_projects_base(self, tmp_path):
         # CodeRabbit (PR #1058): rows from another base would feed delete-artifact,

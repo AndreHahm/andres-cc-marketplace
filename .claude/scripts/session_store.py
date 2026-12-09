@@ -1251,6 +1251,29 @@ def _parse_grace_hours(value: str | None) -> float:
         _exit_with_error(f"Invalid --grace-hours: {value} ({err})", 2)
 
 
+def _refuse_unknown_options(args: list[str], bare: tuple[str, ...] = ()) -> None:
+    """Exit 2 on an argument the leftover commands do not know, or an option given twice.
+
+    Ignoring one would drop a grace window written as `--grace-hours=48` or mistyped, and
+    the default would then remove leftovers the user asked to keep. For the same reason an
+    option without its value must not swallow the option that follows it.
+    """
+    seen: set[str] = set()
+    i = 0
+    while i < len(args):
+        if args[i] in seen:
+            _exit_with_error(f"{args[i]} is given twice", 2)
+        seen.add(args[i])
+        if args[i] in ("--grace-hours", "--projects-base", "--tasks-base", "--format"):
+            if i + 1 >= len(args) or args[i + 1].startswith("--"):
+                _exit_with_error(f"{args[i]} needs a value", 2)
+            i += 2
+        elif args[i] in (*bare, "--json"):
+            i += 1
+        else:
+            _exit_with_error(f"Unknown argument: {args[i]} (options take a space, not '=')", 2)
+
+
 def _to_output_session(s: dict) -> dict:
     return {
         "session_id": s["sessionId"],
@@ -1520,6 +1543,10 @@ def main() -> None:  # noqa: C901 — mirrors the original CLI's flat dispatch s
             delete_artifacts = "--delete-artifacts" in argv
             # --grace-hours only applies to the leftover removal, so it is read (and
             # validated) only together with --delete-artifacts.
+            if delete_artifacts:
+                _refuse_unknown_options(
+                    argv[cmd_idx + 2 :], bare=("--delete-tasks", "--delete-artifacts")
+                )
             grace = get_grace_hours() if delete_artifacts else DEFAULT_GRACE_HOURS
             try:
                 # Deliberately ignores any --projects-base/--tasks-base the caller passed --
@@ -1569,6 +1596,7 @@ def main() -> None:  # noqa: C901 — mirrors the original CLI's flat dispatch s
                     " always uses the real projects folder",
                     2,
                 )
+            _refuse_unknown_options(argv[1:])
             grace = get_grace_hours()
             try:
                 scan = find_orphan_artifacts(
@@ -1592,16 +1620,24 @@ def main() -> None:  # noqa: C901 — mirrors the original CLI's flat dispatch s
             # names start with "-" and one can even be "--grace-hours". The project is
             # only compared with real folder names, never used as a path.
             opts: dict[str, str] = {}
+            other: list[str] = []
             rest = argv[cmd_idx + 3 :]
             i = 0
             while i < len(rest):
                 if rest[i] in ("--project", "--grace-hours", "--projects-base", "--tasks-base"):
-                    if i + 1 >= len(rest):
+                    # Only a project name may itself start with "--".
+                    if i + 1 >= len(rest) or (
+                        rest[i] != "--project" and rest[i + 1].startswith("--")
+                    ):
                         _exit_with_error(f"{rest[i]} needs a value", 2)
+                    if rest[i] in opts:
+                        _exit_with_error(f"{rest[i]} is given twice", 2)
                     opts[rest[i]] = rest[i + 1]
                     i += 2
                 else:
+                    other.append(rest[i])
                     i += 1
+            _refuse_unknown_options(other)
             project = opts.get("--project")
             if not project:
                 _exit_with_error("Missing --project (the candidate's project from the scan)", 2)
