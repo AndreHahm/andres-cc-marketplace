@@ -141,6 +141,16 @@
       "rule": "artifact-lifecycle-safety"
     },
     {
+      "disposition": "accepted",
+      "finding": "codex-delta:deletion-safety:d534a55484",
+      "line": 524,
+      "note": "Windows fallback deletes by path after the re-check; waived as residual alongside #1060 so Windows keeps working.",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T16:08:34+00:00",
+      "rule": "deletion-safety"
+    },
+    {
       "disposition": "fixed",
       "finding": "codex-delta:deletion-safety:f527544fd7",
       "line": 501,
@@ -178,6 +188,16 @@
       "path": "plugins/session-kit/scripts/sess_artifacts.py",
       "pr": 1058,
       "recorded_at": "2026-12-08T11:51:02+00:00",
+      "rule": "filesystem-safety"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "codex-delta:filesystem-safety:d534a55484",
+      "line": 524,
+      "note": "Same Windows by-path fallback as the deletion-safety entry; waived as residual alongside #1060.",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1058,
+      "recorded_at": "2026-12-08T16:08:34+00:00",
       "rule": "filesystem-safety"
     },
     {
