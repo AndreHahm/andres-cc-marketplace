@@ -2,6 +2,16 @@
   "entries": [
     {
       "disposition": "fixed",
+      "finding": "codex-delta-review:plugin-rulebook-R30:fb7c4053",
+      "line": 320,
+      "note": "Eval descriptions and run history moved to evals/session-handoff/run-history.md; the skill keeps a summary and the latest run",
+      "path": "plugins/session-kit/skills/session-handoff/SKILL.md",
+      "pr": 1063,
+      "recorded_at": "2026-12-10T08:38:51+00:00",
+      "rule": "plugin-rulebook:R30"
+    },
+    {
+      "disposition": "fixed",
       "finding": "codex-delta-review:prompt-injection-surface:d00a2ee9",
       "line": 181,
       "note": "Resume handoff now treats the handoff as data, checks item 1 against the current state, reports suspicious text, and does not trust a decided-by-user mark in the file",
