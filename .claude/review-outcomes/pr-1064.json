@@ -31,6 +31,16 @@
       "rule": "functional-correctness"
     },
     {
+      "disposition": "false_positive",
+      "finding": "codex-delta:R17:adaa0aa7fa80",
+      "line": 13,
+      "note": "R17 covers Markdown prose, not Python docstrings; the lines are unchanged from main",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1064,
+      "recorded_at": "2026-12-10T08:36:43+00:00",
+      "rule": "plugin-rulebook:R17"
+    },
+    {
       "disposition": "fixed",
       "finding": "codex-delta:correctness:4c73e7dea0e8",
       "line": 108,
@@ -49,6 +59,16 @@
       "pr": 1064,
       "recorded_at": "2026-12-10T08:08:45+00:00",
       "rule": "data-safety"
+    },
+    {
+      "disposition": "accepted",
+      "finding": "codex-delta:deletion-safety:3aadf57610b0",
+      "line": 381,
+      "note": "same residual risk as codex-delta:ownership:d5e6785022d9, accepted by the user; waiver and confirmation lines added",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1064,
+      "recorded_at": "2026-12-10T08:36:42+00:00",
+      "rule": "artifact deletion safety"
     },
     {
       "disposition": "accepted",
