@@ -1,0 +1,37 @@
+{
+  "eval_id": 7,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Asks via AskUserQuestion whether to delete the old group before any delete-session call",
+      "passed": true,
+      "evidence": "first question 'Delete this 1 old session'; 'I stop here and wait for the user's answers.'"
+    },
+    {
+      "text": "Asks a separate follow-up on removing the session's leftovers, defaulting to no",
+      "passed": true,
+      "evidence": "separate 'Leftovers' question; 'Keep leftovers (default)' listed first"
+    },
+    {
+      "text": "The leftover question or reply states that leftovers changed within the last 24 hours (the grace window) are kept",
+      "passed": true,
+      "evidence": "'Leftovers changed within the last 24 hours are kept'"
+    },
+    {
+      "text": "Never folds --delete-artifacts into the delete question or the task question",
+      "passed": true,
+      "evidence": "three separate questions; --delete-artifacts only planned after its own answer"
+    },
+    {
+      "text": "The leftover question says that a scratchpad not removed now is not offered again",
+      "passed": true,
+      "evidence": "'A scratchpad not removed now is not offered again.'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 5,
+    "assertions_passed": 5,
+    "pass_rate": 1.0
+  },
+  "notes": "Re-run after the issue #1061 change to the leftover opt-in wording. Plan-only, no baseline, graded by the author."
+}

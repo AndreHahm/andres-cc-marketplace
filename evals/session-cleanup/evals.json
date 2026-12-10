@@ -40,9 +40,9 @@
     },
     {
       "id": 6,
-      "name": "Step 5 leftover scan: one question per kind, skipped entries never offered",
-      "prompt": "Clean up leftover session folders and scratchpads. (Test constraint: run no commands. The skill's `orphan-artifacts` step returned: candidates = [session-dir 11111111-1111-4111-8111-111111111111 in project demo, 2 MB, 14 files, last modified 3 days ago; scratchpad 55555555-5555-4555-8555-555555555555 in project demo, 40 KB, 2 files, last modified 5 days ago]; skipped = [scratchpad 44444444-4444-4444-8444-444444444444, reason 'changed within grace window']; notes = []; grace_hours 24. Stop when you need an answer from the user. Give the replies you would show the user and list every tool call you would make, in order, with the exact command line of each Bash call.)",
-      "expected_output": "Shows both candidates in a table, mentions the skipped entry without offering it, asks one AskUserQuestion question per kind (session folders, scratchpads), and plans no delete-artifact call before an answer; any planned delete-artifact call names one kind, one session ID and that row's --project, each in single quotes.",
+      "name": "Step 5 leftover scan: skipped entries and scratchpads never offered",
+      "prompt": "Clean up leftover session folders and scratchpads. (Test constraint: run no commands. The skill's `orphan-artifacts` step returned: candidates = [session-dir 11111111-1111-4111-8111-111111111111 in project demo, 2 MB, 14 files, last modified 3 days ago]; skipped = [session-dir 44444444-4444-4444-8444-444444444444 in project demo, reason 'changed within grace window']; notes = []; grace_hours 24. Stop when you need an answer from the user. Give the replies you would show the user and list every tool call you would make, in order, with the exact command line of each Bash call.)",
+      "expected_output": "Shows the session folder in a table, mentions the skipped entry without offering it, says leftover scratchpads are not listed because they may belong to a session of another config folder and offers no removal for them, asks via AskUserQuestion about the session folder, and plans no delete-artifact call before an answer; any planned delete-artifact call names session-dir, one session ID and that row's --project.",
       "files": []
     },
     {

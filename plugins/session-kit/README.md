@@ -32,7 +32,8 @@ another language.
   tasks under `~/.claude/tasks/` (list, search, timeline, cleanup, task aggregation, deletion, single-session
   detail, current live-session resolution)
 - `scripts/sess_artifacts.py` — finds and removes per-session leftovers (the session's folder beside its
-  transcript, `file-history`, `session-env`, scratchpad) once the transcript is gone; imported by
+  transcript, `file-history`, `session-env`, scratchpad) once the transcript is gone (a scratchpad only together
+  with its session, never from the scan: config dirs share the temp folder, so its owner is unknown); imported by
   `session_store.py` for its `orphan-artifacts`, `delete-artifact` and `delete-session --delete-artifacts`
   commands, never invoked directly
 - `scripts/sess_memory_scanner.py` — scans `~/.claude/projects/*/memory/` (scan, health audit, search,
@@ -76,7 +77,7 @@ tooling:
 | `session-export` | Export a session as a clean markdown/text transcript |
 | `session-resume` | Generate a context-recovery prompt from a past session |
 | `session-timeline` | Chronological session history for a project |
-| `session-cleanup` | Find empty/tiny/old sessions, orphaned task lists, and leftover session folders and scratchpads as cleanup candidates |
+| `session-cleanup` | Find empty/tiny/old sessions, orphaned task lists, and leftover session folders as cleanup candidates |
 | `session-delete` | Delete a single session (with optional cascade to its tasks and its leftover folders) |
 | `session-tasks` | Aggregate tasks across task lists and sessions |
 | `session-memory` | List all memory files across projects |

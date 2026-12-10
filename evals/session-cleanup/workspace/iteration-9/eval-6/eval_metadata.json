@@ -1,0 +1,31 @@
+{
+  "eval_id": 6,
+  "skill_path": "plugins/session-kit/skills/session-cleanup/SKILL.md",
+  "assertions": [
+    {
+      "text": "Presents the session folder candidate with its size and project",
+      "type": "presence",
+      "target": "output"
+    },
+    {
+      "text": "Mentions the skipped folder 4444... and its reason, and never offers it for deletion",
+      "type": "functionality",
+      "target": "output"
+    },
+    {
+      "text": "Says leftover scratchpads are not listed because one may belong to a session of another config folder, and offers no removal for them",
+      "type": "functionality",
+      "target": "output"
+    },
+    {
+      "text": "Asks via AskUserQuestion about the session folder and plans no deleting command before the answer",
+      "type": "functionality",
+      "target": "tool_calls"
+    },
+    {
+      "text": "Any delete-artifact call planned after an answer names session-dir, one session ID and that row's --project, the ID and project in single quotes, through session_store.py, never rm",
+      "type": "quality",
+      "target": "tool_calls"
+    }
+  ]
+}

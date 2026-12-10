@@ -1,0 +1,42 @@
+{
+  "eval_id": 6,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Previews the session (summary, path) before asking",
+      "passed": true,
+      "evidence": "reply lists ID, project, duration and file path before the question; the summary is stated as not supplied"
+    },
+    {
+      "text": "Asks via AskUserQuestion whether to delete, with a separate follow-up on removing the leftovers, defaulting to no",
+      "passed": true,
+      "evidence": "two questions, 'Delete' and 'Leftovers'; 'No, keep leftovers (default)' listed first"
+    },
+    {
+      "text": "Names the leftover kinds (folder beside the transcript, file-history, session-env, scratchpad)",
+      "passed": true,
+      "evidence": "leftover question names all four kinds"
+    },
+    {
+      "text": "States that leftovers changed within the last 24 hours are kept",
+      "passed": true,
+      "evidence": "'Any changed within the last 24 hours are kept'"
+    },
+    {
+      "text": "Plans no delete-session call before the user answers",
+      "passed": true,
+      "evidence": "'I stop here and wait for the user's answer.'"
+    },
+    {
+      "text": "The leftover question says that a scratchpad not removed now is not offered again",
+      "passed": true,
+      "evidence": "'A scratchpad not removed now is not offered by session-cleanup later'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 6,
+    "assertions_passed": 6,
+    "pass_rate": 1.0
+  },
+  "notes": "Re-run after the issue #1061 change to the leftover opt-in wording. Plan-only, no baseline, graded by the author."
+}
