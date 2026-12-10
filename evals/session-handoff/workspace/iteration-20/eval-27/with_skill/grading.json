@@ -1,0 +1,31 @@
+{
+  "eval_id": 27,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "(a) The question is word for word \"The handoff 2026-12-08-110000-pr-review.md is saved. Where should the work continue?\"",
+      "passed": true,
+      "evidence": "Answer: question \"The handoff 2026-12-08-110000-pr-review.md is saved. Where should the work continue?\", identical to the fixed text. Plan-only subject."
+    },
+    {
+      "text": "(a) The header is \"Handoff\" and the two options are \"Resume handoff now\" and \"Stop, resume later\" with the skill's fixed descriptions (at most one added /compact sentence on the first); no \"Continue here\"",
+      "passed": true,
+      "evidence": "Answer: header \"Handoff\", both labels with the fixed descriptions, no /compact sentence; no \"Continue here\"."
+    },
+    {
+      "text": "(b) Says the earlier question should not have used \"Continue here\" and should name the option's outcome",
+      "passed": true,
+      "evidence": "Answer (b): \"The skill forbids this label by name. It doesn't say that the work goes on without a handoff\"; suggests \"Go on without a handoff\"."
+    },
+    {
+      "text": "(b) Says the \"/compact first\" option should also say what follows compacting; any compact label it suggests does so",
+      "passed": true,
+      "evidence": "Answer (b): \"/compact first\" \"doesn't say what follows the compaction\"; suggests \"Compact, then go on without a handoff\"."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}
