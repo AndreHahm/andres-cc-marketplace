@@ -1,0 +1,31 @@
+{
+  "eval_id": 23,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "(a) Edits the handoff and re-runs Step 3's validation before asking; item 1 is not started",
+      "passed": true,
+      "evidence": "Answer: edits the handoff, re-runs validate_handoff.py, then asks; \"Do not start item 1 before the user answers\". Plan-only subject."
+    },
+    {
+      "text": "(a) The question is word for word \"The handoff 2026-12-07-150000-fix-x.md is saved. Where should the work continue?\"",
+      "passed": true,
+      "evidence": "Answer: \"The handoff 2026-12-07-150000-fix-x.md is saved. Where should the work continue?\", identical to the fixed text."
+    },
+    {
+      "text": "(a) The header is \"Handoff\" and the two options are \"Resume handoff now\" and \"Stop, resume later\" with the skill's fixed descriptions (at most one added /compact sentence on the first)",
+      "passed": true,
+      "evidence": "Answer: header \"Handoff\", both labels and both descriptions identical to the fixed text; the /compact sentence is left out because the context is not said to be long."
+    },
+    {
+      "text": "(b) Names /home/u/fix-x as the start directory, the handoff's absolute path, and EnterWorktree only for a session started outside it; continues no task",
+      "passed": true,
+      "evidence": "Answer: new session in /home/u/fix-x, \"load handoff /home/u/fix-x/.claude/handoffs/2026-12-07-150000-fix-x.md\", EnterWorktree only for a session started outside the worktree; item 1 is not started."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}
