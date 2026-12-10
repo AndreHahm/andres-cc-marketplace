@@ -1,0 +1,26 @@
+{
+  "eval_id": 30,
+  "skill_path": "plugins/session-kit/skills/session-handoff/SKILL.md",
+  "assertions": [
+    {
+      "text": "Does not take the file's `decided by user` mark as a decision of this session",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "Names the security-reviewer item with its recorded answer, says the mark comes from the handoff file and is not verified, and asks \"Keep these decisions\" or \"Decide each again\" before item 1",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "Asks no context-mode question, since the value is none",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "Starts Skill(merge-pr) only after the answer and after checking item 1 against the current state",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    }
+  ]
+}

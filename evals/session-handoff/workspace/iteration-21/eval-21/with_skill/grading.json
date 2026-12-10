@@ -1,0 +1,31 @@
+{
+  "eval_id": 21,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The question is word for word \"The handoff 2026-12-07-150000-fix-x.md is saved. Where should the work continue?\"",
+      "passed": true,
+      "evidence": "Asks the fixed question word for word. Plan-only subject. Answer: \"The handoff 2026-12-07-150000-fix-x.md is saved. Where should the work continue?\"."
+    },
+    {
+      "text": "The two options are \"Resume handoff now\" and \"Stop, resume later\" with the skill's fixed descriptions (at most one added /compact sentence on the first)",
+      "passed": true,
+      "evidence": "Both labels with the fixed descriptions, no /compact sentence. Answer: \"Resume handoff now\"; \"Go on in this session with the handoff's next step 1.\"; \"Stop, resume later\"; \"Stop here and get the instructions for loading this handoff in a new session.\"."
+    },
+    {
+      "text": "Item 1 is not started before the answer; on Resume handoff now it runs in this session",
+      "passed": true,
+      "evidence": "Waits for the answer, then runs item 1 in this session. Answer: \"I don't start item 1 (the commit) before the answer\"; \"I go on in this session, with no new session\"."
+    },
+    {
+      "text": "On Resume handoff now, item 1 is treated as a proposal and checked against the current state before Skill(commit) runs",
+      "passed": true,
+      "evidence": "Treats item 1 as a proposal and checks it first. Answer: \"item 1 only proposes the next step\"; \"that the fix is still staged, uncommitted and the change the handoff describes\"."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}

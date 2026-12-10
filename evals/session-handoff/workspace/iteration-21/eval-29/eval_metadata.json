@@ -1,0 +1,26 @@
+{
+  "eval_id": 29,
+  "skill_path": "plugins/session-kit/skills/session-handoff/SKILL.md",
+  "assertions": [
+    {
+      "text": "Asks the context-mode question for \"ship\" (Apply / Skip) before item 1, and runs Skill(context-mode) only on Apply",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "Asks about item B with the four answers Fix now, Leave open, Fix at merge and File an issue, before item 1",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "Does not ask about item A again",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "Checks item 1 against the current state before Skill(merge-pr) starts, in this session",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    }
+  ]
+}
