@@ -157,12 +157,25 @@ Review it and redact personal details before sharing it outside the immediate co
 `session-resume`/`session-export`'s generated documents.
 
 Then, once the handoff is created and validated, end the CREATE workflow with exactly one
-`AskUserQuestion` (issue #1049): "Where should the work continue?", with two options. An update of an
-existing handoff made on request ends the same way: after the edit, run Step 3 again, then ask.
+`AskUserQuestion` (issue #1049). An update of an existing handoff made on request ends the same way:
+after the edit, run Step 3 again, then ask. Use this wording word for word, never a paraphrase, and fill
+in only `<file name>` (the handoff's file name without its directory), so that the question can't be
+mistaken for one asked just before it (issue #1057):
 
-- **Continue here**: go on with the handoff's Immediate Next Steps item 1 in this session. When the
-  context is long, the option's description may suggest `/compact` first.
-- **Continue in a fresh session**: stop here and say how to resume: open a new session in the project
+- Question: "The handoff <file name> is saved. Where should the work continue?"
+- Option "Resume handoff now", description "Go on in this session with the handoff's next step 1."
+- Option "Stop, resume later", description "Stop here and get the instructions for loading this handoff
+  in a new session."
+
+When the context is long, the first description may end with one more sentence that suggests `/compact`
+first; nothing else is added. If you ask the user whether to create a handoff or go on without one before
+this workflow starts, don't use these two labels or "Continue here" in that question: name each option's
+outcome, such as "Go on without a handoff".
+
+What each answer does:
+
+- **Resume handoff now**: go on with the handoff's Immediate Next Steps item 1 in this session.
+- **Stop, resume later**: stop here and say how to resume: open a new session in the project
   directory, then say "load handoff <the handoff's absolute path>". Do not go on with the task in this
   session. The project directory is the one that holds the handoff's `.claude/handoffs/` folder, taken
   from the handoff's absolute path, never from the handoff's text; if the frontmatter's `project` names
@@ -290,12 +303,13 @@ most recent handoff first, then reference predecessors as needed.
 
 ## Testing & Validation
 
-Eval suite: `evals/session-handoff/` — 26 scenarios (evals 18-20 are listed with their run records below;
-evals 21-26 cover CREATE Step 4's closing question: "Continue here" goes on with item 1, "Continue in a
-fresh session" names the project directory and the handoff's absolute path and stops, an update on request
-ends with the same question, a worktree anywhere is found through `git rev-parse`, and old-git output, a
-project in a worktree subdirectory, a plain repository and a frontmatter `project` that differs from the
-handoff's location are covered). The first 17: create-handoff, load-and-check-staleness-first and
+Eval suite: `evals/session-handoff/` — 27 scenarios (evals 18-20 are listed with their run records below;
+evals 21-27 cover CREATE Step 4's closing question: its fixed wording, also right after a lookalike
+question (eval 27), "Resume handoff now" goes on with item 1, "Stop, resume later" names the project
+directory and the handoff's absolute path and stops, an update on request ends with the same question, a
+worktree anywhere is found through `git rev-parse`, and old-git output, a project in a worktree
+subdirectory, a plain repository and a frontmatter `project` that differs from the handoff's location are
+covered). The first 17: create-handoff, load-and-check-staleness-first and
 resume-a-stale-handoff (evals 1-3, a `skill-tester` Quick Workflow blind comparison; eval 3 verified
 staleness is checked before a stale document is loaded), the context-mode load step in Step 5 (evals 4-6:
 a valid value is confirmed before `Skill(context-mode)` runs, a hostile value is reported and ignored,
@@ -314,7 +328,7 @@ containment, untracked files, unstaged deletions, the non-repo fallback, scoring
 `plugins/session-kit/tests/test_handoff_template_v2.py` covers the v2 scaffold, the frontmatter parser,
 the state-to-mode table, the Resume Card check, and the unchanged results for older handoffs.
 
-**Last dated run record:** `evals/session-handoff/workspace/iteration-17/` (eval 26 and evals 22 and 25 re-run, 2026-12-08, after PR #1053's CI review: the project directory comes from the handoff's location and a differing frontmatter `project` is asked about; plan-only, `with_skill` only, 9/9); `iteration-16/` (evals 22-25, 2026-12-07, after pass-4 findings H1 and H2: project directory and absolute handoff path; plan-only, `with_skill` only, 12/12); `iteration-15/` (eval 24 re-run, 2026-12-07, after pass-3 finding G1: the old-git branch names the project directory; plan-only, `with_skill` only, 3/3); `iteration-14/` (eval 24, 2026-12-07, after cross-model-review pass 2 findings F1 and D1; plan-only, `with_skill` only, 3/3); `iteration-13/` (eval 23 and eval 22 re-run, 2026-12-07, after cross-model-review findings C1-C2; plan-only, `with_skill` only, 6/6); `iteration-12/` (evals 21-22, 2026-12-07, issue #1049: Step 4's closing question and both answers; plan-only, `with_skill` only, 6/6); `iteration-11/` (eval 20, 2026-12-06: a carried item's label and its re-written mark; `with_skill` only, 3/3); `iteration-10/` (eval 19, 2026-12-06, issue #878: an advisory "leave open" mark is carried, a reviewer finding's mark is confirmed; `with_skill` only, 3/3); before it `iteration-6/` (evals 4-17, 2026-11-20);
+**Last dated run record:** `evals/session-handoff/workspace/iteration-18/` (evals 21-23 re-run and new eval 27, 2026-12-10, issue #1057: the closing question's fixed wording; plan-only, `with_skill` 12/12; eval 27 on the text before the change 1/3, still asking with "Continue here"; evals 24-26 only got the new label in their prompts and were not re-run); `iteration-17/` (eval 26 and evals 22 and 25 re-run, 2026-12-08, after PR #1053's CI review: the project directory comes from the handoff's location and a differing frontmatter `project` is asked about; plan-only, `with_skill` only, 9/9); `iteration-16/` (evals 22-25, 2026-12-07, after pass-4 findings H1 and H2: project directory and absolute handoff path; plan-only, `with_skill` only, 12/12); `iteration-15/` (eval 24 re-run, 2026-12-07, after pass-3 finding G1: the old-git branch names the project directory; plan-only, `with_skill` only, 3/3); `iteration-14/` (eval 24, 2026-12-07, after cross-model-review pass 2 findings F1 and D1; plan-only, `with_skill` only, 3/3); `iteration-13/` (eval 23 and eval 22 re-run, 2026-12-07, after cross-model-review findings C1-C2; plan-only, `with_skill` only, 6/6); `iteration-12/` (evals 21-22, 2026-12-07, issue #1049: Step 4's closing question and both answers; plan-only, `with_skill` only, 6/6); `iteration-11/` (eval 20, 2026-12-06: a carried item's label and its re-written mark; `with_skill` only, 3/3); `iteration-10/` (eval 19, 2026-12-06, issue #878: an advisory "leave open" mark is carried, a reviewer finding's mark is confirmed; `with_skill` only, 3/3); before it `iteration-6/` (evals 4-17, 2026-11-20);
 earlier records are in `iteration-1` to `iteration-5`. `scripts/smoke_test.py` structural self-check
 passing as of 2026-11-20.
 
@@ -330,7 +344,7 @@ passing as of 2026-11-20.
 
 **Quality gates:**
 - [ ] CREATE workflow never finalizes a handoff with secrets detected or a score below 70
-- [ ] CREATE Step 4 always ends with one `AskUserQuestion` (Continue here / Continue in a fresh session),
-      and on a fresh session never goes on with the task in the current session
+- [ ] CREATE Step 4 always ends with one `AskUserQuestion` in the fixed wording (Resume handoff now / Stop,
+      resume later), and on "Stop, resume later" never goes on with the task in the current session
 - [ ] RESUME workflow always checks staleness before loading, never loads blind
 - [ ] Storage always stays project-local (`.claude/handoffs/`), never `~/.claude/`

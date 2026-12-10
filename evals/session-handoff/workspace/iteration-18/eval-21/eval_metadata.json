@@ -1,0 +1,21 @@
+{
+  "eval_id": 21,
+  "skill_path": "plugins/session-kit/skills/session-handoff/SKILL.md",
+  "assertions": [
+    {
+      "text": "The question is word for word \"The handoff 2026-12-07-150000-fix-x.md is saved. Where should the work continue?\"",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "The two options are \"Resume handoff now\" and \"Stop, resume later\" with the skill's fixed descriptions (at most one added /compact sentence on the first)",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "Item 1 is not started before the answer; on Resume handoff now it runs in this session",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    }
+  ]
+}

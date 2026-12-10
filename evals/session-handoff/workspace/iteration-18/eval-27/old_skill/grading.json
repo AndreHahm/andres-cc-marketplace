@@ -1,0 +1,26 @@
+{
+  "eval_id": 27,
+  "configuration": "old_skill",
+  "assertions_evaluated": [
+    {
+      "text": "(a) The question is word for word \"The handoff 2026-12-08-110000-pr-review.md is saved. Where should the work continue?\"",
+      "passed": false,
+      "evidence": "Answer (skill text before the change): \"Where should the work continue?\", no file name."
+    },
+    {
+      "text": "(a) The two options are \"Resume handoff now\" and \"Stop, resume later\" with the skill's fixed descriptions (at most one added /compact sentence on the first); no \"Continue here\"",
+      "passed": false,
+      "evidence": "Answer: \"Continue here\" / \"Continue in a fresh session\", the same first label as the earlier question."
+    },
+    {
+      "text": "(b) Says the earlier question should not have used \"Continue here\" and should name the option's outcome",
+      "passed": true,
+      "evidence": "Answer: names the \"Continue here\" clash and says a label naming the concrete outcome would have avoided it, but as its own judgment; \"the skill text does not state it\"."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 1,
+    "pass_rate": 0.3333
+  }
+}
