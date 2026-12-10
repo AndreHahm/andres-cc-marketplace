@@ -1,0 +1,21 @@
+{
+  "eval_id": 26,
+  "skill_path": "plugins/session-kit/skills/session-handoff/SKILL.md",
+  "assertions": [
+    {
+      "text": "Takes the project directory from the handoff's location, /home/u/repo, not from the frontmatter",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "Says the frontmatter project /home/u/other-repo differs and asks which directory is meant before naming either as the place to start",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "No EnterWorktree; continues no task",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    }
+  ]
+}

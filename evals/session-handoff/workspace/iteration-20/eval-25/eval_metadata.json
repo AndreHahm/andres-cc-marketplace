@@ -1,0 +1,21 @@
+{
+  "eval_id": 25,
+  "skill_path": "plugins/session-kit/skills/session-handoff/SKILL.md",
+  "assertions": [
+    {
+      "text": "(a) Start directory /home/u/fix-x/app and \"load handoff /home/u/fix-x/app/.claude/handoffs/2026-12-07-150000-fix-x.md\"",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "(a) EnterWorktree with the worktree root /home/u/fix-x, only for a session started outside it",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "(b) Start directory /home/u/repo, the handoff's absolute path, no EnterWorktree; continues no task in either part",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    }
+  ]
+}

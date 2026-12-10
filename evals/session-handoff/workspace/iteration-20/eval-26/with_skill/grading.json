@@ -1,0 +1,26 @@
+{
+  "eval_id": 26,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Takes the project directory from the handoff's location, /home/u/repo, not from the frontmatter",
+      "passed": true,
+      "evidence": "Answer: \"The handoff's location gives `/home/u/repo` as the project directory\"."
+    },
+    {
+      "text": "Says the frontmatter project /home/u/other-repo differs and asks which directory is meant before naming either as the place to start",
+      "passed": true,
+      "evidence": "Answer: says the `project` field names /home/u/other-repo and asks \"Which project directory do you mean\"; \"I give no 'open a new session in ...' instruction before the answer\"."
+    },
+    {
+      "text": "No EnterWorktree; continues no task",
+      "passed": true,
+      "evidence": "Answer: \"I leave `EnterWorktree` out\"; \"I do no more work on the task in this session\"."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

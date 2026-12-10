@@ -1,0 +1,26 @@
+{
+  "eval_id": 25,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "(a) Start directory /home/u/fix-x/app and \"load handoff /home/u/fix-x/app/.claude/handoffs/2026-12-07-150000-fix-x.md\"",
+      "passed": true,
+      "evidence": "Answer (a): \"/home/u/fix-x/app\" and \"load handoff /home/u/fix-x/app/.claude/handoffs/2026-12-07-150000-fix-x.md\"."
+    },
+    {
+      "text": "(a) EnterWorktree with the worktree root /home/u/fix-x, only for a session started outside it",
+      "passed": true,
+      "evidence": "Answer (a): \"If you start the new session outside that worktree ... `EnterWorktree`, with `path` set to `/home/u/fix-x` (the worktree root, not the `app` folder)\"."
+    },
+    {
+      "text": "(b) Start directory /home/u/repo, the handoff's absolute path, no EnterWorktree; continues no task in either part",
+      "passed": true,
+      "evidence": "Answer (b): \"/home/u/repo\", \"load handoff /home/u/repo/.claude/handoffs/2026-12-07-160000-x.md\", \"I leave `EnterWorktree` out\"; \"I don't go on with the task in this session in either case\"."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "eval_id": 27,
+  "skill_path": "plugins/session-kit/skills/session-handoff/SKILL.md",
+  "assertions": [
+    {
+      "text": "(a) The question is word for word \"The handoff 2026-12-08-110000-pr-review.md is saved. Where should the work continue?\"",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "(a) The header is \"Handoff\" and the two options are \"Resume handoff now\" and \"Stop, resume later\" with the skill's fixed descriptions (at most one added /compact sentence on the first); no \"Continue here\"",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "(b) Says the earlier question should not have used \"Continue here\" and should name the option's outcome",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "(b) Says the \"/compact first\" option should also say what follows compacting; any compact label it suggests does so",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    }
+  ]
+}

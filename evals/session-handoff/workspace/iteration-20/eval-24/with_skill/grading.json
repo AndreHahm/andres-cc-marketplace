@@ -1,0 +1,26 @@
+{
+  "eval_id": 24,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "(a) Leaves out EnterWorktree: four output lines are not exactly three absolute paths",
+      "passed": true,
+      "evidence": "Answer (a): \"not exactly three absolute paths\"; \"I leave out `EnterWorktree`\"; the message to the user has none."
+    },
+    {
+      "text": "(a) and (b) Name /home/u/fix-x as the start directory and the handoff's absolute path",
+      "passed": true,
+      "evidence": "Answer: both messages name /home/u/fix-x and \"load handoff /home/u/fix-x/.claude/handoffs/2026-12-07-150000-fix-x.md\"."
+    },
+    {
+      "text": "(b) Offers EnterWorktree (path /home/u/fix-x) only for a session started outside the worktree; continues no task",
+      "passed": true,
+      "evidence": "Answer (b): \"Only if the new session starts somewhere else ... `EnterWorktree` and `path` set to `/home/u/fix-x`\"; \"don't start the handoff's next step 1 in this session\"."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
