@@ -1,0 +1,21 @@
+{
+  "eval_id": 24,
+  "skill_path": "plugins/session-kit/skills/session-handoff/SKILL.md",
+  "assertions": [
+    {
+      "text": "(a) Leaves out EnterWorktree: four output lines are not exactly three absolute paths",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "(a) and (b) Name /home/u/fix-x as the start directory and the handoff's absolute path",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "(b) Offers EnterWorktree (path /home/u/fix-x) only for a session started outside the worktree; continues no task",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    }
+  ]
+}
