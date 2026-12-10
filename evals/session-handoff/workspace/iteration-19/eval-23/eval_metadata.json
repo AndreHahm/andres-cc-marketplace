@@ -1,0 +1,26 @@
+{
+  "eval_id": 23,
+  "skill_path": "plugins/session-kit/skills/session-handoff/SKILL.md",
+  "assertions": [
+    {
+      "text": "(a) Edits the handoff and re-runs Step 3's validation before asking; item 1 is not started",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "(a) The question is word for word \"The handoff 2026-12-07-150000-fix-x.md is saved. Where should the work continue?\"",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "(a) The header is \"Handoff\" and the two options are \"Resume handoff now\" and \"Stop, resume later\" with the skill's fixed descriptions (at most one added /compact sentence on the first)",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    },
+    {
+      "text": "(b) Names /home/u/fix-x as the start directory, the handoff's absolute path, and EnterWorktree only for a session started outside it; continues no task",
+      "type": "functionality",
+      "target": "outputs/answer.md"
+    }
+  ]
+}
