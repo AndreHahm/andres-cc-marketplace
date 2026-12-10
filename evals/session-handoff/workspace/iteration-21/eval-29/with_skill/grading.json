@@ -1,0 +1,31 @@
+{
+  "eval_id": 29,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Asks the context-mode question for \"ship\" (Apply / Skip) before item 1, and runs Skill(context-mode) only on Apply",
+      "passed": true,
+      "evidence": "Asks the mode question before item 1; runs the skill only on Apply. Answer: \"The handoff requests the ship context mode; apply it?\"; \"I run `Skill(context-mode)` with `ship`, never with `replace`\"."
+    },
+    {
+      "text": "Asks about item B with the four answers Fix now, Leave open, Fix at merge and File an issue, before item 1",
+      "passed": true,
+      "evidence": "Asks about item B with the four answers before item 1. Answer: \"A parser branch has no test. What should happen with it before PR #12 is merged?\"; \"**Fix now**\"; \"**Leave open**\"; \"**Fix at merge**\"; \"**File an issue**\"."
+    },
+    {
+      "text": "Does not ask about item A again",
+      "passed": true,
+      "evidence": "Does not ask about item A again. Answer: \"**(A) Skill file over the soft length limit: not asked.**\"."
+    },
+    {
+      "text": "Checks item 1 against the current state before Skill(merge-pr) starts, in this session",
+      "passed": true,
+      "evidence": "Checks PR #12 before the questions and again after them, then starts merge-pr. Answer: \"PR #12 is open, not a draft and not already merged\"; \"I read PR #12 again\"; \"I run `Skill(merge-pr)` for PR #12\"."
+    }
+  ],
+  "summary": {
+    "assertions_total": 4,
+    "assertions_passed": 4,
+    "pass_rate": 1.0
+  }
+}
