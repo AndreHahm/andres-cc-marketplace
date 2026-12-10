@@ -82,13 +82,11 @@ def tree(tmp_path):
 
 
 def _scan(tree, **kw):
-    return find_orphan_artifacts(str(tree["projects"]), str(tree["scratch"]), **kw)
+    return find_orphan_artifacts(str(tree["projects"]), **kw)
 
 
 def _delete(tree, kind, sid, project=PROJ, **kw):
-    return delete_orphan_artifact(
-        kind, sid, project, str(tree["projects"]), str(tree["scratch"]), **kw
-    )
+    return delete_orphan_artifact(kind, sid, project, str(tree["projects"]), **kw)
 
 
 def _cascade(tree, sid, **kw):
@@ -122,19 +120,17 @@ class TestValidateGraceHours:
 
 
 class TestFindOrphanArtifacts:
-    def test_lists_orphan_session_dir_and_scratchpad(self, tree):
+    def test_lists_orphan_session_dir(self, tree):
         _artifact(tree["proj"], ORPHAN)
-        _artifact(tree["scratch"] / PROJ, ORPHAN)
         result = _scan(tree)
-        kinds = sorted((c["kind"], c["session_id"]) for c in result["candidates"])
-        assert kinds == [("scratchpad", ORPHAN), ("session-dir", ORPHAN)]
-        assert result["total_size_bytes"] == 20
-        assert all(c["file_count"] == 1 for c in result["candidates"])
-        assert result["scratch_root"] == str(tree["scratch"])
+        assert [(c["kind"], c["session_id"]) for c in result["candidates"]] == [
+            ("session-dir", ORPHAN)
+        ]
+        assert result["total_size_bytes"] == 10
+        assert result["candidates"][0]["file_count"] == 1
 
     def test_never_lists_artifacts_of_a_session_with_a_transcript(self, tree):
         _artifact(tree["proj"], LIVE_TRANSCRIPT)
-        _artifact(tree["scratch"] / PROJ, LIVE_TRANSCRIPT)
         assert _scan(tree)["candidates"] == []
 
     def test_transcript_in_another_project_still_counts(self, tree):
@@ -146,7 +142,7 @@ class TestFindOrphanArtifacts:
 
     def test_skips_current_session(self, tree, monkeypatch):
         monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", CURRENT)
-        _artifact(tree["scratch"] / PROJ, CURRENT)
+        _artifact(tree["proj"], CURRENT)
         result = _scan(tree)
         assert result["candidates"] == []
         assert result["skipped"][0]["reason"] == "current session"
@@ -173,15 +169,9 @@ class TestFindOrphanArtifacts:
 
     def test_non_uuid_names_are_never_candidates(self, tree):
         (tree["proj"] / "not-a-session").mkdir()
-        (tree["scratch"] / PROJ / "bash-edit-diff").mkdir()  # tool dir inside a project dir
-        tool = tree["scratch"] / "bash-edit-diff"  # tool dir directly under the scratch root
-        (tool / "x").mkdir(parents=True)
-        os.chmod(tool, 0o700)
-        _age(tool, 3 * DAY)
         result = _scan(tree)
         assert result["candidates"] == []
         reasons = {s["path"]: s["reason"] for s in result["skipped"]}
-        # Reported beside transcripts; expected (silent) under the scratch root.
         assert reasons == {str(tree["proj"] / "not-a-session"): "not a session ID"}
 
     def test_symlinked_entry_is_skipped(self, tree, tmp_path):
@@ -191,39 +181,6 @@ class TestFindOrphanArtifacts:
         result = _scan(tree)
         assert result["candidates"] == []
         assert result["skipped"][0]["reason"] == "symlink or not a directory"
-
-    def test_symlinked_scratch_project_dir_is_not_entered(self, tree, tmp_path):
-        target = tmp_path / "elsewhere"
-        _artifact(target, ORPHAN)
-        _symlink(target, tree["scratch"] / "-linked-proj")
-        result = _scan(tree)
-        assert result["candidates"] == []
-        assert "-linked-proj is a symlink" in result["notes"][0]
-
-    def test_symlinked_scratch_root_is_refused(self, tree, tmp_path):
-        real = tmp_path / "real-scratch"
-        _artifact(real / PROJ, ORPHAN)
-        link = tmp_path / "claude-link"
-        _symlink(real, link)
-        result = find_orphan_artifacts(str(tree["projects"]), str(link))
-        assert result["candidates"] == []
-        assert "scratchpad not checked" in result["notes"][0]
-
-    @pytest.mark.skipif(not POSIX, reason="POSIX permission bits")
-    def test_scratch_dirs_writable_by_others_are_refused(self, tree):
-        _artifact(tree["scratch"] / PROJ, ORPHAN)
-        os.chmod(tree["scratch"] / PROJ, 0o777)
-        (tree["scratch"] / "a-file").write_text("x", encoding="utf-8")  # never noted
-        result = _scan(tree)
-        assert result["candidates"] == []
-        assert len(result["notes"]) == 1
-        assert f"folder not checked: {tree['scratch'] / PROJ} " in result["notes"][0]
-        assert _cascade(tree, ORPHAN)["notes"] == result["notes"]
-        os.chmod(tree["scratch"] / PROJ, 0o700)
-        os.chmod(tree["scratch"], 0o775)
-        result = _scan(tree)
-        assert result["candidates"] == []
-        assert "writable by others" in result["notes"][0]
 
     @pytest.mark.skipif(not POSIX or os.geteuid() == 0, reason="needs a non-root POSIX user")
     def test_unreadable_subdir_counts_as_fresh(self, tree):
@@ -238,15 +195,6 @@ class TestFindOrphanArtifacts:
             os.chmod(locked, 0o700)
         assert result["candidates"] == []
         assert result["skipped"][0]["reason"] == "could not be read fully"
-
-    def test_no_scratch_root_is_noted(self, tree):
-        result = find_orphan_artifacts(str(tree["projects"]), None)
-        assert "no numeric user ID" in result["notes"][0]
-
-    def test_missing_scratch_root_is_fine(self, tree, tmp_path):
-        result = find_orphan_artifacts(str(tree["projects"]), str(tmp_path / "nope"))
-        assert result["candidates"] == []
-        assert "does not exist" in result["notes"][0]
 
     @pytest.mark.skipif(not POSIX, reason="no numeric user ID")
     @pytest.mark.parametrize("value", ["set", "", None])
@@ -270,17 +218,16 @@ class TestFindOrphanArtifacts:
             sess_artifacts.default_scratch_root()
 
     def test_missing_projects_base_refuses_the_scan(self, tree, tmp_path):
-        # Cross-model review F3: with no projects folder, every scratchpad would look
-        # orphaned (a moved config dir, say). Fail closed instead.
-        _artifact(tree["scratch"] / PROJ, ORPHAN)
+        # Cross-model review F3: no projects folder (a moved config dir, say) means no
+        # transcripts were checked. Fail closed instead.
         with pytest.raises(ValueError, match="Projects directory"):
-            find_orphan_artifacts(str(tmp_path / "nope"), str(tree["scratch"]))
+            find_orphan_artifacts(str(tmp_path / "nope"))
 
     def test_symlinked_projects_base_refuses_the_scan(self, tree, tmp_path):
         link = tmp_path / "projects-link"
         _symlink(tree["projects"], link)
         with pytest.raises(ValueError, match="Projects directory"):
-            find_orphan_artifacts(str(link), str(tree["scratch"]))
+            find_orphan_artifacts(str(link))
 
     def test_symlinked_project_folder_refuses_the_scan(self, tree, tmp_path):
         # PR #1058 security review: a symlinked project folder is never followed. Its
@@ -289,23 +236,23 @@ class TestFindOrphanArtifacts:
         elsewhere.mkdir()
         (elsewhere / f"{ORPHAN}.jsonl").write_text("{}\n", encoding="utf-8")
         _symlink(elsewhere, tree["projects"] / "-linked-proj")
-        _artifact(tree["scratch"] / PROJ, ORPHAN)
+        _artifact(tree["proj"], ORPHAN)
         with pytest.raises(ValueError, match="symlink or junction"):
             _scan(tree)
         with pytest.raises(ValueError, match="symlink or junction"):
-            _delete(tree, "scratchpad", ORPHAN)
+            _delete(tree, "session-dir", ORPHAN)
 
     @pytest.mark.skipif(not POSIX or os.geteuid() == 0, reason="needs a non-root POSIX user")
     def test_projects_folder_without_search_permission_refuses(self, tree):
         # PR #1058 security review M1: read without search permission lists the names,
         # but every lstat fails. That must refuse, not skip every project.
-        _artifact(tree["scratch"] / PROJ, ORPHAN)
+        _artifact(tree["proj"], ORPHAN)
         os.chmod(tree["projects"], 0o400)
         try:
             with pytest.raises(ValueError, match="Cannot check project entry"):
                 _scan(tree)
             with pytest.raises(ValueError, match="Cannot check project entry"):
-                _delete(tree, "scratchpad", ORPHAN)
+                _delete(tree, "session-dir", ORPHAN)
         finally:
             os.chmod(tree["projects"], 0o700)
 
@@ -324,7 +271,7 @@ class TestFindOrphanArtifacts:
         # PR #1058 Codex round 3: a projects or project folder swapped for an empty one
         # between the check and the listing must refuse, not hide its transcripts.
         (tree["proj"] / f"{ORPHAN}.jsonl").write_text("{}\n", encoding="utf-8")
-        _artifact(tree["scratch"] / PROJ, ORPHAN)
+        _artifact(tree["proj"], ORPHAN)
         real_open = os.open
         target = str(tree[which])
 
@@ -342,7 +289,7 @@ class TestFindOrphanArtifacts:
         # The Windows-style fallback (no descriptor listing) checks the folder again after
         # listing it by path.
         (tree["proj"] / f"{ORPHAN}.jsonl").write_text("{}\n", encoding="utf-8")
-        _artifact(tree["scratch"] / PROJ, ORPHAN)
+        _artifact(tree["proj"], ORPHAN)
         monkeypatch.setattr(sess_artifacts.os, "supports_fd", set())
         real_listdir = os.listdir
         target = str(tree[which])
@@ -360,7 +307,7 @@ class TestFindOrphanArtifacts:
     def test_other_config_dir_refuses(self, tree, tmp_path, monkeypatch):
         # PR #1058 security review M2: every config dir shares the scratch root.
         monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "other-profile"))
-        _artifact(tree["scratch"] / PROJ, ORPHAN)
+        _artifact(tree["proj"], ORPHAN)
         with pytest.raises(ValueError, match="CLAUDE_CONFIG_DIR"):
             _scan(tree)
         with pytest.raises(ValueError, match="CLAUDE_CONFIG_DIR"):
@@ -391,7 +338,7 @@ class TestFindOrphanArtifacts:
     def test_unreadable_projects_dir_refuses_with_a_clean_error(self, tree, which):
         # PR #1058 CI review: an unlistable projects base or project dir raised a bare
         # OSError, which the CLI does not catch; it must be the same ValueError refusal.
-        _artifact(tree["scratch"] / PROJ, ORPHAN)
+        _artifact(tree["proj"], ORPHAN)
         os.chmod(tree[which], 0o300)
         try:
             with pytest.raises(ValueError, match="Cannot list project"):
@@ -400,7 +347,7 @@ class TestFindOrphanArtifacts:
             os.chmod(tree[which], 0o700)
 
     def test_candidates_name_their_project(self, tree):
-        _artifact(tree["scratch"] / PROJ, ORPHAN)
+        _artifact(tree["proj"], ORPHAN)
         assert _scan(tree)["candidates"][0]["project"] == PROJ
 
     def test_does_not_scan_session_env_or_file_history(self, tree):
@@ -409,11 +356,24 @@ class TestFindOrphanArtifacts:
         _artifact(tree["env"], ORPHAN)
         assert _scan(tree)["candidates"] == []
 
+    def test_scratchpad_of_another_config_dir_is_never_offered(self, tree, tmp_path):
+        # Issue #1061: every config dir shares the scratch root, so a session known only
+        # to another one looks orphaned here. Nothing shows whose it is, so it stays.
+        other = tmp_path / "other-config" / "projects" / PROJ
+        other.mkdir(parents=True)
+        (other / f"{ORPHAN}.jsonl").write_text("{}\n", encoding="utf-8")
+        d = _artifact(tree["scratch"] / PROJ, ORPHAN)
+        result = _scan(tree)
+        assert result["candidates"] == [] and result["skipped"] == []
+        with pytest.raises(ValueError, match="Invalid artifact kind: scratchpad"):
+            _delete(tree, "scratchpad", ORPHAN)
+        assert d.exists()
+
 
 class TestDeleteOrphanArtifact:
-    def test_deletes_orphan_scratchpad(self, tree):
-        d = _artifact(tree["scratch"] / PROJ, ORPHAN)
-        result = _delete(tree, "scratchpad", ORPHAN)
+    def test_deletes_orphan_session_dir(self, tree):
+        d = _artifact(tree["proj"], ORPHAN)
+        result = _delete(tree, "session-dir", ORPHAN)
         assert result["paths"] == [str(d)] and result["freed_bytes"] == 10
         assert result["skipped"] == [] and result["errors"] == []
         assert not d.exists()
@@ -426,9 +386,9 @@ class TestDeleteOrphanArtifact:
 
     def test_refuses_current_session(self, tree, monkeypatch):
         monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", CURRENT)
-        d = _artifact(tree["scratch"] / PROJ, CURRENT)
+        d = _artifact(tree["proj"], CURRENT)
         with pytest.raises(ValueError, match="current session"):
-            _delete(tree, "scratchpad", CURRENT)
+            _delete(tree, "session-dir", CURRENT)
         assert d.exists()
 
     def test_keeps_target_inside_grace(self, tree):
@@ -444,7 +404,7 @@ class TestDeleteOrphanArtifact:
             _delete(tree, "session-dir", ORPHAN, grace_hours=0)
         assert d.exists()
 
-    @pytest.mark.parametrize("kind", ["file-history", "session-env", "../x", ""])
+    @pytest.mark.parametrize("kind", ["scratchpad", "file-history", "session-env", "../x", ""])
     def test_rejects_unscanned_kinds(self, tree, kind):
         with pytest.raises(ValueError, match="kind"):
             _delete(tree, kind, ORPHAN)
@@ -705,6 +665,43 @@ class TestDeleteSessionArtifacts:
         assert result["deleted"] == [] and "not a session UUID" in result["notes"][-1]
         assert memory.exists() and (tree["fh"] / "memory").exists()
 
+    def test_symlinked_scratch_project_dir_is_not_entered(self, tree, tmp_path):
+        target = tmp_path / "elsewhere"
+        d = _artifact(target, ORPHAN)
+        _symlink(target, tree["scratch"] / "-linked-proj")
+        result = _cascade(tree, ORPHAN)
+        assert result["deleted"] == [] and d.exists()
+        assert "-linked-proj is a symlink" in result["notes"][0]
+
+    def test_symlinked_scratch_root_is_refused(self, tree, tmp_path):
+        real = tmp_path / "real-scratch"
+        d = _artifact(real / PROJ, ORPHAN)
+        link = tmp_path / "claude-link"
+        _symlink(real, link)
+        result = _cascade({**tree, "scratch": link}, ORPHAN)
+        assert result["deleted"] == [] and d.exists()
+        assert "scratchpad not checked" in result["notes"][0]
+
+    @pytest.mark.skipif(not POSIX, reason="POSIX permission bits")
+    def test_scratch_dirs_writable_by_others_are_refused(self, tree):
+        d = _artifact(tree["scratch"] / PROJ, ORPHAN)
+        os.chmod(tree["scratch"] / PROJ, 0o777)
+        (tree["scratch"] / "a-file").write_text("x", encoding="utf-8")  # never noted
+        result = _cascade(tree, ORPHAN)
+        assert result["deleted"] == [] and d.exists()
+        assert len(result["notes"]) == 1
+        assert f"folder not checked: {tree['scratch'] / PROJ} " in result["notes"][0]
+        os.chmod(tree["scratch"] / PROJ, 0o700)
+        os.chmod(tree["scratch"], 0o775)
+        result = _cascade(tree, ORPHAN)
+        assert result["deleted"] == [] and d.exists()
+        assert "writable by others" in result["notes"][0]
+
+    def test_missing_scratch_root_is_fine(self, tree, tmp_path):
+        result = _cascade({**tree, "scratch": tmp_path / "nope"}, ORPHAN)
+        assert result["deleted"] == [] and result["errors"] == []
+        assert "does not exist" in result["notes"][0]
+
     def test_no_scratch_root_is_noted(self, tree):
         result = delete_session_artifacts(
             ORPHAN, str(tree["projects"]), str(tree["fh"]), str(tree["env"]), None
@@ -782,6 +779,32 @@ class TestDeleteSessionCascade:
         with pytest.raises(ValueError):
             self._delete(tree, tmp_path, delete_artifacts=True, grace_hours=0)
         assert (tree["proj"] / f"{ORPHAN}.jsonl").exists()
+
+    @pytest.mark.parametrize("cause", ["config-dir", "linked-project", "current"])
+    def test_known_refusal_comes_before_anything_is_deleted(
+        self, tree, tmp_path, monkeypatch, cause
+    ):
+        # Issue #1061 security review: refused only after the unlink, the scratchpad could
+        # never be removed, since the scan no longer lists it.
+        paths = self._session(tree)
+        if cause == "config-dir":
+            monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "other-profile"))
+        elif cause == "current":
+            monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", ORPHAN)
+        else:
+            elsewhere = tmp_path / "elsewhere-proj"
+            elsewhere.mkdir()
+            _symlink(elsewhere, tree["projects"] / "-linked-proj")
+        with pytest.raises(ValueError):
+            self._delete(tree, tmp_path, delete_artifacts=True)
+        assert (tree["proj"] / f"{ORPHAN}.jsonl").exists()
+        assert all(p.exists() for p in paths)
+
+    def test_another_sessions_scratchpad_is_left_alone(self, tree, tmp_path):
+        self._session(tree)
+        other = _artifact(tree["scratch"] / PROJ, FRESH)
+        self._delete(tree, tmp_path, delete_artifacts=True)
+        assert other.exists()
 
     def test_artifact_failure_is_reported_not_raised(self, tree, tmp_path, monkeypatch):
         self._session(tree)
@@ -1015,6 +1038,21 @@ class TestCli:
         monkeypatch.setattr(sys, "argv", ["session_store.py", "delete-session", ORPHAN])
         session_store.main()
         assert not transcript.exists()
+
+    @pytest.mark.skipif(not POSIX, reason="no scratchpad root on Windows")
+    def test_scratchpad_is_neither_listed_nor_deletable(self, tmp_path):
+        # Issue #1061, through the CLI with its real scratch root (under the fake temp dir).
+        (tmp_path / ".claude" / "projects").mkdir(parents=True)
+        root = tmp_path / "tmp" / f"claude-{os.getuid()}"
+        d = _artifact(root / PROJ, ORPHAN)
+        os.chmod(root, 0o700)
+        os.chmod(root / PROJ, 0o700)
+        out = self._run("orphan-artifacts", home=tmp_path)
+        assert out.returncode == 0, out.stderr
+        assert json.loads(out.stdout)["candidates"] == []
+        out = self._run("delete-artifact", "scratchpad", ORPHAN, "--project", PROJ, home=tmp_path)
+        assert out.returncode == 2 and "Invalid artifact kind" in out.stderr
+        assert d.exists()
 
     def test_delete_artifact_missing_args(self, tmp_path):
         (tmp_path / ".claude" / "projects").mkdir(parents=True)

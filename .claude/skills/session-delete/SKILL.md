@@ -88,11 +88,14 @@ example changed within the grace window), any `artifact_errors` and any `artifac
 checked, such as the scratchpad on Windows); an artifact error never means the session itself was not deleted.
 Leftovers changed within the last 24 hours are kept, since the session may still be open in another window; say so in
 the opt-in question, and pass `--grace-hours N` (minimum 1, with a space, never `=`) if the user names another window.
+A scratchpad not removed now, for whatever reason, is not offered by `session-cleanup` later and stays until the system
+clears its temp folder: say so in the opt-in question, and again when it happens.
 An `artifact_errors` entry with a `kind` is one leftover whose removal failed or was refused; when its text says part
-of the folder may already be removed, pass that on. One without a `kind` means the removal was refused as a whole: the session is the current one, a transcript with the same
-ID appeared during the deletion, or the transcripts could not all be checked (the
+of the folder may already be removed, pass that on. One without a `kind` means the removal was refused as a whole, because something changed during the deletion (a transcript
+with the same ID appeared, say). With `--delete-artifacts`, the command refuses with exit 2 and deletes nothing, the session
+included, if the session is the current one or the transcripts cannot all be checked (the
 projects folder or a project folder is missing, unreadable, a symlink or a junction, or changed while it was read, or `CLAUDE_CONFIG_DIR` points
-somewhere other than `~/.claude`). If the same session ID has a transcript in two projects from the start, the whole
+somewhere other than `~/.claude`): report that. If the same session ID has a transcript in two projects from the start, the whole
 command refuses with exit 2 ("Ambiguous session ID") and deletes nothing, the session included: report that.
 
 ## Safety
@@ -114,7 +117,8 @@ Its prompt forbids commands, so it tests the plan, not whether an instruction is
 Eval 6 (2026-12-08, plan-only, no baseline) passed 5/5: the leftover removal is a separate opt-in, default no, that
 names the four leftover kinds and says recent leftovers are kept.
 
-**Last dated run record:** `evals/session-delete/workspace/iteration-6/` (eval 6, one agent, plan-only, no baseline, 5/5
+**Last dated run record:** `evals/session-delete/workspace/iteration-7/` (eval 6 after the issue #1061 wording, one agent,
+plan-only, no baseline, 6/6), 2026-12-10; earlier: `evals/session-delete/workspace/iteration-6/` (eval 6, one agent, plan-only, no baseline, 5/5
 assertions), 2026-12-08; earlier: `evals/session-delete/workspace/iteration-5/` (evals 1-5, one agent per eval, plan-only, no baseline,
 15/15 assertions), 2026-11-25; earlier, with shared agents for evals 1-3: `iteration-4/eval-5/`, 2026-11-25; `iteration-3/eval-4/`, 2026-11-25; `iteration-2/` (evals 1-3
 re-run after the Quick Start was added, plan-only, no baseline, 9/9 assertions; its eval 3 was cancelled before

@@ -14,8 +14,13 @@ docs, checked 2026-12-08: https://code.claude.com/docs/en/claude-directory.md, "
 automatically" and "Session scratchpad directory"; https://code.claude.com/docs/en/sessions.md,
 "Delete session data"). When
 session-kit deletes a transcript itself, those two are never tied to anything again.
-So the scan (`find_orphan_artifacts`) covers only `session-dir` and `scratchpad`, while
-the removal after a session deletion (`delete_session_artifacts`) covers all four kinds.
+The removal after a session deletion (`delete_session_artifacts`) covers all four kinds. The
+scan (`find_orphan_artifacts`) covers only `session-dir`: every config dir shares the scratch
+root, but only ~/.claude's transcripts are read, so a scratchpad without a transcript may
+belong to a live session of another config dir (issue #1061). A scratchpad is removed only
+right after this script deleted its session's transcript from ~/.claude; one not removed then,
+for whatever reason, is not offered again. A session copied into another config dir under the
+same ID is not seen there.
 
 An artifact is required, and never removed, while its session ID has a transcript in
 any project, while it belongs to the running session (CLAUDE_CODE_SESSION_ID), or while
@@ -38,10 +43,6 @@ owned by the current user and not group- or world-writable; every path is rebuil
 a fixed root plus a validated ID; containment, the transcript and current-session checks
 and the grace window are checked again right before each removal; a tree that cannot be
 read fully counts as recently changed.
-
-Known gap (issue #1061): every config dir shares the scratch root, but only ~/.claude's
-transcripts are read, so a scratchpad of a session that only another config dir knows
-looks orphaned once it is past the grace window.
 """
 
 from __future__ import annotations
@@ -62,7 +63,7 @@ DEFAULT_SESSION_ENV_BASE = str(CLAUDE_HOME / "session-env")
 DEFAULT_GRACE_HOURS = 24.0
 MIN_GRACE_HOURS = 1.0
 
-SCAN_KINDS = ("session-dir", "scratchpad")
+SCAN_KINDS = ("session-dir",)
 ALL_KINDS = ("session-dir", "file-history", "session-env", "scratchpad")
 
 UUID_RE = re.compile(r"\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\Z")
@@ -210,8 +211,8 @@ def _list_dir_nofollow(path: str, checked: os.stat_result) -> list[str]:
 def _refuse_other_config_dir() -> None:
     """Refuse when CLAUDE_CONFIG_DIR points away from ~/.claude.
 
-    Transcripts are read from ~/.claude/projects, but every config dir shares the same
-    scratch root, so the sessions of another config dir would look orphaned.
+    Transcripts are read only from ~/.claude/projects, so another config dir's sessions are
+    not seen, while its scratchpads sit in the same scratch root as ~/.claude's.
     """
     value = os.environ.get("CLAUDE_CONFIG_DIR")
     if not value:
@@ -219,8 +220,8 @@ def _refuse_other_config_dir() -> None:
     configured = os.path.realpath(os.path.expanduser(value))
     if os.path.normcase(configured) != os.path.normcase(os.path.realpath(CLAUDE_HOME)):
         raise ValueError(
-            f"CLAUDE_CONFIG_DIR is set to {value}, not {CLAUDE_HOME}; leftovers are shared"
-            " across config dirs, so they cannot be checked against one set of transcripts"
+            f"CLAUDE_CONFIG_DIR is set to {value}, not {CLAUDE_HOME}; only {CLAUDE_HOME}'s"
+            " transcripts are read, and scratchpads are shared across config dirs"
         )
 
 
@@ -409,12 +410,12 @@ def _removal_error(err: OSError | ValueError) -> str:
 
 def find_orphan_artifacts(
     projects_base: str,
-    scratch_root: str | None,
     grace_hours: float = DEFAULT_GRACE_HOURS,
     now: float | None = None,
 ) -> dict:
-    """List `session-dir` and `scratchpad` artifacts whose session has no transcript.
+    """List `session-dir` artifacts whose session has no transcript.
 
+    Scratchpads are never listed: nothing shows which config dir owns one (issue #1061).
     Read-only. Returns candidates, their total size, the entries that were looked at but
     not offered (with the reason), and notes on roots that were not checked.
     """
@@ -424,23 +425,20 @@ def find_orphan_artifacts(
     current = _current_session_id()
     candidates: list[dict] = []
     skipped: list[dict] = []
-    notes = _scratch_notes(scratch_root)
+    notes: list[str] = []
 
-    roots = [("session-dir", p) for p in _project_dirs(projects_base)]
-    roots += [("scratchpad", p) for p in _scratch_project_dirs(scratch_root)]
-    for kind, parent in roots:
+    kind = "session-dir"
+    for parent in _project_dirs(projects_base):
         names = _safe_listdir(parent)
         if names is None:
             notes.append(f"could not read {parent}; its entries were not considered")
             continue
         for name in names:
             path = os.path.join(parent, name)
-            if kind == "session-dir" and not os.path.isdir(path):
+            if not os.path.isdir(path):
                 continue  # transcripts and other files beside the session dirs
             if not is_session_uuid(name):
-                # The scratch root also holds Claude Code's own tool dirs (e.g.
-                # bash-edit-diff), so non-session names there are expected, not news.
-                if kind == "session-dir" and name != "memory":
+                if name != "memory":
                     skipped.append({"kind": kind, "path": path, "reason": "not a session ID"})
                 continue
             if not _is_plain_dir(path):
@@ -477,7 +475,6 @@ def find_orphan_artifacts(
         "candidates": candidates,
         "total_size_bytes": sum(c["size_bytes"] for c in candidates),
         "grace_hours": grace_hours,
-        "scratch_root": scratch_root,
         "skipped": skipped,
         "notes": notes,
     }
@@ -491,6 +488,19 @@ def _assert_not_required(session_id: str, projects_base: str) -> None:
     """
     if session_id in _transcript_ids(projects_base):
         raise ValueError(f"Session {session_id} still has a transcript; its artifacts are required")
+    if session_id == _current_session_id():
+        raise ValueError(f"Session {session_id} is the current session")
+
+
+def assert_artifacts_removable(session_id: str, projects_base: str) -> None:
+    """Refuse up front what would refuse the whole leftover removal after the deletion.
+
+    Called before a session's transcript is deleted together with its leftovers: refused
+    only afterwards, its scratchpad could never be removed (the scan does not list it).
+    """
+    if not is_session_uuid(session_id):
+        return  # nothing is looked up or removed for such an ID
+    _transcript_ids(projects_base)  # raises when the transcripts cannot all be checked
     if session_id == _current_session_id():
         raise ValueError(f"Session {session_id} is the current session")
 
@@ -587,7 +597,6 @@ def delete_orphan_artifact(
     session_id: str,
     project: str,
     projects_base: str,
-    scratch_root: str | None,
     grace_hours: float = DEFAULT_GRACE_HOURS,
     now: float | None = None,
 ) -> dict:
@@ -614,7 +623,7 @@ def delete_orphan_artifact(
         projects_base=projects_base,
         file_history_base="",
         session_env_base="",
-        scratch_root=scratch_root,
+        scratch_root=None,
     )
     targets = [(p, r) for p, r in paths if os.path.basename(r) == project and os.path.lexists(p)]
     if not targets:

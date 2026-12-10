@@ -20,7 +20,7 @@ Usage as CLI:
   python3 session_store.py delete-task-list <task-list-id>
   python3 session_store.py orphan-task-lists
   python3 session_store.py orphan-artifacts [--grace-hours N]
-  python3 session_store.py delete-artifact <session-dir|scratchpad> <id> --project <name>
+  python3 session_store.py delete-artifact session-dir <id> --project <name>
                                  [--grace-hours N]
   python3 session_store.py session-detail <id>
   python3 session_store.py current
@@ -48,6 +48,7 @@ from sess_artifacts import (  # noqa: E402
     DEFAULT_FILE_HISTORY_BASE,
     DEFAULT_GRACE_HOURS,
     DEFAULT_SESSION_ENV_BASE,
+    assert_artifacts_removable,
     default_scratch_root,
     delete_orphan_artifact,
     delete_session_artifacts,
@@ -756,6 +757,8 @@ def delete_session(
 
     session_path = resolve_session(session_id, projects_base=p_base)
     _assert_path_within_base(session_path, p_base)
+    if delete_artifacts:
+        assert_artifacts_removable(session_id, p_base)
 
     orphaned_task_lists: list[str] = []
     if os.path.isdir(t_base):
@@ -1601,7 +1604,6 @@ def main() -> None:  # noqa: C901 — mirrors the original CLI's flat dispatch s
             try:
                 scan = find_orphan_artifacts(
                     projects_base=DEFAULT_PROJECTS_BASE,
-                    scratch_root=default_scratch_root(),
                     grace_hours=grace,
                 )
             except ValueError as err:
@@ -1650,7 +1652,6 @@ def main() -> None:  # noqa: C901 — mirrors the original CLI's flat dispatch s
                     session_id,
                     project,
                     projects_base=DEFAULT_PROJECTS_BASE,
-                    scratch_root=default_scratch_root(),
                     grace_hours=grace,
                 )
             except ValueError as err:

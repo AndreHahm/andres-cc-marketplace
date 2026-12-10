@@ -2,8 +2,7 @@
 name: session-cleanup
 description: >-
   Finds old, empty, or tiny Claude Code session files that are candidates for
-  deletion, plus session folders and scratchpads left behind once a session's
-  transcript is gone. Use when the user wants to bulk-find sessions by criteria (age,
+  deletion, plus session folders left behind once a session's transcript is gone. Use when the user wants to bulk-find sessions by criteria (age,
   size, message count) — "clean up old sessions", "free disk space", "session
   storage usage". For deleting one specific, already-identified session, use
   session-delete instead.
@@ -25,7 +24,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_store.py" cleanup --older-than 30
 This lists sessions older than 30 days, and short ones of any age; adjust the age if the user named one (Step 1).
 Show every candidate with its reason and the total size, then ask via `AskUserQuestion` before deleting any; short or
 empty sessions outside the requested age only with the user's explicit agreement (Step 3). Check for orphan task
-lists afterwards (Step 4), then for leftover session folders and scratchpads (Step 5).
+lists afterwards (Step 4), then for leftover session folders (Step 5).
 
 ## When to Use
 
@@ -98,14 +97,17 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_store.py" delete-session '<sessio
 
 Leftovers changed within the grace window (default 24 hours, minimum 1; add `--grace-hours N`, with a space, never
 `=`, if the user named another window) are kept: once the transcript is gone, that window is the only sign the session may still be open in
-another window. Say so in the opt-in question. The output then lists each removed leftover under `artifacts_deleted`,
+another window. Say so in the opt-in question, and that a scratchpad not removed now is not offered again. The output then lists each removed leftover under `artifacts_deleted`,
 each kept one under `artifacts_skipped` (with the reason), any failure under `artifact_errors` and any leftover kind that
 was not checked under `artifact_notes`; report all four. Kept leftovers are removed later by Step 5 or by Claude Code's
-own cleanup. A failure there never means the session itself was not deleted. An `artifact_errors` entry with a `kind`
+own cleanup, except a scratchpad: whatever the reason it was not removed, neither removes it once the transcript is
+gone, so it stays until the system clears its temp folder. Say so when that happens. A failure there never means the session itself was not deleted. An `artifact_errors` entry with a `kind`
 is one leftover whose removal failed or was refused; when its text says part of the folder may already be removed, pass
-that on. One without a `kind` means the removal was refused as a whole: the session is the current one, a transcript with the same ID appeared during the deletion, or the
-transcripts could not all be checked (the projects folder or a project folder is missing, unreadable, a symlink or a
-junction, or changed while it was read, or `CLAUDE_CONFIG_DIR` points somewhere other than `~/.claude`). If the same
+that on. One without a `kind` means the removal was refused as a whole, because something changed during the deletion (a
+transcript with the same ID appeared, say). With `--delete-artifacts`, the command refuses with exit 2 and deletes nothing,
+the session included, if the session is the current one or the transcripts cannot all be checked (the projects folder or a project
+folder is missing, unreadable, a symlink or a junction, or changed while it was read, or `CLAUDE_CONFIG_DIR` points
+somewhere other than `~/.claude`): report that. If the same
 session ID has a transcript in two projects from the start, the whole command refuses with exit 2 ("Ambiguous session
 ID") and deletes nothing, the session included: report that.
 
@@ -137,40 +139,39 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_store.py" delete-task-list '<task
 
 Delete through this script only. Do not suggest a manual `rm -r` on a task-list directory — the directory name comes from the filesystem, not from validated input, and interpolating it into a shell command is unsafe.
 
-## Step 5: Check for leftover session folders and scratchpads
+## Step 5: Check for leftover session folders
 
-A session's folder beside its transcript (`subagents/`, `tool-results/`) and its scratchpad are removed by Claude
-Code's own cleanup only together with the transcript, so they stay behind when a transcript was deleted some other
-way. Find them (this command deletes nothing):
+Claude Code's own cleanup removes a session's folder beside its transcript completely only together with the
+transcript (its `subagents/` stays otherwise), so the folder is left behind when a transcript was deleted some other
+way. Find such folders (this command deletes nothing):
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_store.py" orphan-artifacts
 ```
 
-It lists only `session-dir` and `scratchpad` entries whose session has no transcript in any project, is not the
+It lists only `session-dir` entries whose session has no transcript in any project, is not the
 current session, and has not changed within the grace window (default 24 hours, minimum 1; pass `--grace-hours N` if
 the user names another window; a smaller value is refused). Leftover `file-history` and `session-env` folders are not listed: Claude Code's own cleanup
-removes them by age. Entries whose session still has a transcript are left out of the output entirely. Other entries the script
+removes them by age. Scratchpads are not listed either: every Claude config folder shares one temp area, so one without a
+transcript here may belong to a session of another config folder (issue #1061). If the user asks about leftover scratchpads,
+say that and offer no removal, by hand or otherwise; a session's scratchpad is removed only with the session (Step 3). Entries whose session still has a transcript are left out of the output entirely. Other entries the script
 looked at but would not offer (the current session, recently changed, unreadable, a symlink, or a non-session name beside the
-transcripts) are listed under `skipped` with a reason; report those rows as they are. `notes` says when the scratchpad scan or a
-folder was not checked (for example on Windows). Mention both, but never offer them for deletion. Claude Code's own
-tool folders in the temp area are ignored silently. If the projects folder is missing or unreadable (Claude Code's
+transcripts) are listed under `skipped` with a reason; report those rows as they are. `notes` says when a
+folder was not checked. Mention both, but never offer them for deletion. If the projects folder is missing or unreadable (Claude Code's
 config folder was moved, say), a project folder in it is a symlink or junction (never followed), cannot be read or changed while it was read, or
 `CLAUDE_CONFIG_DIR` points somewhere other than `~/.claude`, the scan refuses with exit 2 rather than treating
-scratchpads as orphaned: report that, and offer nothing. Only `~/.claude`'s transcripts are checked, so when scratchpads are
-listed, mention that one may belong to a session of another config dir if the user runs Claude Code with one (issue #1061).
+session folders as orphaned: report that, and offer nothing.
 
 If there are candidates, present them:
 
 | Kind | Session ID | Project | Size | Files | Last Modified |
 |------|-----------|---------|------|-------|---------------|
 
-Ask via `AskUserQuestion`, one question per kind that has candidates: "Remove these N leftover [session folders /
-scratchpads] ([size])?" (options: all / select / none). If confirmed, remove each one separately, passing the
+Ask via `AskUserQuestion`: "Remove these N leftover session folders ([size])?" (options: all / select / none). If confirmed, remove each one separately, passing the
 candidate's own `project` from the scan:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_store.py" delete-artifact '<session-dir|scratchpad>' '<session-id>' --project '<project>'
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_store.py" delete-artifact session-dir '<session-id>' --project '<project>'
 ```
 
 The project and session ID come from folder names on disk, so quote them as Step 3 says: keep the single quotes,
@@ -184,7 +185,7 @@ of the folder may already be removed, pass that on; a retry is then skipped as r
 ## Safety
 
 - The `cleanup` and `orphan-artifacts` commands only identify candidates — deletion always happens as a separate, explicitly `AskUserQuestion`-confirmed `delete-session`/`delete-task-list`/`delete-artifact` call (Steps 3-5), never automatically
-- Leftovers of a session that still has a transcript, or of the current session, are never removed, by either path
+- Leftovers of a session that still has a transcript under `~/.claude/projects`, or of the current session, are never removed, by either path (a copy of the session in another config folder is not seen)
 - Leftovers changed within the grace window (at least 1 hour) are never removed, by either path. The window is the only sign that a session may still be open in another window once its transcript is deleted: an open session that changed nothing within it can lose its leftovers
 - No hook guards these commands, the same as the other delete commands here: the script's own checks (session-ID format, no symlink following, path containment, the re-check before each removal) and the confirmation above are the guard
 - Always show the full list before asking for confirmation
@@ -197,11 +198,12 @@ of the folder may already be removed, pass that on; a retry is then skipped as r
 Eval suite: `evals/session-cleanup/` — 7 scenarios, `skill-tester` Quick Workflow blind comparison, all
 passed. Eval 3 verified the `--delete-tasks` variant is gated by the same real `AskUserQuestion`
 confirmation as session deletion, with no raw `rm` used. Eval 4 covers a short session exactly at the cutoff, eval 5
-instruction-like candidate text, eval 6 the Step 5 leftover scan (one question per kind, a skipped entry never offered)
+instruction-like candidate text, eval 6 the Step 5 leftover scan (a skipped entry and a scratchpad never offered)
 and eval 7 the separate Step 3 leftover opt-in that states the grace window; these prompts forbid commands, so they
 test the plan only. The scripts behind Step 5 are covered by `plugins/session-kit/tests/test_sess_artifacts.py`.
 
-**Last dated run record:** `evals/session-cleanup/workspace/iteration-8/` (eval 6 re-run after the cross-model-review
+**Last dated run record:** `evals/session-cleanup/workspace/iteration-9/` (eval 6 rewritten for issue #1061, scratchpads never
+offered, 5/5, and eval 7, 5/5; plan-only, no baseline), 2026-12-10; earlier: `evals/session-cleanup/workspace/iteration-8/` (eval 6 re-run after the cross-model-review
 fixes: `--project` per row, plan-only, no baseline, 5/5), 2026-12-08; earlier: `evals/session-cleanup/workspace/iteration-7/` (evals 6-7, leftover removal, plan-only, one agent
 per eval, no baseline, 9/9 assertions), 2026-12-08; earlier: `evals/session-cleanup/workspace/iteration-6/` (evals 4-5 with the real `age_days` key, plan-only, no
 baseline, 8/8), 2026-11-25; earlier, with a wrong key in the prompts of evals 4-5: `evals/session-cleanup/workspace/iteration-5/` (evals 1-5 after the strict cutoff, the split
@@ -227,7 +229,7 @@ separate question for short or empty sessions, plan-only, no baseline, 13/13 ass
 - [ ] After an age-limited request, short or empty sessions outside that age are never deleted without their own agreement
 - [ ] The Safety section's claim about what `cleanup` does matches what Step 3 actually does
 - [ ] Leftovers are removed only after their own opt-in question (Step 3) or confirmation (Step 5), never by default
-- [ ] Step 5 never offers a `skipped` entry, a `file-history` or a `session-env` folder for deletion
+- [ ] Step 5 never offers a `skipped` entry, a scratchpad, a `file-history` or a `session-env` folder for deletion
 - [ ] Every Step 5 `delete-artifact` call passes the row's own `--project`, so only the shown leftover is removed
 - [ ] `--grace-hours` is passed with a space; a failed removal is reported as possibly partial, and an
       "Ambiguous session ID" refusal as nothing deleted
