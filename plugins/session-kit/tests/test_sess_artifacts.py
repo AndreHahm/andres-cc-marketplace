@@ -106,6 +106,15 @@ class TestIsSessionUuid:
         assert not is_session_uuid(value)
 
 
+class TestIsWithin:
+    def test_ignores_case_where_the_platform_does(self, tmp_path, monkeypatch):
+        # PR #1064 scripts review: Windows paths can differ in case only.
+        root, path = str(tmp_path / "Root"), str(tmp_path / "root" / "x")
+        monkeypatch.setattr(os.path, "normcase", str.lower)
+        assert sess_artifacts._is_within(path, root)
+        assert not sess_artifacts._is_within(path + "/.." * 2, root)
+
+
 class TestValidateGraceHours:
     @pytest.mark.parametrize("value", [1, 1.5, 24, 1000])
     def test_accepts_at_least_one_hour(self, value):
@@ -706,7 +715,7 @@ class TestDeleteSessionArtifacts:
         result = delete_session_artifacts(
             ORPHAN, str(tree["projects"]), str(tree["fh"]), str(tree["env"]), None
         )
-        assert "no numeric user ID" in result["notes"][0]
+        assert "no scratch root was given" in result["notes"][0]
 
     def test_rejects_traversal_id(self, tree):
         result = _cascade(tree, "..")

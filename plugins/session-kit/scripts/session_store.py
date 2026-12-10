@@ -30,6 +30,8 @@ delete-task, delete-task-list and delete-artifact always use the real bases, and
 orphan-artifacts refuses --projects-base, since its rows feed delete-artifact)
 --format json is the same as --json; both default to table for
 list/search/timeline/tasks -- every other command always prints JSON.
+delete-session and delete-artifact exit 0 also when a leftover was kept or its removal failed:
+read artifacts_skipped/artifact_errors or skipped/errors in the output.
 """
 
 from __future__ import annotations

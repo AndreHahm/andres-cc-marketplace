@@ -107,8 +107,8 @@ def validate_grace_hours(grace_hours: float) -> float:
 
 
 def _is_within(path: str, root: str) -> bool:
-    resolved = os.path.realpath(path)
-    resolved_root = os.path.realpath(root)
+    resolved = os.path.normcase(os.path.realpath(path))
+    resolved_root = os.path.normcase(os.path.realpath(root))
     return resolved == resolved_root or resolved.startswith(resolved_root + os.sep)
 
 
@@ -405,7 +405,7 @@ def _iso(ts: float) -> str:
 def _scratch_notes(scratch_root: str | None) -> list[str]:
     """One note for a scratch root, or for each project folder in it, that is not checked."""
     if scratch_root is None:
-        return ["scratchpad not checked: no numeric user ID on this platform"]
+        return ["scratchpad not checked: no scratch root was given (Windows has none)"]
     if not os.path.lexists(scratch_root):
         return [f"scratchpad not checked: {scratch_root} does not exist"]
     unsafe = "is a symlink, not owned by this user, or writable by others"
@@ -518,11 +518,12 @@ def _assert_not_required(session_id: str, projects_base: str) -> None:
 
 
 def assert_artifacts_removable(session_id: str, projects_base: str) -> None:
-    """Refuse up front what would refuse the whole leftover removal after the deletion.
+    """Refuse up front when the transcripts or the current session rule the removal out.
 
     Called before a session's transcript is deleted together with its leftovers: refused
     only afterwards, its scratchpad could never be removed (the scan does not list it).
-    Applies to every ID, also a non-UUID one, which has no leftovers to remove.
+    Applies to every ID, also a non-UUID one, which has no leftovers to remove. The grace
+    window and the other config dirs are checked later, for each leftover.
     """
     # Raises when the transcripts cannot all be checked. The exact ID is required because a
     # case-insensitive filesystem also finds the file under another spelling, which would

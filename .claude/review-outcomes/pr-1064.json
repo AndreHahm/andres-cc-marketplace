@@ -42,6 +42,16 @@
     },
     {
       "disposition": "accepted",
+      "finding": "codex-delta:data-safety:3aadf57610b0",
+      "line": 381,
+      "note": "same residual risk as codex-delta:ownership:d5e6785022d9, accepted by the user; waiver line added",
+      "path": "plugins/session-kit/scripts/sess_artifacts.py",
+      "pr": 1064,
+      "recorded_at": "2026-12-10T08:08:45+00:00",
+      "rule": "data-safety"
+    },
+    {
+      "disposition": "accepted",
       "finding": "codex-delta:ownership:d5e6785022d9",
       "line": 383,
       "note": "residual risk accepted by the user: Claude Code documents no list of config folders; waiver and confirmation lines added",
