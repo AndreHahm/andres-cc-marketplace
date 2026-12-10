@@ -800,6 +800,31 @@ class TestDeleteSessionCascade:
         assert (tree["proj"] / f"{ORPHAN}.jsonl").exists()
         assert all(p.exists() for p in paths)
 
+    @pytest.mark.parametrize("where", [".claude-work", "claude-work", ".config/claude"])
+    def test_scratchpad_kept_while_a_copied_config_dir_has_the_session(
+        self, tree, tmp_path, monkeypatch, where
+    ):
+        home = tmp_path / "home"
+        monkeypatch.setattr(sess_artifacts, "CLAUDE_HOME", home / ".claude")
+        copy = home / where / "projects" / "-other-proj" / f"{ORPHAN}.jsonl"
+        copy.parent.mkdir(parents=True)
+        copy.write_text("{}\n", encoding="utf-8")
+        *others, scratchpad = self._session(tree)
+        result = self._delete(tree, tmp_path, delete_artifacts=True)
+        assert scratchpad.exists() and not any(p.exists() for p in others)
+        assert [s["kind"] for s in result["artifactsSkipped"]] == ["scratchpad"]
+        assert str(copy) in result["artifactsSkipped"][0]["reason"]
+
+    def test_own_config_dir_does_not_keep_the_scratchpad(self, tree, tmp_path, monkeypatch):
+        # ~/.claude itself, also through a symlink beside it, is not "another" config dir.
+        home = tmp_path / "home"
+        own = home / ".claude" / "projects" / "-other-proj"
+        own.mkdir(parents=True)
+        (own / f"{ORPHAN}.jsonl").write_text("{}\n", encoding="utf-8")
+        _symlink(home / ".claude", home / ".claude-link")
+        monkeypatch.setattr(sess_artifacts, "CLAUDE_HOME", home / ".claude")
+        assert sess_artifacts._transcript_in_other_config_dir(ORPHAN) is None
+
     def test_another_sessions_scratchpad_is_left_alone(self, tree, tmp_path):
         self._session(tree)
         other = _artifact(tree["scratch"] / PROJ, FRESH)

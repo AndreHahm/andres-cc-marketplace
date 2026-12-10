@@ -185,7 +185,7 @@ of the folder may already be removed, pass that on; a retry is then skipped as r
 ## Safety
 
 - The `cleanup` and `orphan-artifacts` commands only identify candidates — deletion always happens as a separate, explicitly `AskUserQuestion`-confirmed `delete-session`/`delete-task-list`/`delete-artifact` call (Steps 3-5), never automatically
-- Leftovers of a session that still has a transcript under `~/.claude/projects`, or of the current session, are never removed, by either path (a copy of the session in another config folder is not seen)
+- Leftovers of a session that still has a transcript under `~/.claude/projects`, or of the current session, are never removed, by either path (a scratchpad is also kept while a config folder directly in the home folder or in `~/.config` has a transcript with the same ID; a copy anywhere else is not seen)
 - Leftovers changed within the grace window (at least 1 hour) are never removed, by either path. The window is the only sign that a session may still be open in another window once its transcript is deleted: an open session that changed nothing within it can lose its leftovers
 - No hook guards these commands, the same as the other delete commands here: the script's own checks (session-ID format, no symlink following, path containment, the re-check before each removal) and the confirmation above are the guard
 - Always show the full list before asking for confirmation

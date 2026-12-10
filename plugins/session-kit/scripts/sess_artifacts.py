@@ -19,8 +19,9 @@ scan (`find_orphan_artifacts`) covers only `session-dir`: every config dir share
 root, but only ~/.claude's transcripts are read, so a scratchpad without a transcript may
 belong to a live session of another config dir (issue #1061). A scratchpad is removed only
 right after this script deleted its session's transcript from ~/.claude; one not removed then,
-for whatever reason, is not offered again. A session copied into another config dir under the
-same ID is not seen there.
+for whatever reason, is not offered again. It is kept while a config dir directly in the home
+folder or in ~/.config still has a transcript with the same ID (a copied config dir). Claude
+Code documents no list of config dirs, so one elsewhere, or one that cannot be read, is missed.
 
 An artifact is required, and never removed, while its session ID has a transcript in
 any project, while it belongs to the running session (CLAUDE_CODE_SESSION_ID), or while
@@ -48,6 +49,7 @@ read fully counts as recently changed.
 from __future__ import annotations
 
 import datetime as _dt
+import glob
 import math
 import os
 import re
@@ -366,6 +368,23 @@ def _artifact_paths(
             return []
         return [(os.path.join(base, session_id), base)]
     raise ValueError(f"Unknown artifact kind: {kind}")
+
+
+def _transcript_in_other_config_dir(session_id: str) -> str | None:
+    """A transcript with this ID in another config dir in the home folder or ~/.config.
+
+    Only looks for the file; nothing in it is read. `session_id` must be a checked UUID, so
+    it holds no glob characters. Folders that cannot be read are passed over.
+    """
+    home = CLAUDE_HOME.parent
+    own = os.path.realpath(CLAUDE_HOME)
+    for base in (str(home), str(home / ".config")):
+        for name in ("*", ".*"):  # "*" does not match hidden folders
+            pattern = os.path.join(glob.escape(base), name, "projects", "*", f"{session_id}.jsonl")
+            for path in glob.iglob(pattern):
+                if not _is_within(path, own):
+                    return path
+    return None
 
 
 def _current_session_id() -> str | None:
@@ -699,6 +718,10 @@ def delete_session_artifacts(
             scratch_root=scratch_root,
         ):
             if not os.path.lexists(path):
+                continue
+            if kind == "scratchpad" and (other := _transcript_in_other_config_dir(session_id)):
+                reason = f"session still has a transcript in another config dir: {other}"
+                skipped.append({"kind": kind, "path": path, "reason": reason})
                 continue
             try:
                 outcome, detail = _remove_if_stale(
