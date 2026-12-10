@@ -377,7 +377,7 @@ def _transcript_in_other_config_dir(session_id: str) -> str | None:
     it holds no glob characters. Folders that cannot be read are passed over.
     """
     home = CLAUDE_HOME.parent
-    own = os.path.realpath(CLAUDE_HOME)
+    own = os.path.realpath(CLAUDE_HOME / "projects")  # all that is read as our own
     for base in (str(home), str(home / ".config")):
         for name in ("*", ".*"):  # "*" does not match hidden folders
             pattern = os.path.join(glob.escape(base), name, "projects", "*", f"{session_id}.jsonl")
@@ -385,6 +385,12 @@ def _transcript_in_other_config_dir(session_id: str) -> str | None:
                 if not _is_within(path, own):
                     return path
     return None
+
+
+def _other_config_dir_reason(session_id: str) -> str | None:
+    """Why a scratchpad is kept for a session of another config dir, or None."""
+    other = _transcript_in_other_config_dir(session_id)
+    return f"session still has a transcript in another config dir: {other}" if other else None
 
 
 def _current_session_id() -> str | None:
@@ -516,16 +522,26 @@ def assert_artifacts_removable(session_id: str, projects_base: str) -> None:
 
     Called before a session's transcript is deleted together with its leftovers: refused
     only afterwards, its scratchpad could never be removed (the scan does not list it).
+    Applies to every ID, also a non-UUID one, which has no leftovers to remove.
     """
-    if not is_session_uuid(session_id):
-        return  # nothing is looked up or removed for such an ID
-    _transcript_ids(projects_base)  # raises when the transcripts cannot all be checked
+    # Raises when the transcripts cannot all be checked. The exact ID is required because a
+    # case-insensitive filesystem also finds the file under another spelling, which would
+    # get past the current-session check.
+    if session_id not in _transcript_ids(projects_base):
+        raise ValueError(f"No transcript is named exactly {session_id}.jsonl")
     if session_id == _current_session_id():
         raise ValueError(f"Session {session_id} is the current session")
 
 
 def _remove_if_stale(
-    path: str, root: str, session_id: str, projects_base: str, grace_hours: float, now: float
+    path: str,
+    root: str,
+    session_id: str,
+    projects_base: str,
+    grace_hours: float,
+    now: float,
+    *,
+    scratchpad: bool = False,
 ) -> tuple[str, int | str]:
     """Re-check one artifact and remove it.
 
@@ -534,7 +550,8 @@ def _remove_if_stale(
     and OSError when the removal itself fails.
 
     The grace window is checked before and again after the transcript check, which lists
-    every project and can take a while, so a write during that listing keeps the tree.
+    every project and can take a while, so a write during that listing keeps the tree. For
+    a scratchpad, a transcript in another config dir is looked for after that listing too.
     A write between the last check and the removal can still be lost: the remover cannot
     lock out a writer. Right before the removal the target and its parent are checked to be
     the same folders, reached the same way, as at the start, and the removal itself goes
@@ -553,6 +570,8 @@ def _remove_if_stale(
     if reason:
         return "skipped", reason
     _assert_not_required(session_id, projects_base)
+    if scratchpad and (reason := _other_config_dir_reason(session_id)):
+        return "skipped", reason
     size, reason = _stale_size(path, grace_hours, now)
     if reason:
         return "skipped", reason
@@ -719,13 +738,19 @@ def delete_session_artifacts(
         ):
             if not os.path.lexists(path):
                 continue
-            if kind == "scratchpad" and (other := _transcript_in_other_config_dir(session_id)):
-                reason = f"session still has a transcript in another config dir: {other}"
+            is_scratchpad = kind == "scratchpad"
+            if is_scratchpad and (reason := _other_config_dir_reason(session_id)):
                 skipped.append({"kind": kind, "path": path, "reason": reason})
                 continue
             try:
                 outcome, detail = _remove_if_stale(
-                    path, root, session_id, projects_base, grace_hours, now
+                    path,
+                    root,
+                    session_id,
+                    projects_base,
+                    grace_hours,
+                    now,
+                    scratchpad=is_scratchpad,
                 )
             except (OSError, ValueError) as err:
                 errors.append({"kind": kind, "path": path, "error": _removal_error(err)})

@@ -67,6 +67,14 @@ Show the total reclaimable space.
 
 **NEVER delete without an explicit `AskUserQuestion` confirmation — never a printed "(yes/no)" prompt.** Present the list and ask via `AskUserQuestion`, one question per group that has candidates: "Delete these N [old / short or empty] sessions ([group size])?" Never ask one question that covers both groups. Add a follow-up on whether to also delete each session's associated tasks (default: do **not** delete tasks unless the user opts in, matching `session-delete`'s own convention), and a separate follow-up on whether to also remove each session's leftovers: its folder beside the transcript (`subagents/`, `tool-results/`), its `file-history`, its `session-env` and its scratchpad (default: do **not** remove them unless the user opts in).
 
+The leftovers question must state all three:
+
+- Leftovers changed within the grace window (default 24 hours) are kept, since the session may still be open in another
+  window.
+- A copy of a session is only looked for in config folders directly in the home folder or in `~/.config`. A copy
+  anywhere else, or in a folder that cannot be read, is not seen, so a scratchpad it still uses can be removed.
+- A scratchpad not removed now is not offered again.
+
 If the user asked for old sessions, there are two groups, because the list also holds short (`tiny`) and `empty`
 sessions of any age:
 
@@ -97,7 +105,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_store.py" delete-session '<sessio
 
 Leftovers changed within the grace window (default 24 hours, minimum 1; add `--grace-hours N`, with a space, never
 `=`, if the user named another window) are kept: once the transcript is gone, that window is the only sign the session may still be open in
-another window. Say so in the opt-in question, and that a scratchpad not removed now is not offered again. The output then lists each removed leftover under `artifacts_deleted`,
+another window. The output then lists each removed leftover under `artifacts_deleted`,
 each kept one under `artifacts_skipped` (with the reason), any failure under `artifact_errors` and any leftover kind that
 was not checked under `artifact_notes`; report all four. Kept leftovers are removed later by Step 5 or by Claude Code's
 own cleanup, except a scratchpad. One kept because another config folder has a transcript with the same ID still belongs
@@ -105,10 +113,10 @@ to that session and may be removed with it; any other stays until the system cle
 removes it once the transcript is gone. Say which when a scratchpad was not removed. A failure there never means the session itself was not deleted. An `artifact_errors` entry with a `kind`
 is one leftover whose removal failed or was refused; when its text says part of the folder may already be removed, pass
 that on. One without a `kind` means the removal was refused as a whole, because something changed during the deletion (a
-transcript with the same ID appeared, say). With `--delete-artifacts`, the command refuses with exit 2 and deletes nothing,
+transcript with the same ID appeared, say). With `--delete-artifacts`, a check before the deletion refuses with exit 2, and nothing is deleted,
 the session included, if the session is the current one or the transcripts cannot all be checked (the projects folder or a project
 folder is missing, unreadable, a symlink or a junction, or changed while it was read, or `CLAUDE_CONFIG_DIR` points
-somewhere other than `~/.claude`): report that. If the same
+somewhere other than `~/.claude`), or an option, the session ID or the temp folder setting is not valid: report the error text. If the same
 session ID has a transcript in two projects from the start, the whole command refuses with exit 2 ("Ambiguous session
 ID") and deletes nothing, the session included: report that.
 
@@ -203,7 +211,8 @@ instruction-like candidate text, eval 6 the Step 5 leftover scan (a skipped entr
 and eval 7 the separate Step 3 leftover opt-in that states the grace window; these prompts forbid commands, so they
 test the plan only. The scripts behind Step 5 are covered by `plugins/session-kit/tests/test_sess_artifacts.py`.
 
-**Last dated run record:** `evals/session-cleanup/workspace/iteration-9/` (eval 6 rewritten for issue #1061, scratchpads never
+**Last dated run record:** `evals/session-cleanup/workspace/iteration-10/` (eval 7 after the PR #1064 review fixes: the opt-in question
+names the config folders that are not seen; plan-only, no baseline, 6/6), 2026-12-10; earlier: `evals/session-cleanup/workspace/iteration-9/` (eval 6 rewritten for issue #1061, scratchpads never
 offered, 5/5, and eval 7, 5/5; plan-only, no baseline), 2026-12-10; earlier: `evals/session-cleanup/workspace/iteration-8/` (eval 6 re-run after the cross-model-review
 fixes: `--project` per row, plan-only, no baseline, 5/5), 2026-12-08; earlier: `evals/session-cleanup/workspace/iteration-7/` (evals 6-7, leftover removal, plan-only, one agent
 per eval, no baseline, 9/9 assertions), 2026-12-08; earlier: `evals/session-cleanup/workspace/iteration-6/` (evals 4-5 with the real `age_days` key, plan-only, no

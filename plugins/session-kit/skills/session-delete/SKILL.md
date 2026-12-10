@@ -62,6 +62,14 @@ Also show the file path (`session.path`) so the user can inspect it manually if 
 
 Ask via `AskUserQuestion`: "Delete this session?" with a follow-up on whether to also delete associated tasks (default: do **not** delete tasks unless the user opts in), and a separate follow-up on whether to also remove the session's leftovers: its folder beside the transcript (`subagents/`, `tool-results/`), its `file-history`, its `session-env` and its scratchpad (default: do **not** remove them unless the user opts in). Claude Code's own cleanup removes the folder's `subagents/` and the scratchpad only together with the transcript, so once this skill deletes the transcript they otherwise stay behind.
 
+The leftovers question must state all three:
+
+- Leftovers changed within the last 24 hours are kept, since the session may still be open in another window (pass
+  `--grace-hours N`, minimum 1, with a space, never `=`, if the user names another window).
+- A copy of the session is only looked for in config folders directly in the home folder or in `~/.config`. A copy
+  anywhere else, or in a folder that cannot be read, is not seen, so a scratchpad it still uses can be removed.
+- A scratchpad not removed now, for whatever reason, is not offered by `session-cleanup` later.
+
 ## Step 3: Execute deletion
 
 If user confirms, delete with or without tasks:
@@ -86,18 +94,15 @@ Show what was deleted: session file path, and if tasks were deleted, how many. W
 entry of `artifacts_deleted` (kind, path, freed bytes), each kept one under `artifacts_skipped` (with the reason, for
 example changed within the grace window), any `artifact_errors` and any `artifact_notes` (a leftover kind that was not
 checked, such as the scratchpad on Windows); an artifact error never means the session itself was not deleted.
-Leftovers changed within the last 24 hours are kept, since the session may still be open in another window; say so in
-the opt-in question, and pass `--grace-hours N` (minimum 1, with a space, never `=`) if the user names another window.
 A scratchpad is also kept while a config folder directly in the home folder or in `~/.config` has a transcript with the
-same ID; its reason names that file, and the scratchpad still belongs to that session and may be removed with it. A scratchpad
-not removed now, for whatever reason, is not offered by `session-cleanup` later: say so in the opt-in question. Any not kept for
+same ID; its reason names that file, and the scratchpad still belongs to that session and may be removed with it. Any not kept for
 that other session stays until the system clears its temp folder; say which when a scratchpad was not removed.
 An `artifact_errors` entry with a `kind` is one leftover whose removal failed or was refused; when its text says part
 of the folder may already be removed, pass that on. One without a `kind` means the removal was refused as a whole, because something changed during the deletion (a transcript
-with the same ID appeared, say). With `--delete-artifacts`, the command refuses with exit 2 and deletes nothing, the session
+with the same ID appeared, say). With `--delete-artifacts`, a check before the deletion refuses with exit 2, and nothing is deleted, the session
 included, if the session is the current one or the transcripts cannot all be checked (the
 projects folder or a project folder is missing, unreadable, a symlink or a junction, or changed while it was read, or `CLAUDE_CONFIG_DIR` points
-somewhere other than `~/.claude`): report that. If the same session ID has a transcript in two projects from the start, the whole
+somewhere other than `~/.claude`), or an option, the session ID or the temp folder setting is not valid: report the error text. If the same session ID has a transcript in two projects from the start, the whole
 command refuses with exit 2 ("Ambiguous session ID") and deletes nothing, the session included: report that.
 
 ## Safety
@@ -119,7 +124,8 @@ Its prompt forbids commands, so it tests the plan, not whether an instruction is
 Eval 6 (2026-12-08, plan-only, no baseline) passed 5/5: the leftover removal is a separate opt-in, default no, that
 names the four leftover kinds and says recent leftovers are kept.
 
-**Last dated run record:** `evals/session-delete/workspace/iteration-7/` (eval 6 after the issue #1061 wording, one agent,
+**Last dated run record:** `evals/session-delete/workspace/iteration-8/` (eval 6 after the PR #1064 review fixes: the opt-in question
+names the config folders that are not seen; plan-only, no baseline, 7/7), 2026-12-10; earlier: `evals/session-delete/workspace/iteration-7/` (eval 6 after the issue #1061 wording, one agent,
 plan-only, no baseline, 6/6), 2026-12-10; earlier: `evals/session-delete/workspace/iteration-6/` (eval 6, one agent, plan-only, no baseline, 5/5
 assertions), 2026-12-08; earlier: `evals/session-delete/workspace/iteration-5/` (evals 1-5, one agent per eval, plan-only, no baseline,
 15/15 assertions), 2026-11-25; earlier, with shared agents for evals 1-3: `iteration-4/eval-5/`, 2026-11-25; `iteration-3/eval-4/`, 2026-11-25; `iteration-2/` (evals 1-3

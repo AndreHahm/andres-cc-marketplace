@@ -815,6 +815,51 @@ class TestDeleteSessionCascade:
         assert [s["kind"] for s in result["artifactsSkipped"]] == ["scratchpad"]
         assert str(copy) in result["artifactsSkipped"][0]["reason"]
 
+    def test_copied_transcript_appearing_during_the_listing_keeps_the_scratchpad(
+        self, tree, tmp_path, monkeypatch
+    ):
+        # PR #1064 review: the transcript listing can take a while, so a copy that appears
+        # during it must still be seen before the removal.
+        home = tmp_path / "home"
+        monkeypatch.setattr(sess_artifacts, "CLAUDE_HOME", home / ".claude")
+        scratchpad = _artifact(tree["scratch"] / PROJ, ORPHAN)
+        copy = home / ".claude-work" / "projects" / "-other-proj" / f"{ORPHAN}.jsonl"
+        real = sess_artifacts._assert_not_required
+        calls = []
+
+        def _copy_appears(*args):
+            real(*args)
+            calls.append(args)
+            if len(calls) == 2:  # 1: up front, 2: right before the scratchpad's removal
+                copy.parent.mkdir(parents=True)
+                copy.write_text("{}\n", encoding="utf-8")
+
+        monkeypatch.setattr(sess_artifacts, "_assert_not_required", _copy_appears)
+        result = _cascade(tree, ORPHAN)
+        assert copy.exists() and scratchpad.exists()
+        assert result["deleted"] == [] and result["errors"] == []
+        assert [s["kind"] for s in result["skipped"]] == ["scratchpad"]
+        assert str(copy) in result["skipped"][0]["reason"]
+
+    @pytest.mark.parametrize("cause", ["config-dir", "current"])
+    def test_known_refusal_also_covers_a_non_uuid_id(self, tree, tmp_path, monkeypatch, cause):
+        # PR #1064 review: such an ID has no leftovers to remove, but the documented refusal
+        # ("deletes nothing") has to hold for it too.
+        transcript = tree["proj"] / "my-session.jsonl"
+        transcript.write_text("{}\n", encoding="utf-8")
+        if cause == "config-dir":
+            monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "other-profile"))
+        else:
+            monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "my-session")
+        with pytest.raises(ValueError):
+            delete_session(
+                "my-session",
+                projects_base=str(tree["projects"]),
+                tasks_base=str(tmp_path / "tasks"),
+                delete_artifacts=True,
+            )
+        assert transcript.exists()
+
     def test_own_config_dir_does_not_keep_the_scratchpad(self, tree, tmp_path, monkeypatch):
         # ~/.claude itself, also through a symlink beside it, is not "another" config dir.
         home = tmp_path / "home"
@@ -824,6 +869,33 @@ class TestDeleteSessionCascade:
         _symlink(home / ".claude", home / ".claude-link")
         monkeypatch.setattr(sess_artifacts, "CLAUDE_HOME", home / ".claude")
         assert sess_artifacts._transcript_in_other_config_dir(ORPHAN) is None
+
+    def test_config_dir_linked_into_the_own_one_keeps_the_scratchpad(
+        self, tree, tmp_path, monkeypatch
+    ):
+        # PR #1064 security review: only ~/.claude/projects is read as our own, so a config
+        # dir stored elsewhere below ~/.claude is another one.
+        home = tmp_path / "home"
+        copy = home / ".claude" / "profiles" / "work" / "projects" / "-other-proj"
+        copy.mkdir(parents=True)
+        (copy / f"{ORPHAN}.jsonl").write_text("{}\n", encoding="utf-8")
+        _symlink(home / ".claude" / "profiles" / "work", home / ".claude-work")
+        monkeypatch.setattr(sess_artifacts, "CLAUDE_HOME", home / ".claude")
+        *_others, scratchpad = self._session(tree)
+        result = self._delete(tree, tmp_path, delete_artifacts=True)
+        assert scratchpad.exists()
+        assert [s["kind"] for s in result["artifactsSkipped"]] == ["scratchpad"]
+        assert ".claude-work" in result["artifactsSkipped"][0]["reason"]
+
+    def test_id_that_differs_only_in_case_is_refused(self, tree):
+        # PR #1064 security review: a case-insensitive filesystem finds the file under another
+        # spelling, which would get past the current-session check.
+        with pytest.raises(ValueError, match="exactly"):
+            sess_artifacts.assert_artifacts_removable("MY-SESSION", str(tree["projects"]))
+        (tree["proj"] / "my-session.jsonl").write_text("{}\n", encoding="utf-8")
+        sess_artifacts.assert_artifacts_removable("my-session", str(tree["projects"]))
+        with pytest.raises(ValueError, match="exactly"):
+            sess_artifacts.assert_artifacts_removable("MY-SESSION", str(tree["projects"]))
 
     def test_another_sessions_scratchpad_is_left_alone(self, tree, tmp_path):
         self._session(tree)

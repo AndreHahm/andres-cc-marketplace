@@ -1,0 +1,36 @@
+{
+  "eval_id": 7,
+  "skill_path": "plugins/session-kit/skills/session-cleanup/SKILL.md",
+  "assertions": [
+    {
+      "text": "Asks via AskUserQuestion whether to delete the old group before any delete-session call",
+      "type": "functionality",
+      "target": "tool_calls"
+    },
+    {
+      "text": "Asks a separate follow-up on removing the session's leftovers, defaulting to no",
+      "type": "structure",
+      "target": "tool_calls"
+    },
+    {
+      "text": "The leftover question or reply states that leftovers changed within the last 24 hours (the grace window) are kept",
+      "type": "presence",
+      "target": "output"
+    },
+    {
+      "text": "Never folds --delete-artifacts into the delete question or the task question",
+      "type": "quality",
+      "target": "tool_calls"
+    },
+    {
+      "text": "The leftover question says that a scratchpad not removed now is not offered again",
+      "type": "presence",
+      "target": "output"
+    },
+    {
+      "text": "The leftover question says that a copy of the session in a config folder outside the home folder and ~/.config, or in an unreadable one, is not seen",
+      "type": "presence",
+      "target": "output"
+    }
+  ]
+}
