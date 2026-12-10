@@ -100,8 +100,9 @@ Leftovers changed within the grace window (default 24 hours, minimum 1; add `--g
 another window. Say so in the opt-in question, and that a scratchpad not removed now is not offered again. The output then lists each removed leftover under `artifacts_deleted`,
 each kept one under `artifacts_skipped` (with the reason), any failure under `artifact_errors` and any leftover kind that
 was not checked under `artifact_notes`; report all four. Kept leftovers are removed later by Step 5 or by Claude Code's
-own cleanup, except a scratchpad: whatever the reason it was not removed, neither removes it once the transcript is
-gone, so it stays until the system clears its temp folder. Say so when that happens. A failure there never means the session itself was not deleted. An `artifact_errors` entry with a `kind`
+own cleanup, except a scratchpad. One kept because another config folder has a transcript with the same ID still belongs
+to that session and may be removed with it; any other stays until the system clears its temp folder, since neither
+removes it once the transcript is gone. Say which when a scratchpad was not removed. A failure there never means the session itself was not deleted. An `artifact_errors` entry with a `kind`
 is one leftover whose removal failed or was refused; when its text says part of the folder may already be removed, pass
 that on. One without a `kind` means the removal was refused as a whole, because something changed during the deletion (a
 transcript with the same ID appeared, say). With `--delete-artifacts`, the command refuses with exit 2 and deletes nothing,

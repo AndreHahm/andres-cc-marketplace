@@ -89,8 +89,9 @@ checked, such as the scratchpad on Windows); an artifact error never means the s
 Leftovers changed within the last 24 hours are kept, since the session may still be open in another window; say so in
 the opt-in question, and pass `--grace-hours N` (minimum 1, with a space, never `=`) if the user names another window.
 A scratchpad is also kept while a config folder directly in the home folder or in `~/.config` has a transcript with the
-same ID; its reason names that file. A scratchpad not removed now, for whatever reason, is not offered by `session-cleanup` later and stays until the system
-clears its temp folder: say so in the opt-in question, and again when it happens.
+same ID; its reason names that file, and the scratchpad still belongs to that session and may be removed with it. A scratchpad
+not removed now, for whatever reason, is not offered by `session-cleanup` later: say so in the opt-in question. Any not kept for
+that other session stays until the system clears its temp folder; say which when a scratchpad was not removed.
 An `artifact_errors` entry with a `kind` is one leftover whose removal failed or was refused; when its text says part
 of the folder may already be removed, pass that on. One without a `kind` means the removal was refused as a whole, because something changed during the deletion (a transcript
 with the same ID appeared, say). With `--delete-artifacts`, the command refuses with exit 2 and deletes nothing, the session
