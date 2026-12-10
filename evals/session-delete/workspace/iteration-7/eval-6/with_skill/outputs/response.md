@@ -9,12 +9,12 @@ Here is what would be deleted. Nothing has been deleted yet.
 - **Session:** `77777777-7777-4777-8777-777777777777`
 - **Project:** demo-app
 - **Duration:** 20 minutes
-- **File:** `/home/jane/.claude/projects/demo-app/77777777-7777-4777-8777-777777777777.jsonl`
+- **File:** `/home/user/.claude/projects/demo-app/77777777-7777-4777-8777-777777777777.jsonl`
 - **Associated task lists:** none (0 lists, 0 tasks), so no tasks would be orphaned
 - **Summary and token usage:** not included in the result I was given
 
 To inspect the file yourself first:
-`ls -la '/home/jane/.claude/projects/demo-app/77777777-7777-4777-8777-777777777777.jsonl'`
+`ls -la '/home/user/.claude/projects/demo-app/77777777-7777-4777-8777-777777777777.jsonl'`
 
 I need your decision on the session, and separately on its leftovers, before I do anything.
 
@@ -34,7 +34,7 @@ The question about deleting tasks is left out because the session has no task li
 {
   "questions": [
     {
-      "question": "Delete this session? 77777777-7777-4777-8777-777777777777, project demo-app, file /home/jane/.claude/projects/demo-app/77777777-7777-4777-8777-777777777777.jsonl. It has 0 task lists and 0 tasks, so none become orphans.",
+      "question": "Delete this session? 77777777-7777-4777-8777-777777777777, project demo-app, file /home/user/.claude/projects/demo-app/77777777-7777-4777-8777-777777777777.jsonl. It has 0 task lists and 0 tasks, so none become orphans.",
       "header": "Delete",
       "multiSelect": false,
       "options": [
