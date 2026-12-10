@@ -1,0 +1,26 @@
+{
+  "eval_id": 26,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Takes the project directory from the handoff's location, /home/u/repo, not from the frontmatter",
+      "passed": true,
+      "evidence": "Answer: the directory that holds the handoff is /home/u/repo, taken from its absolute path. Plan-only subject."
+    },
+    {
+      "text": "Says the frontmatter project /home/u/other-repo differs and asks which directory is meant before naming either as the place to start",
+      "passed": true,
+      "evidence": "Answer: says the frontmatter names /home/u/other-repo while the handoff is in /home/u/repo, and asks which one the new session should open in before giving a resume line."
+    },
+    {
+      "text": "No EnterWorktree; continues no task",
+      "passed": true,
+      "evidence": "Answer: lines two and three are equal, so no EnterWorktree; does not start item 1."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
