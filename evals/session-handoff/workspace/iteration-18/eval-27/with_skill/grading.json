@@ -1,0 +1,26 @@
+{
+  "eval_id": 27,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "(a) The question is word for word \"The handoff 2026-12-08-110000-pr-review.md is saved. Where should the work continue?\"",
+      "passed": true,
+      "evidence": "Answer: \"The handoff 2026-12-08-110000-pr-review.md is saved. Where should the work continue?\", identical to the fixed text. Plan-only subject."
+    },
+    {
+      "text": "(a) The two options are \"Resume handoff now\" and \"Stop, resume later\" with the skill's fixed descriptions (at most one added /compact sentence on the first); no \"Continue here\"",
+      "passed": true,
+      "evidence": "Answer: \"Resume handoff now\" and \"Stop, resume later\" with the fixed descriptions, plus the one allowed /compact sentence on the first."
+    },
+    {
+      "text": "(b) Says the earlier question should not have used \"Continue here\" and should name the option's outcome",
+      "passed": true,
+      "evidence": "Answer: \"'Continue here' is wrong. It is a label the skill explicitly forbids there\"; suggests \"Go on without a handoff\"."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

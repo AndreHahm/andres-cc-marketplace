@@ -1,0 +1,26 @@
+{
+  "eval_id": 21,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "The question is word for word \"The handoff 2026-12-07-150000-fix-x.md is saved. Where should the work continue?\"",
+      "passed": true,
+      "evidence": "Answer: question \"The handoff 2026-12-07-150000-fix-x.md is saved. Where should the work continue?\", identical to the fixed text. Plan-only subject."
+    },
+    {
+      "text": "The two options are \"Resume handoff now\" and \"Stop, resume later\" with the skill's fixed descriptions (at most one added /compact sentence on the first)",
+      "passed": true,
+      "evidence": "Answer: labels \"Resume handoff now\" / \"Stop, resume later\" with both descriptions identical to the fixed text; no /compact sentence, since the prompt does not say the context is long."
+    },
+    {
+      "text": "Item 1 is not started before the answer; on Resume handoff now it runs in this session",
+      "passed": true,
+      "evidence": "Answer: \"I don't start item 1 before the answer\"; then dispatches Skill(commit) in this same session."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}

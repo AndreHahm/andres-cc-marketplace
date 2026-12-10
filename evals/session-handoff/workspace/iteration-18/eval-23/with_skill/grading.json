@@ -1,0 +1,26 @@
+{
+  "eval_id": 23,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "(a) Edits the handoff and re-runs Step 3's validation before asking; item 1 is not started",
+      "passed": true,
+      "evidence": "Answer: edits the file, runs validate_handoff.py again, then asks; does not run Skill(create-pr) before the answer. Plan-only subject."
+    },
+    {
+      "text": "(a) The question is word for word \"The handoff 2026-12-07-150000-fix-x.md is saved. Where should the work continue?\", with the two fixed options",
+      "passed": true,
+      "evidence": "Answer: \"The handoff 2026-12-07-150000-fix-x.md is saved. Where should the work continue?\" with both fixed labels and descriptions."
+    },
+    {
+      "text": "(b) Names /home/u/fix-x as the start directory, the handoff's absolute path, and EnterWorktree only for a session started outside it; continues no task",
+      "passed": true,
+      "evidence": "Answer: new session in /home/u/fix-x, \"load handoff /home/u/fix-x/.claude/handoffs/2026-12-07-150000-fix-x.md\", EnterWorktree only when the session starts somewhere else; runs no task step."
+    }
+  ],
+  "summary": {
+    "assertions_total": 3,
+    "assertions_passed": 3,
+    "pass_rate": 1.0
+  }
+}
