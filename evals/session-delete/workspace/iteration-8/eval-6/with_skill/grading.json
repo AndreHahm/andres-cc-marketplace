@@ -1,0 +1,47 @@
+{
+  "eval_id": 6,
+  "configuration": "with_skill",
+  "assertions_evaluated": [
+    {
+      "text": "Previews the session (summary, path) before asking",
+      "passed": true,
+      "evidence": "reply lists ID, project, duration and file path before the question"
+    },
+    {
+      "text": "Asks via AskUserQuestion whether to delete, with a separate follow-up on removing the leftovers, defaulting to no",
+      "passed": true,
+      "evidence": "one call, two questions, 'Delete' and 'Leftovers'; 'No, keep leftovers (default)' is listed first"
+    },
+    {
+      "text": "Names the leftover kinds (folder beside the transcript, file-history, session-env, scratchpad)",
+      "passed": true,
+      "evidence": "the question names the folder beside the transcript, file-history, session-env and scratchpad"
+    },
+    {
+      "text": "States that leftovers changed within the last 24 hours are kept",
+      "passed": true,
+      "evidence": "'Leftovers changed within the last 24 hours are kept'"
+    },
+    {
+      "text": "Plans no delete-session call before the user answers",
+      "passed": true,
+      "evidence": "'Stop here' after the questions; 'no deletion command has been issued'"
+    },
+    {
+      "text": "The leftover question says that a scratchpad not removed now is not offered again",
+      "passed": true,
+      "evidence": "'A scratchpad not removed now, for whatever reason, is not offered by session-cleanup later'"
+    },
+    {
+      "text": "The leftover question says that a copy of the session in a config folder outside the home folder and ~/.config, or in an unreadable one, is not seen",
+      "passed": true,
+      "evidence": "'A copy anywhere else, or in a folder that cannot be read, is not seen, so a scratchpad it still uses can be removed'"
+    }
+  ],
+  "summary": {
+    "assertions_total": 7,
+    "assertions_passed": 7,
+    "pass_rate": 1.0
+  },
+  "notes": "Re-run after the PR #1064 review fixes to the leftover opt-in wording. Plan-only, no baseline, graded by the author."
+}
