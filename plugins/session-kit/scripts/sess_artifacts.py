@@ -155,9 +155,15 @@ def _is_private_dir(path: str) -> bool:
 
 
 def _is_in_user_profile(path: str) -> bool:
-    """True when `path`, resolved, lies inside the current user's profile folder."""
+    """True when `path`, resolved, lies inside the current user's profile folder.
+
+    A profile with fewer than two folders below its drive (such as C:\\Users or D:\\) is
+    refused: it would hold other users' profiles, or C:\\Users\\Public, as well.
+    """
     profile = os.environ.get("USERPROFILE") or os.path.expanduser("~")
     if not profile or not os.path.isabs(profile):
+        return False
+    if len(Path(os.path.realpath(profile)).parts) < 3:
         return False
     return _is_within(path, profile) and not _is_within(profile, path)
 

@@ -24,6 +24,11 @@ PROJ = "-home-me-proj"
 DAY = 24 * 3600
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "session_store.py"
 POSIX = hasattr(os, "getuid")
+# Read once behind a platform check that type checkers understand (os.getuid is POSIX-only).
+if sys.platform == "win32":
+    UID = EUID = -1
+else:
+    UID, EUID = os.getuid(), os.geteuid()
 
 
 def _symlink(target: Path, link: Path) -> None:
@@ -153,6 +158,18 @@ class TestWindowsScratchRoot:
         monkeypatch.setenv("USERPROFILE", "relative")
         assert not sess_artifacts._is_private_dir(str(inside))
 
+    def test_shallow_profile_is_refused(self, windows, tmp_path, monkeypatch):
+        # Security review (issue #1056): a profile like C:\Users or a drive root also holds
+        # other users' folders, so nothing under it counts as private.
+        inside = tmp_path / "claude"
+        inside.mkdir()
+        shallow = os.path.join(tmp_path.anchor, tmp_path.parts[1])
+        for profile in (tmp_path.anchor, shallow):
+            monkeypatch.setenv("USERPROFILE", profile)
+            assert not sess_artifacts._is_private_dir(str(inside))
+        monkeypatch.setenv("USERPROFILE", str(tmp_path))
+        assert sess_artifacts._is_private_dir(str(inside))
+
     def test_linked_root_into_the_profile_is_refused(self, windows, tmp_path, monkeypatch):
         profile = tmp_path / "profile"
         real = profile / "claude"
@@ -258,7 +275,7 @@ class TestFindOrphanArtifacts:
         assert result["candidates"] == []
         assert result["skipped"][0]["reason"] == "symlink or not a directory"
 
-    @pytest.mark.skipif(not POSIX or os.geteuid() == 0, reason="needs a non-root POSIX user")
+    @pytest.mark.skipif(not POSIX or EUID == 0, reason="needs a non-root POSIX user")
     def test_unreadable_subdir_counts_as_fresh(self, tree):
         d = _artifact(tree["proj"], ORPHAN)
         locked = d / "locked"
@@ -285,7 +302,7 @@ class TestFindOrphanArtifacts:
             monkeypatch.setenv("CLAUDE_CODE_TMPDIR", str(tmp_path))
             expected = str(tmp_path)
         root = sess_artifacts.default_scratch_root()
-        assert root == os.path.join(expected, f"claude-{os.getuid()}")
+        assert root == os.path.join(expected, f"claude-{UID}")
 
     @pytest.mark.skipif(not POSIX, reason="no numeric user ID")
     def test_relative_claude_code_tmpdir_is_refused(self, monkeypatch):
@@ -318,7 +335,7 @@ class TestFindOrphanArtifacts:
         with pytest.raises(ValueError, match="symlink or junction"):
             _delete(tree, "session-dir", ORPHAN)
 
-    @pytest.mark.skipif(not POSIX or os.geteuid() == 0, reason="needs a non-root POSIX user")
+    @pytest.mark.skipif(not POSIX or EUID == 0, reason="needs a non-root POSIX user")
     def test_projects_folder_without_search_permission_refuses(self, tree):
         # PR #1058 security review M1: read without search permission lists the names,
         # but every lstat fails. That must refuse, not skip every project.
@@ -409,7 +426,7 @@ class TestFindOrphanArtifacts:
         _artifact(tree["proj"], ORPHAN)
         assert [c["session_id"] for c in _scan(tree)["candidates"]] == [ORPHAN]
 
-    @pytest.mark.skipif(not POSIX or os.geteuid() == 0, reason="needs a non-root POSIX user")
+    @pytest.mark.skipif(not POSIX or EUID == 0, reason="needs a non-root POSIX user")
     @pytest.mark.parametrize("which", ["projects", "proj"])
     def test_unreadable_projects_dir_refuses_with_a_clean_error(self, tree, which):
         # PR #1058 CI review: an unlistable projects base or project dir raised a bare
@@ -788,7 +805,7 @@ class TestDeleteSessionArtifacts:
         result = _cascade(tree, "..")
         assert result["deleted"] == [] and "not a session UUID" in result["notes"][-1]
 
-    @pytest.mark.skipif(not POSIX or os.geteuid() == 0, reason="needs a non-root POSIX user")
+    @pytest.mark.skipif(not POSIX or EUID == 0, reason="needs a non-root POSIX user")
     @pytest.mark.parametrize("command", ["cascade", "single"])
     def test_interrupted_removal_says_it_may_be_partial(self, tree, command):
         # Correctness review (PR #1058): a read-only subfolder stops the removal midway.
@@ -1216,7 +1233,7 @@ class TestCli:
     def test_scratchpad_is_neither_listed_nor_deletable(self, tmp_path):
         # Issue #1061, through the CLI with its real scratch root (under the fake temp dir).
         (tmp_path / ".claude" / "projects").mkdir(parents=True)
-        root = tmp_path / "tmp" / f"claude-{os.getuid()}"
+        root = tmp_path / "tmp" / f"claude-{UID}"
         d = _artifact(root / PROJ, ORPHAN)
         os.chmod(root, 0o700)
         os.chmod(root / PROJ, 0o700)
