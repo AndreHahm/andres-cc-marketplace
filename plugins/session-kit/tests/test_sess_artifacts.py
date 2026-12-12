@@ -24,6 +24,11 @@ PROJ = "-home-me-proj"
 DAY = 24 * 3600
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "session_store.py"
 POSIX = hasattr(os, "getuid")
+# Read once behind a platform check that type checkers understand (os.getuid is POSIX-only).
+if sys.platform == "win32":
+    UID = EUID = -1
+else:
+    UID, EUID = os.getuid(), os.geteuid()
 
 
 def _symlink(target: Path, link: Path) -> None:
@@ -115,6 +120,85 @@ class TestIsWithin:
         assert not sess_artifacts._is_within(path + "/.." * 2, root)
 
 
+class TestWindowsScratchRoot:
+    """Issue #1056: Windows has no os.getuid; simulated here so it runs on every platform."""
+
+    @pytest.fixture
+    def windows(self, monkeypatch):
+        monkeypatch.delattr(sess_artifacts.os, "getuid", raising=False)
+
+    @pytest.mark.parametrize("value", ["set", "", None])
+    def test_scratch_root_is_temp_claude(self, windows, tmp_path, monkeypatch, value):
+        monkeypatch.setattr(sess_artifacts.tempfile, "gettempdir", lambda: str(tmp_path / "t"))
+        expected = str(tmp_path / "t")
+        if value is None:
+            monkeypatch.delenv("CLAUDE_CODE_TMPDIR", raising=False)
+        elif value == "":
+            monkeypatch.setenv("CLAUDE_CODE_TMPDIR", "")
+        else:
+            monkeypatch.setenv("CLAUDE_CODE_TMPDIR", str(tmp_path / "own"))
+            expected = str(tmp_path / "own")
+        assert sess_artifacts.default_scratch_root() == os.path.join(expected, "claude")
+
+    def test_relative_claude_code_tmpdir_is_refused(self, windows, monkeypatch):
+        monkeypatch.setenv("CLAUDE_CODE_TMPDIR", "tmp")
+        with pytest.raises(ValueError, match="not an absolute path"):
+            sess_artifacts.default_scratch_root()
+
+    def test_private_only_inside_the_user_profile(self, windows, tmp_path, monkeypatch):
+        profile, outside = tmp_path / "profile", tmp_path / "shared"
+        inside = profile / "AppData" / "Local" / "Temp" / "claude"
+        inside.mkdir(parents=True)
+        outside.mkdir()
+        monkeypatch.setenv("USERPROFILE", str(profile))
+        assert sess_artifacts._is_private_dir(str(inside))
+        assert not sess_artifacts._is_private_dir(str(outside))
+        assert not sess_artifacts._is_private_dir(str(profile))  # the profile itself
+        assert not sess_artifacts._is_private_dir(str(tmp_path))  # a parent of it
+        monkeypatch.setenv("USERPROFILE", "relative")
+        assert not sess_artifacts._is_private_dir(str(inside))
+
+    def test_shallow_profile_is_refused(self, windows, tmp_path, monkeypatch):
+        # Security review (issue #1056): a profile like C:\Users or a drive root also holds
+        # other users' folders, so nothing under it counts as private.
+        inside = tmp_path / "claude"
+        inside.mkdir()
+        shallow = os.path.join(tmp_path.anchor, tmp_path.parts[1])
+        for profile in (tmp_path.anchor, shallow):
+            monkeypatch.setenv("USERPROFILE", profile)
+            assert not sess_artifacts._is_private_dir(str(inside))
+        monkeypatch.setenv("USERPROFILE", str(tmp_path))
+        assert sess_artifacts._is_private_dir(str(inside))
+
+    def test_linked_root_into_the_profile_is_refused(self, windows, tmp_path, monkeypatch):
+        profile = tmp_path / "profile"
+        real = profile / "claude"
+        real.mkdir(parents=True)
+        link = tmp_path / "claude-link"
+        _symlink(real, link)
+        monkeypatch.setenv("USERPROFILE", str(profile))
+        assert not sess_artifacts._is_private_dir(str(link))
+
+    def test_root_outside_the_profile_keeps_the_scratchpad(
+        self, windows, tree, tmp_path, monkeypatch
+    ):
+        d = _artifact(tree["scratch"] / PROJ, ORPHAN)
+        monkeypatch.setenv("USERPROFILE", str(tmp_path / "profile"))
+        result = _cascade(tree, ORPHAN)
+        assert d.exists()
+        assert not any(e["kind"] == "scratchpad" for e in result["deleted"])
+        assert "outside this user's profile" in result["notes"][0]
+
+    def test_root_inside_the_profile_removes_the_scratchpad(
+        self, windows, tree, tmp_path, monkeypatch
+    ):
+        d = _artifact(tree["scratch"] / PROJ, ORPHAN)
+        monkeypatch.setenv("USERPROFILE", str(tmp_path))
+        result = _cascade(tree, ORPHAN)
+        assert [e["kind"] for e in result["deleted"]] == ["scratchpad"]
+        assert result["notes"] == [] and not d.exists()
+
+
 class TestValidateGraceHours:
     @pytest.mark.parametrize("value", [1, 1.5, 24, 1000])
     def test_accepts_at_least_one_hour(self, value):
@@ -191,7 +275,7 @@ class TestFindOrphanArtifacts:
         assert result["candidates"] == []
         assert result["skipped"][0]["reason"] == "symlink or not a directory"
 
-    @pytest.mark.skipif(not POSIX or os.geteuid() == 0, reason="needs a non-root POSIX user")
+    @pytest.mark.skipif(not POSIX or EUID == 0, reason="needs a non-root POSIX user")
     def test_unreadable_subdir_counts_as_fresh(self, tree):
         d = _artifact(tree["proj"], ORPHAN)
         locked = d / "locked"
@@ -218,7 +302,7 @@ class TestFindOrphanArtifacts:
             monkeypatch.setenv("CLAUDE_CODE_TMPDIR", str(tmp_path))
             expected = str(tmp_path)
         root = sess_artifacts.default_scratch_root()
-        assert root == os.path.join(expected, f"claude-{os.getuid()}")
+        assert root == os.path.join(expected, f"claude-{UID}")
 
     @pytest.mark.skipif(not POSIX, reason="no numeric user ID")
     def test_relative_claude_code_tmpdir_is_refused(self, monkeypatch):
@@ -251,7 +335,7 @@ class TestFindOrphanArtifacts:
         with pytest.raises(ValueError, match="symlink or junction"):
             _delete(tree, "session-dir", ORPHAN)
 
-    @pytest.mark.skipif(not POSIX or os.geteuid() == 0, reason="needs a non-root POSIX user")
+    @pytest.mark.skipif(not POSIX or EUID == 0, reason="needs a non-root POSIX user")
     def test_projects_folder_without_search_permission_refuses(self, tree):
         # PR #1058 security review M1: read without search permission lists the names,
         # but every lstat fails. That must refuse, not skip every project.
@@ -342,7 +426,7 @@ class TestFindOrphanArtifacts:
         _artifact(tree["proj"], ORPHAN)
         assert [c["session_id"] for c in _scan(tree)["candidates"]] == [ORPHAN]
 
-    @pytest.mark.skipif(not POSIX or os.geteuid() == 0, reason="needs a non-root POSIX user")
+    @pytest.mark.skipif(not POSIX or EUID == 0, reason="needs a non-root POSIX user")
     @pytest.mark.parametrize("which", ["projects", "proj"])
     def test_unreadable_projects_dir_refuses_with_a_clean_error(self, tree, which):
         # PR #1058 CI review: an unlistable projects base or project dir raised a bare
@@ -721,7 +805,7 @@ class TestDeleteSessionArtifacts:
         result = _cascade(tree, "..")
         assert result["deleted"] == [] and "not a session UUID" in result["notes"][-1]
 
-    @pytest.mark.skipif(not POSIX or os.geteuid() == 0, reason="needs a non-root POSIX user")
+    @pytest.mark.skipif(not POSIX or EUID == 0, reason="needs a non-root POSIX user")
     @pytest.mark.parametrize("command", ["cascade", "single"])
     def test_interrupted_removal_says_it_may_be_partial(self, tree, command):
         # Correctness review (PR #1058): a read-only subfolder stops the removal midway.
@@ -1149,7 +1233,7 @@ class TestCli:
     def test_scratchpad_is_neither_listed_nor_deletable(self, tmp_path):
         # Issue #1061, through the CLI with its real scratch root (under the fake temp dir).
         (tmp_path / ".claude" / "projects").mkdir(parents=True)
-        root = tmp_path / "tmp" / f"claude-{os.getuid()}"
+        root = tmp_path / "tmp" / f"claude-{UID}"
         d = _artifact(root / PROJ, ORPHAN)
         os.chmod(root, 0o700)
         os.chmod(root / PROJ, 0o700)

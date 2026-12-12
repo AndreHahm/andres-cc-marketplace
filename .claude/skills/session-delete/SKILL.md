@@ -93,7 +93,7 @@ the file-history, session-env and scratchpad folders), and reports orphaned task
 Show what was deleted: session file path, and if tasks were deleted, how many. With `--delete-artifacts`, list each
 entry of `artifacts_deleted` (kind, path, freed bytes), each kept one under `artifacts_skipped` (with the reason, for
 example changed within the grace window), any `artifact_errors` and any `artifact_notes` (a leftover kind that was not
-checked, such as the scratchpad on Windows); an artifact error never means the session itself was not deleted.
+checked, such as a scratchpad folder outside your user profile on Windows); an artifact error never means the session itself was not deleted.
 A scratchpad is also kept while a config folder directly in the home folder or in `~/.config` has a transcript with the
 same ID; its reason names that file, and the scratchpad still belongs to that session and may be removed with it. Any not kept for
 that other session stays until the system clears its temp folder; say which when a scratchpad was not removed.

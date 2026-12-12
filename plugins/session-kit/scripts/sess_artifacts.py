@@ -6,7 +6,8 @@ Claude Code keeps several artifacts per session beside the transcript
 - `session-dir`:  `<projects>/<project>/<session-id>/` (`subagents/`, `tool-results/`, ...)
 - `file-history`: `~/.claude/file-history/<session-id>/`
 - `session-env`:  `~/.claude/session-env/<session-id>/`
-- `scratchpad`:   `<temp>/claude-<uid>/<project>/<session-id>/`
+- `scratchpad`:   `<temp>/claude-<uid>/<project>/<session-id>/` (`<temp>\\claude\\...` on Windows,
+                  where `<project>` is a hex ID rather than the project path)
 
 Claude Code's own sweep removes `file-history`, `session-env` and `tool-results` by age,
 but removes `subagents/` and the scratchpad only together with the transcript (Claude Code
@@ -40,10 +41,11 @@ through a descriptor pinned to its checked parent, except on Windows, where it g
 only UUID-named entries are touched; symlinked or junctioned entries, parents and bases
 are skipped, never followed; `delete_orphan_artifact` removes only the one path the user
 approved (kind, ID and project); scratchpad parents under the shared temp directory must be
-owned by the current user and not group- or world-writable; every path is rebuilt from
-a fixed root plus a validated ID; containment, the transcript and current-session checks
-and the grace window are checked again right before each removal; a tree that cannot be
-read fully counts as recently changed.
+owned by the current user and not group- or world-writable (on Windows, which has no
+such bits here, they must resolve to a folder inside the current user's profile); every
+path is rebuilt from a fixed root plus a validated ID; containment, the transcript and
+current-session checks and the grace window are checked again right before each removal; a
+tree that cannot be read fully counts as recently changed.
 """
 
 from __future__ import annotations
@@ -73,19 +75,21 @@ _SAFE_ID_RE = re.compile(r"\A[a-zA-Z0-9_-]+\Z")
 _FRESH = float("inf")  # "newest mtime" of a tree that could not be read fully
 
 
-def default_scratch_root() -> str | None:
-    """Return `<temp>/claude-<uid>`, or None where there is no numeric user ID (Windows).
+def default_scratch_root() -> str:
+    """Return `<temp>/claude-<uid>`, or `<temp>\\claude` where there is no numeric user ID.
 
-    CLAUDE_CODE_TMPDIR replaces the temp directory when it is set, as in Claude Code itself
-    (https://code.claude.com/docs/en/env-vars.md, checked 2026-12-09). A relative value is
-    refused: the root, and so what a deletion reaches, would depend on the current directory.
+    The Windows form is the one Claude Code itself used there (observed 2026-12-12 under
+    %LOCALAPPDATA%\\Temp, issue #1056). CLAUDE_CODE_TMPDIR replaces the temp directory when
+    it is set, as in Claude Code itself (https://code.claude.com/docs/en/env-vars.md, checked
+    2026-12-09). A relative value is refused: the root, and so what a deletion reaches, would
+    depend on the current directory.
     """
-    getuid = getattr(os, "getuid", None)
-    if getuid is None:
-        return None
     temp = os.environ.get("CLAUDE_CODE_TMPDIR") or tempfile.gettempdir()
     if not os.path.isabs(temp):
         raise ValueError(f"The temp directory {temp} is not an absolute path")
+    getuid = getattr(os, "getuid", None)
+    if getuid is None:
+        return os.path.join(temp, "claude")
     return os.path.join(temp, f"claude-{getuid()}")
 
 
@@ -133,18 +137,35 @@ def _is_private_dir(path: str) -> bool:
     """A plain dir owned by the current user and not group- or world-writable (POSIX).
 
     Used for the scratchpad parents, which live in the shared temp directory: another
-    local user must not be able to create, replace or swap anything inside them.
+    local user must not be able to create, replace or swap anything inside them. Windows
+    has no owner or mode bits to check here, so the dir must instead resolve to a place
+    inside the current user's profile (where the default %LOCALAPPDATA%\\Temp lives);
+    a CLAUDE_CODE_TMPDIR outside it is refused.
     """
     if not _is_plain_dir(path):
         return False
     getuid = getattr(os, "getuid", None)
     if getuid is None:
-        return True
+        return _is_in_user_profile(path)
     try:
         st = os.lstat(path)
     except OSError:
         return False
     return st.st_uid == getuid() and not st.st_mode & 0o022
+
+
+def _is_in_user_profile(path: str) -> bool:
+    """True when `path`, resolved, lies inside the current user's profile folder.
+
+    A profile with fewer than two folders below its drive (such as C:\\Users or D:\\) is
+    refused: it would hold other users' profiles, or C:\\Users\\Public, as well.
+    """
+    profile = os.environ.get("USERPROFILE") or os.path.expanduser("~")
+    if not profile or not os.path.isabs(profile):
+        return False
+    if len(Path(os.path.realpath(profile)).parts) < 3:
+        return False
+    return _is_within(path, profile) and not _is_within(profile, path)
 
 
 def _safe_listdir(path: str) -> list[str] | None:
@@ -405,10 +426,14 @@ def _iso(ts: float) -> str:
 def _scratch_notes(scratch_root: str | None) -> list[str]:
     """One note for a scratch root, or for each project folder in it, that is not checked."""
     if scratch_root is None:
-        return ["scratchpad not checked: no scratch root was given (Windows has none)"]
+        return ["scratchpad not checked: no scratch root was given"]
     if not os.path.lexists(scratch_root):
         return [f"scratchpad not checked: {scratch_root} does not exist"]
-    unsafe = "is a symlink, not owned by this user, or writable by others"
+    unsafe = (
+        "is a symlink, not owned by this user, or writable by others"
+        if hasattr(os, "getuid")
+        else "is a symlink or junction, or outside this user's profile"
+    )
     if not _is_private_dir(scratch_root):
         return [f"scratchpad not checked: {scratch_root} {unsafe}"]
     names = _safe_listdir(scratch_root)
