@@ -115,6 +115,73 @@ class TestIsWithin:
         assert not sess_artifacts._is_within(path + "/.." * 2, root)
 
 
+class TestWindowsScratchRoot:
+    """Issue #1056: Windows has no os.getuid; simulated here so it runs on every platform."""
+
+    @pytest.fixture
+    def windows(self, monkeypatch):
+        monkeypatch.delattr(sess_artifacts.os, "getuid", raising=False)
+
+    @pytest.mark.parametrize("value", ["set", "", None])
+    def test_scratch_root_is_temp_claude(self, windows, tmp_path, monkeypatch, value):
+        monkeypatch.setattr(sess_artifacts.tempfile, "gettempdir", lambda: str(tmp_path / "t"))
+        expected = str(tmp_path / "t")
+        if value is None:
+            monkeypatch.delenv("CLAUDE_CODE_TMPDIR", raising=False)
+        elif value == "":
+            monkeypatch.setenv("CLAUDE_CODE_TMPDIR", "")
+        else:
+            monkeypatch.setenv("CLAUDE_CODE_TMPDIR", str(tmp_path / "own"))
+            expected = str(tmp_path / "own")
+        assert sess_artifacts.default_scratch_root() == os.path.join(expected, "claude")
+
+    def test_relative_claude_code_tmpdir_is_refused(self, windows, monkeypatch):
+        monkeypatch.setenv("CLAUDE_CODE_TMPDIR", "tmp")
+        with pytest.raises(ValueError, match="not an absolute path"):
+            sess_artifacts.default_scratch_root()
+
+    def test_private_only_inside_the_user_profile(self, windows, tmp_path, monkeypatch):
+        profile, outside = tmp_path / "profile", tmp_path / "shared"
+        inside = profile / "AppData" / "Local" / "Temp" / "claude"
+        inside.mkdir(parents=True)
+        outside.mkdir()
+        monkeypatch.setenv("USERPROFILE", str(profile))
+        assert sess_artifacts._is_private_dir(str(inside))
+        assert not sess_artifacts._is_private_dir(str(outside))
+        assert not sess_artifacts._is_private_dir(str(profile))  # the profile itself
+        assert not sess_artifacts._is_private_dir(str(tmp_path))  # a parent of it
+        monkeypatch.setenv("USERPROFILE", "relative")
+        assert not sess_artifacts._is_private_dir(str(inside))
+
+    def test_linked_root_into_the_profile_is_refused(self, windows, tmp_path, monkeypatch):
+        profile = tmp_path / "profile"
+        real = profile / "claude"
+        real.mkdir(parents=True)
+        link = tmp_path / "claude-link"
+        _symlink(real, link)
+        monkeypatch.setenv("USERPROFILE", str(profile))
+        assert not sess_artifacts._is_private_dir(str(link))
+
+    def test_root_outside_the_profile_keeps_the_scratchpad(
+        self, windows, tree, tmp_path, monkeypatch
+    ):
+        d = _artifact(tree["scratch"] / PROJ, ORPHAN)
+        monkeypatch.setenv("USERPROFILE", str(tmp_path / "profile"))
+        result = _cascade(tree, ORPHAN)
+        assert d.exists()
+        assert not any(e["kind"] == "scratchpad" for e in result["deleted"])
+        assert "outside this user's profile" in result["notes"][0]
+
+    def test_root_inside_the_profile_removes_the_scratchpad(
+        self, windows, tree, tmp_path, monkeypatch
+    ):
+        d = _artifact(tree["scratch"] / PROJ, ORPHAN)
+        monkeypatch.setenv("USERPROFILE", str(tmp_path))
+        result = _cascade(tree, ORPHAN)
+        assert [e["kind"] for e in result["deleted"]] == ["scratchpad"]
+        assert result["notes"] == [] and not d.exists()
+
+
 class TestValidateGraceHours:
     @pytest.mark.parametrize("value", [1, 1.5, 24, 1000])
     def test_accepts_at_least_one_hour(self, value):
